@@ -4307,16 +4307,19 @@ func _eco_can_train(key: String, bld: Unit, tech_reserve := {}) -> bool:
 
 ## 地面斑驳光影：生成一张柔和径向贴图，在地图范围内确定性地撒若干「亮斑/暗斑」（云隙光）。
 func _build_dapple() -> void:
-	var sz := 64
-	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
-	for y in range(sz):
-		for x in range(sz):
-			var dx := (float(x) - 31.5) / 31.5
-			var dy := (float(y) - 31.5) / 31.5
-			var dd := sqrt(dx * dx + dy * dy)
-			var a := clampf(1.0 - dd, 0.0, 1.0)
-			a = a * a * (3.0 - 2.0 * a)   # smoothstep 柔化边缘
-			img.set_pixel(x, y, Color(1, 1, 1, a))
+	var img: Image = DappleLayer._shared_image
+	if img == null:
+		var sz := 64
+		img = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+		for y in range(sz):
+			for x in range(sz):
+				var dx := (float(x) - 31.5) / 31.5
+				var dy := (float(y) - 31.5) / 31.5
+				var dd := sqrt(dx * dx + dy * dy)
+				var a := clampf(1.0 - dd, 0.0, 1.0)
+				a = a * a * (3.0 - 2.0 * a)   # smoothstep 柔化边缘
+				img.set_pixel(x, y, Color(1, 1, 1, a))
+		DappleLayer._shared_image = img
 	var dl := DappleLayer.new()
 	dl.tex = ImageTexture.create_from_image(img)
 	dl.ws = Vector2(map.w * GameMap.CELL, map.h * GameMap.CELL)
@@ -4878,44 +4881,127 @@ func _active_ability_ids_for_hero(hero_key: String) -> Array:
 ## ---------- 全局逐帧效果 ----------
 
 func _aura_pass() -> void:
+	var holders: Array[Unit] = []
 	for u in units:
 		u.buff_atk = 1.0
 		u.buff_speed = 1.0
 		u.aura_slow = 1.0
 		u.slow_aura_r = 0.0
-	for h in units:
-		if h.hp <= 0.0 or h.garrisoned or h.story_outcome != "":
-			continue
-		# 友方增益光环（攻/速）——只扫网格邻近格，不再全表扫描
-		if h.aura != "":
-			for v in units_near(h.position, h.aura_radius):
-				if v == h or v.faction != h.faction or v.is_building or v.hp <= 0.0 or v.garrisoned or v.story_outcome != "":
+		if (u.is_hero or not u.aura.is_empty()) and u.hp > 0.0 and not u.garrisoned and u.story_outcome.is_empty():
+			holders.append(u)
+	var use_grid := not _grid.is_empty()
+	var inv_cell := 1.0 / GRID_CELL
+	for h in holders:
+		var hpos: Vector2 = h.position
+		var hfac: int = h.faction
+		# 友方增益光环（攻/速）——直接遍历阵营机动桶，免去 units_near 数组拷贝与开方
+		if not h.aura.is_empty():
+			var ar: float = h.aura_radius
+			var ar2: float = ar * ar
+			var apow: float = h.aura_power
+			var is_atk: bool = h.aura == "atk"
+			var is_spd: bool = h.aura == "speed"
+			if is_atk or is_spd:
+				if use_grid:
+					var fgrid: Dictionary = _body_grid_liang if hfac == Unit.FACTION_LIANG else _body_grid_guan
+					if not fgrid.is_empty():
+						var rr := ceili(ar * inv_cell)
+						var cx := floori(hpos.x * inv_cell)
+						var cy := floori(hpos.y * inv_cell)
+						for gy in range(cy - rr, cy + rr + 1):
+							for gx in range(cx - rr, cx + rr + 1):
+								var bucket: Variant = fgrid.get(Vector2i(gx, gy))
+								if bucket == null:
+									continue
+								for v in bucket:
+									if v == h or v.faction != hfac or v.hp <= 0.0 or v.garrisoned or not v.story_outcome.is_empty():
+										continue
+									if hpos.distance_squared_to(v.position) <= ar2:
+										if is_atk:
+											v.buff_atk = maxf(v.buff_atk, apow)
+										else:
+											v.buff_speed = maxf(v.buff_speed, apow)
+				else:
+					for v in units:
+						if v == h or v.faction != hfac or v.is_building or v.hp <= 0.0 or v.garrisoned or not v.story_outcome.is_empty():
+							continue
+						if hpos.distance_squared_to(v.position) <= ar2:
+							if is_atk:
+								v.buff_atk = maxf(v.buff_atk, apow)
+							else:
+								v.buff_speed = maxf(v.buff_speed, apow)
+		# 通用减速光环与常驻移速光环：单次扫英雄技能槽，免去临时数组分配
+		if h.is_hero and not h.ability_slots.is_empty():
+			var has_slow := false
+			var slow_mult := 1.0
+			var slow_r := 0.0
+			var has_speed := false
+			var speed_mult := 1.0
+			var speed_r := 0.0
+			for s in h.ability_slots:
+				var rank := int(s["rank"])
+				if rank <= 0:
 					continue
-				if h.position.distance_to(v.position) <= h.aura_radius:
-					match h.aura:
-						"atk":
-							v.buff_atk = maxf(v.buff_atk, h.aura_power)
-						"speed":
-							v.buff_speed = maxf(v.buff_speed, h.aura_power)
-		# 通用减速光环：data-driven，按已学等级减附近敌军移速
-		if h.is_hero:
-			var sa := _slow_aura_of(h)
-			if not sa.is_empty():
-				var sfoe := Unit.FACTION_GUAN if h.faction == Unit.FACTION_LIANG else Unit.FACTION_LIANG
-				var sr: float = sa[1]
-				h.slow_aura_r = sr
-				for v in units_near(h.position, sr):
-					if v.faction == sfoe and not v.is_building and not v.is_resource and v.hp > 0.0 and not v.garrisoned and v.story_outcome == "" \
-							and h.position.distance_to(v.position) <= sr:
-						v.aura_slow = minf(v.aura_slow, 1.0 - float(sa[0]))
-			# 常驻移速光环（宋江 R·仁义之名·被动）：按 R 等级给附近友军加移速 5/10/15%
-			var spa := _speed_aura_of(h)
-			if not spa.is_empty():
-				var spr: float = spa[1]
-				for v in units_near(h.position, spr):
-					if v.faction == h.faction and not v.is_building and v.hp > 0.0 and not v.garrisoned and v.story_outcome == "" \
-							and h.position.distance_to(v.position) <= spr:
-						v.buff_speed = maxf(v.buff_speed, float(spa[0]))
+				var ab: Variant = _abilities.get(s["id"])
+				if ab == null:
+					continue
+				var eff: Dictionary = (ab as Dictionary).get("effect", {})
+				if not has_slow and String(eff.get("kind", "")) == "slow_aura":
+					slow_mult = 1.0 - float(eff.get("slow", 0.10)) * float(rank)
+					slow_r = float((ab as Dictionary).get("radius", 160.0))
+					has_slow = true
+				if not has_speed and eff.has("speed_aura_ranks"):
+					speed_mult = float(_pick(eff["speed_aura_ranks"], rank))
+					speed_r = float((ab as Dictionary).get("radius", 170.0))
+					has_speed = true
+				if has_slow and has_speed:
+					break
+			if has_slow:
+				var sfoe := Unit.FACTION_GUAN if hfac == Unit.FACTION_LIANG else Unit.FACTION_LIANG
+				h.slow_aura_r = slow_r
+				var sr2 := slow_r * slow_r
+				if use_grid:
+					var egrid: Dictionary = _body_grid_guan if sfoe == Unit.FACTION_GUAN else _body_grid_liang
+					if not egrid.is_empty():
+						var rr := ceili(slow_r * inv_cell)
+						var cx := floori(hpos.x * inv_cell)
+						var cy := floori(hpos.y * inv_cell)
+						for gy in range(cy - rr, cy + rr + 1):
+							for gx in range(cx - rr, cx + rr + 1):
+								var bucket: Variant = egrid.get(Vector2i(gx, gy))
+								if bucket == null:
+									continue
+								for v in bucket:
+									if v.faction == sfoe and v.hp > 0.0 and not v.garrisoned and v.story_outcome.is_empty() \
+											and hpos.distance_squared_to(v.position) <= sr2:
+										v.aura_slow = minf(v.aura_slow, slow_mult)
+				else:
+					for v in units:
+						if v.faction == sfoe and not v.is_building and not v.is_resource and v.hp > 0.0 and not v.garrisoned and v.story_outcome.is_empty() \
+								and hpos.distance_squared_to(v.position) <= sr2:
+							v.aura_slow = minf(v.aura_slow, slow_mult)
+			if has_speed:
+				var spr2 := speed_r * speed_r
+				if use_grid:
+					var fgrid: Dictionary = _body_grid_liang if hfac == Unit.FACTION_LIANG else _body_grid_guan
+					if not fgrid.is_empty():
+						var rr := ceili(speed_r * inv_cell)
+						var cx := floori(hpos.x * inv_cell)
+						var cy := floori(hpos.y * inv_cell)
+						for gy in range(cy - rr, cy + rr + 1):
+							for gx in range(cx - rr, cx + rr + 1):
+								var bucket: Variant = fgrid.get(Vector2i(gx, gy))
+								if bucket == null:
+									continue
+								for v in bucket:
+									if v.faction == hfac and v.hp > 0.0 and not v.garrisoned and v.story_outcome.is_empty() \
+											and hpos.distance_squared_to(v.position) <= spr2:
+										v.buff_speed = maxf(v.buff_speed, speed_mult)
+				else:
+					for v in units:
+						if v.faction == hfac and not v.is_building and v.hp > 0.0 and not v.garrisoned and v.story_outcome.is_empty() \
+								and hpos.distance_squared_to(v.position) <= spr2:
+							v.buff_speed = maxf(v.buff_speed, speed_mult)
 	if tech_atk != 1.0 or hero_tech_atk != 1.0:
 		for u in units:
 			if is_instance_valid(u) and u.faction == Unit.FACTION_LIANG and not u.is_building:
@@ -5869,12 +5955,17 @@ func _grid_build() -> void:
 		var half: Vector2 = get_viewport().get_visible_rect().size * 0.5 / camera.zoom
 		_unit_draw_rect = Rect2(camera.view_center() - half, half * 2.0).grow(120.0)
 	var mob := 0
+	var inv_cell := 1.0 / GRID_CELL
+	var lite_fx := _lite_fx
+	var draw_rect := _unit_draw_rect
 	for u in units:
 		if not is_instance_valid(u):
 			continue
 		var screen_pos := to_screen(u.position)
-		var render_visible: bool = u.fog_visible and not u.garrisoned and u.story_outcome not in ["retreated", "embarked"] \
-				and (not _lite_fx or _unit_draw_rect.has_point(screen_pos))
+		var outcome: String = u.story_outcome
+		var render_visible: bool = u.fog_visible and not u.garrisoned \
+				and (outcome.is_empty() or (outcome != "retreated" and outcome != "embarked")) \
+				and (not lite_fx or draw_rect.has_point(screen_pos))
 		if u.visible != render_visible:
 			if render_visible:
 				u.queue_redraw()
@@ -5883,27 +5974,33 @@ func _grid_build() -> void:
 			screen_pos = to_screen(u.position)
 		# 等距深度序：屏幕深度 = (x+y)（本作 ISO 投影 screen_y=(x+y)/2）。y_sort 的纯 y 轴在斜投影下会排错——
 		# 单位站在建筑东南侧被整个盖住。每帧顺路回填 z_index（含建筑/资源/废墟，靠后=靠前景=盖住身后）。
-		u.z_index = clampi(1 + int(screen_pos.y), 1, 3400)
-		if u.hp <= 0.0 or u.garrisoned or u.story_outcome != "" or u.is_resource:
+		var z := clampi(1 + int(screen_pos.y), 1, 3400)
+		if u.z_index != z:
+			u.z_index = z
+		if u.hp <= 0.0 or u.garrisoned or not outcome.is_empty() or u.is_resource:
 			continue   # 资源点(金矿/林木)从不是分离/索敌/光环目标 → 不入网格，免得林边把桶撑大拖慢邻近查询
-		var k := Vector2i(int(floor(u.position.x / GRID_CELL)), int(floor(u.position.y / GRID_CELL)))
+		var upos: Vector2 = u.position
+		var k := Vector2i(floori(upos.x * inv_cell), floori(upos.y * inv_cell))
 		if not u.is_building:
 			mob += 1
-			if _mob_grid.has(k):
-				_mob_grid[k].append(u)
+			var mb: Variant = _mob_grid.get(k)
+			if mb != null:
+				(mb as Array).append(u)
 			else:
 				_mob_grid[k] = [u]
 			var body_grid: Dictionary = _body_grid_liang if u.faction == Unit.FACTION_LIANG else _body_grid_guan
-			if body_grid.has(k):
-				body_grid[k].append(u)
+			var bb: Variant = body_grid.get(k)
+			if bb != null:
+				(bb as Array).append(u)
 			else:
 				body_grid[k] = [u]
 			var ft = u._target   # 目标可能已在同帧释放；先以 Variant 接住，再做实例有效性检查。
 			if ft != null and is_instance_valid(ft):   # 顺路统计「谁被几人锁定」，索敌打分 O(1) 查——别在打分里逐目标扫邻格
 				var fid: int = ft.entity_id
 				_focus_counts[fid] = int(_focus_counts.get(fid, 0)) + 1
-		if _grid.has(k):
-			_grid[k].append(u)
+		var gb: Variant = _grid.get(k)
+		if gb != null:
+			(gb as Array).append(u)
 		else:
 			_grid[k] = [u]
 	_mob_count = mob
@@ -6395,32 +6492,42 @@ func _install_target_cursor() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	var sz := 30
-	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
 	var c := Vector2(sz * 0.5, sz * 0.5)
-	for y in range(sz):
-		for x in range(sz):
-			var d := Vector2(x + 0.5, y + 0.5).distance_to(c)
-			if d >= 10.5 and d <= 12.5:
-				img.set_pixel(x, y, Color(1, 1, 1, 0.95))        # 外圈（白）
-			elif (d >= 9.0 and d < 10.5) or (d > 12.5 and d <= 14.0):
-				img.set_pixel(x, y, Color(0.05, 0.05, 0.05, 0.7)) # 外圈描边
-			elif d <= 2.2:
-				img.set_pixel(x, y, Color(1, 1, 1, 0.95))        # 中心点
-			elif d <= 3.4:
-				img.set_pixel(x, y, Color(0.05, 0.05, 0.05, 0.7)) # 中心点描边
+	var cache := _CursorImageCache.images
+	var img: Image = cache.get("target")
+	if img == null:
+		img = Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0, 0, 0, 0))
+		for y in range(sz):
+			for x in range(sz):
+				var d := Vector2(x + 0.5, y + 0.5).distance_to(c)
+				if d >= 10.5 and d <= 12.5:
+					img.set_pixel(x, y, Color(1, 1, 1, 0.95))        # 外圈（白）
+				elif (d >= 9.0 and d < 10.5) or (d > 12.5 and d <= 14.0):
+					img.set_pixel(x, y, Color(0.05, 0.05, 0.05, 0.7)) # 外圈描边
+				elif d <= 2.2:
+					img.set_pixel(x, y, Color(1, 1, 1, 0.95))        # 中心点
+				elif d <= 3.4:
+					img.set_pixel(x, y, Color(0.05, 0.05, 0.05, 0.7)) # 中心点描边
+		cache["target"] = img
+		# 情境悬停光标：每种动作=不同颜色+不同图标，一眼区分。
+		# 选取用「中性白」而非绿——把绿色让给「林木采集」，避免悬停树/空地都是绿环分不清。
+		cache["attack"] = _ring_cursor(Color(1.0, 0.28, 0.22), "dot")
+		cache["gather_wood"] = _ring_cursor(Color(0.38, 0.86, 0.30), "tree")   # 林木：绿环+松树
+		cache["gather_gold"] = _ring_cursor(Color(1.0, 0.82, 0.18), "coin")   # 金矿：金环+金锭
+		cache["repair"] = _ring_cursor(Color(0.4, 0.85, 1.0), "plus")          # 修理：天蓝环+加号
+		cache["garrison"] = _ring_cursor(Color(0.62, 0.64, 1.0), "door")      # 驻军：靛蓝环+拱门
+		cache["select"] = _ring_cursor(Color(0.94, 0.94, 0.80), "")           # 选取：中性米白环
 	# The window system reads cursor pixels on the CPU. Keep the generated
 	# image here so registering or changing a cursor needs no GPU readback.
 	_target_cursor = img
 	Input.set_custom_mouse_cursor(_target_cursor, Input.CURSOR_CROSS, c)
-	# 情境悬停光标：每种动作=不同颜色+不同图标，一眼区分。
-	# 选取用「中性白」而非绿——把绿色让给「林木采集」，避免悬停树/空地都是绿环分不清。
-	_cur_attack = _ring_cursor(Color(1.0, 0.28, 0.22), "dot")
-	_cur_gather_wood = _ring_cursor(Color(0.38, 0.86, 0.30), "tree")   # 林木：绿环+松树
-	_cur_gather_gold = _ring_cursor(Color(1.0, 0.82, 0.18), "coin")   # 金矿：金环+金锭
-	_cur_repair = _ring_cursor(Color(0.4, 0.85, 1.0), "plus")          # 修理：天蓝环+加号
-	_cur_garrison = _ring_cursor(Color(0.62, 0.64, 1.0), "door")      # 驻军：靛蓝环+拱门
-	_cur_select = _ring_cursor(Color(0.94, 0.94, 0.80), "")           # 选取：中性米白环
+	_cur_attack = cache["attack"]
+	_cur_gather_wood = cache["gather_wood"]
+	_cur_gather_gold = cache["gather_gold"]
+	_cur_repair = cache["repair"]
+	_cur_garrison = cache["garrison"]
+	_cur_select = cache["select"]
 
 
 ## Input/DisplayServer 会跨场景缓存已注册的光标资源，离开战场时还原系统光标。
@@ -6512,27 +6619,116 @@ func _update_hover_cursor() -> void:
 
 
 ## 鼠标位置 p 下应显示的悬停光标种类（攻击/采集/续建/修理/驻军/选取/普通）。
-## 抽成纯函数便于自检（HOVERTEST）。优先级：攻击>采集>续建>修理>驻军>选取。
+## 抽成纯函数便于自检（HOVERTEST）。优先级：驻军(有可动选区)>攻击>采集>续建>修理>选取。
 func _hover_kind_at(p: Vector2) -> String:
 	# 面板区判定必须用「屏幕像素」坐标：p 是世界坐标（随相机平移/缩放），
 	# 而面板高度 PANEL_H 是屏幕像素——混用会让镜头一往下移就误判成「在面板上」→ 光标永远不变。
 	var vs := get_viewport().get_visible_rect().size
 	if get_viewport().get_mouse_position().y > vs.y - RTSCamera.PANEL_H:
 		return "normal"
-	# 驻军优先（与 _issue_order 一致）：悬停自家有空位的箭楼/聚义厅且选了可动单位 →「进驻」光标，
-	# 即使旁边有敌人也优先——这样据守战里围攻聚义厅时也能看清并右键进驻。
-	if _garrisonable_at(p) != null and not _selected_movers().is_empty():
-		return "garrison"
-	if _enemy_at(p) != null:
+	var has_mover := false
+	var has_worker := false
+	for su in selection:
+		if not is_instance_valid(su):
+			continue
+		if su.is_worker:
+			has_worker = true
+		if su.hp > 0.0 and not su.is_building and not su.garrisoned and su.story_outcome.is_empty():
+			has_mover = true
+		if has_mover and has_worker:
+			break
+	var enemy_tol := _click_tol(12.0)
+	var unit_tol := _click_tol(10.0)
+	var bld_tol := _click_tol(16.0)
+	var has_attack := false
+	var best_res: Unit = null
+	var best_res_d2 := INF
+	var has_build := false
+	var has_repair := false
+	var has_select := false
+	# 单遍扫描单位列表，按优先级提前短路，避免每帧悬停空地时 7 次全表投影。
+	for u in units:
+		if not is_instance_valid(u):
+			continue
+		if has_attack:
+			# 仅驻军(且已选可动单位)可压过攻击，其余单位可直接跳过。
+			if u.faction == Unit.FACTION_LIANG and u.is_building and u.garrison_cap > 0 \
+					and not u.is_constructing and u.hp > 0.0 and u.passengers.size() < u.garrison_cap:
+				var gr := maxf(u.radius + bld_tol, GameMap.building_visual_px(GameMap.footprint_half_for(u.radius)) * 0.5)
+				if to_screen(u.position).distance_squared_to(p) <= gr * gr:
+					return "garrison"
+			continue
+		if u.is_resource:
+			if u.res_left > 0.0:
+				var ro := to_screen(u.position)
+				var s: float = u.radius * 3.4
+				var dx: float = absf(p.x - ro.x)
+				var dy: float = p.y - ro.y
+				if dx <= s * 0.44 + 4.0 and dy >= -s * 0.82 and dy <= s * 0.16 + 4.0:
+					var cy := dy + s * 0.34
+					var rd2 := dx * dx + cy * cy
+					if rd2 < best_res_d2:
+						best_res_d2 = rd2
+						best_res = u
+			continue
+		if u.hp <= 0.0:
+			continue
+		if u.faction == Unit.FACTION_GUAN:
+			if u.garrisoned or not u.story_outcome.is_empty() or u._invis_t > 0.0:
+				continue
+			if fog and not is_visible_world(u.position):
+				continue
+			var er: float = u.radius + enemy_tol
+			if to_screen(u.position).distance_squared_to(p) <= er * er:
+				if not has_mover:
+					return "attack"
+				has_attack = true
+			continue
+		if u.faction != Unit.FACTION_LIANG:
+			continue
+		if u.is_building:
+			var need_garrison: bool = has_mover and u.garrison_cap > 0 and not u.is_constructing and u.passengers.size() < u.garrison_cap
+			var need_build: bool = has_worker and best_res == null and not has_build and u.is_constructing
+			var need_repair: bool = has_worker and best_res == null and not has_build and not has_repair and not u.is_constructing and u.hp < u.max_hp
+			var need_select: bool = best_res == null and not has_build and not has_repair and not has_select
+			if not (need_garrison or need_build or need_repair or need_select):
+				continue
+			var d2: float = to_screen(u.position).distance_squared_to(p)
+			if need_garrison:
+				var gr := maxf(u.radius + bld_tol, GameMap.building_visual_px(GameMap.footprint_half_for(u.radius)) * 0.5)
+				if d2 <= gr * gr:
+					return "garrison"
+			if need_build:
+				var cr: float = u.radius + 10.0
+				if d2 <= cr * cr:
+					has_build = true
+					continue
+			if need_repair:
+				var rr := maxf(u.radius + bld_tol, GameMap.building_visual_px(GameMap.footprint_half_for(u.radius)) * 0.5)
+				if d2 <= rr * rr:
+					has_repair = true
+					continue
+			if need_select:
+				var sr: float = u.radius + 8.0
+				if d2 <= sr * sr:
+					has_select = true
+		else:
+			if best_res != null or has_build or has_repair or has_select:
+				continue
+			if u.garrisoned or not u.story_outcome.is_empty():
+				continue
+			var ur: float = u.radius + unit_tol
+			if to_screen(u.position).distance_squared_to(p) <= ur * ur:
+				has_select = true
+	if has_attack:
 		return "attack"
-	var rnode := _resource_at(p)
-	if rnode != null:
-		return "gather_gold" if rnode.res_kind == "gold" else "gather_wood"
-	if _constructing_building_at(p) != null and _selection_has_worker():
-		return "build"   # 在建工地 + 选工人 → 「续建」光标
-	if _damaged_building_at(p) != null and _selection_has_worker():
+	if best_res != null:
+		return "gather_gold" if best_res.res_kind == "gold" else "gather_wood"
+	if has_build:
+		return "build"
+	if has_repair:
 		return "repair"
-	if _unit_at(p) != null or _player_building_at(p) != null:
+	if has_select:
 		return "select"
 	return "normal"
 
@@ -15022,6 +15218,7 @@ class AmbientMotes extends Node2D:
 
 ## 地面斑驳光影层：在地图范围内确定性撒布柔和亮/暗斑，模拟云隙阳光，打破纯色地面。
 class DappleLayer extends Node2D:
+	static var _shared_image: Image
 	var tex: Texture2D
 	var ws := Vector2.ZERO
 
@@ -15037,6 +15234,10 @@ class DappleLayer extends Node2D:
 			var light := (i % 2 == 0)
 			var col := Color(1.0, 0.95, 0.80, 0.085) if light else Color(0.10, 0.12, 0.17, 0.085)
 			draw_texture_rect(tex, Rect2(pos - Vector2(r, r), Vector2(r * 2.0, r * 2.0)), false, col)
+
+
+class _CursorImageCache:
+	static var images: Dictionary[String, Image] = {}
 
 
 class FadingMark extends Node2D:

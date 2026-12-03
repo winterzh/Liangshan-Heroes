@@ -1240,6 +1240,7 @@ func take_damage(d: float, from: Unit = null, crit := false, ignore_reduction :=
 ## may tick, but an actual draw without an owner fails the current action.
 func _gameplay_rng_fault() -> String:
 	if not is_instance_valid(battle): return ""
+	if battle.get_script() == Battle: return battle._gameplay_rng_issue
 	if not battle.has_method("gameplay_rng_fault"): return "GAMEPLAY_RNG_INTERFACE"
 	var fault: Variant = battle.gameplay_rng_fault()
 	return fault if typeof(fault) == TYPE_STRING else "GAMEPLAY_RNG_FAULT_SHAPE"
@@ -1346,7 +1347,7 @@ func _mass_status_visuals() -> bool:
 
 func _phys_body(delta: float) -> void:
 	if not _gameplay_rng_fault().is_empty(): return
-	var tribute_roll := TributeCartWheel.enabled(self)
+	var tribute_roll := not art_variant.is_empty() and not is_building and TributeCartWheel.enabled(self)
 	var tribute_motion_origin := position
 	if _story_pose_t > 0.0:
 		_story_pose_t -= delta
@@ -1749,9 +1750,16 @@ func _phys_body(delta: float) -> void:
 			_spawn_dust()
 		_queue_motion_redraw()
 	if not _dust.is_empty():
-		for d in _dust:
+		var keep := 0
+		for i in range(_dust.size()):
+			var d = _dust[i]
 			d.t -= delta
-		_dust = _dust.filter(func(d): return d.t > 0.0)
+			if d.t > 0.0:
+				if keep != i:
+					_dust[keep] = d
+				keep += 1
+		if keep != _dust.size():
+			_dust.resize(keep)
 		_request_redraw()
 	if _lunge > 0.0:
 		var prev_l := _lunge
@@ -1768,13 +1776,13 @@ func _phys_body(delta: float) -> void:
 
 ## 以累计位移刷新观察锚点，而不是把每帧不到2px的正常行军误当成停滞。
 func _movement_watchdog(delta: float) -> void:
-	if _state not in [ST_MOVE, ST_AMOVE, ST_CHASE, ST_GATHER, ST_RETURN] \
+	if (_state != ST_MOVE and _state != ST_AMOVE and _state != ST_CHASE and _state != ST_GATHER and _state != ST_RETURN) \
 		or _root_t > 0.0 or _stun_t > 0.0 \
 		or (_patrolling and _move_retry >= 3 and _path_i >= _path.size()):
 		_stuck_t = 0.0
 		_last_pos = position
 		return
-	if position.distance_to(_last_pos) >= MOVE_PROGRESS_DISTANCE:
+	if position.distance_squared_to(_last_pos) >= MOVE_PROGRESS_DISTANCE * MOVE_PROGRESS_DISTANCE:
 		_stuck_t = 0.0
 		_last_pos = position
 		return

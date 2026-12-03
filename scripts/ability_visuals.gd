@@ -68,6 +68,18 @@ const ABILITY_THEME_KEYWORDS := {
 }
 
 
+const STAFF_ABILITIES := {
+	"shi_en_q": true, "shi_en_w": true, "shi_en_r": true,
+	"ruan_xiaoqi_q": true, "ruan_xiaoqi_w": true, "ruan_xiaoqi_r": true,
+	"liu_tang_q": true, "liu_tang_w": true, "liu_tang_r": true, "liu_cleave": true,
+	"ruan_xiaowu_q": true, "ruan_xiaowu_w": true,
+}
+
+const _THEME_CACHE_LIMIT := 2048
+static var _hero_theme_cache: Dictionary[String, String] = {}
+static var _ability_keyword_theme_cache: Dictionary[String, String] = {}
+
+
 static func apply(defs: Dictionary, abilities: Dictionary) -> Dictionary:
 	var excluded_abilities := {}
 	for hk in EXCLUDED_HEROES.keys():
@@ -82,13 +94,16 @@ static func apply(defs: Dictionary, abilities: Dictionary) -> Dictionary:
 	var visual_count := 0
 	for key in defs.keys():
 		var d: Dictionary = defs[key]
-		if not bool(d.get("hero_trainable", false)) or EXCLUDED_HEROES.has(String(key)):
+		var key_str := String(key)
+		if not bool(d.get("hero_trainable", false)) or EXCLUDED_HEROES.has(key_str):
 			continue
 		hero_count += 1
-		var hero_label := "%s %s" % [String(key), String(d.get("name", ""))]
-		var base_theme := _hero_theme(String(key), hero_label)
-		var art_abilities: Array = d.get("abilities", []).duplicate()
-		if String(key) == "liu_tang" and not art_abilities.has("liu_cleave"):
+		var hero_label := "%s %s" % [key_str, String(d.get("name", ""))]
+		var base_theme := _hero_theme(key_str, hero_label)
+		var raw_abilities: Array = d.get("abilities", [])
+		var art_abilities: Array = raw_abilities
+		if key_str == "liu_tang" and not raw_abilities.has("liu_cleave"):
+			art_abilities = raw_abilities.duplicate()
 			art_abilities.append("liu_cleave")
 		for aid_v in art_abilities:
 			var aid := String(aid_v)
@@ -101,7 +116,7 @@ static func apply(defs: Dictionary, abilities: Dictionary) -> Dictionary:
 			ability_count += 1
 			var kind := String(eff.get("active_kind", eff.get("kind", "")))
 			# 施恩/阮小七/刘唐的枪棒刀法只配贴身尘迹，不转换成飞弹、符文或法术光环。
-			if aid in ["shi_en_q", "shi_en_w", "shi_en_r", "ruan_xiaoqi_q", "ruan_xiaoqi_w", "ruan_xiaoqi_r", "liu_tang_q", "liu_tang_w", "liu_tang_r", "liu_cleave", "ruan_xiaowu_q", "ruan_xiaowu_w"]:
+			if STAFF_ABILITIES.has(aid):
 				ad["visual"] = {"delivery": "staff", "theme": "staff", "replace_default": true, "face_nearest_foe": true}
 				abilities[aid] = ad
 				visual_count += 1
@@ -137,7 +152,7 @@ static func _visual_for(kind: String, theme: String, ad: Dictionary, eff: Dictio
 			if bool(ad.get("targeted", false)):
 				if float(eff.get("silence", 0.0)) > 0.0 or float(eff.get("amp", 0.0)) > 0.0 or float(eff.get("hex", 0.0)) > 0.0:
 					delivery = "rune"
-				elif theme in ["fire", "stone", "thunder", "poison"]:
+				elif theme == "fire" or theme == "stone" or theme == "thunder" or theme == "poison":
 					delivery = "lob"
 				else:
 					delivery = "thrown"
@@ -173,18 +188,38 @@ static func _visual_for(kind: String, theme: String, ad: Dictionary, eff: Dictio
 
 
 static func _hero_theme(key: String, label: String) -> String:
+	var cache_key := "%s\u001f%s" % [key, label]
+	var cached: Variant = _hero_theme_cache.get(cache_key)
+	if cached != null:
+		return String(cached)
 	var text := label.to_lower()
+	var resolved := ""
 	for theme: String in HERO_THEME_KEYWORDS:
 		if _has_keyword(text, HERO_THEME_KEYWORDS[theme]):
-			return theme
-	return ["stone", "blade", "fire", "water", "shadow", "thunder"][abs(hash(key)) % 6]
+			resolved = theme
+			break
+	if resolved.is_empty():
+		resolved = ["stone", "blade", "fire", "water", "shadow", "thunder"][abs(hash(key)) % 6]
+	if _hero_theme_cache.size() < _THEME_CACHE_LIMIT:
+		_hero_theme_cache[cache_key] = resolved
+	return resolved
 
 
 static func _ability_theme(hero_label: String, ad: Dictionary, eff: Dictionary, fallback: String) -> String:
 	var text := "%s %s %s" % [hero_label, String(ad.get("name", "")), String(ad.get("desc", ""))]
-	for theme: String in ABILITY_THEME_KEYWORDS:
-		if _has_keyword(text, ABILITY_THEME_KEYWORDS[theme]):
-			return theme
+	var kw_theme: Variant = _ability_keyword_theme_cache.get(text)
+	if kw_theme == null:
+		var matched := ""
+		for theme: String in ABILITY_THEME_KEYWORDS:
+			if _has_keyword(text, ABILITY_THEME_KEYWORDS[theme]):
+				matched = theme
+				break
+		if _ability_keyword_theme_cache.size() < _THEME_CACHE_LIMIT:
+			_ability_keyword_theme_cache[text] = matched
+		kw_theme = matched
+	var kw_str := String(kw_theme)
+	if not kw_str.is_empty():
+		return kw_str
 	if String(eff.get("dispel", "")) != "" or String(eff.get("kind", "")) == "shield":
 		return "holy"
 	if float(eff.get("silence", 0.0)) > 0.0 or float(eff.get("amp", 0.0)) > 0.0:

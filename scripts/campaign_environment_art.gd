@@ -11,6 +11,9 @@ const GROUND_OVERLAY_ATLAS_PATH := "res://assets/campaign/environment/art_full_2
 # Retain one shared texture after the first Windows sortie that draws it.
 # Godot otherwise drops the atlas when the last scenery node is freed.
 static var _ground_overlay_atlas: Texture2D
+# Retain the five shared terrain surfaces after the first Windows sortie that
+# draws them, matching Art.prefetch_menu_surfaces() across quick-start/Continue/restart.
+static var _shared_surfaces: Dictionary[String, Texture2D] = {}
 
 const OBJECT_ROUTES: Dictionary = {
 	"kuaihuolin_stall_inn_a": {"levels":["level7"],"paths":{"default":"res://assets/campaign/environment/level7/stall_inn_a.png"}},
@@ -955,7 +958,17 @@ static func static_flag(active_level_id: String, route_key: String) -> Texture2D
 ## The five surface paths are production targets, not ArtDB aliases. GameMap/coast
 ## materials may ask for one and keep their current atlas texture when this returns null.
 static func surface(active_level_id: String, surface_key: String) -> Texture2D:
-	return _load_texture(surface_path(active_level_id,surface_key))
+	var path := surface_path(active_level_id, surface_key)
+	if path.is_empty():
+		return null
+	if OS.get_name() == "Windows":
+		var cached: Texture2D = _shared_surfaces.get(path)
+		if cached != null:
+			return cached
+	var texture := _load_texture(path)
+	if texture != null and OS.get_name() == "Windows":
+		_shared_surfaces[path] = texture
+	return texture
 
 
 static func huangnigang_opening_object_texture_paths() -> Array[String]:

@@ -38,6 +38,16 @@ var _reed_head_anchors := PackedVector2Array()
 var _reed_cells := PackedVector2Array()
 var _reed_mesh: ArrayMesh
 var _reed_visibility_signature := -1
+var _reed_probe_cells := PackedInt32Array()
+var _reed_probe_count := -1
+var _reed_probe_map_size := Vector2i.ZERO
+var _canopy_nodes: Array[ScenerySprite] = []
+var _canopy_positions := PackedVector2Array()
+var _canopy_rects: Array[Rect2] = []
+var _canopy_first: Array[Vector2i] = []
+var _canopy_last: Array[Vector2i] = []
+var _canopy_depths := PackedInt32Array()
+var _canopy_cache_count := -1
 var _routed_reed_count := 0
 const STATIC_CONTACT_SEGMENTS := 12
 const HALL_CELL := Vector2i(16,30)
@@ -438,12 +448,37 @@ func _fog_node_revealed(node: Node2D, vision: PackedByteArray) -> bool:
 	return vision[probe.foot] != 0 and vision[probe.top] != 0
 
 
+func _prepare_reed_probes() -> void:
+	var map_size := Vector2i(_map.w, _map.h)
+	var reed_count := _reed_cells.size()
+	if _reed_probe_count == reed_count and _reed_probe_map_size == map_size:
+		return
+	_reed_probe_count = reed_count
+	_reed_probe_map_size = map_size
+	_reed_probe_cells.resize(reed_count * 2)
+	var top_offset := GameMap.ISO_INV.basis_xform(Vector2(0, -28.0))
+	var mw := _map.w
+	var mh := _map.h
+	for i in range(reed_count):
+		var p := _reed_cells[i]
+		var fc := _map.world_to_cell(p)
+		var tc := _map.world_to_cell(p + top_offset)
+		_reed_probe_cells[i * 2] = fc.y * mw + fc.x if (fc.x >= 0 and fc.y >= 0 and fc.x < mw and fc.y < mh) else -1
+		_reed_probe_cells[i * 2 + 1] = tc.y * mw + tc.x if (tc.x >= 0 and tc.y >= 0 and tc.x < mw and tc.y < mh) else -1
+
+
 func _current_reed_visibility_signature() -> int:
 	if not _fog_visibility_ready():
 		return -1
+	_prepare_reed_probes()
+	var vision: PackedByteArray = _battle._vision
 	var signature := 17
-	for p in _reed_cells:
-		signature = posmod(signature * 31 + (1 if _fog_anchor_revealed(p,28.0) else 0), 2147483629)
+	var n := _reed_probe_count
+	for i in range(n):
+		var fi := _reed_probe_cells[i * 2]
+		var ti := _reed_probe_cells[i * 2 + 1]
+		var bit := 1 if (fi >= 0 and ti >= 0 and vision[fi] != 0 and vision[ti] != 0) else 0
+		signature = posmod(signature * 31 + bit, 2147483629)
 	return signature
 
 
@@ -452,11 +487,15 @@ func _refresh_fog_visibility() -> void:
 	var vision: PackedByteArray = _battle._vision if _fog_visibility_ready() else PackedByteArray()
 	for sprite in _sprites:
 		if is_instance_valid(sprite):
-			sprite.visible = _fog_node_revealed(sprite, vision)
+			var vis := _fog_node_revealed(sprite, vision)
+			if sprite.visible != vis:
+				sprite.visible = vis
 	if is_instance_valid(_entrance):
 		for part in _entrance.get_children():
 			if part is Node2D:
-				part.visible = _fog_node_revealed(part, vision)
+				var vis := _fog_node_revealed(part, vision)
+				if part.visible != vis:
+					part.visible = vis
 	var reed_signature := _current_reed_visibility_signature()
 	if reed_signature != _reed_visibility_signature:
 		_build_reed_mesh()
@@ -788,26 +827,83 @@ const CANOPY_CELL_SIZE := 96.0
 const CANOPY_BODY_SIZE := Vector2(24, 40)
 
 
+func _prepare_canopy_cache() -> void:
+	var total := _trees.size() + _guard_posts.size()
+	if _canopy_cache_count == total:
+		return
+	_canopy_cache_count = total
+	_canopy_nodes.resize(total)
+	_canopy_positions.resize(total)
+	_canopy_rects.resize(total)
+	_canopy_first.resize(total)
+	_canopy_last.resize(total)
+	_canopy_depths.resize(total)
+	var idx := 0
+	for tree in _trees:
+		_fill_canopy_cache_entry(idx, tree)
+		idx += 1
+	for post in _guard_posts:
+		_fill_canopy_cache_entry(idx, post)
+		idx += 1
+
+
+func _fill_canopy_cache_entry(idx: int, tree: ScenerySprite) -> void:
+	_canopy_nodes[idx] = tree
+	_canopy_positions[idx] = tree.position
+	var tree_screen := _map.project(tree.position)
+	var canopy := Rect2(tree_screen + Vector2(-tree.size * 0.37, -tree.size * 0.87), Vector2(tree.size * 0.74, tree.size * 0.82))
+	_canopy_rects[idx] = canopy
+	_canopy_first[idx] = _canopy_cell(canopy.position - CANOPY_BODY_SIZE - Vector2.ONE)
+	_canopy_last[idx] = _canopy_cell(canopy.end + Vector2.ONE)
+	_canopy_depths[idx] = tree.z_index
+
+
 func _refresh_canopy_visibility() -> void:
 	if _trees.is_empty() and _guard_posts.is_empty():
 		return
+	_prepare_canopy_cache()
 	var bodies: Array[Rect2] = []
 	var depths := PackedInt32Array()
 	var body_cells: Dictionary[Vector2i, Array] = {}
+	var min_cx := 2147483647
+	var max_cx := -2147483648
+	var min_cy := 2147483647
+	var max_cy := -2147483648
 	for unit in _battle.units:
 		if not is_instance_valid(unit) or unit.hp <= 0 or unit.is_building or not unit.visible:
 			continue
 		var body := Rect2(_map.project(unit.position) + Vector2(-12, -38), CANOPY_BODY_SIZE)
 		var cell := _canopy_cell(body.position)
-		if not body_cells.has(cell):
-			body_cells[cell] = []
-		body_cells[cell].append(bodies.size())
+		if cell.x < min_cx: min_cx = cell.x
+		if cell.x > max_cx: max_cx = cell.x
+		if cell.y < min_cy: min_cy = cell.y
+		if cell.y > max_cy: max_cy = cell.y
+		var bucket: Variant = body_cells.get(cell)
+		if bucket == null:
+			body_cells[cell] = [bodies.size()]
+		else:
+			(bucket as Array).append(bodies.size())
 		bodies.append(body)
 		depths.append(unit.z_index)
-	for tree in _trees + _guard_posts:
-		var tree_screen := _map.project(tree.position)
-		var canopy := Rect2(tree_screen + Vector2(-tree.size * 0.37, -tree.size * 0.87), Vector2(tree.size * 0.74, tree.size * 0.82))
-		var fade := _canopy_overlaps_units(canopy, tree.z_index, body_cells, bodies, depths)
+	var has_bodies := not body_cells.is_empty()
+	for i in range(_canopy_cache_count):
+		var tree := _canopy_nodes[i]
+		if not is_instance_valid(tree):
+			continue
+		if not has_bodies:
+			if not is_equal_approx(tree.modulate.a, 1.0):
+				tree.modulate.a = 1.0
+			continue
+		if tree.position != _canopy_positions[i] or tree.z_index != _canopy_depths[i]:
+			_fill_canopy_cache_entry(i, tree)
+		var first := _canopy_first[i]
+		var last := _canopy_last[i]
+		var fade := false
+		if last.x >= min_cx and first.x <= max_cx and last.y >= min_cy and first.y <= max_cy:
+			fade = _canopy_overlaps_units_bounds(_canopy_rects[i], _canopy_depths[i],
+				maxi(first.x, min_cx), mini(last.x, max_cx),
+				maxi(first.y, min_cy), mini(last.y, max_cy),
+				body_cells, bodies, depths)
 		var alpha := 0.40 if fade else 1.0
 		if not is_equal_approx(tree.modulate.a, alpha):
 			tree.modulate.a = alpha
@@ -825,8 +921,13 @@ func _canopy_overlaps_units(canopy: Rect2, depth: int, body_cells: Dictionary[Ve
 	# past the top-left edge, with a pixel of padding for cell boundaries.
 	var first := _canopy_cell(canopy.position - CANOPY_BODY_SIZE - Vector2.ONE)
 	var last := _canopy_cell(canopy.end + Vector2.ONE)
-	for y in range(first.y, last.y + 1):
-		for x in range(first.x, last.x + 1):
+	return _canopy_overlaps_units_bounds(canopy, depth, first.x, last.x, first.y, last.y, body_cells, bodies, depths)
+
+
+func _canopy_overlaps_units_bounds(canopy: Rect2, depth: int, x0: int, x1: int, y0: int, y1: int,
+		body_cells: Dictionary[Vector2i, Array], bodies: Array[Rect2], depths: PackedInt32Array) -> bool:
+	for y in range(y0, y1 + 1):
+		for x in range(x0, x1 + 1):
 			var entries: Variant = body_cells.get(Vector2i(x, y))
 			if entries == null:
 				continue

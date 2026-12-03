@@ -146,12 +146,31 @@ func format_text(source: String, args: Variant, translate_arguments := true) -> 
 
 ## Bind only intentional display properties; no scene scans or per-frame matching.
 func bind_text(target: Object, source: String, property: StringName = &"text", suffix := "") -> void:
+	if not is_instance_valid(target):
+		return
+	var key := _binding_key(target, property)
+	var existing: Variant = _bindings.get(key)
+	var fmt: Variant = _formatted_sources.get(source)
+	if existing is Dictionary:
+		var eb: Dictionary = existing
+		if eb.get("_bt_locale", "") == locale \
+				and eb.get("_bt_input", "") == source \
+				and eb.get("suffix", "") == suffix \
+				and target.get(property) == eb.get("_bt_rendered"):
+			if fmt == null:
+				if not eb.has("args") and not eb.has("render") and eb.get("source") == _display_sources.get(source, source):
+					return
+			elif eb.has("args") and eb.get("source") == fmt["source"] \
+					and eb.get("translate_arguments") == fmt["translate_arguments"] \
+					and eb.get("args") == fmt["args"]:
+				return
 	var descriptor: Dictionary
-	if _formatted_sources.has(source):
-		descriptor = _formatted_sources[source].duplicate(true)
+	if fmt != null:
+		descriptor = (fmt as Dictionary).duplicate(true)
 	else:
 		descriptor = {"source": _display_sources.get(source, source)}
 	descriptor["suffix"] = suffix
+	descriptor["_bt_input"] = source
 	_bind(target, property, descriptor)
 
 
@@ -325,11 +344,17 @@ func _render_binding(binding: Dictionary) -> bool:
 		rendered = format_text(binding["source"], binding["args"], binding["translate_arguments"])
 	else:
 		rendered = text(binding["source"])
-	target.set(binding["property"], rendered + String(binding.get("suffix", "")))
+	var final_text := rendered + String(binding.get("suffix", ""))
+	binding["_bt_locale"] = locale
+	binding["_bt_rendered"] = final_text
+	if target.get(binding["property"]) != final_text:
+		target.set(binding["property"], final_text)
 	return true
 
 
 func _refresh_bindings() -> void:
 	for key in _bindings.keys():
-		if not _render_binding(_bindings[key]):
+		var binding: Dictionary = _bindings[key]
+		binding.erase("_bt_input")
+		if not _render_binding(binding):
 			_bindings.erase(key)

@@ -1,5 +1,15 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-04 入口文档同步与进场/交战长尾优化
+
+已同步更新根目录 `README.md`、`CHANGELOG.md` 与 `docs/README.md`，对齐 Steam Windows 正式版 Build 26921663（源码 `6c84c543`）及 2026-11-25 发布的 Build 26918086 / 26915924 回执与公告链接。
+
+在本地源码树（Godot 4.6.3 Windows Vulkan Forward+、隔离 `APPDATA`、`STEAM_DISABLED=1`）完成进场与实战热点剖析及低风险优化，不新增 `Battle` / `Unit` 实例字段，不改动玩法与存档格式：
+- 进场长尾：`CampaignEnvironmentArt.surface()` 在 Windows 上保留 5 张共享地表贴图，避免切关/重开/续玩后同步重复解码 WebP；`AbilityVisuals.apply()` 增加有界纯缓存；`Battle._install_target_cursor()` 与 `Battle._build_dapple()` 复用静态 CPU `Image`。同机对照下，热切图 `prepare_entry_map` 从 322.4／323.4／215.6 ms（skirmish／level5／level1）降至 38.7／38.2／22.8 ms（-88%～-89%），`install_cursors` 从 3.0–3.5 ms 降至 0.01–0.02 ms，`AbilityVisuals.apply` 热耗时从 6.4 ms 降至 2.0–2.5 ms。
+- 交战与渲染热循环：`LiangshanScenery` 缓存静态树冠包络与芦苇迷雾探测格索引并按单位包围盒裁剪，10 Hz 景物检查从 1.27 ms 降至 0.47 ms（-63%）；`CampaignScenery` 预计算单位屏幕坐标避免嵌套投影；`Battle._hover_kind_at()` 合并为单遍短路扫描（空地悬停 262–286 us → 160 us）；`Battle._grid_build()`、`_aura_pass()`、`Unit`（`_gameplay_rng_fault`、`TributeCartWheel` 短路、`_dust` 原地压缩、`_movement_watchdog`）及 `Localize.bind_text()` 去除高频分配与冗余重绘，126 单位压测单帧物理总耗时从 5.17 ms 降至 4.61 ms（-11%），level5 从 1.66 ms 降至 1.40 ms（-16%）。
+
+源码树等价性脚本 24/24 通过；六模式 75 秒短程真实 Vulkan 诊断（6 次完整进出）最差分钟 P95／P99 为 14.124／14.404 ms、0 警告、0 孤儿节点，单轮热基线后显存/资源/节点零增长（短测不含正式 600 秒发布验收，导出成品与完整 10 分钟长测待打包发布前另行执行）。
+
 ## 2026-11-25 Windows 三关战役更新发布
 
 Steam 正式分支已更新到 Windows Build 26921663。Windows depot 5088121 的清单为 5048782531594136459。从正式分支重新下载的七个文件与候选 6c84c543 的 SHA-256 全部一致，独立启动通过。现有 Steam 账号的统计和云存档读取通过。 [Steam 发布验收](../qa/battle_entry_timing_20261116/windows_steam_release_26921663.json)

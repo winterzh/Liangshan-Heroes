@@ -308,26 +308,46 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	# 沿用父层每0.1秒的遮挡检查节拍；只让建筑本体变淡，血条/名字不消失。
 	if _visibility_tick != 0.0: return
-	for building in _battle.units:
-		if not is_instance_valid(building) or not building.is_building or building.is_captive: continue
+	var unit_screens := PackedVector2Array()
+	var unit_bodies: Array[Rect2] = []
+	var unit_depths := PackedInt32Array()
+	var unit_is_building := PackedByteArray()
+	var buildings: Array = []
+	for unit in _battle.units:
+		if not is_instance_valid(unit): continue
+		if unit.is_building and not unit.is_captive:
+			buildings.append(unit)
+		if unit.hp > 0 and (not unit.is_building or unit.is_captive):
+			var sp := _map.project(unit.position)
+			unit_screens.append(sp)
+			unit_bodies.append(Rect2(sp + Vector2(-12, -38), Vector2(24, 40)))
+			unit_depths.append(unit.z_index)
+			unit_is_building.append(1 if unit.is_building else 0)
+	var ucount := unit_screens.size()
+	for building in buildings:
 		var size: float = GameMap.building_visual_px(GameMap.footprint_half_for(building.radius))
 		var roof := Rect2(_map.project(building.position)+Vector2(-size*0.4,-size*0.75),Vector2(size*0.8,size*0.72))
+		var bdepth: int = building.z_index
 		var fade := false
-		for unit in _battle.units:
-			if not is_instance_valid(unit) or unit.hp<=0 or (unit.is_building and not unit.is_captive): continue
-			if unit.z_index>building.z_index: continue
-			if roof.intersects(Rect2(_map.project(unit.position)+Vector2(-12,-38),Vector2(24,40))): fade=true; break
+		for i in range(ucount):
+			if unit_depths[i] > bdepth: continue
+			if roof.intersects(unit_bodies[i]): fade = true; break
 		var alpha := 0.45 if fade else 1.0
 		if building.get_meta("environment_roof_alpha",1.0)!=alpha:
 			building.set_meta("environment_roof_alpha",alpha)
 			building.queue_redraw()
 	for wall in _walls:
+		var wall_screen := _map.project(wall.position)
+		var wdepth: int = wall.z_index
 		var fade := false
-		for unit in _battle.units:
-			if is_instance_valid(unit) and unit.hp>0 and not unit.is_building and wall.z_index>unit.z_index:
-				if wall.body_overlaps(_map.project(unit.position)-_map.project(wall.position)):
-					fade=true
-		wall.modulate.a=0.45 if fade else 1.0
+		for i in range(ucount):
+			if unit_is_building[i] != 0 or wdepth <= unit_depths[i]: continue
+			if wall.body_overlaps(unit_screens[i] - wall_screen):
+				fade = true
+				break
+		var alpha := 0.45 if fade else 1.0
+		if not is_equal_approx(wall.modulate.a, alpha):
+			wall.modulate.a = alpha
 
 func draw_unit_shadow(unit: Node2D,death_f: float) -> void:
 	if unit.is_bound_person():
