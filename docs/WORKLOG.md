@@ -1,5 +1,16 @@
 # 开发日志
 
+## 2026-12-04 交战物理热路径优化（群体分离／索敌／寻路网格）
+
+继续针对 126 单位高密度交战的三大物理热点做零字段、零玩法变动的底层优化（0 新增 `Battle`／`Unit`／`Level` 实例字段，存档兼容）：
+- [crowd_separation.gd](file:///d:/AI项目/水浒/开发工程/scripts/crowd_separation.gd)：新增单运动态（全陆军）快路径，跳过每格 `groups` 字典与 `PackedInt32Array` 转换；将 `is_noncombat` 压入 `flags` 位标志（`NONCOMBAT := 32`）消除内层对象属性读取；外提格长倒数与 `floori`。
+- [unit.gd](file:///d:/AI项目/水浒/开发工程/scripts/unit.gd)：去除 `_physics_process()` 入口重复的 `_gameplay_rng_fault()` 调用；对无技能槽单位跳过 `_tick_ability_slots()`，对无花荣锁定的单位跳过 `hua_lock_active()`；在真实 `Battle` 上为 `target_visible_to`、`enemy_candidates_near` 与 `can_unit_step` 走直接调用/无雾短路，并在 `_acquire()` 中先做距方剔除再查 `get_meta` 与视野。
+- [battle.gd](file:///d:/AI项目/水浒/开发工程/scripts/battle.gd) & [game_map.gd](file:///d:/AI项目/水浒/开发工程/scripts/game_map.gd)：`units_near`、`enemy_candidates_near`、`can_unit_step` 与 `_segment_open` 改用预计算倒数与 `ceili`/`floori`，减少除法与重复键查表。
+- **隔离实机验证（RTX 4060 · Vulkan Forward+ · `STEAM_DISABLED=1` · 隔离 `APPDATA`）**：
+  - 126 单位压测按未改动基线（`aura + automicro`）归一化对照：`separation` 降约 **6.6%**、`grid` 降约 **6.0%**、总物理耗时降约 **3.2%**。
+  - 优化等价性回归 **24/24 PASS**；HUD 打磨专项回归 **34/34 PASS**。
+  - 第 8 关真实 Vulkan 两进程存读档：进程 1 成功写入存档槽（`ok: true`, `generation: 1`, `file_sha256` 已落盘），进程 2 独立启动恢复 **14/14 PASS**（`RESTORE_RC=0`）。
+
 ## 2026-12-04 本体 HUD 逐帧性能打磨与英雄头像栏悬浮提示／复活倒计时优化
 
 围绕本地本体性能长尾与桌面微操体验完成一轮低风险打磨（不新增 `Battle` / `Unit` / `Level` 实例字段，不改动存档结构与玩法数值）：

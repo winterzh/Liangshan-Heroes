@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-04 交战物理热路径优化（群体分离／索敌／寻路网格）
+
+本轮改动涉及 `scripts/crowd_separation.gd`、`scripts/unit.gd`、`scripts/battle.gd`、`scripts/game_map.gd`（0 新增实例字段，不改存档格式）：等价回归 24/24、HUD 专项 34/34、第 8 关两进程 Vulkan 恢复 14/14 全过。未导出新成品包、未动 `main`、未上传 Steam。
+
 ## 2026-12-04 本体 HUD 逐帧性能打磨与英雄头像栏悬浮提示／复活倒计时优化
 
 本轮改动仅涉及 `scripts/battle.gd`、`scripts/hud.gd` 与 `assets/localization/catalog.json`（0 新增 `Battle`/`Unit`/`Level` 字段，不改存档格式）：

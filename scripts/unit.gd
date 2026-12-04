@@ -1275,7 +1275,6 @@ func _gameplay_randi_range_checked(lo: int, hi: int) -> Dictionary:
 
 
 func _physics_process(delta: float) -> void:
-	if not _gameplay_rng_fault().is_empty(): return
 	# 压测计时(PERF_BENCH)：把单位每帧逻辑耗时回填到 battle._unit_proc_us；正常游玩零开销
 	if battle != null and battle._prof_on:
 		var __t0 := Time.get_ticks_usec()
@@ -1432,7 +1431,8 @@ func _phys_body(delta: float) -> void:
 			_request_redraw()
 
 	# 技能冷却/充能（各槽）与临时增益计时
-	_tick_ability_slots(delta)
+	if not ability_slots.is_empty():
+		_tick_ability_slots(delta)
 	if inventory != null:
 		inventory.tick(delta)
 		if not _gameplay_rng_fault().is_empty(): return
@@ -1605,17 +1605,30 @@ func _phys_body(delta: float) -> void:
 		if not is_building and not garrisoned and hp > 0.0 and battle != null:
 			battle.eject_from_buildings(self)
 
-	if _target != null and (not is_instance_valid(_target) or _target.hp <= 0.0 or _target.garrisoned or _target.story_outcome != "" \
-			or _target._invis_t > 0.0 \
-			or (battle != null and battle.has_method("target_visible_to") and not battle.target_visible_to(self, _target))):
-		_target = null   # 目标若已驻入建筑（隐身无敌）→ 放弃追击
+	if _target != null:
+		var target_invalid: bool = not is_instance_valid(_target) or _target.hp <= 0.0 or _target.garrisoned \
+				or not _target.story_outcome.is_empty() or _target._invis_t > 0.0
+		if not target_invalid and battle != null:
+			if battle.get_script() == Battle:
+				if battle.fog and faction == FACTION_LIANG and _target.faction == FACTION_GUAN and not battle.target_visible_to(self, _target):
+					target_invalid = true
+			elif battle.has_method("target_visible_to") and not battle.target_visible_to(self, _target):
+				target_invalid = true
+		if target_invalid:
+			_target = null   # 目标若已驻入建筑（隐身无敌）→ 放弃追击
 	if _hua_lock_target != null and (not is_instance_valid(_hua_lock_target) or _hua_lock_target.hp <= 0.0 \
-			or _hua_lock_target.garrisoned or _hua_lock_target.story_outcome != "" or _hua_lock_target._invis_t > 0.0):
+			or _hua_lock_target.garrisoned or not _hua_lock_target.story_outcome.is_empty() or _hua_lock_target._invis_t > 0.0):
 		_clear_hua_lock()
 	# 施放其他技能会暂时清掉普通攻击目标；技能结束后若 E 的连珠箭尚未打完，就继续优先射原目标。
-	if _target == null and hua_lock_active() and (battle == null or not battle.has_method("target_visible_to") \
-			or battle.target_visible_to(self, _hua_lock_target)):
-		_begin_attack(_hua_lock_target, false)
+	if _target == null and _hua_lock_target != null and hua_lock_active():
+		var lock_vis := true
+		if battle != null:
+			if battle.get_script() == Battle:
+				lock_vis = not (battle.fog and faction == FACTION_LIANG and _hua_lock_target.faction == FACTION_GUAN) or battle.target_visible_to(self, _hua_lock_target)
+			elif battle.has_method("target_visible_to"):
+				lock_vis = battle.target_visible_to(self, _hua_lock_target)
+		if lock_vis:
+			_begin_attack(_hua_lock_target, false)
 
 	# 引导施法（凌振轰天连炮等）：定身、不索敌/不移动/不普攻，逐 tick 结算由 battle._channel_pass 负责。
 	# 计时递减已在上面 timer 段完成；被眩晕/沉默/拖走时 _break_channel 会清零本状态。
@@ -2569,28 +2582,33 @@ func _acquire(range_override := -1.0, closest_first := false) -> void:
 		range_cap = minf(range_cap, range_override)   # A 移动时收紧索敌：只打路上近处的敌人，不被远处勾走
 	var best: Unit = null
 	var best_s := -INF
+	var real_battle: bool = battle != null and battle.get_script() == Battle
+	var check_fog_vis: bool = (battle.fog and faction == FACTION_LIANG) if real_battle else (battle != null and battle.has_method("target_visible_to"))
+	var range_cap_sq := range_cap * range_cap
+	var my_pos := position
 	# 只在网格邻近格里找(按警戒/据守半径粗筛)——不再每帧全表扫描，是兵海索敌卡顿的主因之一。
-	var candidates: Array = battle.enemy_candidates_near(position, range_cap, faction) if battle.has_method("enemy_candidates_near") else battle.units_near(position, range_cap)
+	var candidates: Array = battle.enemy_candidates_near(my_pos, range_cap, faction) if (real_battle or battle.has_method("enemy_candidates_near")) else battle.units_near(my_pos, range_cap)
 	for u in candidates:
 		# 资源点（金矿/林木）不是攻击目标——否则敌人冲过来一直砍树；
 		# 被绑缚待救者（captive）亦非攻击目标——否则刽子手会在救援前先把人砍死。
 		if u == self or not is_instance_valid(u) or u.faction == faction or u.hp <= 0.0 \
-				or u.is_resource or u.garrisoned or u.story_outcome != "" or u.is_captive or u._pending_build or chase_blocked(u):
+				or u.is_resource or u.garrisoned or not u.story_outcome.is_empty() or u.is_captive or u._pending_build or u._invis_t > 0.0:
+			continue
+		var d2: float = my_pos.distance_squared_to(u.position)
+		if d2 > range_cap_sq:
+			continue
+		var limit := minf(range_cap, 75.0) if u.hidden_in_reeds else range_cap
+		if u.hidden_in_reeds and d2 > limit * limit:
+			continue
+		if chase_blocked(u):
 			continue
 		# 战役目标物可被玩家明确集火或受真实范围伤害，但不得被闲置单位自动当成下一个敌人。
 		# 黄泥冈纲担用此规则避免护卫倒下后，夺纲好汉自行砍坏必须带走的任务物件。
 		if bool(u.get_meta("campaign_no_auto_target", false)):
 			continue
-		if u._invis_t > 0.0:
-			continue   # 主动隐身：完全不可索敌（出手/施法才现形）
-		if battle != null and battle.has_method("target_visible_to") and not battle.target_visible_to(self, u):
+		if check_fog_vis and (not real_battle or u.faction == FACTION_GUAN) and not battle.target_visible_to(self, u):
 			continue
-		var d: float = position.distance_to(u.position)
-		var limit := range_cap
-		if u.hidden_in_reeds:
-			limit = minf(limit, 75.0)  # 芦苇荡里的伏兵很难被发现
-		if d > limit:
-			continue
+		var d := sqrt(d2)
 		var score := (-d + (24.0 if u == _target else 0.0)) if closest_first else _target_score(u, d)
 		if score > best_s:
 			best = u
@@ -2655,19 +2673,20 @@ func _follow_path(delta: float) -> bool:
 	if _group_cap > 0.0 and (_state == ST_MOVE or _state == ST_AMOVE):
 		sp = minf(sp, _group_cap)   # _group_cap 是下令时队伍最慢成员的实际速度上限
 	var step := sp * delta
+	var has_step_check: bool = battle != null and (battle.get_script() == Battle or battle.has_method("can_unit_step"))
 	# 中间路点到达半径放宽：被挤开时不必精确踩点（精确踩点会和挤开逻辑互相拉锯）
 	var arrive := maxf(step, 4.0) if _path_i >= _path.size() - 1 else 14.0
 	if dist <= arrive:
 		if _path_i >= _path.size() - 1:
 			# 终点被敌方身体占住时视作已到邻接位，不把最后几像素硬吸进对方体内。
-			if map._segment_open(position, wp, movement_profile) and (battle == null or not battle.has_method("can_unit_step") or battle.can_unit_step(self, wp)):
+			if map._segment_open(position, wp, movement_profile) and (not has_step_check or battle.can_unit_step(self, wp)):
 				position = wp
 		_path_i += 1
 		return _path_i >= _path.size()
 	var next := position + dir / dist * step
 	_face_dir(dir)
 	var next_map_open := map._segment_open(position, next, movement_profile)
-	var next_body_open: bool = next_map_open and (battle == null or not battle.has_method("can_unit_step") or battle.can_unit_step(self, next))
+	var next_body_open: bool = next_map_open and (not has_step_check or battle.can_unit_step(self, next))
 	if next_body_open:
 		position = next
 		_stepped = true
@@ -2678,8 +2697,8 @@ func _follow_path(delta: float) -> bool:
 		var ny := Vector2(position.x, next.y)
 		var nx_map_open := absf(dir.x) > 0.5 and map._segment_open(position, nx, movement_profile)
 		var ny_map_open := absf(dir.y) > 0.5 and map._segment_open(position, ny, movement_profile)
-		var nx_body_open: bool = nx_map_open and (battle == null or not battle.has_method("can_unit_step") or battle.can_unit_step(self, nx))
-		var ny_body_open: bool = ny_map_open and (battle == null or not battle.has_method("can_unit_step") or battle.can_unit_step(self, ny))
+		var nx_body_open: bool = nx_map_open and (not has_step_check or battle.can_unit_step(self, nx))
+		var ny_body_open: bool = ny_map_open and (not has_step_check or battle.can_unit_step(self, ny))
 		if nx_body_open:
 			position = nx
 			_stepped = true

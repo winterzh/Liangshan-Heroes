@@ -453,13 +453,16 @@ func _smooth_path(from_w: Vector2, raw: PackedVector2Array, profile: String = "l
 func _segment_open(a: Vector2, b: Vector2, profile: String = "land") -> bool:
 	# Separation and movement often query sub-cell segments. Validate the bounds
 	# once, then reuse endpoint cells instead of converting each endpoint twice.
-	if not (a.x >= 0 and a.y >= 0 and a.x < w * CELL and a.y < h * CELL \
-			and b.x >= 0 and b.y >= 0 and b.x < w * CELL and b.y < h * CELL):
+	var max_x := float(w * CELL)
+	var max_y := float(h * CELL)
+	if not (a.x >= 0.0 and a.y >= 0.0 and a.x < max_x and a.y < max_y \
+			and b.x >= 0.0 and b.y >= 0.0 and b.x < max_x and b.y < max_y):
 		return false
 	# Bounds above imply finite non-negative coordinates: truncation equals floor,
 	# and endpoint cells need neither clamping nor another bounds check.
-	var c := Vector2i(a / float(CELL))
-	var cb := Vector2i(b / float(CELL))
+	var inv_cell := 1.0 / float(CELL)
+	var c := Vector2i(int(a.x * inv_cell), int(a.y * inv_cell))
+	var cb := Vector2i(int(b.x * inv_cell), int(b.y * inv_cell))
 	var nav := astar_water if profile == "water" else astar
 	if nav.is_point_solid(c):
 		return false

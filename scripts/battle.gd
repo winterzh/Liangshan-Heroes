@@ -6054,14 +6054,15 @@ func units_near(pos: Vector2, radius: float) -> Array:
 	if _grid.is_empty():
 		return units   # 网格尚未构建(自检/首帧)→退回全表，正确性优先(调用方有精确距离判定)
 	var out: Array = []
-	var rr := int(ceil(radius / GRID_CELL))
-	var cx := int(floor(pos.x / GRID_CELL))
-	var cy := int(floor(pos.y / GRID_CELL))
+	var inv_cell := 1.0 / GRID_CELL
+	var rr := ceili(radius * inv_cell)
+	var cx := floori(pos.x * inv_cell)
+	var cy := floori(pos.y * inv_cell)
 	for gy in range(cy - rr, cy + rr + 1):
 		for gx in range(cx - rr, cx + rr + 1):
-			var k := Vector2i(gx, gy)
-			if _grid.has(k):
-				out.append_array(_grid[k])
+			var bucket: Variant = _grid.get(Vector2i(gx, gy))
+			if bucket != null:
+				out.append_array(bucket)
 	return out
 
 
@@ -6073,9 +6074,10 @@ func enemy_candidates_near(pos: Vector2, radius: float, faction: int) -> Array:
 		for u in units:
 			if is_instance_valid(u) and u.faction != faction: out.append(u)
 		return out
-	var rr := int(ceil(radius / GRID_CELL))
-	var cx := int(floor(pos.x / GRID_CELL))
-	var cy := int(floor(pos.y / GRID_CELL))
+	var inv_cell := 1.0 / GRID_CELL
+	var rr := ceili(radius * inv_cell)
+	var cx := floori(pos.x * inv_cell)
+	var cy := floori(pos.y * inv_cell)
 	for gy in range(cy - rr, cy + rr + 1):
 		for gx in range(cx - rr, cx + rr + 1):
 			var bucket: Variant = _grid.get(Vector2i(gx, gy))
@@ -6103,19 +6105,22 @@ func can_unit_step(mover: Unit, next: Vector2) -> bool:
 	if blockers.is_empty():
 		return true
 	var radius_q := mover.radius + 34.0
-	var rr := int(ceil(radius_q / GRID_CELL))
-	var cx := int(floor(next.x / GRID_CELL))
-	var cy := int(floor(next.y / GRID_CELL))
+	var inv_cell := 1.0 / GRID_CELL
+	var rr := ceili(radius_q * inv_cell)
+	var cx := floori(next.x * inv_cell)
+	var cy := floori(next.y * inv_cell)
+	var m_rad := mover.radius
+	var m_prof := mover.movement_profile
 	for gy in range(cy - rr, cy + rr + 1):
 		for gx in range(cx - rr, cx + rr + 1):
 			var bucket: Variant = blockers.get(Vector2i(gx, gy))
 			if bucket == null:
 				continue
 			for other in bucket:
-				if not is_instance_valid(other) or other.hp <= 0.0 or other.garrisoned or other.story_outcome != "" or other.movement_profile != mover.movement_profile:
+				if not is_instance_valid(other) or other.hp <= 0.0 or other.garrisoned or not other.story_outcome.is_empty() or other.movement_profile != m_prof:
 					continue
 				var diff: Vector2 = next - other.position
-				var min_d: float = mover.radius + other.radius + 2.0
+				var min_d: float = m_rad + other.radius + 2.0
 				if diff.length_squared() < min_d * min_d:
 					return false
 	return true

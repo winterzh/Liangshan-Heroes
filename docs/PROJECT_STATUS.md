@@ -1,5 +1,11 @@
 # 当前项目总览
 
+## 2026-12-04 交战物理热路径优化（群体分离／索敌／寻路网格）
+
+完成一轮针对 126 单位交战物理热路径的零字段、零玩法变动优化（[crowd_separation.gd](file:///d:/AI项目/水浒/开发工程/scripts/crowd_separation.gd)、[unit.gd](file:///d:/AI项目/水浒/开发工程/scripts/unit.gd)、[battle.gd](file:///d:/AI项目/水浒/开发工程/scripts/battle.gd)、[game_map.gd](file:///d:/AI项目/水浒/开发工程/scripts/game_map.gd)）：
+- 群体分离新增单运动态快路径并压缩 `NONCOMBAT` 位标志；单位物理去除重复 RNG 校验、无技能槽/无锁敌调用与冗余 `has_method`，索敌先距方剔除；网格与线段查询改用倒数与整型取整。
+- 隔离实机复验：126 单位归一化对照 `separation` -6.6%、`grid` -6.0%、总物理 -3.2%；优化等价回归 **24/24 PASS**、HUD 专项 **34/34 PASS**、第 8 关真实 Vulkan 两进程恢复 **14/14 PASS**（未导出新成品包、未动 `main`、未上传 Steam）。
+
 ## 2026-12-04 本体 HUD 逐帧性能打磨与英雄头像栏悬浮提示／复活倒计时优化
 
 围绕本地本体性能长尾与桌面微操体验完成一轮低风险打磨（不新增 `Battle` / `Unit` / `Level` 实例字段，不改动存档结构与玩法数值）：
