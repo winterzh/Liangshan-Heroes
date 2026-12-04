@@ -1133,7 +1133,9 @@ func _build_resource_bar() -> void:
 	hb.add_theme_constant_override("separation", 20)
 	_res_bar.add_child(hb)
 	_res_gold = _res_label(hb, Color("ffd24a"))
+	Localize.bind_text(_res_gold, "黄金储量 · 当前采金喽啰数", &"tooltip_text")
 	_res_wood = _res_label(hb, Color("b6883f"))
+	Localize.bind_text(_res_wood, "木材储量 · 当前伐木喽啰数", &"tooltip_text")
 	_res_pop = _res_label(hb, UITheme.PAPER_MUTED)
 	# 闲置喽啰徽标（可点）：有闲置工人时高亮，点击轮流跳选（. 键同效）
 	_res_idle = Button.new()
@@ -1146,6 +1148,7 @@ func _build_resource_bar() -> void:
 	_res_idle.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_res_idle.add_theme_constant_override("outline_size", 4)
 	_res_idle.visible = false
+	Localize.bind_text(_res_idle, "点击轮流选中并定位闲置喽啰（快捷键 .）", &"tooltip_text")
 	_res_idle.pressed.connect(func() -> void:
 		if battle != null:
 			battle._cycle_idle_worker())
@@ -1154,6 +1157,7 @@ func _build_resource_bar() -> void:
 
 func _res_label(parent: Control, col: Color) -> Label:
 	var l := Label.new()
+	l.mouse_filter = Control.MOUSE_FILTER_PASS
 	l.add_theme_font_size_override("font_size", 19)
 	l.add_theme_color_override("font_color", col)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
@@ -1332,6 +1336,7 @@ func _build_bottom_panel() -> void:
 	_bottom_margin.add_child(hbox)
 
 	minimap = Minimap.new()
+	Localize.bind_text(minimap, "左键定位镜头 · 右键下达行军或攻击令", &"tooltip_text")
 	hbox.add_child(minimap)
 
 	_bottom_hint = Label.new()
@@ -3463,6 +3468,8 @@ class UnitIcon extends Control:
 	var _redraw_accum := 0.0
 	var _tip_name := ""
 	var _tip_count := -1
+	var _tip_hp := -1
+	var _tip_max_hp := -1
 	var _tip_locale := ""
 
 	func _init() -> void:
@@ -3475,11 +3482,15 @@ class UnitIcon extends Control:
 			return
 		_redraw_accum = 0.0
 		if is_instance_valid(unit):
-			if unit.display_name != _tip_name or count != _tip_count or Localize.locale != _tip_locale:
+			var cur_hp := int(ceil(unit.hp)) if count <= 1 else -1
+			var cur_max := int(ceil(unit.max_hp)) if count <= 1 else -1
+			if unit.display_name != _tip_name or count != _tip_count or cur_hp != _tip_hp or cur_max != _tip_max_hp or Localize.locale != _tip_locale:
 				_tip_name = unit.display_name
 				_tip_count = count
+				_tip_hp = cur_hp
+				_tip_max_hp = cur_max
 				_tip_locale = Localize.locale
-				tooltip_text = Localize.text(_tip_name) if count <= 1 else "%s ×%d" % [Localize.text(_tip_name), count]
+				tooltip_text = Localize.format_text("%s · 生命 %d/%d", [Localize.text(_tip_name), cur_hp, cur_max]) if count <= 1 else Localize.format_text("%s ×%d · 点击仅选此类", [Localize.text(_tip_name), count])
 		queue_redraw()
 
 	func _draw() -> void:

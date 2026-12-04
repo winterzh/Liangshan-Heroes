@@ -1,5 +1,15 @@
 # 开发日志
 
+## 2026-12-04 第二章江州劫法场起事快捷按钮与 HUD 悬浮提示细节打磨
+
+继续打磨具体关卡微操手感与核心 HUD 交互提示（0 新增 `Battle`／`Unit`／`Level` 实例字段，完全兼容既有存档）：
+- **第二章《江州劫法场》起事阶段快捷入口**（[level2_jiangzhou_rts.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level2_jiangzhou_rts.gd) & [campaign_mission.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_mission.gd)）：新增「选中 · 李逵与燕顺」（`jiang_select_ambush`，已登记至 `CampaignMission.LEVEL_BUTTON_IDS["level2"]`）。仅在开战后且尚未起事前显示，点击选中二人并将镜头定位至尚未就位者，不自动下令移动；按西街／南巷就位进度给出对应状态反馈，起事后自动隐藏。
+- **HUD 资源条／小地图／选区图标提示打磨**（[hud.gd](file:///d:/AI项目/水浒/开发工程/scripts/hud.gd)）：为 `_res_label()` 补齐 `MOUSE_FILTER_PASS` 使资源条悬浮提示生效；为黄金、木材、闲置喽啰（标注快捷键 `.`）与小地图（标注左键定位／右键行军攻击）绑定四语 `tooltip_text`；为 `UnitIcon` 单体补齐实时生命值（`%s · 生命 %d/%d`）、为叠堆图标补齐点击筛选提示（`%s ×%d · 点击仅选此类`）。在 [catalog.json](file:///d:/AI项目/水浒/开发工程/assets/localization/catalog.json) 补齐 13 条简中／繁中／英语／日语词条（保持 CRLF）。
+- **隔离实机验证（RTX 4060 · Vulkan Forward+ · `STEAM_DISABLED=1` · 隔离 `APPDATA`，未导出新成品包、未动 `main`、未上传 Steam）**：
+  - 第二章与 HUD 微交互专项（含 `LevelState.audit_declarations("level2")`、四语切换、纯选人不自动移动、两路进度反馈、起事自动收起、`UnitIcon` 血量/叠堆提示）：**40/40 PASS**。
+  - 第二章真实 Vulkan 两进程存读档闭环：进程 1 正常菜单进场、选中劫场双雄后 `ContinueFlow.request_save_exit(b)` 落盘退出（`L2_SAVE_RC=0`）；进程 2 独立重启 `ContinueFlow.request_continue(menu)` 恢复后按钮、资源/小地图提示、进度反馈与起事收起 **9/9 PASS**（`L2_RESTORE_RC=0`，0 泄漏）。
+  - 既有优化等价性回归 **24/24 PASS**；HUD 打磨专项回归 **34/34 PASS**。
+
 ## 2026-12-04 交战物理热路径优化（群体分离／索敌／寻路网格）
 
 继续针对 126 单位高密度交战的三大物理热点做零字段、零玩法变动的底层优化（0 新增 `Battle`／`Unit`／`Level` 实例字段，存档兼容）：

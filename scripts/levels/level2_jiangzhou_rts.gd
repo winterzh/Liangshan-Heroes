@@ -30,6 +30,7 @@ const RESCUE_ORDERS := {
 	"jiang_rescue_song": ["free_song", "派人救宋江"],
 	"jiang_rescue_dai": ["free_dai", "派人救戴宗"],
 }
+const SELECT_AMBUSH_BUTTON := "jiang_select_ambush"
 const DEADLINE := 150.0
 var camps: Array[Unit]=[]
 var named_units: Dictionary={}
@@ -268,6 +269,7 @@ func on_start(b) -> void:
 	for i in range(2): b.mission.add_action("cache_%d"%i,Localize.text("夺取补给 · 100金60木"),CACHE_CELLS[i]+Vector2i(0,2),RESCUERS,2,64)
 	b.mission.add_action("west_street","李逵 · 西街就位",Vector2i(22,25),["li_kui"],0.7,64)
 	b.mission.add_action("south_lane","燕顺 · 南巷接应",Vector2i(27,29),["yan_shun"],0.7,64)
+	_update_ambush_button(b)
 	b.msg("有限金木共用，接应营正常付费、计时补兵。附近补给棚只可领取一次；派人取粮的同时别耽误150秒行刑限时。",9)
 func _retry(b,key: String,text: String) -> void:
 	if not b.mission.actions.has(key): return
@@ -293,6 +295,60 @@ func _uprising(b,actor) -> void:
 	b.mission.set_title("劫场 · 先打刽子手")
 	b.mission.set_objective("两名刽子手倒下即可停刑，再分别解缚。东街巡防营32秒后开始付费补军，最多8人；拆营可断援。")
 	for key in ["west_street","south_lane","first_axes"]: b.mission.block_action(key,"已经起事，直接攻击刽子手并救人。")
+	_update_ambush_button(b)
+
+func _ambush_pair() -> Array[Unit]:
+	var pair: Array[Unit] = []
+	for key in ["li_kui", "yan_shun"]:
+		var u: Variant = named_units.get(key)
+		if active(u):
+			pair.append(u)
+	return pair
+
+func _update_ambush_button(b) -> void:
+	if b.mission == null:
+		return
+	var button: Button = b.mission.find_level_button(SELECT_AMBUSH_BUTTON)
+	var should_show: bool = b.phase == b.Phase.FIGHT and not alarm and not _ambush_pair().is_empty()
+	if not should_show:
+		if is_instance_valid(button):
+			button.visible = false
+		return
+	if not is_instance_valid(button):
+		b.mission.add_level_button(SELECT_AMBUSH_BUTTON, "选中 · 李逵与燕顺",
+			"选中并定位李逵与燕顺，便于分路就位；移动与出手仍由玩家下令。")
+	else:
+		button.visible = true
+
+func _select_ambush_pair(b) -> void:
+	if alarm:
+		_update_ambush_button(b)
+		b.mission.set_feedback("已经起事，直接攻击刽子手并救人。")
+		return
+	var pair := _ambush_pair()
+	if pair.is_empty():
+		_update_ambush_button(b)
+		b.mission.set_feedback("李逵与燕顺均不在场。")
+		return
+	b.select_members(pair, false)
+	var li: Unit = named_units.get("li_kui")
+	var yan: Unit = named_units.get("yan_shun")
+	var west_done: bool = b.mission.has_event("west_street")
+	var south_done: bool = b.mission.has_event("south_lane")
+	var focus_unit: Unit = pair[0]
+	if active(li) and not west_done:
+		focus_unit = li
+	elif active(yan) and not south_done:
+		focus_unit = yan
+	b.center_camera_cell(b.map.world_to_cell(focus_unit.position))
+	if west_done and south_done:
+		b.mission.set_feedback("两路已就位，可令李逵排头动手打断行刑。")
+	elif west_done:
+		b.mission.set_feedback("李逵已在西街就位，请带燕顺前往南巷接应。")
+	elif south_done:
+		b.mission.set_feedback("燕顺已在南巷就位，请带李逵前往西街就位。")
+	else:
+		b.mission.set_feedback("已选中李逵与燕顺。可分别带往西街与南巷就位，再由李逵排头劫场。")
 
 func _bailong_party() -> Array[Unit]:
 	var members: Array[Unit] = []
@@ -899,6 +955,7 @@ func process(b,delta: float) -> void:
 		b.lose("救援队已覆没，接应营也无法再补兵，无人能解救囚徒。下次请保留后队或补兵钱粮。")
 		return
 	if not alarm:
+		_update_ambush_button(b)
 		for u in b.units:
 			if active(u) and u.faction==0 and not u.is_building and is_instance_valid(u._target) and u._target.faction==1:
 				_uprising(b,u)
@@ -924,6 +981,9 @@ func process(b,delta: float) -> void:
 			b.mission.set_objective("核心营救已达成。可立即开船；要全员脱险印，先让好汉办理码头收队，再亲自带六人撤回安全登船点。")
 		depart_button=b.mission.add_level_button("jiang_depart","开船通关 · 宋江戴宗已登船")
 func activate_mission_button(b, button_id: String) -> void:
+	if button_id == SELECT_AMBUSH_BUTTON:
+		_select_ambush_pair(b)
+		return
 	if RESCUE_ORDERS.has(button_id):
 		_order_rescue(b, RESCUE_ORDERS[button_id][0])
 		return

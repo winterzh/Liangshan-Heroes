@@ -1,5 +1,12 @@
 # 当前项目总览
 
+## 2026-12-04 第二章江州劫法场起事快捷按钮与 HUD 悬浮提示细节打磨
+
+完成第二章起事阶段快捷微操与 HUD 核心控件悬浮提示打磨（0 新增实例字段，存档兼容）：
+- 第二章《江州劫法场》新增「选中 · 李逵与燕顺」（`jiang_select_ambush`），开战后纯选中并定位未就位好汉、按两路进度提示、起事后自动隐藏。
+- HUD 资源条（金／木／人口／闲置 `.` 键）、小地图与选区 `UnitIcon`（单体生命／叠堆点击筛选）补齐四语悬浮提示并修复资源标签 `MOUSE_FILTER_PASS`；`catalog.json` 补齐 13 条四语词条。
+- 隔离实机复验：第二章与 HUD 专项 **40/40 PASS**、第二章真 Vulkan 两进程存读档 **`L2_SAVE_RC=0` / `L2_RESTORE_RC=0`（9/9 PASS）**、等价回归 **24/24 PASS**、HUD 打磨专项 **34/34 PASS**（未导出新成品包、未动 `main`、未上传 Steam）。
+
 ## 2026-12-04 交战物理热路径优化（群体分离／索敌／寻路网格）
 
 完成一轮针对 126 单位交战物理热路径的零字段、零玩法变动优化（[crowd_separation.gd](file:///d:/AI项目/水浒/开发工程/scripts/crowd_separation.gd)、[unit.gd](file:///d:/AI项目/水浒/开发工程/scripts/unit.gd)、[battle.gd](file:///d:/AI项目/水浒/开发工程/scripts/battle.gd)、[game_map.gd](file:///d:/AI项目/水浒/开发工程/scripts/game_map.gd)）：

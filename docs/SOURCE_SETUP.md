@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-04 第二章江州劫法场起事快捷按钮与 HUD 悬浮提示细节打磨
+
+本轮改动涉及 `scripts/campaign_mission.gd`、`scripts/levels/level2_jiangzhou_rts.gd`、`scripts/hud.gd`、`assets/localization/catalog.json`（0 新增实例字段，不改存档格式）：第二章/HUD 专项 40/40、第二章两进程 Vulkan 存读档 9/9（双 `RC=0`）、等价回归 24/24、HUD 打磨 34/34 全过。未导出新成品包、未动 `main`、未上传 Steam。
+
 ## 2026-12-04 交战物理热路径优化（群体分离／索敌／寻路网格）
 
 本轮改动涉及 `scripts/crowd_separation.gd`、`scripts/unit.gd`、`scripts/battle.gd`、`scripts/game_map.gd`（0 新增实例字段，不改存档格式）：等价回归 24/24、HUD 专项 34/34、第 8 关两进程 Vulkan 恢复 14/14 全过。未导出新成品包、未动 `main`、未上传 Steam。
