@@ -6646,40 +6646,46 @@ func _hover_kind_at(p: Vector2) -> String:
 	var has_build := false
 	var has_repair := false
 	var has_select := false
-	# 单遍扫描单位列表，按优先级提前短路，避免每帧悬停空地时 7 次全表投影。
+	# 单遍扫描单位列表，按优先级提前短路，并用等距 X 坐标 (pos.x - pos.y) 提前剔除远端单位。
+	var px: float = p.x
 	for u in units:
 		if not is_instance_valid(u):
 			continue
+		var upos: Vector2 = u.position
+		var sx_dx: float = absf((upos.x - upos.y) - px)
 		if has_attack:
 			# 仅驻军(且已选可动单位)可压过攻击，其余单位可直接跳过。
 			if u.faction == Unit.FACTION_LIANG and u.is_building and u.garrison_cap > 0 \
 					and not u.is_constructing and u.hp > 0.0 and u.passengers.size() < u.garrison_cap:
 				var gr := maxf(u.radius + bld_tol, GameMap.building_visual_px(GameMap.footprint_half_for(u.radius)) * 0.5)
-				if to_screen(u.position).distance_squared_to(p) <= gr * gr:
+				if sx_dx <= gr + 0.01 and to_screen(upos).distance_squared_to(p) <= gr * gr:
 					return "garrison"
 			continue
 		if u.is_resource:
 			if u.res_left > 0.0:
-				var ro := to_screen(u.position)
 				var s: float = u.radius * 3.4
-				var dx: float = absf(p.x - ro.x)
-				var dy: float = p.y - ro.y
-				if dx <= s * 0.44 + 4.0 and dy >= -s * 0.82 and dy <= s * 0.16 + 4.0:
-					var cy := dy + s * 0.34
-					var rd2 := dx * dx + cy * cy
-					if rd2 < best_res_d2:
-						best_res_d2 = rd2
-						best_res = u
+				if sx_dx <= s * 0.44 + 4.01:
+					var ro := to_screen(upos)
+					var dx: float = absf(px - ro.x)
+					var dy: float = p.y - ro.y
+					if dx <= s * 0.44 + 4.0 and dy >= -s * 0.82 and dy <= s * 0.16 + 4.0:
+						var cy := dy + s * 0.34
+						var rd2 := dx * dx + cy * cy
+						if rd2 < best_res_d2:
+							best_res_d2 = rd2
+							best_res = u
 			continue
 		if u.hp <= 0.0:
 			continue
 		if u.faction == Unit.FACTION_GUAN:
 			if u.garrisoned or not u.story_outcome.is_empty() or u._invis_t > 0.0:
 				continue
-			if fog and not is_visible_world(u.position):
-				continue
 			var er: float = u.radius + enemy_tol
-			if to_screen(u.position).distance_squared_to(p) <= er * er:
+			if sx_dx > er + 0.01:
+				continue
+			if fog and not is_visible_world(upos):
+				continue
+			if to_screen(upos).distance_squared_to(p) <= er * er:
 				if not has_mover:
 					return "attack"
 				has_attack = true
@@ -6693,21 +6699,28 @@ func _hover_kind_at(p: Vector2) -> String:
 			var need_select: bool = best_res == null and not has_build and not has_repair and not has_select
 			if not (need_garrison or need_build or need_repair or need_select):
 				continue
-			var d2: float = to_screen(u.position).distance_squared_to(p)
-			if need_garrison:
-				var gr := maxf(u.radius + bld_tol, GameMap.building_visual_px(GameMap.footprint_half_for(u.radius)) * 0.5)
-				if d2 <= gr * gr:
-					return "garrison"
+			var bld_r := 0.0
+			var max_r := 0.0
+			if need_garrison or need_repair:
+				bld_r = maxf(u.radius + bld_tol, GameMap.building_visual_px(GameMap.footprint_half_for(u.radius)) * 0.5)
+				max_r = bld_r
+			elif need_build:
+				max_r = u.radius + 10.0
+			else:
+				max_r = u.radius + 8.0
+			if sx_dx > max_r + 0.01:
+				continue
+			var d2: float = to_screen(upos).distance_squared_to(p)
+			if need_garrison and d2 <= bld_r * bld_r:
+				return "garrison"
 			if need_build:
 				var cr: float = u.radius + 10.0
 				if d2 <= cr * cr:
 					has_build = true
 					continue
-			if need_repair:
-				var rr := maxf(u.radius + bld_tol, GameMap.building_visual_px(GameMap.footprint_half_for(u.radius)) * 0.5)
-				if d2 <= rr * rr:
-					has_repair = true
-					continue
+			if need_repair and d2 <= bld_r * bld_r:
+				has_repair = true
+				continue
 			if need_select:
 				var sr: float = u.radius + 8.0
 				if d2 <= sr * sr:
@@ -6718,7 +6731,7 @@ func _hover_kind_at(p: Vector2) -> String:
 			if u.garrisoned or not u.story_outcome.is_empty():
 				continue
 			var ur: float = u.radius + unit_tol
-			if to_screen(u.position).distance_squared_to(p) <= ur * ur:
+			if sx_dx <= ur + 0.01 and to_screen(upos).distance_squared_to(p) <= ur * ur:
 				has_select = true
 	if has_attack:
 		return "attack"
