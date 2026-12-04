@@ -13,6 +13,7 @@ var locale := "zh_CN"
 var _test_override := false
 var _translations: Array[Translation] = []
 var _bindings: Dictionary = {}
+var _bind_text_cache: Dictionary = {}
 var _display_sources: Dictionary = {}
 var _formatted_sources: Dictionary = {}
 const FORMAT_HISTORY_LIMIT := 512
@@ -150,13 +151,12 @@ func bind_text(target: Object, source: String, property: StringName = &"text", s
 		return
 	var key := _binding_key(target, property)
 	var existing: Variant = _bindings.get(key)
+	var cached: Variant = _bind_text_cache.get(key)
 	var fmt: Variant = _formatted_sources.get(source)
-	if existing is Dictionary:
+	if existing is Dictionary and cached is Array:
 		var eb: Dictionary = existing
-		if eb.get("_bt_locale", "") == locale \
-				and eb.get("_bt_input", "") == source \
-				and eb.get("suffix", "") == suffix \
-				and target.get(property) == eb.get("_bt_rendered"):
+		var ca: Array = cached
+		if ca[0] == locale and ca[1] == source and ca[2] == suffix and target.get(property) == ca[3]:
 			if fmt == null:
 				if not eb.has("args") and not eb.has("render") and eb.get("source") == _display_sources.get(source, source):
 					return
@@ -170,8 +170,8 @@ func bind_text(target: Object, source: String, property: StringName = &"text", s
 	else:
 		descriptor = {"source": _display_sources.get(source, source)}
 	descriptor["suffix"] = suffix
-	descriptor["_bt_input"] = source
 	_bind(target, property, descriptor)
+	_bind_text_cache[key] = [locale, source, suffix, target.get(property)]
 
 
 ## Refresh already rendered, recent built-in log text; never apply to player input.
@@ -265,7 +265,9 @@ func bind_render(target: Object, render: Callable, property: StringName = &"text
 
 func unbind(target: Object, property: StringName = &"text") -> void:
 	if is_instance_valid(target):
-		_bindings.erase(_binding_key(target, property))
+		var key := _binding_key(target, property)
+		_bindings.erase(key)
+		_bind_text_cache.erase(key)
 
 
 func create_selector() -> OptionButton:
@@ -322,11 +324,14 @@ func _bind(target: Object, property: StringName, binding: Dictionary) -> void:
 		return
 	var key := _binding_key(target, property)
 	var existed := _bindings.has(key)
+	_bind_text_cache.erase(key)
 	binding["target"] = weakref(target)
 	binding["property"] = property
 	_bindings[key] = binding
 	if target is Node and not existed:
-		(target as Node).tree_exiting.connect(func() -> void: _bindings.erase(key), CONNECT_ONE_SHOT)
+		(target as Node).tree_exiting.connect(func() -> void:
+			_bindings.erase(key)
+			_bind_text_cache.erase(key), CONNECT_ONE_SHOT)
 	_render_binding(binding)
 
 
@@ -345,16 +350,13 @@ func _render_binding(binding: Dictionary) -> bool:
 	else:
 		rendered = text(binding["source"])
 	var final_text := rendered + String(binding.get("suffix", ""))
-	binding["_bt_locale"] = locale
-	binding["_bt_rendered"] = final_text
 	if target.get(binding["property"]) != final_text:
 		target.set(binding["property"], final_text)
 	return true
 
 
 func _refresh_bindings() -> void:
+	_bind_text_cache.clear()
 	for key in _bindings.keys():
-		var binding: Dictionary = _bindings[key]
-		binding.erase("_bt_input")
-		if not _render_binding(binding):
+		if not _render_binding(_bindings[key]):
 			_bindings.erase(key)
