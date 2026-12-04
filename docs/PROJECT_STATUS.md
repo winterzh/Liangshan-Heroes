@@ -1,5 +1,15 @@
 # 当前项目总览
 
+## 2026-12-04 悬停检测剔除、候选包导出与 600 秒六入口长测记录
+
+提交 `0b67c80b` 在 `Battle._hover_kind_at()` 中增加等距 X 坐标（`pos.x - pos.y`）提前剔除，并清理了重新导入时在 `assets/campaign/environment/level7/` 生成的 10 个未跟踪 `.png.import` 文件。源码树等价性脚本 24/24 通过，146 单位空地悬停 `Battle._process` 从 175 us 再降至 98 us（较优化前 262–286 us 累计降约 65%）。
+
+在隔离目录完成 `0b67c80b` 的 Windows Desktop 正式导出（`LiangshanHeroes.exe`，1,422,366,728 字节，SHA-256 `F564D1A2FF8736345301C2CBEB08FCFBD04A3DC2D3E6F646C342DC2BCCF4E639`），隔离离线启动冒烟退出码 0（未上传 Steam，未动 `main`）。
+
+在独占引擎槽位运行 600 秒六入口 Vulkan Forward+ 长测（实际 617.3 秒、10 个完整分钟、34 次进出、隔离 `APPDATA`、`STEAM_DISABLED=1`）：
+- 帧时与引擎内部指标全项通过：各完整分钟最差 P95／P99 为 14.245／14.718 ms（门槛 16.7／33.3 ms），全过程最差单帧 184.712 ms（较历史 304–340 ms 明显收敛），0 警告，0 孤儿节点；热基线后 `private_bytes` +28.9 MiB、`godot_static_bytes` +0.4 MiB、`render_texture_bytes` -0.7 MiB、`render_video_bytes` -2.0 MiB、`object_count` -10、`resource_count` +2 均通过收敛检查。
+- 原始失败项如实保留：`working_set_bytes` 由热基线 1,035.7 MiB 回升至 1,521.2 MiB（+485.5 MiB，超过 128 MiB 门槛，且仍低于平稳的 `private_bytes` 2,018.6 MiB），导致该轮长测脚本总状态返回 FAIL，不作为正式发布放行收据，后续打包发布前需在物理内存空闲状态下复跑确认。
+
 ## 2026-12-04 入口文档同步与进场/交战长尾优化
 
 已同步更新根目录 `README.md`、`CHANGELOG.md` 与 `docs/README.md`，对齐 Steam Windows 正式版 Build 26921663（源码 `6c84c543`）及 2026-11-25 发布的 Build 26918086 / 26915924 回执与公告链接。
