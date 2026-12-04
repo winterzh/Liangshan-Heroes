@@ -1,5 +1,14 @@
 # 当前项目总览
 
+## 2026-12-04 候选 d5e8675d 存档修复、第 8 关两进程 Vulkan 复验与 600 秒长测全绿通过
+
+在第 8 关真实两进程 Vulkan 存读档复验中捕获并修复一处发布级存档回归（提交 `d5e8675d`）：先前优化 `Localize.bind_text()` 时写入 `Localize._bindings` 的缓存键被 `run_campaign_presentation_state.gd` 严格字段白名单拦截（`UNKNOWN_LOCALIZATION_FIELD`）。现已将缓存迁至独立 `_bind_text_cache` 字典，保持 `_bindings` 结构 100% 原始纯净，同时保留 60 Hz 零分配快路径。
+
+基于 `d5e8675d` 完成三项隔离实机验证（全部使用隔离 `APPDATA`、`STEAM_DISABLED=1`，未上传 Steam、未动 `main`）：
+- **第 8 关两进程真实 Vulkan 存读档闭环**：进程 1 正常菜单进场、核对「选中 · 柴进与乐和」四语实时切换与纯选人不自动移动、暂停后走正式 `ContinueFlow.request_save_exit()` 写槽退出（`RC1=0`）；进程 2 独立重启后 `ContinueFlow.request_continue()` 读档恢复，按钮、暴露提示、放行提示、入牢自动收起及「派时迁去举火」接续 **14/14 PASS**（`RC2=0`，0 泄漏）。
+- **Windows 候选导出与离线冒烟**：导出 `LiangshanHeroes.exe`（`1,422,397,288` 字节，SHA-256 `1792DBAE35B6FF793E6BCEC6AAD29E8C8A0F752DB2EED099DC220CA2EE4E1E67`，退出码 `0`），隔离 Vulkan Forward+ 离线启动冒烟退出码 `0`。
+- **独占 600 秒六入口 Vulkan Forward+ 长测全绿通过**（起步空闲内存 5.58 GB，实跑 `602.277` 秒、10 个完整分钟、31 次进出、退出码 `0`、0 警告、0 孤儿节点）：各分钟最高 **P95／P99 为 14.469／21.881 ms**（门槛 16.7／33.3 ms），全程最差单帧 `258.223 ms`；热基线后 `working_set_bytes` +43.7 MiB、`private_bytes` +42.8 MiB、`godot_static_bytes` +0.5 MiB、`render_texture_bytes` -0.7 MiB、`render_buffer_bytes` -1.3 MiB、`render_video_bytes` -2.0 MiB、`object_count` -11、`resource_count` +2、`node_count` 0、`campaign.cfg` 字节未变，全部指标 `recovery_passed=true`、`monotonic_growth_detected=false`（`acceptance_eligible: true`, `passed: true`, `failures: []`；真人首玩节奏/平衡体验仍另行记录）。
+
 ## 2026-12-04 第八章大名府新增「选中 · 柴进与乐和」任务栏快捷按钮
 
 《智取大名府》开局与潜入阶段在任务栏新增「选中 · 柴进与乐和」（`daming_select_insiders`，已登记至 `CampaignMission.LEVEL_BUTTON_IDS["level8"]`），不新增任何关卡实例字段，保持旧档兼容：
