@@ -12,6 +12,7 @@ const SAFEHOUSE_RADIUS := 88.0
 const COVER_RECOVERY := 3.0
 const SEND_SCOUT_FIRE := "daming_send_scout_fire"
 const SEND_UNLOCK := "daming_send_rescuer"
+const SELECT_INSIDERS := "daming_select_insiders"
 const PRISON_DOOR := Vector2i(19,20)
 const PRISON_CHECK := Vector2i(19,24)
 const PRISON_INSIDE := Vector2i(18,18)
@@ -318,6 +319,7 @@ func on_start(b) -> void:
 	b.mission.add_actor_locator("daming_fire","shi_qian")
 	b.mission.add_map_locator("蔡福家 · 重整乔装",SAFEHOUSE)
 	b.mission.add_map_locator("南门外 · 接应集结",GATE_APPROACH)
+	_update_insiders_shortcut(b)
 	b.lit_cells[OUTPOST]=20.0
 	b.lit_cells[EXIT_CELL]=20.0
 	b.msg("城外军队可立即出击与经营；约115秒后两处营地开始付费补军。内应举火提供90秒进攻机会，不会免费生出接应军。",9)
@@ -475,9 +477,55 @@ func _order_scout_fire(b) -> void:
 	Sfx.play("order")
 
 
+func _infiltration_pair(b) -> Array:
+	var pair: Array = []
+	for u in [chai, yue]:
+		if _effective(u) and b.units.has(u) and u.faction == 0:
+			pair.append(u)
+	return pair
+
+
+func _insiders_shortcut_available(b) -> bool:
+	return b.phase == b.Phase.FIGHT and not b.hud.touch_ui and not rescued \
+		and not (_inside_prison(b, chai) and _inside_prison(b, yue)) \
+		and not _infiltration_pair(b).is_empty()
+
+
+func _update_insiders_shortcut(b) -> void:
+	var button: Button = b.mission.find_level_button(SELECT_INSIDERS)
+	if not _insiders_shortcut_available(b):
+		if button != null:
+			button.get_parent().remove_child(button)
+			button.queue_free()
+	elif button == null:
+		b.mission.add_level_button(SELECT_INSIDERS, "选中 · 柴进与乐和",
+			"选中并定位柴进与乐和；同到牢前受验并进入内院，不自动下令。")
+
+
+func _select_insiders(b) -> void:
+	if not _insiders_shortcut_available(b):
+		return
+	var pair := _infiltration_pair(b)
+	if pair.is_empty():
+		return
+	var goal_cell: Vector2i = PRISON_INSIDE if prison_open else PRISON_CHECK
+	var goal_pos: Vector2 = b.map.cell_to_world(goal_cell)
+	pair.sort_custom(func(a, z): return a.position.distance_squared_to(goal_pos) > z.position.distance_squared_to(goal_pos))
+	b.select_members(pair, false)
+	b.center_camera_cell(b.map.world_to_cell(pair[0].position))
+	var exposed := pair.any(func(u): return u._invis_t <= 0.0)
+	if exposed:
+		b.mission.set_status(Localize.text("已选中内应；暴露者需甩开守军，退回蔡福家停留3秒恢复乔装。"))
+	elif prison_open:
+		b.mission.set_status(Localize.text("已选中柴进、乐和；带二人进入牢院，再由时迁举火。"))
+	else:
+		b.mission.set_status(Localize.text("已选中柴进、乐和；同到牢前受验，再进入内院接应。"))
+
+
 func _update_briefing(b) -> void:
 	_update_fire_shortcut(b)
 	_update_unlock_shortcut(b)
+	_update_insiders_shortcut(b)
 	if rescued and gate_open and not b.hud.touch_ui:
 		_update_evacuation_button(b)
 	var next := _briefing(b)
@@ -718,6 +766,9 @@ func activate_mission_button(b,button_id: String) -> void:
 		return
 	if button_id == SEND_UNLOCK:
 		_order_unlock(b)
+		return
+	if button_id == SELECT_INSIDERS:
+		_select_insiders(b)
 		return
 	if not rescued: return
 	if button_id=="daming_evac_wounded":
