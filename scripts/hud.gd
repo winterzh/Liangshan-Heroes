@@ -157,6 +157,13 @@ var _intro_btn: Button
 var _intro_skip_btn: Button
 var _menu_btn: Button      # 触屏屏上「菜单」键（右上角）：等同安卓返回键，呼出暂停菜单
 var _eject_float: Button   # 桌面：选中有驻军建筑时浮在面板上方的「出击」键（命令卡挤不下时的可靠入口）
+var _hero_bar_last_units := -1
+var _hero_bar_verify_accum := 0.0
+var _eject_last_visible := false
+var _eject_last_count := -1
+var _eject_last_locale := ""
+var _res_last_state: Array = []
+var _res_pop_full_cached := -1
 
 
 func _ready() -> void:
@@ -1001,6 +1008,12 @@ func _build_hero_bar() -> void:
 func _refresh_hero_bar() -> void:
 	if _hero_bar == null or battle == null:
 		return
+	if _hero_bar_verify_accum < 0.25 and not _hero_keys.is_empty() \
+			and battle.has_method("hero_roster_matches_keys") \
+			and battle.hero_roster_matches_keys(_hero_keys, _hero_bar_last_units):
+		return
+	_hero_bar_verify_accum = 0.0
+	_hero_bar_last_units = battle.units.size() if "units" in battle else -1
 	var heroes: Array = _hero_roster_slots()
 	var keys: Array = []
 	for entry in heroes:
@@ -1254,16 +1267,23 @@ func _process(delta: float) -> void:
 	if touch_ui:
 		_refresh_touch_controls()
 		_refresh_skill_rail()
+	_hero_bar_verify_accum += delta
 	_refresh_hero_bar()   # 英雄快切栏：桌面与触屏都要刷新（含驻军英雄出击标记）
+	var au: Unit = battle.active_unit() if battle != null else null
 	if battle != null:
-		_rebuild_command_card()   # 逐帧按签名比对：生产/研究队列一变(下单/完成)即刷新命令卡与队列栏，无需重选建筑
+		_rebuild_command_card_for(au)   # 逐帧按签名比对：生产/研究队列一变(下单/完成)即刷新命令卡与队列栏，无需重选建筑
 	# 桌面「出击」浮动键：选中有驻军的己方建筑时显示（命令卡可能挤不下，这个一定看得见）
 	if _eject_float != null:
-		var au = battle.active_unit() if battle != null else null
 		var show_ej: bool = not touch_ui and au != null and au.is_building and not au.passengers.is_empty()
-		_eject_float.visible = show_ej
+		if show_ej != _eject_last_visible:
+			_eject_last_visible = show_ej
+			_eject_float.visible = show_ej
 		if show_ej:
-			_eject_float.text = Localize.format_text("🚪 出击 (%d)", au.passengers.size())
+			var pcount: int = au.passengers.size()
+			if pcount != _eject_last_count or Localize.locale != _eject_last_locale:
+				_eject_last_count = pcount
+				_eject_last_locale = Localize.locale
+				_eject_float.text = Localize.format_text("🚪 出击 (%d)", pcount)
 	_panel_accum += delta
 	if _panel_accum >= 0.25:
 		_panel_accum = 0.0
@@ -2306,8 +2326,34 @@ func _apply_bottom_collapse() -> void:
 
 ## 情境命令卡（按当前活动单位 active_unit / Tab 子组）：英雄→技能槽；工人→建造；生产建筑→训练
 func _rebuild_command_card() -> void:
-	var au: Unit = battle.active_unit() if battle != null else null
+	_rebuild_command_card_for(battle.active_unit() if battle != null else null)
+
+
+func _rebuild_command_card_for(au: Unit) -> void:
 	var eco: bool = battle != null and battle.economy
+	var has_eject: bool = au != null and au.is_building and not au.passengers.is_empty()
+	var ej_n: int = au.passengers.size() if has_eject else 0
+	var sk := _skill_keys
+	var sk_n := sk.size()
+	var ej_extra := 2 if has_eject else 0
+	# 零分配快速比对：每帧 99% 签名未变，直接跳过 Array 分配与比较。
+	if not has_eject or (sk_n >= 2 and sk[sk_n - 2] == "eject" and sk[sk_n - 1] == ej_n):
+		var base_n := sk_n - ej_extra
+		if au != null and au.is_hero and au.slot_count() > 0:
+			if base_n == 4 and sk[0] == "hero" and sk[1] == au.get_instance_id() and sk[2] == au.melee_mode and sk[3] == touch_ui:
+				return
+		elif au != null and au.is_worker and eco:
+			if base_n == 2 and sk[0] == "build" and sk[1] == battle._worker_cat:
+				return
+		elif au != null and au.is_building and not au.is_constructing and (au.setup_def.has("produces") or au.setup_def.has("researches")) and eco:
+			if base_n == 7 and sk[0] == "train" and sk[1] == au.get_instance_id() and sk[2] == au._train_queue.size() \
+					and sk[3] == au._research_key and sk[4] == battle._tech_done.size() and sk[5] == battle.current_age and sk[6] == battle._hall_page:
+				return
+		elif au != null and au.is_building and not au.is_constructing and au.setup_def.has("trades") and eco:
+			if base_n == 2 and sk[0] == "trade" and sk[1] == au.get_instance_id():
+				return
+		elif base_n == 0:
+			return
 	var sig: Array
 	if au != null and au.is_hero and au.slot_count() > 0:
 		sig = ["hero", au.get_instance_id(), au.melee_mode, touch_ui]   # 触屏由右轨统一施法/升级
@@ -2321,8 +2367,9 @@ func _rebuild_command_card() -> void:
 	else:
 		sig = []
 	# 驻军建筑：签名加上当前驻军数 → 驻军变化时强制重建（出击按钮随之出现/更新）
-	if au != null and au.is_building and not au.passengers.is_empty():
-		sig = sig + ["eject", au.passengers.size()]
+	if has_eject:
+		sig.append("eject")
+		sig.append(ej_n)
 	if sig == _skill_keys:
 		return
 	_skill_keys = sig
@@ -3362,8 +3409,8 @@ class Minimap extends Control:
 		var vp: Vector2 = get_viewport().get_visible_rect().size / cam.zoom.x
 		var minp := Vector2(INF, INF)
 		var maxp := Vector2(-INF, -INF)
-		for corner in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5), Vector2(-0.5, -0.5)]:
-			var center: Vector2 = cam.call("view_center") if cam.has_method("view_center") else cam.get_screen_center_position()
+		var center: Vector2 = cam.call("view_center") if cam.has_method("view_center") else cam.get_screen_center_position()
+		for corner in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
 			var sp: Vector2 = center + corner * vp
 			var mp: Vector2 = battle.to_logic(sp) / ws * size
 			minp = minp.min(mp)
@@ -3413,14 +3460,26 @@ class UnitIcon extends Control:
 	var members: Array = []
 	var count := 1
 	var hud = null
+	var _redraw_accum := 0.0
+	var _tip_name := ""
+	var _tip_count := -1
+	var _tip_locale := ""
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(44, 44)
 		tooltip_text = ""
 
-	func _process(_delta: float) -> void:
+	func _process(delta: float) -> void:
+		_redraw_accum += delta
+		if _redraw_accum < 0.1:
+			return
+		_redraw_accum = 0.0
 		if is_instance_valid(unit):
-			tooltip_text = Localize.text(unit.display_name) if count <= 1 else "%s ×%d" % [Localize.text(unit.display_name), count]
+			if unit.display_name != _tip_name or count != _tip_count or Localize.locale != _tip_locale:
+				_tip_name = unit.display_name
+				_tip_count = count
+				_tip_locale = Localize.locale
+				tooltip_text = Localize.text(_tip_name) if count <= 1 else "%s ×%d" % [Localize.text(_tip_name), count]
 		queue_redraw()
 
 	func _draw() -> void:
@@ -3473,14 +3532,24 @@ class SkillButton extends Control:
 	var hud = null
 	var adef := {}
 	var hotkey := ""
+	var _redraw_accum := 0.0
+	var _tip_locale := ""
+	var _tip_hotkey := ""
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(150, 100)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
-	func _process(_delta: float) -> void:
+	func _process(delta: float) -> void:
+		_redraw_accum += delta
+		if _redraw_accum < 0.066:
+			return
+		_redraw_accum = 0.0
 		if is_instance_valid(hero):
-			tooltip_text = "%s（%s）" % [Localize.text(String(adef.get("name", ""))), hotkey]
+			if Localize.locale != _tip_locale or hotkey != _tip_hotkey:
+				_tip_locale = Localize.locale
+				_tip_hotkey = hotkey
+				tooltip_text = "%s（%s）" % [Localize.text(String(adef.get("name", ""))), hotkey]
 			queue_redraw()
 
 	func _draw() -> void:
@@ -3526,6 +3595,7 @@ class CmdButton extends Control:
 	var _tip_shown := false
 	var _press_pos := Vector2.ZERO   # 触屏：按下位置（判定是否「拖出按钮」）
 	var _aiming := false             # 触屏：建造/陷阱按下即 arm，拖动选址、松手落地
+	var _redraw_accum := 0.0
 
 	func _blocked_reason() -> String:
 		if String(spec.get("kind", "")) != "train" or hud == null or hud.battle == null:
@@ -3541,17 +3611,20 @@ class CmdButton extends Control:
 		mouse_entered.connect(_on_hover_in)
 		mouse_exited.connect(_on_hover_out)
 
-	func _process(_delta: float) -> void:
-		queue_redraw()
-		var _t: bool = hud != null and hud.touch_ui
-		if compact:
-			custom_minimum_size = Vector2(74, 68) if _t else Vector2(62, 68)   # 生产按钮更小·矮一点，两排能完整放进底栏
-		else:
-			custom_minimum_size = Vector2(88, 104) if _t else Vector2(76, 88)   # 触屏放大易点
+	func _process(delta: float) -> void:
 		# 触屏：长按 ≥400ms 弹说明（替代失效的鼠标 hover）；瞄准中(建造/陷阱拖放)不弹
 		if _held and not _aiming and hud != null and hud.touch_ui and not _tip_shown and Time.get_ticks_msec() - _press_ms >= 400:
 			_tip_shown = true
 			_on_hover_in()
+		_redraw_accum += delta
+		if _redraw_accum < 0.05:
+			return
+		_redraw_accum = 0.0
+		var _t: bool = hud != null and hud.touch_ui
+		var target_sz: Vector2 = (Vector2(74, 68) if _t else Vector2(62, 68)) if compact else (Vector2(88, 104) if _t else Vector2(76, 88))
+		if custom_minimum_size != target_sz:
+			custom_minimum_size = target_sz
+		queue_redraw()
 
 	func _on_hover_in() -> void:
 		if hud == null:
@@ -3891,6 +3964,7 @@ class HeroSlotButton extends Control:
 
 	var _art_icon_id := ""
 	var _art_icon_tex: Texture2D = null
+	var _redraw_accum := 0.0
 
 	# 按效果 kind 回退的技能图标：400+ 生成技能没有专属 token 时用它，避免一律「名称首字」（信息噪声）。
 	const KIND_ICON := {
@@ -3914,15 +3988,23 @@ class HeroSlotButton extends Control:
 		mouse_entered.connect(_on_hover_in)
 		mouse_exited.connect(_on_hover_out)
 
-	func _process(_delta: float) -> void:
-		if is_instance_valid(hero) and slot < hero.slot_count():
-			queue_redraw()
-		mouse_default_cursor_shape = Control.CURSOR_ARROW if display_only else Control.CURSOR_POINTING_HAND
-		custom_minimum_size = (hud._skill_rail_cell if compact else Vector2(88, 104)) if (hud != null and hud.touch_ui) else (Vector2(76, 68) if desktop_dense else Vector2(76, 88))
+	func _process(delta: float) -> void:
 		# 触屏：长按 ≥400ms 弹技能说明（替代失效的鼠标 hover；松手不施放）。瞄准中不弹说明。
 		if _held and not _aiming and hud != null and hud.touch_ui and not _tip_shown and Time.get_ticks_msec() - _press_ms >= 400:
 			_tip_shown = true
 			_on_hover_in()
+		_redraw_accum += delta
+		if _redraw_accum < 0.05:
+			return
+		_redraw_accum = 0.0
+		var target_cursor := Control.CURSOR_ARROW if display_only else Control.CURSOR_POINTING_HAND
+		if mouse_default_cursor_shape != target_cursor:
+			mouse_default_cursor_shape = target_cursor
+		var target_sz: Vector2 = (hud._skill_rail_cell if compact else Vector2(88, 104)) if (hud != null and hud.touch_ui) else (Vector2(76, 68) if desktop_dense else Vector2(76, 88))
+		if custom_minimum_size != target_sz:
+			custom_minimum_size = target_sz
+		if is_instance_valid(hero) and slot < hero.slot_count():
+			queue_redraw()
 
 	func _on_hover_in() -> void:
 		if hud == null or hud.battle == null or not is_instance_valid(hero) or slot >= hero.slot_count():
@@ -4533,6 +4615,8 @@ class HeroChip extends Control:
 	func _init() -> void:
 		custom_minimum_size = Vector2(72, 72)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		mouse_entered.connect(_on_hover_in)
+		mouse_exited.connect(_on_hover_out)
 
 	func _ready() -> void:
 		if is_instance_valid(hero):
@@ -4570,15 +4654,49 @@ class HeroChip extends Control:
 			hud.battle.transfer_hero_item(data.get("hero"), int(data.get("slot", -1)), hero)
 			hud.refresh_inventory()
 
+	func _on_hover_in() -> void:
+		if hud == null or hud.touch_ui or hud.battle == null:
+			return
+		var hk := (" (%s)" % roster_hotkey) if roster_hotkey != "" else ""
+		if is_instance_valid(hero):
+			var title := Localize.text(hero.display_name) + hk
+			var body := Localize.format_text("生命 %d/%d · 等级 %d", [int(ceil(hero.hp)), int(ceil(hero.max_hp)), hero.hero_level])
+			var foot := Localize.text("左键选中并居中 · 可拖放物品至此")
+			var accent := Color("ffd866")
+			if hero.garrisoned:
+				body += "\n" + Localize.text("状态：驻军中（点击头像出击）")
+				foot = Localize.text("左键点击立即出击")
+				accent = Color("7f9bff")
+			elif hero.auto_micro:
+				body += "\n" + Localize.text("状态：AI 托管中")
+				accent = Color(0.42, 0.85, 0.48)
+			hud.show_skill_tip(self, get_global_rect(), title, body, foot, accent)
+		else:
+			var name_src := String(hud.battle._defs.get(roster_key, {}).get("name", roster_key))
+			var title := Localize.text(name_src) + hk
+			var rev_left: float = hud.battle.hero_revive_left(roster_key) if hud.battle.has_method("hero_revive_left") else -1.0
+			var body := Localize.format_text("正在祭坛复活 · 剩余 %d 秒", int(ceil(rev_left))) if rev_left > 0.0 else Localize.text("已阵亡 · 可在聚义厅或祭坛复活")
+			var foot := Localize.text("英雄复活后将自动回到原槽位")
+			hud.show_skill_tip(self, get_global_rect(), title, body, foot, Color("d9a84e") if rev_left > 0.0 else UITheme.PAPER_MUTED)
+
+	func _on_hover_out() -> void:
+		if hud != null:
+			hud.hide_skill_tip(self)
+
 	func _draw() -> void:
 		if not is_instance_valid(hero):
 			var f := ThemeDB.fallback_font
 			var avatar_w := minf(size.x, size.y)
+			var rev_left: float = hud.battle.hero_revive_left(roster_key) if (hud != null and hud.battle != null and hud.battle.has_method("hero_revive_left")) else -1.0
+			var reviving := rev_left > 0.0
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.07, 0.05, 0.96))
+			if reviving:
+				draw_rect(Rect2(Vector2.ZERO, Vector2(avatar_w, size.y)), Color("d9a84e"), false, 2.5)
 			var tex := Art.ui_portrait_texture(roster_key)
 			if tex != null:
-				draw_texture_rect(tex, Rect2(3, 3, avatar_w - 6, size.y - 15), false, Color(0.38, 0.38, 0.38))
-			draw_string(f, Vector2(0, size.y - 3), Localize.text("阵亡"), HORIZONTAL_ALIGNMENT_CENTER, avatar_w, 12, UITheme.PAPER_MUTED)
+				draw_texture_rect(tex, Rect2(3, 3, avatar_w - 6, size.y - 15), false, Color(0.58, 0.54, 0.44) if reviving else Color(0.38, 0.38, 0.38))
+			var status_txt := Localize.format_text("复活 %ds", int(ceil(rev_left))) if reviving else Localize.text("阵亡")
+			draw_string(f, Vector2(0, size.y - 3), status_txt, HORIZONTAL_ALIGNMENT_CENTER, avatar_w, 12, Color("ffe399") if reviving else UITheme.PAPER_MUTED)
 			if roster_hotkey != "" and (hud == null or not hud.touch_ui):
 				draw_string(f, Vector2(4, 14), roster_hotkey, HORIZONTAL_ALIGNMENT_LEFT, avatar_w - 8, 11, UITheme.PAPER)
 			return
@@ -4642,13 +4760,17 @@ class TouchChip extends Control:
 	var num := 1
 	var _down := false
 	var _press_ms := 0
+	var _redraw_accum := 0.0
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(68, 68)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
-	func _process(_d: float) -> void:
-		queue_redraw()
+	func _process(d: float) -> void:
+		_redraw_accum += d
+		if _redraw_accum >= 0.1:
+			_redraw_accum = 0.0
+			queue_redraw()
 
 	func _gui_input(event: InputEvent) -> void:
 		if not (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
@@ -4682,34 +4804,44 @@ class TouchChip extends Control:
 
 func _refresh_resource_values() -> void:
 	if battle != null and battle.economy and _res_bar.visible:
-		var workers := {"gold": 0, "wood": 0}
+		var gold_w := 0
+		var wood_w := 0
+		var idle := 0
 		for u in battle.units:
 			if not is_instance_valid(u) or not u.is_worker or u.faction != Unit.FACTION_LIANG or u.hp <= 0.0:
 				continue
-			if u._state in [Unit.ST_GATHER, Unit.ST_RETURN]:
+			if u._state == Unit.ST_GATHER or u._state == Unit.ST_RETURN:
 				var kind: String = u._gather_node.res_kind if is_instance_valid(u._gather_node) else u._carry_kind
-				if workers.has(kind):
-					workers[kind] += 1
-		Localize.bind_render(_res_gold, func() -> String: return Localize.format_text("金 %d · %d工", [battle.gold, workers.gold]))
-		Localize.bind_render(_res_wood, func() -> String: return Localize.format_text("木 %d · %d工", [battle.wood, workers.wood]))
+				if kind == "gold":
+					gold_w += 1
+				elif kind == "wood":
+					wood_w += 1
+			elif u.is_idle_worker():
+				idle += 1
 		var up: int = battle.used_pop()
 		var pop := {"active": up, "queued": 0, "cap": battle.pop_cap}
 		if battle.has_method("population_summary"):
 			pop = battle.call("population_summary")
-		up = int(pop.active) + int(pop.queued)
-		Localize.bind_render(_res_pop, func() -> String: return Localize.format_text("人口 %d+%d / %d", [int(pop.active), int(pop.queued), int(pop.cap)]))
-		Localize.bind_render(_res_pop, func() -> String: return Localize.text("现役 + 排队 / 人口上限"), &"tooltip_text")
+		var pop_active := int(pop.active)
+		var pop_queued := int(pop.queued)
+		var pop_cap := int(pop.cap)
+		up = pop_active + pop_queued
+		var state := [battle.gold, gold_w, battle.wood, wood_w, pop_active, pop_queued, pop_cap, idle, Localize.locale]
+		if state != _res_last_state:
+			_res_last_state = state
+			Localize.bind_text(_res_gold, Localize.format_text("金 %d · %d工", [battle.gold, gold_w]))
+			Localize.bind_text(_res_wood, Localize.format_text("木 %d · %d工", [battle.wood, wood_w]))
+			Localize.bind_text(_res_pop, Localize.format_text("人口 %d+%d / %d", [pop_active, pop_queued, pop_cap]))
+			Localize.bind_text(_res_pop, "现役 + 排队 / 人口上限", &"tooltip_text")
+			_res_idle.visible = idle > 0
+			if idle > 0:
+				Localize.bind_text(_res_idle, Localize.format_text("⚒ 闲置 %d", idle))
 		# 人口已满 → 标红提示（该造民居/聚义厅扩人口了）
-		_res_pop.add_theme_color_override("font_color",
-			UITheme.DANGER if up >= battle.pop_cap and battle.pop_cap > 0 else UITheme.PAPER_MUTED)
-		# 闲置喽啰徽标
-		var idle := 0
-		for u in battle.units:
-			if is_instance_valid(u) and u.is_worker and u.faction == Unit.FACTION_LIANG and u.is_idle_worker():
-				idle += 1
-		_res_idle.visible = idle > 0
-		if idle > 0:
-			Localize.bind_render(_res_idle, func() -> String: return Localize.format_text("⚒ 闲置 %d", idle))
+		var pop_full := 1 if (up >= battle.pop_cap and battle.pop_cap > 0) else 0
+		if pop_full != _res_pop_full_cached:
+			_res_pop_full_cached = pop_full
+			_res_pop.add_theme_color_override("font_color",
+				UITheme.DANGER if pop_full == 1 else UITheme.PAPER_MUTED)
 
 func _release_run_pointer_state() -> void:
 	if get_viewport().gui_is_dragging(): get_viewport().gui_cancel_drag()

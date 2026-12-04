@@ -1,5 +1,12 @@
 # 当前项目总览
 
+## 2026-12-04 本体 HUD 逐帧性能打磨与英雄头像栏悬浮提示／复活倒计时优化
+
+围绕本地本体性能长尾与桌面微操体验完成一轮低风险打磨（不新增 `Battle` / `Unit` / `Level` 实例字段，不改动存档结构与玩法数值）：
+- **HUD 逐帧热点收敛**：新增 `Battle.hero_roster_matches_keys()` 零分配快路径与 `Battle.hero_revive_left()` 辅助方法，`Battle.hero_roster_slots()` 仅在存在阵亡英雄时扫描非空训练队列；`HUD._refresh_hero_bar()`、`HUD._rebuild_command_card_for()` 与 `_eject_float` 去除逐帧数组/字符串分配并复用 `active_unit()`；`HUD._refresh_resource_values()` 合并两次全单位扫描为单遍并改用缓存 + `Localize.bind_text()`；`UnitIcon`／`SkillButton`／`CmdButton`／`HeroSlotButton`／`TouchChip` 节流重绘并保留触屏长按即时响应；`Minimap._draw()` 外提视口中心查询。同机 Vulkan Forward+ 146 单位剖析下，`HUD._process()` 从 **181–210 us 降至 28.0 us（-85%～-87%）**，`Battle._process()` 为 **71.0 us**。
+- **英雄头像栏体验打磨**：`HeroChip` 新增桌面悬浮提示卡（含生命／等级／驻军／托管／阵亡／祭坛复活倒计时与热键提示）及阵亡复活倒计时金框视觉；`assets/localization/catalog.json` 补齐 9 条四语词条。
+- **隔离实机验证**：HUD 专项 **34/34 PASS**、优化等价回归 **24/24 PASS**、第 8 关真实 Vulkan 两进程存读档 **14/14 PASS**、独占 95 秒六入口 Vulkan 短程诊断（`98.699` 秒、7 次进出、`runtime_checks_passed: true`、`failures: []`、完整分钟 P95／P99 **14.072／14.283 ms**、最差单帧 `140.569 ms`、0 孤儿节点；正式发布前仍需重新导出成品并复跑完整 600 秒长测）。
+
 ## 2026-12-04 候选 d5e8675d 存档修复、第 8 关两进程 Vulkan 复验与 600 秒长测全绿通过
 
 在第 8 关真实两进程 Vulkan 存读档复验中捕获并修复一处发布级存档回归（提交 `d5e8675d`）：先前优化 `Localize.bind_text()` 时写入 `Localize._bindings` 的缓存键被 `run_campaign_presentation_state.gd` 严格字段白名单拦截（`UNKNOWN_LOCALIZATION_FIELD`）。现已将缓存迁至独立 `_bind_text_cache` 字典，保持 `_bindings` 结构 100% 原始纯净，同时保留 60 Hz 零分配快路径。

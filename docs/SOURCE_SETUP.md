@@ -1,5 +1,11 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-04 本体 HUD 逐帧性能打磨与英雄头像栏悬浮提示／复活倒计时优化
+
+本轮改动仅涉及 `scripts/battle.gd`、`scripts/hud.gd` 与 `assets/localization/catalog.json`（0 新增 `Battle`/`Unit`/`Level` 字段，不改存档格式）：
+- `HUD._process()` 146 单位实测由 181–210 us 降至 **28.0 us**（-85%～-87%）；`HeroChip` 新增桌面四语悬浮提示与复活倒计时视觉。
+- 隔离实机复验：HUD 专项 34/34、等价回归 24/24、第 8 关两进程 Vulkan 存读档 14/14、独占 95 秒六入口 Vulkan 短程诊断（`98.699` 秒、7 次进出、`runtime_checks_passed: true`、`failures: []`、P95／P99 `14.072／14.283 ms`、0 孤儿节点）。未导出新成品包、未动 `main`、未上传 Steam。
+
 ## 2026-12-04 候选 d5e8675d 存档修复、第 8 关两进程 Vulkan 复验与 600 秒长测全绿通过
 
 在第 8 关真实两进程 Vulkan 存读档复验中捕获并修复一处发布级存档回归（提交 `d5e8675d`）：先前优化 `Localize.bind_text()` 时写入 `Localize._bindings` 的缓存键被 `run_campaign_presentation_state.gd` 严格字段白名单拦截（`UNKNOWN_LOCALIZATION_FIELD`）。现已将缓存迁至独立 `_bind_text_cache` 字典，保持 `_bindings` 结构 100% 原始纯净，同时保留 60 Hz 零分配快路径。

@@ -1,5 +1,16 @@
 # 开发日志
 
+## 2026-12-04 本体 HUD 逐帧性能打磨与英雄头像栏悬浮提示／复活倒计时优化
+
+围绕本地本体性能长尾与桌面微操体验完成一轮低风险打磨（不新增 `Battle` / `Unit` / `Level` 实例字段，不改动存档结构与玩法数值）：
+- **HUD 逐帧热点收敛**：新增 `Battle.hero_roster_matches_keys()` 零分配快路径与 `Battle.hero_revive_left()` 辅助方法，`Battle.hero_roster_slots()` 仅在存在阵亡英雄时扫描非空训练队列；`HUD._refresh_hero_bar()`、`HUD._rebuild_command_card_for()` 与 `_eject_float` 去除逐帧数组/字符串分配并复用 `active_unit()`；`HUD._refresh_resource_values()` 合并两次全单位扫描为单遍并改用缓存 + `Localize.bind_text()`（消除 4 Hz 闭包分配）；`UnitIcon`、`SkillButton`、`CmdButton`、`HeroSlotButton`、`TouchChip` 按 10–20 Hz 节流重绘并仅在尺寸/光标变化时写入，同时保留触屏长按即时响应；`Minimap._draw()` 将视口中心查询提至循环外。同机 Vulkan Forward+ 146 单位剖析下，`HUD._process()` 从 **181–210 us 降至 28.0 us（-85%～-87%）**，`Battle._process()` 稳定在 **71.0 us**。
+- **英雄头像栏体验打磨**：为 `HeroChip` 新增桌面悬浮提示卡（显示英雄名、热键、生命值、等级、驻军／托管／阵亡／祭坛复活剩余秒数与交互提示，切回保存屏障时由 `_release_run_pointer_state()` 自动收起）；阵亡英雄在聚义厅／祭坛排队复活时，头像框转为暖金描边并实时显示「复活 %ds」倒计时。在 `assets/localization/catalog.json` 补齐 9 条四语词条（简中／繁中／英语／日语，保持原 CRLF 格式）。
+- **隔离实机验证（全部 `STEAM_DISABLED=1`、隔离 `APPDATA`，未导出新成品包、未动 `main`、未上传 Steam）**：
+  - HUD 打磨专项验证 **34/34 PASS**（四语切换、存活／驻军／托管／阵亡／复活中悬浮提示、快路径命中与阵亡失效、资源条单遍与语言切换、命令卡零分配快路径）。
+  - 优化等价性回归 **24/24 PASS**。
+  - 第 8 关真实 Vulkan Forward+ 两进程存读档闭环 **`SAVE_RC=0` / `RESTORE_RC=0`、14/14 PASS**（0 `UNKNOWN_LOCALIZATION_FIELD`、0 `HUD_*` 异常）。
+  - 独占 95 秒六入口 Vulkan Forward+ 短程诊断（实跑 `98.699` 秒、7 次进出覆盖全部 6 个入口、`runtime_checks_passed: true`、`failures: []`）：完整分钟 **P95／P99 为 14.072／14.283 ms**、最差单帧 `140.569 ms`、0 孤儿节点，热基线后显存 `-2.0 MiB`、`object_count` `-11`、`node_count` `0`（属短程诊断，正式发布前仍需重新导出成品并跑完整 600 秒长测）。
+
 ## 2026-12-04 候选 d5e8675d 存档修复、第 8 关两进程 Vulkan 复验与 600 秒长测全绿通过
 
 在第 8 关真实两进程 Vulkan 存读档复验中捕获并修复一处发布级存档回归（提交 `d5e8675d`）：先前优化 `Localize.bind_text()` 时写入 `Localize._bindings` 的缓存键被 `run_campaign_presentation_state.gd` 严格字段白名单拦截（`UNKNOWN_LOCALIZATION_FIELD`）。现已将缓存迁至独立 `_bind_text_cache` 字典，保持 `_bindings` 结构 100% 原始纯净，同时保留 60 Hz 零分配快路径。

@@ -1,5 +1,11 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-04 本体 HUD 逐帧性能打磨与英雄头像栏悬浮提示／复活倒计时优化
+
+已完成一轮本体 HUD 逐帧性能优化与英雄头像栏体验打磨（0 新增 `Battle`/`Unit`/`Level` 字段，存档兼容）：
+- `HUD._process()` 由 181–210 us 降至 **28.0 us**（-85%～-87%），`Battle._process()` 为 **71.0 us**；`HeroChip` 新增四语桌面悬浮提示卡与阵亡复活倒计时视觉（`catalog.json` +9 条四语词条）。
+- 已通过 HUD 专项 34/34、等价回归 24/24、第 8 关两进程 Vulkan 存读档 14/14，以及独占 95 秒六入口 Vulkan 短程诊断（`98.699` 秒、7 次进出、`runtime_checks_passed: true`、`failures: []`、P95／P99 `14.072／14.283 ms`、0 孤儿节点）。后续如拟对外发布，需重新导出 Windows 成品并复跑完整 600 秒长测。
+
 ## 2026-12-04 候选 d5e8675d 存档修复、第 8 关两进程 Vulkan 复验与 600 秒长测全绿通过
 
 在第 8 关真实两进程 Vulkan 存读档复验中捕获并修复一处发布级存档回归（提交 `d5e8675d`）：先前优化 `Localize.bind_text()` 时写入 `Localize._bindings` 的缓存键被 `run_campaign_presentation_state.gd` 严格字段白名单拦截（`UNKNOWN_LOCALIZATION_FIELD`）。现已将缓存迁至独立 `_bind_text_cache` 字典，保持 `_bindings` 结构 100% 原始纯净，同时保留 60 Hz 零分配快路径。

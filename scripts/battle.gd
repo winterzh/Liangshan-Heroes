@@ -6921,6 +6921,42 @@ func _select_hero_by_index(idx: int) -> void:
 		_last_hero_time = now
 
 
+func hero_revive_left(hero_key: String) -> float:
+	var revive_left := -1.0
+	for bld in units:
+		if not is_instance_valid(bld) or not bld.is_building or bld.faction != Unit.FACTION_LIANG or bld._train_queue.is_empty():
+			continue
+		var elapsed: float = bld._train_t
+		for i in range(bld._train_queue.size()):
+			if i > 0:
+				elapsed += train_time_for(bld._train_queue[i])
+			if bld._train_queue[i] == hero_key:
+				revive_left = elapsed
+	return revive_left
+
+
+func hero_roster_matches_keys(cached_keys: Array, cached_unit_count: int) -> bool:
+	if cached_unit_count != units.size() or cached_keys.size() != _hero_roster_keys.size():
+		return false
+	for key in hero_progress:
+		if key not in _hero_roster_keys:
+			return false
+	for i in range(cached_keys.size()):
+		var pair: Variant = cached_keys[i]
+		if not (pair is Array) or pair.size() != 2 or pair[0] != _hero_roster_keys[i]:
+			return false
+		var hid: int = int(pair[1])
+		if hid == 0:
+			return false
+		var h: Object = instance_from_id(hid)
+		if not is_instance_valid(h) or not (h is Unit):
+			return false
+		var u: Unit = h as Unit
+		if u.hp <= 0.0 or u.faction != Unit.FACTION_LIANG or not u.is_hero or u.key != pair[0]:
+			return false
+	return true
+
+
 func hero_roster_slots() -> Array:
 	# 恢复/测试入口不一定走 spawn_unit；补登记，但不因阵亡移除旧槽位。
 	var live := liang_heroes()
@@ -6930,21 +6966,26 @@ func hero_roster_slots() -> Array:
 	for key in hero_progress:
 		if key not in _hero_roster_keys:
 			_hero_roster_keys.append(key)
+	var live_by_key := {}
+	for h in live:
+		live_by_key[h.key] = h
+	var reviving_blds: Array = []
+	var checked_blds := false
 	var out: Array = []
 	for key in _hero_roster_keys:
-		var hero: Unit = null
-		for h in live:
-			if h.key == key:
-				hero = h
-				break
+		var hero: Unit = live_by_key.get(key)
 		var revive_left := -1.0
-		for bld in units:
-			if not is_instance_valid(bld) or not bld.is_building or bld.faction != Unit.FACTION_LIANG:
-				continue
-			var elapsed: float = bld._train_t
-			for i in range(bld._train_queue.size()):
-				if i > 0: elapsed += train_time_for(bld._train_queue[i])
-				if bld._train_queue[i] == key: revive_left = elapsed
+		if hero == null:
+			if not checked_blds:
+				checked_blds = true
+				for bld in units:
+					if is_instance_valid(bld) and bld.is_building and bld.faction == Unit.FACTION_LIANG and not bld._train_queue.is_empty():
+						reviving_blds.append(bld)
+			for bld in reviving_blds:
+				var elapsed: float = bld._train_t
+				for i in range(bld._train_queue.size()):
+					if i > 0: elapsed += train_time_for(bld._train_queue[i])
+					if bld._train_queue[i] == key: revive_left = elapsed
 		out.append({"key": key, "hero": hero, "name": String(_defs.get(key, {}).get("name", key)),
 			"hotkey": "F%d" % (out.size() + 1), "dead": hero == null, "revive_left": revive_left})
 	return out
