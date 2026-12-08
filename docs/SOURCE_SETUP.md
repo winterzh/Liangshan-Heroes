@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-08 候选 2e63a14e Windows 导出、离线冒烟与长测实况记录
+
+已在隔离目录导出 `2e63a14e` Windows 候选 `LiangshanHeroes.exe`（`1,422,412,712` 字节，SHA-256 `B14F3131EABB057E9F4F178E6FEEA82DEBB44FC4B5764946A10015DB37B4D14F`，导出与离线冒烟均退出 `0`），并已清理导出生成的 10 个 `level7/*.png.import` 残留。正式 600 秒全绿收据与 Build `26921663` 旧档兼容复验待宿主机空闲窗口补跑；未动 `main`、未上传 Steam。
+
 ## 2026-12-04 第二章江州劫法场起事快捷按钮与 HUD 悬浮提示细节打磨
 
 本轮改动涉及 `scripts/campaign_mission.gd`、`scripts/levels/level2_jiangzhou_rts.gd`、`scripts/hud.gd`、`assets/localization/catalog.json`（0 新增实例字段，不改存档格式）：第二章/HUD 专项 40/40、第二章两进程 Vulkan 存读档 9/9（双 `RC=0`）、等价回归 24/24、HUD 打磨 34/34 全过。未导出新成品包、未动 `main`、未上传 Steam。

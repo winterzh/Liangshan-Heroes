@@ -1,5 +1,11 @@
 # 开发日志
 
+## 2026-12-08 候选 2e63a14e Windows 导出、离线冒烟与宿主机竞争下长测实况记录
+
+在隔离目录完成 `2e63a14e` 的 Windows Desktop 正式导出与隔离离线启动冒烟（未动 `main`、未上传 Steam，已清理导出在 `assets/campaign/environment/level7/` 生成的 10 个未跟踪 `.png.import` 残留）：
+- **Windows 候选包回执**：`LiangshanHeroes.exe`（`1,422,412,712` 字节，SHA-256 `B14F3131EABB057E9F4F178E6FEEA82DEBB44FC4B5764946A10015DB37B4D14F`，`EXPORT_RC=0`），隔离 Vulkan Forward+ 离线启动冒烟退出码 `0`（`EXE_SMOKE_RC=0`）。
+- **源码树 600 秒六入口长测实况（如实保留，未作正式放行收据）**：受宿主机常驻高内存后台（`jkchess_hd` ~4.3 GB、`gold_alert` 两个 Python 进程 ~5.0 GB）造成的内存/磁盘 I/O 竞争影响，三轮源码树 600 秒长测均在中途触发 `menu.gd` 25 秒散文件 SHA-256 校验超时（`BATTLE_LOADING_TIMEOUT_MSEC`，源码模式 `prewarm=false` 每次进场重扫散文件，而导出成品走 `prewarm=true`）。其中第 2 轮（起步空闲内存 `5.65 GB`）前 6 分钟完成 **3 个完整六入口循环 + 第 4 轮第 1 关（共 19 次完整进出）**，全部 19 次场景/HUD/单位节点 100% 释放、0 警告、0 报错，第 1–6 分钟 P95／P99 稳定在 **`14.097–14.172 / 14.340–14.988 ms`**，工作集持平在 `1,214.6–1,215.3 MiB`，于第 7 分钟第 20 次切图 `building:arena` 超时中止。待宿主机高负载进程空闲后，再复跑独占 600 秒全绿长测及 Build `26921663` 旧档兼容验收。
+
 ## 2026-12-04 第二章江州劫法场起事快捷按钮与 HUD 悬浮提示细节打磨
 
 继续打磨具体关卡微操手感与核心 HUD 交互提示（0 新增 `Battle`／`Unit`／`Level` 实例字段，完全兼容既有存档）：
