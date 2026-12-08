@@ -1,5 +1,12 @@
 # 当前项目总览
 
+## 2026-12-08 候选 a84843b2 Windows 导出、离线冒烟与独占 600 秒六入口长测全绿通过
+
+在宿主机空闲窗口（起步空闲内存 `12.27 GB`、0 并发引擎进程）完成 `a84843b2` 的 Windows 候选重新导出、离线启动冒烟与独占 600 秒六入口 Vulkan Forward+ 长测全绿验收（未动 `main`、未上传 Steam）：
+- **Windows 候选包与离线冒烟**：导出 `LiangshanHeroes.exe`（`1,422,412,168` 字节，SHA-256 `C759242CC60841F4E5657A3499204D42428CD843265EAB132119986B242B3A69`，`EXPORT_RC=0`，工作区零残留），隔离 Vulkan Forward+ 离线启动冒烟 `EXE_SMOKE_RC=0`、`0` 报错。
+- **独占 600 秒六入口 Vulkan Forward+ 长测全绿通过**（`1280×720`、隔离 `APPDATA`、`STEAM_DISABLED=1`，实跑 `613.558` 秒、**38 次进出**、退出码 `0`、0 警告、0 孤儿节点）：各完整分钟最高 **P95／P99 为 `14.165 / 14.486 ms`**（门槛 `16.7 / 33.3 ms`）；热基线后 `render_texture_bytes` `-0.7 MiB`、`render_buffer_bytes` `-1.3 MiB`、`render_video_bytes` `-1.0 MiB`、`object_count` `-11`、`resource_count` `+2`、`node_count` `0`、`orphan_node_count` `0`、`campaign.cfg` 字节未变，全部指标 `recovery_passed=true`、`monotonic_growth_detected=false`（`acceptance_eligible: true`, `passed: true`, `failures: []`；真人首玩节奏/平衡体验仍另行记录）。
+- **技术发布门槛已全部就绪**：结合 `a84843b2` 的 Build `26921663` 旧档兼容 27 进程 `261/261 PASS`，当前分支 `codex/sync-20260905-stable` 已具备完整技术放行收据，待用户明确授权后再执行 `main` 合并与 Steam 发布。
+
 ## 2026-12-08 Steam 正式版 Build 26921663 旧档兼容登记与 27 进程全绿复验
 
 已完成 Steam 正式版 Build `26921663`（Depot `5088121` 清单 `5048782531594136459`）的旧档兼容登记与 9 模式隔离实机复验（未动 `main`、未上传 Steam）：

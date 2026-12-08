@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-08 候选 a84843b2 导出、冒烟与 600 秒六入口长测全绿通过（技术放行就绪）
+
+已完成 `a84843b2` Windows Desktop 候选导出（`LiangshanHeroes.exe`，`1,422,412,168` 字节，SHA-256 `C759242CC60841F4E5657A3499204D42428CD843265EAB132119986B242B3A69`，`EXPORT_RC=0`，离线冒烟 `EXE_SMOKE_RC=0`）与独占 600 秒六入口 Vulkan Forward+ 长测全绿通过（实跑 `613.558` 秒、38 次进出、P95／P99 `14.165 / 14.486 ms`、0 警告、0 孤儿节点、`passed: true`, `failures: []`）。至此所有技术发布门槛（旧档兼容 27 进程 261/261 PASS + 600 秒全绿长测 + 导出与冒烟）已全部达成，待用户明确授权后可执行 `main` 合并与 Steam 发布（真人首玩体验另行安排）。
+
 ## 2026-12-08 Steam Build 26921663 旧档兼容复验全绿通过（27 进程 261/261 PASS）
 
 已在 `scripts/run_campaign_save_version.gd` 登记 Steam 正式版 Build `26921663` 身份并补齐 `assets/campaign/environment/level7/*.png.import`（10 份），完成 `level1`–`level8` 与 `classic30` 共 9 模式、27 个隔离 Windows Vulkan 进程的旧档生成→续玩推进→二代再保存→独立重启复读全闭环，**261/261 PASS**。下一步：在宿主机空闲窗口重新导出 Windows 候选包并补跑完整 600 秒六入口全绿长测。

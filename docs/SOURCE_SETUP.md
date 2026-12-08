@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-08 候选 a84843b2 Windows 导出、离线冒烟与独占 600 秒长测全绿通过
+
+已基于 `a84843b2` 在隔离目录导出 Windows 候选 `LiangshanHeroes.exe`（`1,422,412,168` 字节，SHA-256 `C759242CC60841F4E5657A3499204D42428CD843265EAB132119986B242B3A69`，`EXPORT_RC=0`，工作区零残留；离线 Vulkan 冒烟 `EXE_SMOKE_RC=0`、`0` 报错），并完成独占 600 秒六入口 Vulkan Forward+ 长测全绿验收（起步空闲内存 `12.27 GB`，实跑 `613.558` 秒、38 次进出、各分钟最高 P95／P99 `14.165 / 14.486 ms`、0 警告、0 孤儿节点、`acceptance_eligible: true`, `passed: true`, `failures: []`）。未动 `main`、未上传 Steam。
+
 ## 2026-12-08 Steam 正式版 Build 26921663 旧档兼容登记与 27 进程全绿复验
 
 已在 `scripts/run_campaign_save_version.gd` 登记 Build `26921663` 的 `BUILD_26921663_CONTENT` 与 `BUILD_26921663_SPLIT_ID`，并补齐入库 `assets/campaign/environment/level7/` 下 10 份 `.png.import` 导入配置（消除 `level7` 源码树旧档恢复时的 `SCENERY_FIXED_STATE_CHANGED` 及导出未跟踪残留）。使用本机 Steam Build `26921663` 隔离生成的八章战役与经典 30 波共 9 份原始旧档，经当前候选 18 个独立 Vulkan 进程完成续玩、推进、二代再保存与独立重启复读，**9/9 模式、261/261 检查项全部 PASS**（未动 `main`、未上传 Steam；正式发布前需重新导出 Windows 成品并补跑 600 秒全绿长测）。

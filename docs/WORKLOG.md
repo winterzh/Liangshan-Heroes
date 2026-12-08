@@ -1,5 +1,13 @@
 # 开发日志
 
+## 2026-12-08 候选 a84843b2 Windows 导出、离线冒烟与独占 600 秒长测全绿通过
+
+在宿主机空闲窗口（起步空闲内存 `12.27 GB`，0 并发 Godot/游戏进程）基于 `a84843b2` 完成两项发布前收尾验收（未动 `main`、未上传 Steam）：
+- **Windows Desktop 候选导出与离线冒烟**：导出 `LiangshanHeroes.exe`（`1,422,412,168` 字节，SHA-256 `C759242CC60841F4E5657A3499204D42428CD843265EAB132119986B242B3A69`，`EXPORT_RC=0`，因 `level7` 的 10 份 `.png.import` 已入库，导出后工作区零未跟踪残留）；隔离 `APPDATA` + `STEAM_DISABLED=1` 下 Vulkan Forward+ 离线启动冒烟 `EXE_SMOKE_RC=0`、`0` 报错。
+- **独占 600 秒六入口 Vulkan Forward+ 长测全绿通过**（`tools/run_campaign_mode_soak.ps1`，`1280×720`，隔离档案 + `STEAM_DISABLED=1`，NVIDIA GeForce RTX 4060 Laptop GPU / Vulkan `1.4.357`）：
+  - 实跑 `613.558` 秒，完成 **38 次场景进出**（战役 `level1` → 竞技场 → 遭遇战 → AI 对战 → 自定义据守 → 战役 `level5`），全部场景/HUD/单位节点 100% 释放，退出码 `0`，0 警告，0 孤儿节点，`campaign.cfg` 字节未变。
+  - 各完整分钟最高 **P95／P99：`14.165 / 14.486 ms`**（远低于 `16.7 / 33.3 ms` 门槛）；热基线后 `render_texture_bytes` `-0.7 MiB`、`render_buffer_bytes` `-1.3 MiB`、`render_video_bytes` `-1.0 MiB`、`object_count` `-11`、`resource_count` `+2`、`node_count` `0`，全部指标 `recovery_passed=true`、`monotonic_growth_detected=false`（`acceptance_eligible: true`, `passed: true`, `failures: []`；不代表真人首玩节奏或平衡结论）。
+
 ## 2026-12-08 Steam 正式版 Build 26921663 旧档兼容登记与 27 进程闭环复验
 
 完成线上正式版 Build `26921663` 的旧档兼容白名单登记与全模式隔离 Vulkan 实机复验（未动 `main`、未上传 Steam）：
