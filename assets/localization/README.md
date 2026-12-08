@@ -1,26 +1,21 @@
-# Translation sources
+# 外部多语言词典（`assets/localization/`）
 
-`battle_entry_review_20261116.json` supplies reviewed battle entry, rescue, fortification and save confirmation text. `previous_runtime_translations.json` preserves 115 previously shipped entries for future catalog builds.
+本目录采用「`manifest.json` 清单 + 单语扁平 JSON 词典」模式管理简体中文（`zh_CN`）之外的所有语言（当前内置启用 `zh_TW`、`en`、`ja`），业务代码统一调用 `Localize.text(...)` / `Localize.format_text(...)` / `Localize.bind_text(...)`，新增语言无需修改游戏逻辑或 UI 脚本。
 
-`catalog.json` is the generated runtime catalogue. Chinese source strings are stable lookup keys; each entry contains `en`, `ja`, and `zh_TW`. Simplified Chinese is supplied by the key itself.
+## 文件约定
 
-`android_controls_20260925.json` supplies the full-automation exit notice used by the shared desktop/touch autoplay controls.
+- `manifest.json`：声明所有语言包的 `id`、`label`、`file`、`fallback`（未翻译条目回退语言）、`os_locales`（系统语言前缀自动匹配表）与 `enabled` 开关。
+- `<lang>.json`：单语扁平字典，结构为 `{"简体中文原文": "目标语言译文"}`；可选 `_char_map` 用于逐字兜底转换（如繁中动态文本）。
 
-- `menu_settings.json`: navigation and settings.
-- `ui.json`, `ui_extra.json`: HUD, editors, Workshop UI and remaining shared labels.
-- `campaign.json`: campaigns, mission guidance, dialogue and reusable modes.
-- `game_data.json`: units, skills, short biographies, star names and achievement labels.
-- `lore_01.json` to `lore_05.json`: reviewed 108 biographies based on the 120-chapter edition. Source indices are 0–35, 36–59, 84–107, 72–83 and 60–71 respectively; keys contain the current reviewed Chinese text; chapter references live in `LoreData.CHAPTERS`.
-- `glossary.json`: reviewed precedence for conflicting names and terms.
-- `exclusions.json`: exact non-display strings excluded from source coverage.
+## 新增或更新一门语言的步骤
 
-Run `tools/build_localization.py` after editing a shard. The final build applies the glossary, preserves any explicit reviewed Traditional Chinese translation (otherwise converting with OpenCC), and checks unresolved duplicate translations with `--strict`. Run `tools/localization_catalog.py` to verify coverage and placeholders. Do not edit gameplay definitions to insert translated identifiers.
-
-- `zz_rts_refinement_20260920.json`: preserves the previously runtime-only RTS controls/economy/item translations, including their reviewed Traditional Chinese. Do not remove these when rebuilding the catalogue.
-- `steam_cloud_presence.json`: Steam Cloud and Rich Presence status messages; preserves the 12 previously runtime-only entries when rebuilding.
-
-See `docs/LOCALIZATION_20260908.md` for the player flow, isolated QA and review limits.
-
-- `text_review_ui.json`: edition references, adaptation labels and layout-related UI copy.
-
-The 2026-09-08 text review and exact application receipts are in `qa/text_review_20260908/`; see `docs/TEXT_REVIEW_20260908.md` before replaying any historical replacements.
+1. 导出或增量刷新翻译模板（保留已有译文，新增词条留空 `""`，并输出带英文参考的临时文件）：
+   ```powershell
+   python -B tools/manage_locales.py export --lang ko
+   ```
+2. 填写 `assets/localization/ko.json` 中的译文（保持 `%s`、`%d` 等占位符类型、顺序与数量一致）。
+3. 检查覆盖率与占位符一致性：
+   ```powershell
+   python -B tools/manage_locales.py status
+   ```
+4. 在 `assets/localization/manifest.json` 中登记该语言并将 `"enabled"` 设为 `true`，游戏语言下拉框会自动出现该选项，运行时按需惰性加载。

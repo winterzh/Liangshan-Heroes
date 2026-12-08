@@ -166,7 +166,7 @@ static func locale_font() -> FontVariation:
 static func apply_language_font(locale: String) -> void:
 	var font := locale_font()
 	_compact_label_layouts.clear()
-	font.variation_face_index = {"zh_CN": 2, "zh_TW": 3}.get(locale, 0)
+	font.variation_face_index = {"zh_CN": 2, "zh_TW": 3, "ko": 1}.get(locale, 0)
 	ThemeDB.fallback_font = font
 
 

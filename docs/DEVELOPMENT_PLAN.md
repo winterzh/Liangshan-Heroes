@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-08 多语言系统升级为清单驱动单语扁平词典（为扩展多语种就绪）
+
+已完成 `assets/localization/manifest.json` + 单语扁平词典（`zh_TW.json`、`en.json`、`ja.json`）+ `scripts/locale_pack_loader.gd` 惰性加载改造及 `tools/manage_locales.py` 导出/校验工具，并通过 `status` 100%、Godot 专项 38/38 PASS 与 `level1` 真 Vulkan 两进程旧档闭环 29/29 PASS。后续如需新增韩语、俄语、德语等语种，可直接通过 `manage_locales.py export --lang <xx>` 生成模板并启用。
+
 ## 2026-12-08 Steam Windows 正式版 Build 27231033 已上线（四语公告公开回读完成）
 
 已完成 `main` 合并与 Steam Windows 正式版 Build `27231033`（Depot `5088121` 清单 `8676499768117947517`，生产源码 `e9202c68`）发布上线、SteamCMD 隔离下载 7 文件 SHA-256 核验与离线冒烟，以及四语补丁说明发布回读（Event ID `680768739393670674`，`https://store.steampowered.com/news/app/5088120/view/680768739393670674`）。后续按计划推进本机 Steam 客户端实机更新验证与真人首玩体验收集。

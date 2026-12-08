@@ -1,5 +1,12 @@
 # 当前项目总览
 
+## 2026-12-08 多语言架构升级为「清单 + 单语扁平字典 + 惰性加载」模式
+
+参考同机《盲盒》方案，将《水浒》多语言系统升级为 `manifest.json` + 单语扁平 JSON 词典 + 按需惰性加载架构（0 业务调用改动，0 存档格式改动，未动 `main`、未上传 Steam）：
+- **单一数据源拆分**：移除旧版合体 `assets/localization/catalog.json`，无损拆分为 [manifest.json](file:///d:/AI项目/水浒/开发工程/assets/localization/manifest.json) 与独立单语扁平词典 `zh_TW.json`、`en.json`、`ja.json`（每份 5,381 条，含 [README.md](file:///d:/AI项目/水浒/开发工程/assets/localization/README.md) 说明）；后续新增韩／俄／德等语种只需放入 `<lang>.json` 并在 `manifest.json` 开启 `enabled: true`，无需改动业务脚本。
+- **惰性加载与动态语言栏**：新增 [locale_pack_loader.gd](file:///d:/AI项目/水浒/开发工程/scripts/locale_pack_loader.gd)，重构 [localization.gd](file:///d:/AI项目/水浒/开发工程/scripts/localization.gd) 启动仅读清单、切换语言时按需加载对应 JSON 并支持 `fallback` 回退链、`_char_map` 逐字兜底与 `register_runtime_pack()` 动态注入；`create_selector()` 改为动态枚举语言；同步适配 [run_campaign_presentation_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_presentation_state.gd)（`is_supported_locale`）、[ui_theme.gd](file:///d:/AI项目/水浒/开发工程/scripts/ui_theme.gd)（补齐韩语 `ko` 字体面索引）、[export_presets.cfg](file:///d:/AI项目/水浒/开发工程/export_presets.cfg)、[build_steam_candidate.py](file:///d:/AI项目/水浒/开发工程/tools/build_steam_candidate.py) 与 [steam_package_probe.gd](file:///d:/AI项目/水浒/开发工程/tools/steam_package_probe.gd)。
+- **词典工具与验证**：新增 [manage_locales.py](file:///d:/AI项目/水浒/开发工程/tools/manage_locales.py)（支持 `status` 覆盖率/占位符审计与 `export --lang <xx>` 增量导出）。实机复验：`manage_locales.py status` 三语 5,381/5,381（100.0%、0 缺失、0 占位符错配）；Godot 词典与惰性加载专项 **38/38 PASS**（含启动零加载未用语种、四语切换、`_bindings` 纯净度、固定短语注册与运行时注入韩语回退英语）；`level1` Build `26921663` 真 Vulkan 两进程旧档复验 **29/29 PASS**。
+
 ## 2026-12-08 Steam Windows 正式版 Build 27231033 上线与四语公告公开回读
 
 已按用户授权合并 `main` 并完成 Steam Windows 正式版 **Build `27231033`**（生产源码 `e9202c68`）发布上线与公开回读：

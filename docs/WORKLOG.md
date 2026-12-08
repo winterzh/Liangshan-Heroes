@@ -1,5 +1,13 @@
 # 开发日志
 
+## 2026-12-08 多语言系统改造为清单驱动单语扁平词典（惰性加载 + 工具门禁）
+
+将多语言底层从单文件嵌套 `catalog.json` 迁移为「`manifest.json` + 单语扁平 JSON 词典 + 惰性加载」模式（未动 `main`、未上传 Steam）：
+- **词典拆分**：将 `assets/localization/catalog.json`（5,381 条）无损拆分为 `assets/localization/manifest.json`、`zh_TW.json`、`en.json`、`ja.json` 并附 `assets/localization/README.md`，移除旧 `catalog.json` 消除双份漂移。
+- **运行时改造**：新增 `scripts/locale_pack_loader.gd`（支持 `reload_manifest`、惰性 JSON 解析、`fallback` 回退、`_char_map` 逐字转换与 `register_runtime_pack`）；升级 `scripts/localization.gd` 保持全部现有接口、`_bindings` 存档纯净度与 `TranslationServer` 同步，并将 `create_selector()`、`normalize_locale()`、`validate_cloud_text()` 改为清单驱动；同步更新 `scripts/run_campaign_presentation_state.gd`（`is_supported_locale`）与 `scripts/ui_theme.gd`（新增韩语 `ko` 字体面索引 `1`）。
+- **工具与打包适配**：新增 `tools/manage_locales.py`（`status` 覆盖率与 `%s`/`%d` 占位符一致性门禁、`export --lang <xx>` 增量模板导出）；更新 `export_presets.cfg`（`assets/localization/*.json`）、`tools/build_steam_candidate.py` 与 `tools/steam_package_probe.gd`。
+- **隔离实机验证**：`manage_locales.py status` 三语 **5,381/5,381（100.0%，0 缺失，0 占位符错误）**；Godot 多语言字典专项 **38/38 PASS**（`GODOT_QA_RC=0`，核验启动不加载未用词典、四语实时切换、动态韩语包回退英语与字体面切换）；`level1` Build `26921663` 真 Vulkan 两进程旧档闭环 **29/29 PASS**。
+
 ## 2026-12-08 Steam Windows 正式版 Build 27231033 发布上线与四语补丁说明回读
 
 在用户明确授权后，完成 `main` 合并与 Steam Windows 正式版 Build `27231033` 全流程上线：

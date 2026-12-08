@@ -21,7 +21,9 @@ from contracts.run_content_identity_20260907.build_identity import seed, generat
 from contracts.run_content_identity_20260907.probe_runner import run_locked as probe_content_identity, utilities as identity_utilities
 
 CORE = {"project.godot", "export_presets.cfg", "icon.png", "icon.png.import", "icon.ico"}
-LOCALIZATION = {"assets/localization/catalog.json", "assets/fonts/NotoSansCJK-Regular.ttc",
+LOCALIZATION = {"assets/localization/manifest.json", "assets/localization/zh_TW.json",
+                "assets/localization/en.json", "assets/localization/ja.json",
+                "assets/fonts/NotoSansCJK-Regular.ttc",
                 "assets/fonts/NotoSansCJK-Regular.ttc.import", "assets/fonts/OFL.txt"}
 RUNTIME = ("assets/anim/", "assets/campaign/anim/", "assets/campaign/objects/",
            "assets/campaign/portraits/", "assets/campaign/environment/", "assets/vfx/", "assets/characters/")
@@ -117,6 +119,7 @@ def windows_opening_portrait_receipt(project, prepared):
 def allowed(name):
     path = PurePosixPath(name)
     if name in CORE or name in LOCALIZATION: return True
+    if name.startswith("assets/localization/"): return path.suffix == ".json"
     if name.startswith("content/"): return path.suffix == ".json"
     if name.startswith("scripts/"): return path.suffix in {".gd", ".gdshader", ".uid"}
     if name.startswith("scenes/"): return path.suffix == ".tscn"
@@ -219,7 +222,7 @@ def main():
         receipt["template_sha256"] = sha(target)
         engine = str(resolve_godot(args.godot))
         receipt["godot_sha256"] = sha(Path(engine))
-        catalog_sha256 = sha(project / "assets/localization/catalog.json")
+        catalog_sha256 = sha(project / "assets/localization/manifest.json")
         receipt["localization_catalog_sha256"] = catalog_sha256
         env.update(STEAM_DISABLED="1", CONTENT_UPDATE_NO_AUTO="1", STEAM_PACKAGE_REPORT=str(run / "package_report.json"),
                    LSH_QA_CATALOG_SHA=catalog_sha256)

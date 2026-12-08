@@ -1,32 +1,41 @@
 extends Node
-## Display-only localization. Source keys are the existing Simplified Chinese text;
+## Display-only localization backed by manifest-driven, lazy-loading flat JSON packs.
+## Source keys are the existing Simplified Chinese text (zh_CN);
 ## identifiers, saves, scenario names and gameplay values remain unchanged.
 
 signal language_changed(locale: String)
 
+const PackLoader := preload("res://scripts/locale_pack_loader.gd")
+const MANIFEST_PATH := PackLoader.MANIFEST_PATH
 const CATALOG_PATH := "res://assets/localization/catalog.json"
 const PREFERENCE_PATH := "user://language.cfg"
+const SOURCE_LOCALE := PackLoader.SOURCE_LOCALE
 const LOCALES := ["zh_CN", "zh_TW", "en", "ja"]
 const LANGUAGE_NAMES := ["简体中文", "繁體中文", "English", "日本語"]
 
-var locale := "zh_CN"
+var locale := SOURCE_LOCALE
 var _test_override := false
 var _translations: Array[Translation] = []
+var _translations_by_locale: Dictionary = {}
+var _loaded_dicts: Dictionary = {}
+var _active_dict: Dictionary = {}
 var _bindings: Dictionary = {}
 var _bind_text_cache: Dictionary = {}
 var _display_sources: Dictionary = {}
 var _formatted_sources: Dictionary = {}
+var _fixed_phrase_rows: Array = []
 const FORMAT_HISTORY_LIMIT := 512
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_load_catalog()
+	PackLoader.reload_manifest(MANIFEST_PATH)
+	_ensure_locale_loaded(SOURCE_LOCALE)
 	var preference := ConfigFile.new()
 	var selected := ""
 	if preference.load(PREFERENCE_PATH) == OK:
 		var saved: Variant = preference.get_value("language", "locale", "")
-		if saved is String and saved in LOCALES:
+		if saved is String and is_supported_locale(saved):
 			selected = saved
 	if selected.is_empty():
 		selected = normalize_locale(OS.get_locale())
@@ -37,27 +46,57 @@ func _ready() -> void:
 	set_language(selected, false)
 
 
+func available_languages() -> Array[Dictionary]:
+	return PackLoader.available_languages()
+
+
+func supported_locales() -> Array[String]:
+	return PackLoader.all_language_ids()
+
+
+func is_supported_locale(code: String) -> bool:
+	return PackLoader.is_supported(code)
+
+
+func register_runtime_pack(code: String, label: String, translations: Dictionary, fallback: String = "en") -> void:
+	PackLoader.register_runtime_pack(code, label, translations, fallback)
+	_loaded_dicts.erase(code)
+	if _translations_by_locale.has(code):
+		TranslationServer.remove_translation(_translations_by_locale[code])
+		_translations.erase(_translations_by_locale[code])
+		_translations_by_locale.erase(code)
+	if locale == code:
+		_ensure_locale_loaded(code)
+		_active_dict = _loaded_dicts.get(code, {})
+		_refresh_bindings()
+
+
 ## Explicit script wins over region: zh-Hans-TW still means Simplified Chinese.
 func normalize_locale(value: String) -> String:
+	var matched := PackLoader.match_os_locale(value)
+	if not matched.is_empty():
+		return matched
 	var parts := value.replace("-", "_").to_lower().split("_", false)
 	if parts.is_empty():
-		return "en"
+		return "en" if is_supported_locale("en") else SOURCE_LOCALE
 	if parts[0] == "zh":
 		if "hant" in parts:
-			return "zh_TW"
+			return "zh_TW" if is_supported_locale("zh_TW") else SOURCE_LOCALE
 		if "hans" in parts:
-			return "zh_CN"
-		return "zh_TW" if "tw" in parts or "hk" in parts or "mo" in parts else "zh_CN"
-	if parts[0] == "ja":
+			return SOURCE_LOCALE
+		return "zh_TW" if ("tw" in parts or "hk" in parts or "mo" in parts) and is_supported_locale("zh_TW") else SOURCE_LOCALE
+	if parts[0] == "ja" and is_supported_locale("ja"):
 		return "ja"
-	return "en"
+	return "en" if is_supported_locale("en") else SOURCE_LOCALE
 
 
 func set_language(value: String, persist := true) -> bool:
-	if value not in LOCALES:
+	if not is_supported_locale(value):
 		return false
+	_ensure_locale_loaded(value)
 	var changed := locale != value or TranslationServer.get_locale() != value
 	locale = value
+	_active_dict = _loaded_dicts.get(locale, {})
 	UITheme.apply_language_font(locale)
 	TranslationServer.set_locale(locale)
 	if DisplayServer.get_name() != "headless":
@@ -99,7 +138,7 @@ func validate_cloud_text(value: String) -> bool:
 	if cfg.parse(value) != OK:
 		return false
 	var selected: Variant = cfg.get_value("language", "locale", normalize_locale(OS.get_locale()))
-	return selected is String and selected in LOCALES
+	return selected is String and is_supported_locale(selected)
 
 
 ## Persistence is coordinated by SteamCloud after the complete payload validates.
@@ -112,7 +151,25 @@ func apply_cloud_text(value: String) -> bool:
 
 
 func text(source: String) -> String:
-	return String(TranslationServer.translate(source))
+	if source.is_empty():
+		return ""
+	var canonical: String = _display_sources.get(source, source)
+	if locale == SOURCE_LOCALE:
+		return canonical
+	var hit: Variant = _active_dict.get(canonical)
+	if hit is String and not hit.is_empty():
+		return hit
+	var char_fb := PackLoader.translate_fallback_chars(locale, canonical)
+	if not char_fb.is_empty():
+		return char_fb
+	var fb_locale := PackLoader.fallback_language(locale)
+	if fb_locale != locale and fb_locale != SOURCE_LOCALE and is_supported_locale(fb_locale):
+		_ensure_locale_loaded(fb_locale)
+		var fb_dict: Dictionary = _loaded_dicts.get(fb_locale, {})
+		var fb_hit: Variant = fb_dict.get(canonical)
+		if fb_hit is String and not fb_hit.is_empty():
+			return fb_hit
+	return canonical
 
 
 ## Translate the template before substitution. Argument ordering and numeric types
@@ -186,24 +243,29 @@ func current_text(display: String) -> String:
 ## Register every rendered language as a lookup key in every language table.
 ## This survives process-local format-history eviction and needs no save fields.
 func register_fixed_phrases(rows: Array) -> Dictionary:
-	if rows.is_empty() or rows.size() > 256 or _translations.size() != LOCALES.size():
+	var all_locales := supported_locales()
+	if rows.is_empty() or rows.size() > 256 or all_locales.is_empty():
 		return {"ok": false, "code": "FIXED_PHRASE_INPUTS"}
+	for code in all_locales:
+		_ensure_locale_loaded(code)
 	var aliases: Dictionary = {}
 	for raw: Variant in rows:
 		if typeof(raw) != TYPE_DICTIONARY or raw.size() != 2 or not raw.has_all(["source", "args"]) or typeof(raw.source) != TYPE_STRING or typeof(raw.args) != TYPE_ARRAY:
 			return {"ok": false, "code": "FIXED_PHRASE_ROW"}
 		var rendered: Array[String] = []
-		for table: Translation in _translations:
-			var template := String(table.get_message(raw.source))
-			if template.is_empty(): return {"ok": false, "code": "FIXED_PHRASE_TEMPLATE", "source": raw.source}
+		for code in all_locales:
+			var template := _lookup_for_locale(code, raw.source)
+			if template.is_empty():
+				return {"ok": false, "code": "FIXED_PHRASE_TEMPLATE", "source": raw.source}
 			var args: Array = []
 			for value: Variant in raw.args:
 				if typeof(value) == TYPE_STRING:
-					var translated := String(table.get_message(value))
+					var translated := _lookup_for_locale(code, value)
 					args.append(value if translated.is_empty() else translated)
 				elif typeof(value) == TYPE_INT:
 					args.append(value)
-				else: return {"ok": false, "code": "FIXED_PHRASE_ARGUMENT"}
+				else:
+					return {"ok": false, "code": "FIXED_PHRASE_ARGUMENT"}
 			if not _fixed_phrase_format_valid(template, args):
 				return {"ok": false, "code": "FIXED_PHRASE_FORMAT", "source": raw.source}
 			rendered.append(template % args)
@@ -217,20 +279,47 @@ func register_fixed_phrases(rows: Array) -> Dictionary:
 		var rendered: Array = aliases[alias]
 		if _display_sources.has(alias) and _display_sources[alias] != rendered[0]:
 			return {"ok": false, "code": "FIXED_PHRASE_SOURCE_CONFLICT"}
-		for index: int in range(_translations.size()):
-			var existing := String(_translations[index].get_message(alias))
+		for index: int in range(all_locales.size()):
+			var code := all_locales[index]
+			var existing := _existing_message_for_locale(code, alias)
 			if not existing.is_empty() and existing != rendered[index]:
 				return {"ok": false, "code": "FIXED_PHRASE_CATALOG_CONFLICT"}
 	var added := 0
 	for alias: String in aliases:
 		var rendered: Array = aliases[alias]
-		for index: int in range(_translations.size()):
-			if String(_translations[index].get_message(alias)).is_empty():
-				_translations[index].add_message(alias, rendered[index])
+		for index: int in range(all_locales.size()):
+			var code := all_locales[index]
+			if _existing_message_for_locale(code, alias).is_empty():
+				if code != SOURCE_LOCALE:
+					(_loaded_dicts[code] as Dictionary)[alias] = rendered[index]
+				(_translations_by_locale[code] as Translation).add_message(alias, rendered[index])
 				added += 1
 		if alias != rendered[0] and not _display_sources.has(alias):
 			_display_sources[alias] = rendered[0]
+	for raw in rows:
+		_fixed_phrase_rows.append(raw.duplicate(true))
 	return {"ok": true, "phrases": rows.size(), "aliases": aliases.size(), "messages_added": added}
+
+
+func _lookup_for_locale(code: String, source: String) -> String:
+	if code == SOURCE_LOCALE:
+		return source
+	var table: Dictionary = _loaded_dicts.get(code, {})
+	var hit: Variant = table.get(source)
+	if hit is String and not hit.is_empty():
+		return hit
+	var fb := PackLoader.fallback_language(code)
+	if fb != code and fb != SOURCE_LOCALE and _loaded_dicts.has(fb):
+		var fb_hit: Variant = (_loaded_dicts[fb] as Dictionary).get(source)
+		if fb_hit is String and not fb_hit.is_empty():
+			return fb_hit
+	return ""
+
+
+func _existing_message_for_locale(code: String, alias: String) -> String:
+	if code == SOURCE_LOCALE:
+		return String((_translations_by_locale[code] as Translation).get_message(alias))
+	return String((_loaded_dicts[code] as Dictionary).get(alias, ""))
 
 
 func _fixed_phrase_format_valid(template: String, args: Array) -> bool:
@@ -277,42 +366,50 @@ func create_selector() -> OptionButton:
 	selector.tooltip_text = "语言 / Language / 言語"
 	selector.custom_minimum_size = Vector2(168, 36)
 	selector.add_theme_font_size_override("font_size", 17)
-	for language_name in LANGUAGE_NAMES:
-		selector.add_item(language_name)
-	selector.select(LOCALES.find(locale))
-	selector.item_selected.connect(func(index: int) -> void: set_language(LOCALES[index]))
+	var langs := available_languages()
+	var ids: Array[String] = []
+	for item in langs:
+		selector.add_item(String(item.label))
+		ids.append(String(item.id))
+	var current_idx := ids.find(locale)
+	selector.select(current_idx if current_idx >= 0 else 0)
+	selector.item_selected.connect(func(index: int) -> void:
+		if index >= 0 and index < ids.size():
+			set_language(ids[index]))
 	var sync_selection := func(value: String) -> void:
 		if is_instance_valid(selector):
-			selector.select(LOCALES.find(value))
+			var idx := ids.find(value)
+			if idx >= 0:
+				selector.select(idx)
 	language_changed.connect(sync_selection)
 	selector.tree_exiting.connect(func() -> void: language_changed.disconnect(sync_selection), CONNECT_ONE_SHOT)
 	return selector
 
 
-func _load_catalog() -> void:
-	if not FileAccess.file_exists(CATALOG_PATH):
-		push_warning("Localization catalog is missing: %s" % CATALOG_PATH)
+func _ensure_locale_loaded(code: String) -> void:
+	if _translations_by_locale.has(code):
 		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CATALOG_PATH))
-	if not parsed is Dictionary:
-		push_error("Localization catalog must be a JSON dictionary.")
-		return
-	for language in LOCALES:
-		var translation := Translation.new()
-		translation.locale = language
-		for source in parsed:
-			var entry: Variant = parsed[source]
-			if not entry is Dictionary:
-				continue
-			var translated: Variant = String(source) if language == "zh_CN" else entry.get(language, source)
-			if not translated is String or translated.is_empty():
-				translated = String(source)
-			# Include an identity table for zh_CN, so English fallback cannot replace it.
-			translation.add_message(String(source), translated)
-			if language != "zh_CN" and translated != source:
-				_display_sources[translated] = String(source)
+	var translation := Translation.new()
+	translation.locale = code
+	if code == SOURCE_LOCALE:
+		_loaded_dicts[code] = {}
 		TranslationServer.add_translation(translation)
 		_translations.append(translation)
+		_translations_by_locale[code] = translation
+		return
+	var pack_dict := PackLoader.dictionary_for(code).duplicate()
+	var zh_translation: Translation = _translations_by_locale.get(SOURCE_LOCALE)
+	for source in pack_dict:
+		var translated: String = pack_dict[source]
+		translation.add_message(source, translated)
+		if zh_translation != null:
+			zh_translation.add_message(source, source)
+		if translated != source and not _display_sources.has(translated):
+			_display_sources[translated] = source
+	_loaded_dicts[code] = pack_dict
+	TranslationServer.add_translation(translation)
+	_translations.append(translation)
+	_translations_by_locale[code] = translation
 
 
 func _binding_key(target: Object, property: StringName) -> String:

@@ -415,7 +415,7 @@ func validate(record: Variant, context: Dictionary) -> Dictionary:
 	var decoded: Dictionary = _codec.decode(record.payload)
 	if not decoded.ok: return decoded
 	var raw: Variant = decoded.value
-	if not _fields(raw, ["locale", "controls", "buttons", "markers", "bindings", "scroll"]) or raw.locale not in Localize.LOCALES: return _bad("PRESENTATION_RECORD")
+	if not _fields(raw, ["locale", "controls", "buttons", "markers", "bindings", "scroll"]) or not Localize.is_supported_locale(String(raw.locale)): return _bad("PRESENTATION_RECORD")
 	for field: String in ["controls", "buttons", "markers", "bindings"]:
 		if typeof(raw[field]) != TYPE_ARRAY or raw[field].size() > 2048: return _bad("PRESENTATION_LIMIT")
 	if raw.controls.is_empty() or not _fields(raw.scroll, ["horizontal", "vertical"]) or not _state._integer(raw.scroll.horizontal, 0, 2147483647) or not _state._integer(raw.scroll.vertical, 0, 2147483647): return _bad("PRESENTATION_SCROLL")

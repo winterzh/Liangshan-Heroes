@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-08 多语言系统升级为清单驱动单语扁平词典
+
+已将 `assets/localization/catalog.json` 替换为 `assets/localization/manifest.json` + 单语扁平 JSON（`zh_TW.json`、`en.json`、`ja.json`），新增 `scripts/locale_pack_loader.gd` 与 `tools/manage_locales.py`，同步适配 `scripts/localization.gd`、`scripts/run_campaign_presentation_state.gd`、`scripts/ui_theme.gd`、`export_presets.cfg`、`tools/build_steam_candidate.py` 与 `tools/steam_package_probe.gd`。已通过 `manage_locales.py status`（3/3 100%）、Godot 词典专项 38/38 PASS 及 `level1` 真 Vulkan 两进程旧档闭环 29/29 PASS（未动 `main`、未上传 Steam）。
+
 ## 2026-12-08 Steam Windows 正式版 Build 27231033 上线与收尾
 
 Steam Windows 正式分支 `default/public` 已上线 **Build `27231033`**（生产源码 `e9202c68`，Windows Depot `5088121` 清单 `8676499768117947517`，`content_version` `source-v1:54763f0c19cc5720380b8cb6b0566cec9c0fe60231d330f714d6b7839e25eab3`，`SPLIT_ID` `004471a89ec9fb8af8c1b94f019311b9375a7823cadb5bf778a7001a3798f239`）：包内探针 1197/1197、7 文件 SteamCMD 干净下载 SHA-256 全匹配、下载版离线冒烟 `RC=0` 及四语补丁说明（Event ID `680768739393670674`、`https://store.steampowered.com/news/app/5088120/view/680768739393670674`）均已回读确认。

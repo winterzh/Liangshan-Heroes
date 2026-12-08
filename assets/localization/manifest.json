@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "source_locale": "zh_CN",
+  "packs": [
+    {
+      "id": "zh_TW",
+      "label": "繁體中文",
+      "file": "zh_TW.json",
+      "fallback": "zh_CN",
+      "os_locales": [
+        "zh_tw",
+        "zh_hk",
+        "zh_mo",
+        "zh_hant"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "en",
+      "label": "English",
+      "file": "en.json",
+      "fallback": "zh_CN",
+      "os_locales": [
+        "en"
+      ],
+      "enabled": true
+    },
+    {
+      "id": "ja",
+      "label": "日本語",
+      "file": "ja.json",
+      "fallback": "en",
+      "os_locales": [
+        "ja"
+      ],
+      "enabled": true
+    }
+  ]
+}

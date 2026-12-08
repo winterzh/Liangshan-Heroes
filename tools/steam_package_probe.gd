@@ -104,21 +104,31 @@ func _check_offline_entries() -> void:
 		check("packed unsupported observer cannot request account data", observer.request().get("code") == "OBSERVER_CLOSED")
 
 func _check_localization() -> void:
-	var catalog_path := "res://assets/localization/catalog.json"
+	var manifest_path := "res://assets/localization/manifest.json"
 	var expected_hash := OS.get_environment("LSH_QA_CATALOG_SHA")
-	var actual_hash := FileAccess.get_sha256(catalog_path)
-	check("packed localization catalog matches QA source", expected_hash.length() == 64 and actual_hash == expected_hash)
+	var actual_hash := FileAccess.get_sha256(manifest_path)
+	check("packed localization manifest matches QA source", expected_hash.length() == 64 and actual_hash == expected_hash)
 	check("packed font license", FileAccess.file_exists("res://assets/fonts/OFL.txt"))
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(catalog_path))
-	check("packed localization catalog is a nonempty dictionary", parsed is Dictionary and not parsed.is_empty())
+	var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(manifest_path))
+	check("packed localization manifest is valid", manifest is Dictionary and manifest.get("packs") is Array and not (manifest.get("packs") as Array).is_empty())
 	var localize: Node = root.get_node_or_null("Localize")
 	check("packed Localize autoload", localize != null)
 	var font: Font = load("res://assets/fonts/NotoSansCJK-Regular.ttc")
 	check("packed CJK font resource", font != null)
 	var lore_script: GDScript = load("res://scripts/lore_data.gd")
 	check("packed original-text lore resource", lore_script != null)
-	if not parsed is Dictionary or parsed.is_empty() or localize == null or lore_script == null:
+	if not manifest is Dictionary or not (manifest.get("packs") is Array) or localize == null or lore_script == null:
 		return
+	var pack_dicts: Dictionary = {}
+	for entry in manifest["packs"]:
+		if not (entry is Dictionary) or not bool(entry.get("enabled", false)):
+			continue
+		var code := String(entry.get("id", ""))
+		var file_path := "res://assets/localization/" + String(entry.get("file", ""))
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(file_path)) if FileAccess.file_exists(file_path) else null
+		check("packed locale dictionary valid: " + code, parsed is Dictionary and not parsed.is_empty())
+		if parsed is Dictionary:
+			pack_dicts[code] = parsed
 	var constants: Dictionary = lore_script.get_script_constant_map()
 	var lore: Dictionary = constants.get("LORE", {})
 	var chapters: Dictionary = constants.get("CHAPTERS", {})
@@ -153,33 +163,36 @@ func _check_localization() -> void:
 	var expected_pause := {"zh_CN": "暂停", "zh_TW": "暫停", "en": "Paused", "ja": "一時停止"}
 	var theme_script: GDScript = load("res://scripts/ui_theme.gd")
 	var locale_reports: Array[Dictionary] = []
-	for language in ["zh_CN", "zh_TW", "en", "ja"]:
+	for language in localize.supported_locales():
 		check("packed language switch: " + language, localize.set_language(language, false))
-		check("packed translation locale: " + language, TranslationServer.get_locale() == language and localize.text("暂停") == expected_pause[language])
+		if expected_pause.has(language):
+			check("packed translation locale: " + language, TranslationServer.get_locale() == language and localize.text("暂停") == expected_pause[language])
+		var dict: Dictionary = pack_dicts.get(language, {})
 		var mismatches: Array[String] = []
 		var mismatch_count := 0
-		for source in parsed:
-			var entry: Variant = parsed[source]
-			var translated: Variant = source if language == "zh_CN" else (entry.get(language, "") if entry is Dictionary else "")
-			if not translated is String or translated.is_empty() or localize.text(source) != translated:
-				mismatch_count += 1
-				if mismatches.size() < 20:
-					mismatches.append(source)
+		if language != "zh_CN":
+			for source in dict:
+				if source == "_meta" or source == "_char_map":
+					continue
+				var translated: Variant = dict[source]
+				if not translated is String or translated.is_empty() or localize.text(source) != translated:
+					mismatch_count += 1
+					if mismatches.size() < 20:
+						mismatches.append(source)
 		check("packed complete catalog translations: " + language, mismatch_count == 0)
 		for key in lore:
 			var source: String = lore[key]
-			var entry: Variant = parsed.get(source, {})
-			var translated: String = source if language == "zh_CN" else String(entry.get(language, ""))
+			var translated: String = source if language == "zh_CN" else String(dict.get(source, ""))
 			check("packed full biography translation: " + language + ": " + key,
-				parsed.has(source) and not translated.is_empty() and localize.text(source) == translated
+				(language == "zh_CN" or dict.has(source)) and not translated.is_empty() and localize.text(source) == translated
 				and translated.count("\n\n") == source.count("\n\n"))
 		var locale_font: FontVariation = theme_script.locale_font()
-		check("packed font face: " + language, locale_font.variation_face_index == {"zh_CN": 2, "zh_TW": 3}.get(language, 0))
+		check("packed font face: " + language, locale_font.variation_face_index == {"zh_CN": 2, "zh_TW": 3, "ko": 1}.get(language, 0))
 		for character in "汉語繁體中文日本語あいうえおカキクケコABC":
 			check("packed font glyph: " + language + ": " + character, font != null and locale_font.has_char(character.unicode_at(0)))
-		locale_reports.append({"locale": language, "catalog_entries": parsed.size(), "mismatch_count": mismatch_count, "first_mismatches": mismatches})
+		locale_reports.append({"locale": language, "catalog_entries": dict.size(), "mismatch_count": mismatch_count, "first_mismatches": mismatches})
 	localize.set_language(original_locale, false)
-	localization_report = {"catalog_sha256": actual_hash, "expected_catalog_sha256": expected_hash,
+	localization_report = {"manifest_sha256": actual_hash, "expected_manifest_sha256": expected_hash,
 		"biographies": lore.size(), "chapter_references": chapters.size(), "locales": locale_reports}
 
 func _run() -> void:
@@ -197,7 +210,7 @@ func _run() -> void:
 		for prefix in ["tools/", "qa/", "docs/", "marketing/", "vendor/", "native/", "build/", "scratchpad/", "assets/campaign/source/"]:
 			forbidden = forbidden or path.begins_with("res://" + prefix)
 		if path.begins_with("res://assets/localization/"):
-			forbidden = forbidden or path != "res://assets/localization/catalog.json"
+			forbidden = forbidden or not path.ends_with(".json")
 		forbidden = forbidden or "_raw" in path or "web_prompts" in path or ".godot/editor/" in path
 	check("package excludes development and source evidence", not forbidden)
 	_check_localization()
