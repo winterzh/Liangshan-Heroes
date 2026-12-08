@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-09 8 语新版 Windows 候选包导出、包内探针与离线冒烟（N3）
+
+未改动游戏源码与导出资产；在隔离目录 `D:\CodexTemp\lsh_win_candidate_n3` 基于 `5813247f` 完成 `Windows Steam Split` 冻结候选导出与全套探针/冒烟验证（Godot `4.6.3`、`STEAM_DISABLED=1`、隔离 `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP`，未动 `main`、未上传 Steam，验证后已清理临时目录）：`EXPORT_RC=0`（0 未跟踪 `.import` 残留，`LiangshanHeroes.exe` `104,886,784` 字节 SHA-256 `d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4`，`LiangshanHeroes.pck` `1,752,045,440` 字节 SHA-256 `05ac72699478f2e3cd797ec72c35ed0c0ec5cde34666c05fb84b38699004dd68`，`SPLIT_ID` `45c7248767b6478f50dadb25d7881072d85bc0fa53cfc8dc797491eb90086c37`）；`steam_package_probe.gd` **1,742/1,742 PASS**（8 语清单与全量词典打包完整）；`EXE_SMOKE_RC=0` 且 `1280×720` Vulkan `1.4.357` Forward+ 离线启动 `VULKAN_SMOKE_RC=0`（0 报错）。
+
 ## 2026-12-09 Build 27231033 27 进程全模式旧档兼容闭环复验（N2）
 
 未改动游戏源码；新增验证收据 `qa/battle_entry_timing_20261116/windows_build_27231033_compat_41fe5ace.json`。使用本机 SteamCMD 隔离版 Build `27231033`（`D:\CodexTemp\lsh_steam_dl_27231033\install\LiangshanHeroes.exe`）与当前 8 语候选（`41fe5ace`，Godot `4.6.3` Vulkan Forward+、`STEAM_DISABLED=1`、隔离 `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP`）完成 `level1`–`level8` + `classic30` 共 9 模式 27 进程旧档兼容闭环复验，**261/261 PASS**、0 报错；临时验证目录 `D:\CodexTemp\compat_27231033` 已清理（未动 `main`、未上传 Steam）。

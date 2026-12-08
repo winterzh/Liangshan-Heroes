@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-09 8 语新版 Windows 候选包导出、包内探针与离线冒烟通过（N3 完成）
+
+已完成夜间队列 **N3**：在隔离目录基于 `5813247f` 完成 `Windows Steam Split` 冻结导出（`EXPORT_RC=0`，工作区 0 未跟踪 `.import` 残留；`LiangshanHeroes.exe` `104,886,784` 字节 / `LiangshanHeroes.pck` `1,752,045,440` 字节）、[steam_package_probe.gd](file:///d:/AI项目/水浒/开发工程/tools/steam_package_probe.gd) **1,742/1,742 PASS**（8 语清单与 7×5,381 词典、109 传记、172 脚本）、无头原生 DLL 加载冒烟（`EXE_SMOKE_RC=0`）与 `1280×720` Vulkan Forward+ 离线启动冒烟（`VULKAN_SMOKE_RC=0`，0 报错，临时构建目录已清理）。下一步按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 在 0 并发 Godot 窗口推进 **N4**（独占 600 秒六入口 Vulkan 长测）或无阻塞条目 **N5**。
+
 ## 2026-12-09 Build 27231033 27 进程全模式旧档兼容复验通过（N2 完成）
 
 已完成夜间队列 **N2**：使用 Steam 正式版 Build `27231033` 隔离生成的 `level1`–`level8` 与 `classic30` 首代旧档，在当前 8 语候选（`41fe5ace`）18 个独立 Vulkan Forward+ 进程中完成续玩恢复、实帧推进（`+24` tick）、二代再保存与独立重启复读闭环，**9/9 模式、27 进程、261/261 检查项 PASS**（0 报错，收据 `qa/battle_entry_timing_20261116/windows_build_27231033_compat_41fe5ace.json`）。下一步按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 推进 **N3**（8 语新版 Windows 候选包导出、包内探针与离线冒烟）。

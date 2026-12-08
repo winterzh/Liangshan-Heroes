@@ -1,5 +1,12 @@
 # 开发日志
 
+## 2026-12-09 8 语新版 Windows 候选包导出、包内探针与离线 Vulkan 冒烟（N3）
+
+在隔离目录 `D:\CodexTemp\lsh_win_candidate_n3` 基于冻结构建流程（`Windows Steam Split` 预设，因本机 `git sparse-checkout` 排除 `tools/contracts/`，沿用 `build_steam_candidate.py` 同款白名单、Windows 贴图/头像重导入、`gen_build_identity.gd` 与 `steam_candidate_verification.py` 校验链路）完成 `5813247f` 8 语 Windows 候选包导出与实机冒烟（`STEAM_DISABLED=1`、隔离 `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP`，未动 `main`、未上传 Steam，验证后已清理临时目录）：
+- **冻结导出与工作区洁净度**：`import`（84.72s）、`gen_identity`（27.05s）、`export`（105.74s）全部退出码 `0`、0 报错（`EXPORT_RC=0`），工作区新增未跟踪 `.import` 及文件残留为 **0**；生成 `content_version` `source-v1:a63a6dda1c9d9dad75d5c6a67343470a80d1aeeea5e2d0aa93755247f51bfaf4`、`SPLIT_ID` `45c7248767b6478f50dadb25d7881072d85bc0fa53cfc8dc797491eb90086c37`。
+- **7 文件产物清单与哈希（未入库）**：`LiangshanHeroes.exe`（`104,886,784` 字节，SHA-256 `d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4`）、`LiangshanHeroes.pck`（`1,752,045,440` 字节，SHA-256 `05ac72699478f2e3cd797ec72c35ed0c0ec5cde34666c05fb84b38699004dd68`）、`libgodotsteam.windows.template_release.x86_64.dll`（`3,961,344` 字节，SHA-256 `b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26`）、`steam_api64.dll`（`319,128` 字节，SHA-256 `8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c`）、`steam_stats_reader.dll`（`393,728` 字节，SHA-256 `5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517`）及两份许可证文件。
+- **包内探针与双模态离线冒烟**：[steam_package_probe.gd](file:///d:/AI项目/水浒/开发工程/tools/steam_package_probe.gd) 核验 **1,742/1,742 PASS**（`manifest.json` SHA-256 `3678c93284035c970d567122ee088b650036bd3a8e971209c1cceac4cb7fc5e4`，`zh_CN`/`zh_TW`/`en`/`ja`/`ko`/`ru`/`de`/`es` 8 语完整切换，7 门外部词典各 `5,381/5,381` 且 `mismatch_count=0`，109 传记与章节引用、172 打包脚本与字体全部通过）；无头原生加载冒烟（`EXE_SMOKE_RC=0`，核验 3 枚原生 DLL 实载哈希一致）与 `1280×720` Vulkan `1.4.357` Forward+ 隔离离线窗口启动冒烟（`VULKAN_SMOKE_RC=0`，7.06s）均 **0 报错**。
+
 ## 2026-12-09 Steam Windows 正式版 Build 27231033 27 进程全模式旧档兼容闭环复验（N2）
 
 使用 SteamCMD 隔离下载的线上正式版 Build `27231033`（`LiangshanHeroes.exe` SHA-256 `d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4`、`LiangshanHeroes.pck` SHA-256 `af4046427f298840047b715822948af83ae6f232a4761acf336ffaf34b6ae5a3`）与当前 8 语候选（`41fe5ace`），在 `STEAM_DISABLED=1`、独立隔离 `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP` 及 `1280×720` Vulkan Forward+ 下完成 **9/9 模式（`level1`–`level8` + `classic30`）、27 个独立进程**的旧档兼容闭环复验（未动 `main`、未上传 Steam）：

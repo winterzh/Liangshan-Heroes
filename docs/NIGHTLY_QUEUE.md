@@ -38,11 +38,12 @@
   - 收尾：保存结构化收据至 `qa/`，更新 `docs/` 四份交接文档并按白名单提交推送。
   - 完成记录（2026-12-09 01:32）：以 SteamCMD 隔离版 Build `27231033`（`D:\CodexTemp\lsh_steam_dl_27231033\install\LiangshanHeroes.exe`）完成 9/9 模式首代落盘（9/9 `exit_code=0`），再由当前候选 `41fe5ace` 经 18 个独立 `1280×720` Vulkan Forward+ 进程完成续玩恢复、Build `27231033` 身份校验、实帧推进（各 `+24` tick）、二代再保存与独立重启复读，**9/9 模式、27 进程、261/261 PASS**（0 脚本/引擎报错）；结构化收据存至 `qa/battle_entry_timing_20261116/windows_build_27231033_compat_41fe5ace.json`。
 
-- [ ] **N3｜8 语新版 Windows 候选包导出、包内探针与离线冒烟**
+- [x] **N3｜8 语新版 Windows 候选包导出、包内探针与离线冒烟**
   - 前置依赖：N1
   - 范围：使用 `tools/build_steam_candidate.py`（或既有冻结导出流程）在隔离目录导出 Windows 候选包，确认工作区零 `.import` 未跟踪残留；运行 `tools/steam_package_probe.gd`（核验 8 语清单与词典包完整打包）及导出成品隔离离线 Vulkan 启动冒烟。
   - 验收：`EXPORT_RC=0`、`steam_package_probe.gd` 全绿、`EXE_SMOKE_RC=0`、0 报错；记录产物大小与 SHA-256（切勿将导出 EXE/PCK/安装包加入 Git）。
   - 收尾：更新 `docs/` 四份交接文档并按白名单提交推送。
+  - 完成记录（2026-12-09 02:10）：在隔离目录 `D:\CodexTemp\lsh_win_candidate_n3` 按冻结 `Windows Steam Split` 流程导出 `5813247f` 8 语候选包（`EXPORT_RC=0`，工作区 0 未跟踪 `.import` 残留，`content_version` `source-v1:a63a6dda1c9d9dad75d5c6a67343470a80d1aeeea5e2d0aa93755247f51bfaf4`，`SPLIT_ID` `45c7248767b6478f50dadb25d7881072d85bc0fa53cfc8dc797491eb90086c37`）；`LiangshanHeroes.exe`（`104,886,784` B，SHA-256 `d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4`）、`LiangshanHeroes.pck`（`1,752,045,440` B，SHA-256 `05ac72699478f2e3cd797ec72c35ed0c0ec5cde34666c05fb84b38699004dd68`）及 3 枚原生 DLL 哈希一致；`tools/steam_package_probe.gd` **1,742/1,742 PASS**（8 语清单与 7×5,381 词典、109 传记、172 脚本全过），`EXE_SMOKE_RC=0`、`VULKAN_SMOKE_RC=0`（`1280×720` Vulkan `1.4.357` Forward+ 0 报错），临时构建目录已清理。
 
 - [ ] **N4｜独占 600 秒六入口 Vulkan Forward+ 长测验收**
   - 前置依赖：N3
@@ -70,3 +71,4 @@
 - `2026-12-09 00:41`：完成 **N1** 试运行（8 语 `steam_presence` + Build `27231033` 登记 + `verify_platform_exports.py`/`run_rts_refinement_qa.py` 8 语与稀疏检出适配），`manage_locales.py status` 7/7 100%，`steam_presence_regression_qa.gd` **115/115 PASS**；同步文档并推送 `codex/sync-20260905-stable`。下一待执行条目：**N2**。
 - `2026-12-09 01:32`：完成 **N2**（Build `27231033` 9 模式 27 进程全模式旧档兼容闭环复验），9/9 模式、27 进程、**261/261 PASS**（0 脚本报错，各模式实帧推进 `+24` tick，原始 `BUILD_27231033_CONTENT`/`BUILD_27231033_SPLIT_ID` 保留完整）；保存结构化收据 `qa/battle_entry_timing_20261116/windows_build_27231033_compat_41fe5ace.json`，同步文档并推送 `codex/sync-20260905-stable`。下一待执行条目：**N3**。
 - `2026-12-09 01:01`：SKIP（独占槽位冲突）—— 检测到工作区存在进行中条目 **N2**（`[~]`，修改于 `00:45`）且宿主机正运行 `LiangshanHeroes.exe`（PID `13384`，`D:\CodexTemp\lsh_steam_dl_27231033\install\LiangshanHeroes.exe --windowed --resolution 1280x720`，由 `compat_27231033/run_phase1_all.py` 拉起）；按槽位保护规则未强杀进程、未推进队列，等待当前 **N2** 轮次收尾。
+- `2026-12-09 02:10`：完成 **N3**（8 语新版 Windows 候选包冻结导出、包内探针与离线 Vulkan 冒烟），`EXPORT_RC=0`、工作区 0 未跟踪 `.import` 残留、`steam_package_probe.gd` **1,742/1,742 PASS**、`EXE_SMOKE_RC=0`、`VULKAN_SMOKE_RC=0`（0 报错）；记录 `LiangshanHeroes.exe`（`104,886,784` B）与 `LiangshanHeroes.pck`（`1,752,045,440` B）SHA-256，已清理临时目录并同步文档推送 `codex/sync-20260905-stable`。下一待执行条目：**N4**（需宿主机 0 并发 Godot/游戏进程且空闲内存 ≥ 5 GB）。

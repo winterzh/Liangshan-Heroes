@@ -1,5 +1,11 @@
 # 当前项目总览
 
+## 2026-12-09 8 语新版 Windows 候选包导出、包内探针与离线 Vulkan 冒烟全绿通过（N3）
+
+已完成夜间队列 **N3**：基于当前分支 `5813247f` 在隔离目录 `D:\CodexTemp\lsh_win_candidate_n3` 完成 `Windows Steam Split` 冻结候选包导出、8 语包内探针与隔离离线启动冒烟（`STEAM_DISABLED=1`、隔离 `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP`，未动 `main`、未上传 Steam，验证后已清理临时构建目录）：
+- **冻结导出与哈希**：`EXPORT_RC=0`（0 报错，工作区 0 未跟踪 `.import` 残留），`content_version` `source-v1:a63a6dda1c9d9dad75d5c6a67343470a80d1aeeea5e2d0aa93755247f51bfaf4`，`SPLIT_ID` `45c7248767b6478f50dadb25d7881072d85bc0fa53cfc8dc797491eb90086c37`；核心产物 `LiangshanHeroes.exe`（`104,886,784` 字节，SHA-256 `d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4`）与 `LiangshanHeroes.pck`（`1,752,045,440` 字节，SHA-256 `05ac72699478f2e3cd797ec72c35ed0c0ec5cde34666c05fb84b38699004dd68`），3 枚原生 DLL SHA-256 与 `vendor/` 一致。
+- **包内探针与离线冒烟**：[steam_package_probe.gd](file:///d:/AI项目/水浒/开发工程/tools/steam_package_probe.gd) **1,742/1,742 PASS**（8 语清单与 7 门 `5,381` 条外部词典完整打包 0 错配、109 传记、172 脚本、0 禁入路径）；无头原生加载冒烟 `EXE_SMOKE_RC=0`、实机 `1280×720` Vulkan `1.4.357` Forward+ 离线启动冒烟 `VULKAN_SMOKE_RC=0`（0 报错）。
+
 ## 2026-12-09 Build 27231033 27 进程全模式旧档兼容复验全绿通过（N2）
 
 已完成 Steam Windows 正式版 **Build `27231033`**（`LiangshanHeroes.exe` SHA-256 `d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4`、`LiangshanHeroes.pck` SHA-256 `af4046427f298840047b715822948af83ae6f232a4761acf336ffaf34b6ae5a3`）的 9 模式 27 进程隔离实机闭环复验（`STEAM_DISABLED=1`、隔离 `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP`、Vulkan Forward+ `1280×720`，未动 `main`、未上传 Steam）：
