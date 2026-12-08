@@ -1,5 +1,10 @@
 # 当前项目总览
 
+## 2026-12-09 Build 27231033 27 进程全模式旧档兼容复验全绿通过（N2）
+
+已完成 Steam Windows 正式版 **Build `27231033`**（`LiangshanHeroes.exe` SHA-256 `d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4`、`LiangshanHeroes.pck` SHA-256 `af4046427f298840047b715822948af83ae6f232a4761acf336ffaf34b6ae5a3`）的 9 模式 27 进程隔离实机闭环复验（`STEAM_DISABLED=1`、隔离 `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP`、Vulkan Forward+ `1280×720`，未动 `main`、未上传 Steam）：
+- 由 Build `27231033` 正式版经正常菜单与暂停保存生成 `level1`–`level8` 及 `classic30` 共 9 份首代旧档（9/9 退出码 `0`），再由当前 8 语候选（`41fe5ace`）经 18 个独立 Vulkan 进程逐一完成「续玩恢复 → 校验 Build `27231033` 原始身份与单位 → 实帧推进（各 `+24` tick） → 暂停再保存二代槽位 → 独立重读二代槽位」，**9/9 模式、261/261 检查项全绿 PASS**（0 报错），收据存至 `qa/battle_entry_timing_20261116/windows_build_27231033_compat_41fe5ace.json`。
+
 ## 2026-12-09 8 语 Steam 好友状态、Build 27231033 旧档登记与夜间队列就绪
 
 完成 8 语 Steam 好友状态收尾、Build `27231033` 兼容白名单登记与夜间自动验收队列建立（未动 `main`、未上传 Steam）：

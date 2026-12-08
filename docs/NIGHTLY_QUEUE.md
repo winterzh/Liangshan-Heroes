@@ -31,11 +31,12 @@
   - 验收：`python tools/manage_locales.py status` 7/7 语种 100%（0 缺失、0 占位符错配）；隔离运行 `tools/steam_presence_regression_qa.gd` 全绿通过。
   - 完成记录（2026-12-09 试运行）：同步修复 `tools/verify_platform_exports.py`（8 语清单白名单替换旧 `catalog.json`）与 `tools/run_rts_refinement_qa.py`（支持 `sparse-checkout` 下受控合同 `git show HEAD:` 只读回退）；`manage_locales.py status` 7/7 5,381/5,381（100%），`steam_presence_regression_qa.gd` 隔离快照 **115/115 PASS**（`source_drift: []`、`checkout_drift: []`）。注：同批附带运行的旧套件 `steam_cloud_regression_qa.gd` 因未适配新增的 `run_campaign_progress_gate.gd` 门禁未通过，与本条目无关。
 
-- [ ] **N2｜Build 27231033 27 进程全模式旧档兼容闭环复验**
+- [x] **N2｜Build 27231033 27 进程全模式旧档兼容闭环复验**
   - 前置依赖：N1
   - 范围：参考 2026-12-08 Build `26921663` 旧档复验流程，使用本机 Steam 正式版 Build `27231033`（`STEAM_DISABLED=1` + 隔离档案）覆盖 `level1`–`level8` 与 `classic30` 共 9 模式生成首代旧档，再由当前 8 语候选执行续玩恢复、实帧推进、二代再保存与独立进程复读闭环。
   - 验收：9/9 模式、27 个隔离进程全绿 PASS，0 脚本报错，原始槽位身份与内容保留完整。
   - 收尾：保存结构化收据至 `qa/`，更新 `docs/` 四份交接文档并按白名单提交推送。
+  - 完成记录（2026-12-09 01:32）：以 SteamCMD 隔离版 Build `27231033`（`D:\CodexTemp\lsh_steam_dl_27231033\install\LiangshanHeroes.exe`）完成 9/9 模式首代落盘（9/9 `exit_code=0`），再由当前候选 `41fe5ace` 经 18 个独立 `1280×720` Vulkan Forward+ 进程完成续玩恢复、Build `27231033` 身份校验、实帧推进（各 `+24` tick）、二代再保存与独立重启复读，**9/9 模式、27 进程、261/261 PASS**（0 脚本/引擎报错）；结构化收据存至 `qa/battle_entry_timing_20261116/windows_build_27231033_compat_41fe5ace.json`。
 
 - [ ] **N3｜8 语新版 Windows 候选包导出、包内探针与离线冒烟**
   - 前置依赖：N1
@@ -67,3 +68,5 @@
 
 - `2026-12-09 00:26`：初始化夜间任务队列，等待定时自动化启用后按轮推进。
 - `2026-12-09 00:41`：完成 **N1** 试运行（8 语 `steam_presence` + Build `27231033` 登记 + `verify_platform_exports.py`/`run_rts_refinement_qa.py` 8 语与稀疏检出适配），`manage_locales.py status` 7/7 100%，`steam_presence_regression_qa.gd` **115/115 PASS**；同步文档并推送 `codex/sync-20260905-stable`。下一待执行条目：**N2**。
+- `2026-12-09 01:32`：完成 **N2**（Build `27231033` 9 模式 27 进程全模式旧档兼容闭环复验），9/9 模式、27 进程、**261/261 PASS**（0 脚本报错，各模式实帧推进 `+24` tick，原始 `BUILD_27231033_CONTENT`/`BUILD_27231033_SPLIT_ID` 保留完整）；保存结构化收据 `qa/battle_entry_timing_20261116/windows_build_27231033_compat_41fe5ace.json`，同步文档并推送 `codex/sync-20260905-stable`。下一待执行条目：**N3**。
+- `2026-12-09 01:01`：SKIP（独占槽位冲突）—— 检测到工作区存在进行中条目 **N2**（`[~]`，修改于 `00:45`）且宿主机正运行 `LiangshanHeroes.exe`（PID `13384`，`D:\CodexTemp\lsh_steam_dl_27231033\install\LiangshanHeroes.exe --windowed --resolution 1280x720`，由 `compat_27231033/run_phase1_all.py` 拉起）；按槽位保护规则未强杀进程、未推进队列，等待当前 **N2** 轮次收尾。

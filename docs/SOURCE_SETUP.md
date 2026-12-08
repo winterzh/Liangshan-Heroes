@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-09 Build 27231033 27 进程全模式旧档兼容闭环复验（N2）
+
+未改动游戏源码；新增验证收据 `qa/battle_entry_timing_20261116/windows_build_27231033_compat_41fe5ace.json`。使用本机 SteamCMD 隔离版 Build `27231033`（`D:\CodexTemp\lsh_steam_dl_27231033\install\LiangshanHeroes.exe`）与当前 8 语候选（`41fe5ace`，Godot `4.6.3` Vulkan Forward+、`STEAM_DISABLED=1`、隔离 `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP`）完成 `level1`–`level8` + `classic30` 共 9 模式 27 进程旧档兼容闭环复验，**261/261 PASS**、0 报错；临时验证目录 `D:\CodexTemp\compat_27231033` 已清理（未动 `main`、未上传 Steam）。
+
 ## 2026-12-09 8 语好友状态、Build 27231033 登记与验证脚本适配
 
 已提交 8 语 `scripts/steam_presence.gd`、`tools/steam_presence_regression_qa.gd`、Build `27231033` 登记（`scripts/run_campaign_save_version.gd`）、`tools/verify_platform_exports.py`（8 语清单白名单）、`tools/run_rts_refinement_qa.py`（`sparse-checkout` 合同回退）及夜间队列 `docs/NIGHTLY_QUEUE.md`。验证通过 `manage_locales.py status` 7/7 100% 与 `steam_presence_regression_qa.gd` 私有快照 115/115 PASS（未动 `main`、未上传 Steam）。

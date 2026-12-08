@@ -1,5 +1,11 @@
 # 开发日志
 
+## 2026-12-09 Steam Windows 正式版 Build 27231033 27 进程全模式旧档兼容闭环复验（N2）
+
+使用 SteamCMD 隔离下载的线上正式版 Build `27231033`（`LiangshanHeroes.exe` SHA-256 `d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4`、`LiangshanHeroes.pck` SHA-256 `af4046427f298840047b715822948af83ae6f232a4761acf336ffaf34b6ae5a3`）与当前 8 语候选（`41fe5ace`），在 `STEAM_DISABLED=1`、独立隔离 `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP` 及 `1280×720` Vulkan Forward+ 下完成 **9/9 模式（`level1`–`level8` + `classic30`）、27 个独立进程**的旧档兼容闭环复验（未动 `main`、未上传 Steam）：
+- **进程组 1（9 个正式版 Build `27231033` 进程）**：逐一由正常主菜单进入八幕战役与 30 波经典驻守，推进开场并开战后经暂停菜单「保存并退出游戏」落盘首代槽位与本地生命周期记录（9/9 退出码 `0`），核验 `BUILD_27231033_CONTENT`（`source-v1:54763f0c19cc5720380b8cb6b0566cec9c0fe60231d330f714d6b7839e25eab3`）与 `BUILD_27231033_SPLIT_ID`（`004471a89ec9fb8af8c1b94f019311b9375a7823cadb5bf778a7001a3798f239`）。
+- **进程组 2 & 3（18 个当前候选独立 Vulkan 进程）**：逐模式校验首代槽位 SHA-256、`ContinueFlow.request_continue()` 恢复、Build `27231033` 原始 `content_version`/`engine_binary_sha256` 保留、上下文与非空单位数量（`4`–`69` 单位）、解除暂停并实帧推进（`_ai_tick_frame` 各推进 `+24` tick）、再保存为二代槽位并由第 3 进程独立重读验证；**9/9 模式、261/261 检查项全绿 PASS**，0 脚本/引擎报错。结构化收据保存于 [windows_build_27231033_compat_41fe5ace.json](file:///d:/AI项目/水浒/开发工程/qa/battle_entry_timing_20261116/windows_build_27231033_compat_41fe5ace.json)。
+
 ## 2026-12-09 8 语 Steam 好友状态收尾、Build 27231033 旧档身份登记与夜间队列建立
 
 完成 8 语 Steam 好友状态与 Build `27231033` 旧档身份登记收尾，并建立夜间自动推进队列（0 新增实例字段、未动 `main`、未上传 Steam）：

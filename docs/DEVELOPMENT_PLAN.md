@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-09 Build 27231033 27 进程全模式旧档兼容复验通过（N2 完成）
+
+已完成夜间队列 **N2**：使用 Steam 正式版 Build `27231033` 隔离生成的 `level1`–`level8` 与 `classic30` 首代旧档，在当前 8 语候选（`41fe5ace`）18 个独立 Vulkan Forward+ 进程中完成续玩恢复、实帧推进（`+24` tick）、二代再保存与独立重启复读闭环，**9/9 模式、27 进程、261/261 检查项 PASS**（0 报错，收据 `qa/battle_entry_timing_20261116/windows_build_27231033_compat_41fe5ace.json`）。下一步按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 推进 **N3**（8 语新版 Windows 候选包导出、包内探针与离线冒烟）。
+
 ## 2026-12-09 8 语好友状态收尾、Build 27231033 登记与夜间验收队列建立
 
 已完成 8 语 `steam_presence.gd`（支持惰性词典包）、`run_campaign_save_version.gd` Build `27231033` 身份登记及 `verify_platform_exports.py`/`run_rts_refinement_qa.py` 8 语与稀疏检出适配，通过 `manage_locales.py status` 7/7 100% 与私有快照 `steam_presence_regression_qa.gd` **115/115 PASS**。同步建立 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md)（N1 已完成），下一步按序列推进 Build `27231033` 27 进程旧档兼容（N2）、8 语 Windows 候选导出与冒烟（N3）、独占 600 秒六入口 Vulkan 长测（N4）及剩余 7 关 8 语 UI 干涉巡检（N5）。
