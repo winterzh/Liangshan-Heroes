@@ -1,25 +1,25 @@
 extends Node
-## Steam 好友状态（Rich Presence）：模式、关卡、据守波次、暂停状态，四语文本。
+## Steam 好友状态（Rich Presence）：模式、关卡、据守波次、暂停状态，八语文本。
 
 signal changed
 
 const PRESENCE_STRINGS := {
-	"主菜单": {"zh_CN": "主菜单", "zh_TW": "主選單", "en": "Main menu", "ja": "メインメニュー"},
-	"正在 %s": {"zh_CN": "正在 %s", "zh_TW": "正在 %s", "en": "Playing %s", "ja": "%s をプレイ中"},
-	"正在战役": {"zh_CN": "正在战役", "zh_TW": "正在戰役", "en": "Playing campaign", "ja": "キャンペーンをプレイ中"},
-	"据守梁山": {"zh_CN": "据守梁山", "zh_TW": "據守梁山", "en": "Defending Liangshan", "ja": "梁山を防衛中"},
-	"据守梁山 · 第 %d/%d 波": {"zh_CN": "据守梁山 · 第 %d/%d 波", "zh_TW": "據守梁山 · 第 %d/%d 波", "en": "Defending Liangshan · Wave %d/%d", "ja": "梁山を防衛中 · 第 %d/%d 波"},
-	"据守梁山 · 第 %d 波": {"zh_CN": "据守梁山 · 第 %d 波", "zh_TW": "據守梁山 · 第 %d 波", "en": "Defending Liangshan · Wave %d", "ja": "梁山を防衛中 · 第 %d 波"},
-	"遭遇战": {"zh_CN": "遭遇战", "zh_TW": "遭遇戰", "en": "Skirmish", "ja": "遭遇戦"},
-	"AI 对战": {"zh_CN": "AI 对战", "zh_TW": "AI 對戰", "en": "AI match", "ja": "AI対戦"},
-	"竞技场": {"zh_CN": "竞技场", "zh_TW": "競技場", "en": "Arena", "ja": "アリーナ"},
-	"自定义关卡": {"zh_CN": "自定义关卡", "zh_TW": "自訂關卡", "en": "Custom scenario", "ja": "カスタムシナリオ"},
-	"自定义据守": {"zh_CN": "自定义据守", "zh_TW": "自訂據守", "en": "Custom defense", "ja": "カスタム防衛"},
-	"水浒英雄传": {"zh_CN": "水浒英雄传", "zh_TW": "水滸英雄傳", "en": "Liangshan Heroes", "ja": "水滸英雄伝"},
-	"已暂停": {"zh_CN": "已暂停", "zh_TW": "已暫停", "en": "Paused", "ja": "一時停止"},
+	"主菜单": {"zh_CN": "主菜单", "zh_TW": "主選單", "en": "Main menu", "ja": "メインメニュー", "ko": "메인 메뉴", "ru": "Главное меню", "de": "Hauptmenü", "es": "Menú principal"},
+	"正在 %s": {"zh_CN": "正在 %s", "zh_TW": "正在 %s", "en": "Playing %s", "ja": "%s をプレイ中", "ko": "%s 플레이 중", "ru": "Играет: %s", "de": "Spielt: %s", "es": "Jugando: %s"},
+	"正在战役": {"zh_CN": "正在战役", "zh_TW": "正在戰役", "en": "Playing campaign", "ja": "キャンペーンをプレイ中", "ko": "캠페인 플레이 중", "ru": "Играет в кампанию", "de": "Spielt Kampagne", "es": "Jugando campaña"},
+	"据守梁山": {"zh_CN": "据守梁山", "zh_TW": "據守梁山", "en": "Defending Liangshan", "ja": "梁山を防衛中", "ko": "양산박 수성전", "ru": "Оборона Ляншаня", "de": "Verteidigung von Liangshan", "es": "Defendiendo Liangshan"},
+	"据守梁山 · 第 %d/%d 波": {"zh_CN": "据守梁山 · 第 %d/%d 波", "zh_TW": "據守梁山 · 第 %d/%d 波", "en": "Defending Liangshan · Wave %d/%d", "ja": "梁山を防衛中 · 第 %d/%d 波", "ko": "양산박 수성전 · %d/%d 웨이브", "ru": "Оборона Ляншаня · Волна %d/%d", "de": "Verteidigung von Liangshan · Welle %d/%d", "es": "Defendiendo Liangshan · Oleada %d/%d"},
+	"据守梁山 · 第 %d 波": {"zh_CN": "据守梁山 · 第 %d 波", "zh_TW": "據守梁山 · 第 %d 波", "en": "Defending Liangshan · Wave %d", "ja": "梁山を防衛中 · 第 %d 波", "ko": "양산박 수성전 · %d 웨이브", "ru": "Оборона Ляншаня · Волна %d", "de": "Verteidigung von Liangshan · Welle %d", "es": "Defendiendo Liangshan · Oleada %d"},
+	"遭遇战": {"zh_CN": "遭遇战", "zh_TW": "遭遇戰", "en": "Skirmish", "ja": "遭遇戦", "ko": "접전", "ru": "Схватка", "de": "Gefecht", "es": "Escaramuza"},
+	"AI 对战": {"zh_CN": "AI 对战", "zh_TW": "AI 對戰", "en": "AI match", "ja": "AI対戦", "ko": "AI 대전", "ru": "Бой с ИИ", "de": "KI-Gefecht", "es": "Partida contra IA"},
+	"竞技场": {"zh_CN": "竞技场", "zh_TW": "競技場", "en": "Arena", "ja": "アリーナ", "ko": "연무장", "ru": "Арена", "de": "Arena", "es": "Arena"},
+	"自定义关卡": {"zh_CN": "自定义关卡", "zh_TW": "自訂關卡", "en": "Custom scenario", "ja": "カスタムシナリオ", "ko": "사용자 지정 시나리오", "ru": "Свой сценарий", "de": "Eigenes Szenario", "es": "Escenario personalizado"},
+	"自定义据守": {"zh_CN": "自定义据守", "zh_TW": "自訂據守", "en": "Custom defense", "ja": "カスタム防衛", "ko": "사용자 지정 수성전", "ru": "Своя оборона", "de": "Eigene Verteidigung", "es": "Defensa personalizada"},
+	"水浒英雄传": {"zh_CN": "水浒英雄传", "zh_TW": "水滸英雄傳", "en": "Liangshan Heroes", "ja": "水滸英雄伝", "ko": "수호영웅전", "ru": "Герои Ляншаня", "de": "Helden von Liangshan", "es": "Héroes de Liangshan"},
+	"已暂停": {"zh_CN": "已暂停", "zh_TW": "已暫停", "en": "Paused", "ja": "一時停止", "ko": "일시정지", "ru": "Пауза", "de": "Pausiert", "es": "En pausa"},
 }
 
-const LOCALES := ["zh_CN", "zh_TW", "en", "ja"]
+const LOCALES := ["zh_CN", "zh_TW", "en", "ja", "ko", "ru", "de", "es"]
 const RETRY_SECONDS := 5.0
 
 var status := "好友状态未连接"
@@ -198,12 +198,19 @@ func level_title(level_id: String, locale := "") -> String:
 		if String(entry.id) == level_id:
 			var source := String(entry.title)
 			var target_locale := Localize.locale if locale.is_empty() else locale
+			if target_locale == Localize.SOURCE_LOCALE:
+				return source
 			# Query each catalog directly; do not change the game's global locale
-			# while constructing the other three friends-list language variants.
+			# while constructing the other friends-list language variants.
 			var translation := TranslationServer.get_translation_object(target_locale)
 			if translation != null:
 				var translated := String(translation.get_message(source))
 				if not translated.is_empty():
 					return translated
+			# Lazy-loaded packs may not yet be registered in TranslationServer.
+			var pack := Localize.PackLoader.dictionary_for(target_locale)
+			var pack_translated := String(pack.get(source, ""))
+			if not pack_translated.is_empty():
+				return pack_translated
 			return source
 	return level_id

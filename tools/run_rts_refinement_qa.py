@@ -7,6 +7,7 @@ Without it, also runs the RTS regression scripts. Output must not exist.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,6 +19,21 @@ import tempfile
 import uuid
 
 from verify_platform_exports import allowlist, sha
+
+
+def _git_blob(root: Path, relative: str) -> bytes | None:
+    res = subprocess.run(["git", "-C", str(root), "show", "HEAD:" + relative], capture_output=True)
+    return res.stdout if res.returncode == 0 else None
+
+
+def _source_sha(root: Path, relative: str) -> str:
+    src = root / relative
+    if src.exists():
+        return sha(src)
+    blob = _git_blob(root, relative)
+    if blob is None:
+        raise FileNotFoundError(str(src))
+    return hashlib.sha256(blob).hexdigest()
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = ["hero_function_keys_qa.gd", "rts_foundation_regression_qa.gd", "rts_economy_rules_qa.gd",
@@ -64,9 +80,15 @@ def main(suites: list[str] | None = None) -> int:
         if src.is_symlink():
             raise RuntimeError("Symbolic test source is not allowed: " + relative)
         dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dst)
+        if src.exists():
+            shutil.copy2(src, dst)
+        else:
+            blob = _git_blob(ROOT, relative)
+            if blob is None:
+                raise FileNotFoundError(str(src))
+            dst.write_bytes(blob)
         frozen_hash = sha(dst)
-        if sha(src) != frozen_hash:
+        if _source_sha(ROOT, relative) != frozen_hash:
             raise RuntimeError("Source changed while freezing: " + relative)
         records.append({"path": relative, "sha256": frozen_hash})
     profile = "LSH-rts-refinement-" + uuid.uuid4().hex
@@ -139,7 +161,7 @@ def main(suites: list[str] | None = None) -> int:
         passed = run("touch_visual", [args.godot, "--path", str(project), "--rendering-method", "gl_compatibility",
                      "--position", "20000,20000", "res://tools/rts_touch_visual_qa.tscn"], 600) and passed
     receipt["source_drift"] = [r["path"] for r in records if sha(project / r["path"]) != r["sha256"]]
-    receipt["checkout_drift"] = [r["path"] for r in records if sha(ROOT / r["path"]) != r["sha256"]]
+    receipt["checkout_drift"] = [r["path"] for r in records if _source_sha(ROOT, r["path"]) != r["sha256"]]
     receipt["passed"] = passed and not receipt["source_drift"] and not receipt["checkout_drift"]
     (out / "source-receipt.json").write_text(json.dumps(receipt, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return 0 if receipt["passed"] else 1

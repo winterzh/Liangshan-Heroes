@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-09 8 语好友状态、Build 27231033 登记与验证脚本适配
+
+已提交 8 语 `scripts/steam_presence.gd`、`tools/steam_presence_regression_qa.gd`、Build `27231033` 登记（`scripts/run_campaign_save_version.gd`）、`tools/verify_platform_exports.py`（8 语清单白名单）、`tools/run_rts_refinement_qa.py`（`sparse-checkout` 合同回退）及夜间队列 `docs/NIGHTLY_QUEUE.md`。验证通过 `manage_locales.py status` 7/7 100% 与 `steam_presence_regression_qa.gd` 私有快照 115/115 PASS（未动 `main`、未上传 Steam）。
+
 ## 2026-12-08 全工程 UI 一致性收口（8 语布局／标点 + 色板／返回规范）
 
 已在 `scripts/localization.gd` 新增 `is_wide_locale()` 与 `sentence_period()` 并替换 `campaign_mission.gd`、`codex.gd`、`hud.gd`、`zhujiazhuang_recovery_hint.gd`、`steam_panels.gd` 全部 5 处 `locale == "en"` 硬编码；同步统一 `menu.gd`、`settings_panel.gd`、`steam_panels.gd`、`editor.gd`、`scenario_editor.gd` 的 `UITheme` 色板、设置页宽版列宽／分段按钮内边距与返回交互规范。实机复验 `manage_locales.py status` 7/7 100%、真 Vulkan `1280×720` 多界面一致性专项 25/25 PASS（20 屏 0 溢出）及战斗 HUD 四语 8 屏全绿（未动 `main`、未上传 Steam）。

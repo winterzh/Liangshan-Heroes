@@ -1,5 +1,11 @@
 # 当前项目总览
 
+## 2026-12-09 8 语 Steam 好友状态、Build 27231033 旧档登记与夜间队列就绪
+
+完成 8 语 Steam 好友状态收尾、Build `27231033` 兼容白名单登记与夜间自动验收队列建立（未动 `main`、未上传 Steam）：
+- [steam_presence.gd](file:///d:/AI项目/水浒/开发工程/scripts/steam_presence.gd) 支持全部 8 语好友状态与惰性词典包查表；[run_campaign_save_version.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_save_version.gd) 已登记 Build `27231033`（`content_version` 与 `SPLIT_ID`）；[verify_platform_exports.py](file:///d:/AI项目/水浒/开发工程/tools/verify_platform_exports.py) 与 [run_rts_refinement_qa.py](file:///d:/AI项目/水浒/开发工程/tools/run_rts_refinement_qa.py) 完成 8 语清单与 `sparse-checkout` 适配；新增 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md)。
+- 隔离实机复验：`manage_locales.py status` 7/7 语种 **5,381/5,381（100.0%）**；`steam_presence_regression_qa.gd` 私有隔离快照 **115/115 PASS**（`source_drift: []`、`checkout_drift: []`）。后续按队列推进 Build `27231033` 27 进程旧档兼容、8 语候选导出冒烟及 600 秒 Vulkan 长测。
+
 ## 2026-12-08 全工程 8 语布局／标点一致性收口与跨界面色板／返回规范统一
 
 按用户确认的范围完成八语跨语言布局标点一致性与全界面色板／返回交互规范统一（不动图标风格、0 新增实例字段、0 存档改动，未动 `main`、未上传 Steam）：

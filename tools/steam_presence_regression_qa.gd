@@ -89,18 +89,20 @@ func _run() -> void:
 	presence.set_presence({"mode": "menu"})
 	check(native.presence_writes == writes, "identical successful context is deduplicated")
 	var localize = root.get_node("Localize")
-	var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(localize.CATALOG_PATH))
+	var packs := {}
+	for loc in ["zh_TW", "en", "ja", "ko", "ru", "de", "es"]:
+		packs[loc] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/localization/" + loc + ".json"))
 	battle._official_context = {"mode": "custom", "level_id": ""}
 	for entry in campaign.LEVELS:
 		battle.level = load(entry.script).new()
 		battle._update_steam_presence()
 		check(native.rich_presence.get("mode") == "campaign" and native.rich_presence.get("level") == entry.id \
 			and not native.rich_presence.has("wave"), "campaign mode/zero-wave independent of achievement eligibility: " + entry.id)
-		for locale in ["zh_CN", "zh_TW", "en", "ja"]:
-			var expected_title: String = entry.title if locale == "zh_CN" else catalog[entry.title][locale]
+		for locale in ["zh_CN", "zh_TW", "en", "ja", "ko", "ru", "de", "es"]:
+			var expected_title: String = entry.title if locale == "zh_CN" else String(packs[locale].get(entry.title, ""))
 			check(String(native.rich_presence.get("status_" + locale, "")).contains(expected_title),
 				"localized campaign title " + entry.id + " " + locale)
-	for locale in ["en", "ja", "zh_TW", "zh_CN"]:
+	for locale in ["en", "ja", "ko", "ru", "de", "es", "zh_TW", "zh_CN"]:
 		localize.set_language(locale, false)
 		check(native.rich_presence.get("status") == native.rich_presence.get("status_" + locale),
 			"language signal refreshes current status without new gameplay event: " + locale)

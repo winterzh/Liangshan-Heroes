@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-09 8 语好友状态收尾、Build 27231033 登记与夜间验收队列建立
+
+已完成 8 语 `steam_presence.gd`（支持惰性词典包）、`run_campaign_save_version.gd` Build `27231033` 身份登记及 `verify_platform_exports.py`/`run_rts_refinement_qa.py` 8 语与稀疏检出适配，通过 `manage_locales.py status` 7/7 100% 与私有快照 `steam_presence_regression_qa.gd` **115/115 PASS**。同步建立 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md)（N1 已完成），下一步按序列推进 Build `27231033` 27 进程旧档兼容（N2）、8 语 Windows 候选导出与冒烟（N3）、独占 600 秒六入口 Vulkan 长测（N4）及剩余 7 关 8 语 UI 干涉巡检（N5）。
+
 ## 2026-12-08 全工程 UI 一致性收口完成（8 语布局／标点 + 色板与返回规范）
 
 已完成 `Localize.is_wide_locale()` / `sentence_period()` 统一（消除全部 5 处 `locale == "en"` 硬编码）、战役卡片跨语高度节奏优化、设置页统一宽版列宽与分段按钮留白、`SteamPanels` 主题与 `Esc` 返回补齐、驻守／1v1 暖纸色板收口及双编辑器返回文案统一，真 Vulkan `1280×720` 20 屏一致性专项 25/25 PASS + 战斗 HUD 四语 8 屏全绿。后续拟推送新一版 Steam 更新时，可在 `run_campaign_save_version.gd` 登记 Build `27231033` 后统一走成品导出、旧档兼容与长测验收。

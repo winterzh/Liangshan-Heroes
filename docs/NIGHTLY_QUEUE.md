@@ -1,0 +1,69 @@
+# 水浒夜间自动开发与验收队列（Nightly Queue）
+
+> 适用分支：`codex/sync-20260905-stable`
+> 触发方式：后台定时自动化 `水浒夜间自动开发与验收`（每天 `01:00–08:00 Asia/Shanghai` 每小时整点运行一轮，每轮新开干净对话）。
+
+## 执行红线与单轮协议（每轮必读）
+
+1. **严格遵守 [AGENTS.md](../AGENTS.md)**：
+   - 仅在 `codex/sync-20260905-stable` 分支工作；**严禁**合并 `main`、**严禁**上传或发布 Steam、**严禁**修改或上传玩家存档/凭据/Steam 缓存、**严禁**执行全盘 `git add` 或强推。
+   - 推送前核对分支、差异、文件大小与敏感内容，不把无关临时产物混入提交；只读检查无变化时不创建空提交。
+2. **独占引擎槽位保护**：
+   - 开始任何工作前先检查宿主机正在运行的 `Godot` 进程（含 `Godot_v4.6.3-stable_win64.exe` 或 `LiangshanHeroes.exe`）：
+     - 若执行 **N4（600 秒 Vulkan 长测）**，要求全机 **0 个**任何项目的 Godot/游戏进程且空闲内存 ≥ 5 GB；否则切勿强杀，记录 `SKIP` 后结束本轮。
+     - 若执行 **N1/N2/N3/N5/N6**，仅在检测到命令行指向 `D:\AI项目\水浒` 的 Godot 进程或 `LiangshanHeroes.exe` 时 `SKIP`（避免误被其他项目的残留窗口阻塞，但也绝不强杀其他项目进程）。
+   - 运行所有 Godot 验证一律使用本机 [godot.local.txt](../godot.local.txt) 路径，并强制设置 `STEAM_DISABLED=1` 与隔离的 `APPDATA` / `LOCALAPPDATA` / `TEMP` / `TMP`；若用到 `run_rts_refinement_qa.py` 系列脚本，务必传入短输出路径 `--out D:\CodexTemp\...` 并于完成后清理。
+3. **每轮只完成 1 个条目（完整闭环）**：
+   - 领取下方第一个状态为 `[ ]` 且前置依赖已 `[x]` 的条目（若存在超过 90 分钟仍停留在 `[~]` 的异常中断条目，确认无 Godot 进程后可接续收尾）。
+   - 先将其改为 `[~]`，完成后跑齐对应验证、同步更新 `docs/WORKLOG.md`、`docs/PROJECT_STATUS.md`、`docs/DEVELOPMENT_PLAN.md`、`docs/SOURCE_SETUP.md`，按逐文件白名单 `git add` 提交并推送 `origin codex/sync-20260905-stable`，回读远端 SHA 后改为 `[x]` 并填写结果摘要。
+4. **遇阻不编造、不死循环**：
+   - 若某条目需要人工授权或修复 2 轮仍未通过，保留原始失败证据，将该条目改为 `[!]` 并写清阻塞原因与日志路径，结束本轮（下一轮自动跳到下一条无阻塞依赖的任务）。
+
+状态说明：`[ ]` 待执行 · `[~]` 执行中 · `[x]` 已完成并推送 · `[!]` 阻塞待人工处理
+
+---
+
+## 任务队列（按优先级串行）
+
+- [x] **N1｜收尾当前工作区 8 语 Steam 好友状态与 Build 27231033 登记**
+  - 前置依赖：无
+  - 范围：核对当前工作区未提交的 3 个文件（`scripts/steam_presence.gd`、`tools/steam_presence_regression_qa.gd`、`scripts/run_campaign_save_version.gd`），补齐可能遗漏的 8 语断言或边界问题（0 新增实例字段、不改存档格式）。
+  - 验收：`python tools/manage_locales.py status` 7/7 语种 100%（0 缺失、0 占位符错配）；隔离运行 `tools/steam_presence_regression_qa.gd` 全绿通过。
+  - 完成记录（2026-12-09 试运行）：同步修复 `tools/verify_platform_exports.py`（8 语清单白名单替换旧 `catalog.json`）与 `tools/run_rts_refinement_qa.py`（支持 `sparse-checkout` 下受控合同 `git show HEAD:` 只读回退）；`manage_locales.py status` 7/7 5,381/5,381（100%），`steam_presence_regression_qa.gd` 隔离快照 **115/115 PASS**（`source_drift: []`、`checkout_drift: []`）。注：同批附带运行的旧套件 `steam_cloud_regression_qa.gd` 因未适配新增的 `run_campaign_progress_gate.gd` 门禁未通过，与本条目无关。
+
+- [ ] **N2｜Build 27231033 27 进程全模式旧档兼容闭环复验**
+  - 前置依赖：N1
+  - 范围：参考 2026-12-08 Build `26921663` 旧档复验流程，使用本机 Steam 正式版 Build `27231033`（`STEAM_DISABLED=1` + 隔离档案）覆盖 `level1`–`level8` 与 `classic30` 共 9 模式生成首代旧档，再由当前 8 语候选执行续玩恢复、实帧推进、二代再保存与独立进程复读闭环。
+  - 验收：9/9 模式、27 个隔离进程全绿 PASS，0 脚本报错，原始槽位身份与内容保留完整。
+  - 收尾：保存结构化收据至 `qa/`，更新 `docs/` 四份交接文档并按白名单提交推送。
+
+- [ ] **N3｜8 语新版 Windows 候选包导出、包内探针与离线冒烟**
+  - 前置依赖：N1
+  - 范围：使用 `tools/build_steam_candidate.py`（或既有冻结导出流程）在隔离目录导出 Windows 候选包，确认工作区零 `.import` 未跟踪残留；运行 `tools/steam_package_probe.gd`（核验 8 语清单与词典包完整打包）及导出成品隔离离线 Vulkan 启动冒烟。
+  - 验收：`EXPORT_RC=0`、`steam_package_probe.gd` 全绿、`EXE_SMOKE_RC=0`、0 报错；记录产物大小与 SHA-256（切勿将导出 EXE/PCK/安装包加入 Git）。
+  - 收尾：更新 `docs/` 四份交接文档并按白名单提交推送。
+
+- [ ] **N4｜独占 600 秒六入口 Vulkan Forward+ 长测验收**
+  - 前置依赖：N3
+  - 范围：先核对宿主机空闲内存（建议 ≥ 5 GB）与 0 并发 Godot/游戏进程；独占运行 `tools/run_campaign_mode_soak.ps1` 完成完整 600 秒六入口 Vulkan Forward+ 长测（`1280×720`、隔离档案、`STEAM_DISABLED=1`）。
+  - 验收：各完整分钟最差 P95 ≤ 16.7 ms、P99 ≤ 33.3 ms、0 警告、0 孤儿节点、资源/显存/节点收敛且 `passed: true`。若遇宿主机竞争导致失败，如实保留原始失败记录并标 `[!]`，不伪造通过。
+  - 收尾：保存长测收据，更新 `docs/` 四份交接文档并按白名单提交推送。
+
+- [ ] **N5｜8 语全八幕战役（第 1、3、4、5、6、7、8 关）真 Vulkan UI 干涉巡检与修复**
+  - 前置依赖：N1
+  - 范围：此前已完成第 2 关与主菜单/设置/图鉴/编辑器巡检；本条目在 `1280×720` 真 Vulkan 下覆盖其余 7 个战役关卡的战斗 HUD、任务栏、快捷按钮、开场对白与结算页（重点查 `ko`/`ru`/`de`/`es` 与 `en` 宽语），修复发现的文本溢出、重叠或越界（0 新增实例字段、不改存档格式）。
+  - 验收：`python tools/manage_locales.py status` 7/7 100%；修复后复验全部巡检屏幕 0 重叠、0 文本溢出、0 视口越界。
+  - 收尾：更新 `docs/` 四份交接文档并按白名单提交推送（若改动了代码/词典，同步在队列末尾追加一轮 N3/N4 复验提示）。
+
+- [ ] **N6｜低风险性能热点剖析与零存档改动优化（机动打磨）**
+  - 前置依赖：N4, N5
+  - 范围：仅在前序发版验收与 UI 巡检全部完成后执行。在不新增 `Battle`/`Unit`/`Level` 实例字段、不改动玩法数值与存档结构的前提下，做一轮 126+ 单位交战或进场热路径剖析，落地 1 组低风险可量化优化。
+  - 验收：同机对照数据提升明确，既有等价回归 + HUD 专项 + 两进程 Vulkan 存读档全绿。
+  - 收尾：更新 `docs/` 四份交接文档并按白名单提交推送。
+
+---
+
+## 夜间执行日志
+
+- `2026-12-09 00:26`：初始化夜间任务队列，等待定时自动化启用后按轮推进。
+- `2026-12-09 00:41`：完成 **N1** 试运行（8 语 `steam_presence` + Build `27231033` 登记 + `verify_platform_exports.py`/`run_rts_refinement_qa.py` 8 语与稀疏检出适配），`manage_locales.py status` 7/7 100%，`steam_presence_regression_qa.gd` **115/115 PASS**；同步文档并推送 `codex/sync-20260905-stable`。下一待执行条目：**N2**。

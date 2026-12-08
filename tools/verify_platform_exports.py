@@ -38,7 +38,17 @@ ROOT_FILES = {"project.godot", "export_presets.cfg", "icon.png", "icon.png.impor
               "icon.svg", "icon.svg.import", "icon.ico", "icon.icns"}
 ASSET_SUFFIXES = {".png", ".import", ".tres", ".res", ".ttc", ".ttf", ".otf",
                   ".wav", ".ogg", ".mp3", ".svg"}
-ASSET_EXTRAS = {"assets/localization/catalog.json", "assets/fonts/OFL.txt"}
+LOCALIZATION_PACKS = (
+    "assets/localization/manifest.json",
+    "assets/localization/zh_TW.json",
+    "assets/localization/en.json",
+    "assets/localization/ja.json",
+    "assets/localization/ko.json",
+    "assets/localization/ru.json",
+    "assets/localization/de.json",
+    "assets/localization/es.json",
+)
+ASSET_EXTRAS = set(LOCALIZATION_PACKS) | {"assets/fonts/OFL.txt"}
 
 
 def sha(path: Path) -> str:
@@ -184,7 +194,7 @@ def check_inventory(names: list[str]) -> None:
     rejected = [name for name in names if forbidden(name)]
     if rejected:
         raise RuntimeError("Development/source material entered package: " + ", ".join(rejected[:12]))
-    for required in ("project.binary", "assets/localization/catalog.json", "assets/fonts/OFL.txt"):
+    for required in ("project.binary", *LOCALIZATION_PACKS, "assets/fonts/OFL.txt"):
         if required not in names:
             raise RuntimeError("Runtime package is missing: " + required)
 

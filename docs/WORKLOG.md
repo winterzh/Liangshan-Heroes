@@ -1,5 +1,12 @@
 # 开发日志
 
+## 2026-12-09 8 语 Steam 好友状态收尾、Build 27231033 旧档身份登记与夜间队列建立
+
+完成 8 语 Steam 好友状态与 Build `27231033` 旧档身份登记收尾，并建立夜间自动推进队列（0 新增实例字段、未动 `main`、未上传 Steam）：
+- **8 语好友状态与 Build 27231033 登记**：[steam_presence.gd](file:///d:/AI项目/水浒/开发工程/scripts/steam_presence.gd) 补齐 `ko`/`ru`/`de`/`es` 好友状态词条并支持从 `Localize.PackLoader.dictionary_for()` 读取惰性语言包标题；[steam_presence_regression_qa.gd](file:///d:/AI项目/水浒/开发工程/tools/steam_presence_regression_qa.gd) 升级至 8 语单语包校验；[run_campaign_save_version.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_save_version.gd) 登记 Steam Windows 正式版 Build `27231033` 的 `BUILD_27231033_CONTENT` 与 `BUILD_27231033_SPLIT_ID`（覆盖八章与经典 30 波）。
+- **验证脚本 8 语与稀疏检出适配**：同步修复 [verify_platform_exports.py](file:///d:/AI项目/水浒/开发工程/tools/verify_platform_exports.py)（替换已移除的 `catalog.json` 为 `manifest.json` + 7 门语言包）与 [run_rts_refinement_qa.py](file:///d:/AI项目/水浒/开发工程/tools/run_rts_refinement_qa.py)（在 `git sparse-checkout` 排除 `tools/contracts/` 时回退读取 `HEAD` 受控合同并保持同源 SHA 校验）；新增夜间任务队列 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md)。
+- **隔离实机验证**：`python tools/manage_locales.py status` 7/7 语种 **5,381/5,381（100.0%）**；私有隔离快照（`STEAM_DISABLED=1`、`CAMPAIGN_QA=1`）运行 `steam_presence_regression_qa.gd` **115/115 PASS**（`source_drift: []`、`checkout_drift: []`；注：同批附带运行的旧套件 `steam_cloud_regression_qa.gd` 因未适配新增的 `run_campaign_progress_gate.gd` 门禁返回未通过，与本轮 8 语好友状态无关）。
+
 ## 2026-12-08 全工程 UI 一致性收口（8 语宽版布局／标点 + 色板与返回规范）
 
 围绕「UI 一致性」完成八语跨语言适配与跨界面视觉／返回规范收口（保持现有图标风格、0 新增实例字段、0 存档变更，未动 `main`、未上传 Steam）：
