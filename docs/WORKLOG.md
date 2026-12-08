@@ -1,5 +1,13 @@
 # 开发日志
 
+## 2026-12-08 Steam Windows 正式版 Build 27231033 发布上线与四语补丁说明回读
+
+在用户明确授权后，完成 `main` 合并与 Steam Windows 正式版 Build `27231033` 全流程上线：
+- **包内探针捕获并修复 22 条本地化键名**（提交 `e9202c68`）：官方 7 文件 `Windows Steam Split` 构建在 `steam_package_probe.gd`（1196/1197）捕获 `packed complete catalog translations: zh_TW` 失败，定位为此前新增的 22 条 HUD 与第二章词条误用了连字符 `zh-CN`/`zh-TW`；修正为标准下划线 `zh_CN`/`zh_TW` 后重跑构建，**1197/1197 PASS** 且 `exe_smoke` 三枚原生 DLL 实载核验全部通过。
+- **SteamPipe 预览、增量上传与 `default` 上线**：显式 7 文件 VDF 预览（`PREVIEW_RC=0`）逐项核对根文件名、字节数与 SHA-1 全部一致；增量上传仅传输 `LiangshanHeroes.pck` 10.21 MB（13 块），生成 **BuildID `27231033`**、Windows Depot `5088121` **ManifestID `8676499768117947517`**（回滚基线 Build `26921663`）；经 Steamworks 网页变更预览与手机验证器确认切换至 `default`，Steamworks 构建页与 SteamCMD `app_info_print` 双双回读确认 `public/default = 27231033`。
+- **服务端全新下载核验**：SteamCMD 隔离下载 `5088120`（`DL_RC=0`），7/7 文件字节数与 SHA-256 逐项匹配，下载版 `LiangshanHeroes.exe` 隔离离线 Vulkan 启动冒烟通过（`DL_SMOKE_RC=0`，`0` 报错；本机 Steam 客户端下载与真人试玩另计）。
+- **四语补丁说明公开回读**：创建并发布「小型更新/补丁说明」（Event ID `680768739393670674`，关联 Build `27231033`），已逐页打开 `https://store.steampowered.com/news/app/5088120/view/680768739393670674` 的 `?l=schinese`、`?l=tchinese`、`?l=english`、`?l=japanese`，确认四语标题、副标题与正文全部渲染完整。
+
 ## 2026-12-08 候选 a84843b2 Windows 导出、离线冒烟与独占 600 秒长测全绿通过
 
 在宿主机空闲窗口（起步空闲内存 `12.27 GB`，0 并发 Godot/游戏进程）基于 `a84843b2` 完成两项发布前收尾验收（未动 `main`、未上传 Steam）：

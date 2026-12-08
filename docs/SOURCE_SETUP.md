@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-08 Steam Windows 正式版 Build 27231033 上线与收尾
+
+Steam Windows 正式分支 `default/public` 已上线 **Build `27231033`**（生产源码 `e9202c68`，Windows Depot `5088121` 清单 `8676499768117947517`，`content_version` `source-v1:54763f0c19cc5720380b8cb6b0566cec9c0fe60231d330f714d6b7839e25eab3`，`SPLIT_ID` `004471a89ec9fb8af8c1b94f019311b9375a7823cadb5bf778a7001a3798f239`）：包内探针 1197/1197、7 文件 SteamCMD 干净下载 SHA-256 全匹配、下载版离线冒烟 `RC=0` 及四语补丁说明（Event ID `680768739393670674`、`https://store.steampowered.com/news/app/5088120/view/680768739393670674`）均已回读确认。
+
 ## 2026-12-08 候选 a84843b2 Windows 导出、离线冒烟与独占 600 秒长测全绿通过
 
 已基于 `a84843b2` 在隔离目录导出 Windows 候选 `LiangshanHeroes.exe`（`1,422,412,168` 字节，SHA-256 `C759242CC60841F4E5657A3499204D42428CD843265EAB132119986B242B3A69`，`EXPORT_RC=0`，工作区零残留；离线 Vulkan 冒烟 `EXE_SMOKE_RC=0`、`0` 报错），并完成独占 600 秒六入口 Vulkan Forward+ 长测全绿验收（起步空闲内存 `12.27 GB`，实跑 `613.558` 秒、38 次进出、各分钟最高 P95／P99 `14.165 / 14.486 ms`、0 警告、0 孤儿节点、`acceptance_eligible: true`, `passed: true`, `failures: []`）。未动 `main`、未上传 Steam。

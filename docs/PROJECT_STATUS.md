@@ -1,5 +1,13 @@
 # 当前项目总览
 
+## 2026-12-08 Steam Windows 正式版 Build 27231033 上线与四语公告公开回读
+
+已按用户授权合并 `main` 并完成 Steam Windows 正式版 **Build `27231033`**（生产源码 `e9202c68`）发布上线与公开回读：
+- **构建与包内探针**：冻结导出官方 7 文件 `Windows Steam Split` 拆包版，修复 `catalog.json` 22 条新增词条 `zh-CN`/`zh-TW` → `zh_CN`/`zh_TW` 键名后，`steam_package_probe.gd` **1197/1197 PASS**，`exe_smoke` 三枚原生 DLL 实载核验通过；`content_version` 为 `source-v1:54763f0c19cc5720380b8cb6b0566cec9c0fe60231d330f714d6b7839e25eab3`，`SPLIT_ID` 为 `004471a89ec9fb8af8c1b94f019311b9375a7823cadb5bf778a7001a3798f239`。
+- **上传与正式分支上线**：SteamCMD Preview 7/7 根文件字节数与 SHA-1 完全匹配后增量上传（仅变更 `LiangshanHeroes.pck` 10.21 MB / 13 块），取得 **BuildID `27231033`**、Windows Depot `5088121` **ManifestID `8676499768117947517`**（回滚基线 Build `26921663` / Manifest `5048782531594136459`）；经手机 Steam Guard 批准切换 `default`，Steamworks 构建页与 SteamCMD `app_info_print` 双双回读确认 `default/public` 为 `27231033`（未改动 `macos` 与 `steam-integration`）。
+- **服务端交付校验**：SteamCMD 全新隔离下载 `default`（`DL_RC=0`），7/7 文件字节数与 SHA-256 与冻结候选完全一致，下载版 `LiangshanHeroes.exe` 隔离离线 Vulkan 冒烟通过（`DL_SMOKE_RC=0`，`0` 报错；本机 Steam 客户端自动更新与真人首玩另行验收）。
+- **四语补丁说明公开回读**：已发布「小型更新 / 补丁说明」并关联 Build `27231033`（Event ID `680768739393670674`），[公开页面](https://store.steampowered.com/news/app/5088120/view/680768739393670674) 的 `schinese`、`tchinese`、`english`、`japanese` 四个语言页面标题、副标题与正文均已回读确认。
+
 ## 2026-12-08 候选 a84843b2 Windows 导出、离线冒烟与独占 600 秒六入口长测全绿通过
 
 在宿主机空闲窗口（起步空闲内存 `12.27 GB`、0 并发引擎进程）完成 `a84843b2` 的 Windows 候选重新导出、离线启动冒烟与独占 600 秒六入口 Vulkan Forward+ 长测全绿验收（未动 `main`、未上传 Steam）：
