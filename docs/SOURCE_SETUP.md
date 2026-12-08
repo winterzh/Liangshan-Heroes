@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-08 全工程 UI 一致性收口（8 语布局／标点 + 色板／返回规范）
+
+已在 `scripts/localization.gd` 新增 `is_wide_locale()` 与 `sentence_period()` 并替换 `campaign_mission.gd`、`codex.gd`、`hud.gd`、`zhujiazhuang_recovery_hint.gd`、`steam_panels.gd` 全部 5 处 `locale == "en"` 硬编码；同步统一 `menu.gd`、`settings_panel.gd`、`steam_panels.gd`、`editor.gd`、`scenario_editor.gd` 的 `UITheme` 色板、设置页宽版列宽／分段按钮内边距与返回交互规范。实机复验 `manage_locales.py status` 7/7 100%、真 Vulkan `1280×720` 多界面一致性专项 25/25 PASS（20 屏 0 溢出）及战斗 HUD 四语 8 屏全绿（未动 `main`、未上传 Steam）。
+
 ## 2026-12-08 新增四语（韩／俄／德／西）1280×720 UI 干涉审计与修复
 
 已完成 `ko`/`ru`/`de`/`es` 16 屏真 Vulkan Forward+ UI 布局与截图审计，修复 3 处越界／折行问题：`scripts/menu.gd`（全屏按钮补齐 `GROW_DIRECTION_BEGIN` 防西语右越界）、`assets/localization/de.json`（第二章标题精简为 `Der Raub des Tributzugs` 与底栏 `▲ Infos`/`▼ Infos`）、`assets/localization/ru.json`（底栏 `▲ Инфо`/`▼ Скрыть`）。复验 `manage_locales.py status` 7/7 100%，全部 16 屏 `overlaps`/`text_overflows`/`vp_overflows` 均为 0（0 新增实例字段，未动 `main`、未上传 Steam）。

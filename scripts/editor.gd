@@ -56,7 +56,7 @@ func _build() -> void:
 	top.add_child(_btn(Localize.text("分享码"), _show_share))
 	top.add_child(_btn(Localize.text("导入码"), _show_import))
 	var spacer := Control.new(); spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(spacer)
-	top.add_child(_btn(Localize.text("返回菜单"), func() -> void: get_tree().change_scene_to_file("res://scenes/menu.tscn")))
+	top.add_child(_btn(Localize.text("返回主菜单"), func() -> void: get_tree().change_scene_to_file("res://scenes/menu.tscn")))
 
 	var workshop_bar := HBoxContainer.new()
 	root.add_child(workshop_bar)

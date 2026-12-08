@@ -2,10 +2,19 @@ class_name SteamPanels
 extends RefCounted
 ## Shared in-game views, reusing the existing UITheme and Control navigation.
 
+class PanelOverlay extends ColorRect:
+	func _unhandled_key_input(event: InputEvent) -> void:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			queue_free()
+
+
 static func _panel(parent: Node, title: String) -> Dictionary:
-	var overlay := ColorRect.new()
-	overlay.color = Color(0.035, 0.03, 0.025, 0.98)
+	var overlay := PanelOverlay.new()
+	overlay.theme = UITheme.shared()
+	overlay.color = UITheme.INK
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	parent.add_child(overlay)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -15,13 +24,15 @@ static func _panel(parent: Node, title: String) -> Dictionary:
 	box.add_theme_constant_override("separation", 12)
 	margin.add_child(box)
 	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
 	box.add_child(head)
 	var label := Label.new()
 	Localize.bind_text(label, title)
 	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_color_override("font_color", UITheme.PAPER_DARK)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(label)
-	head.add_child(_button(Localize.text("返回"), overlay.queue_free))
+	head.add_child(_button("←  返回 (Esc)", overlay.queue_free))
 	var status_label := Label.new()
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(status_label)
@@ -43,7 +54,7 @@ static func _button(label: String, callback: Callable) -> Button:
 	return button
 
 static func show_achievements(parent: Node) -> void:
-	var p := _panel(parent, Localize.text("成就 · 30 项"))
+	var p := _panel(parent, "成就 · 30 项")
 	var refresh := func() -> void:
 		p.status.text = SteamService.status
 		for child in p.body.get_children():
@@ -98,14 +109,14 @@ static func _achievement_display(entry: Dictionary) -> Dictionary:
 	elif not String(entry.stat).is_empty():
 		title = Localize.text(String(entry.title).get_slice(" · ", 0)) + " · " + str(entry.target)
 		var source := String(entry.description).trim_suffix(" %d。" % int(entry.target))
-		description = Localize.text(source) + " " + str(entry.target) + ("." if Localize.locale == "en" else "。")
+		description = Localize.text(source) + " " + str(entry.target) + Localize.sentence_period()
 	return {"title": title, "description": description}
 
 static func show_workshop(parent: Node) -> void:
-	var p := _panel(parent, Localize.text("创意工坊 · 已订阅作品"))
-	p.head.add_child(_button(Localize.text("浏览工坊"), func() -> void: SteamService.open_page("https://steamcommunity.com/app/5088120/workshop/")))
-	p.head.add_child(_button(Localize.text("刷新"), WorkshopService.refresh))
-	p.head.add_child(_button(Localize.text("保存创作示例"), func() -> void:
+	var p := _panel(parent, "创意工坊 · 已订阅作品")
+	p.head.add_child(_button("浏览工坊", func() -> void: SteamService.open_page("https://steamcommunity.com/app/5088120/workshop/")))
+	p.head.add_child(_button("刷新", WorkshopService.refresh))
+	p.head.add_child(_button("保存创作示例", func() -> void:
 		var a := save_copy("scenario", WorkshopExamples.scenario())
 		var b := save_copy("custom_defense", WorkshopExamples.defense())
 		WorkshopService.status = Localize.text("示例已保存，可从两种编辑器读取并修改") if a != "" and b != "" else Localize.text("示例保存失败")
@@ -139,7 +150,7 @@ static func show_workshop(parent: Node) -> void:
 
 static func show_publish(parent: Control, kind: String, source: Dictionary) -> void:
 	var default_cover := parent.get_viewport().get_texture().get_image()
-	var p := _panel(parent, Localize.text("发布／更新创意工坊作品"))
+	var p := _panel(parent, "发布／更新创意工坊作品")
 	var name := LineEdit.new(); name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	name.text = String(source.get("title", source.get("name", "")))
 	name.max_length = 128

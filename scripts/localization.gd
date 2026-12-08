@@ -58,6 +58,19 @@ func is_supported_locale(code: String) -> bool:
 	return PackLoader.is_supported(code)
 
 
+## Alphabetic / non-CJK locales (en, ru, de, es, ...) need wider layout budgets
+## than compact CJK / Hangul scripts (zh_CN, zh_TW, ja, ko).
+func is_wide_locale(code: String = "") -> bool:
+	var target := locale if code.is_empty() else code
+	return not (target in ["zh_CN", "zh_TW", "ja", "ko"])
+
+
+## Full-width ideographic period only belongs to Chinese and Japanese.
+func sentence_period(code: String = "") -> String:
+	var target := locale if code.is_empty() else code
+	return "。" if target in ["zh_CN", "zh_TW", "ja"] else "."
+
+
 func register_runtime_pack(code: String, label: String, translations: Dictionary, fallback: String = "en") -> void:
 	PackLoader.register_runtime_pack(code, label, translations, fallback)
 	_loaded_dicts.erase(code)

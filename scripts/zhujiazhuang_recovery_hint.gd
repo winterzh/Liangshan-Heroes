@@ -91,7 +91,7 @@ func _process(_delta: float) -> void:
 		state_key = "hidden"
 		hide()
 	if visible:
-		custom_minimum_size.x = 430.0 if Localize.locale == "en" else 380.0
+		custom_minimum_size.x = 430.0 if Localize.is_wide_locale() else 380.0
 		reset_size()
 		var top_bottom: float = _battle.hud.top_label.get_global_rect().end.y
 		position = Vector2(get_viewport_rect().size.x - size.x - 12.0, maxf(62.0, top_bottom + 12.0))

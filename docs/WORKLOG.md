@@ -1,5 +1,16 @@
 # 开发日志
 
+## 2026-12-08 全工程 UI 一致性收口（8 语宽版布局／标点 + 色板与返回规范）
+
+围绕「UI 一致性」完成八语跨语言适配与跨界面视觉／返回规范收口（保持现有图标风格、0 新增实例字段、0 存档变更，未动 `main`、未上传 Steam）：
+- **统一 8 语宽版布局与句末标点**：在 [localization.gd](file:///d:/AI项目/水浒/开发工程/scripts/localization.gd) 新增 `is_wide_locale()`（`en/ru/de/es` 等字母语系）与 `sentence_period()`（`zh_CN/zh_TW/ja` 用 `。`，其余用 `.`），替换 [campaign_mission.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_mission.gd)、[codex.gd](file:///d:/AI项目/水浒/开发工程/scripts/codex.gd)、[hud.gd](file:///d:/AI项目/水浒/开发工程/scripts/hud.gd)、[zhujiazhuang_recovery_hint.gd](file:///d:/AI项目/水浒/开发工程/scripts/zhujiazhuang_recovery_hint.gd) 与 [steam_panels.gd](file:///d:/AI项目/水浒/开发工程/scripts/steam_panels.gd) 全部 5 处 `locale == "en"` 硬编码。
+- **跨界面色板、间距与返回规范统一**：
+  - [menu.gd](file:///d:/AI项目/水浒/开发工程/scripts/menu.gd)：子浮层背景统一 `UITheme.INK`、左上角返回按钮放开自动宽避免宽语裁切、清理驻守／1v1／更新页旧蓝灰文字色至 `UITheme` 暖纸色板、优化八幕战役卡片字号与边距（宽体欧语标题 `20px`）。
+  - [settings_panel.gd](file:///d:/AI项目/水浒/开发工程/scripts/settings_panel.gd)：新增左上 `←  返回 (Esc)`（保留底部 `←  返回（保存）` 兼容既有 QA）、语言标签升级为 `Language / 语言 / 言語 / 언어`、固定 760px 宽与 220px 自动换行标签列消除切语跳动、为分段单选按钮补充左右 `10px` 内边距修复俄／德语宽词贴边。
+  - [steam_panels.gd](file:///d:/AI项目/水浒/开发工程/scripts/steam_panels.gd)：显式应用 `UITheme.shared()`、`UITheme.INK`、`UITheme.PAPER_DARK`，补齐 `Esc` 关闭与 `←  返回 (Esc)` 按钮并改传源键支持实时切语。
+  - [editor.gd](file:///d:/AI项目/水浒/开发工程/scripts/editor.gd)、[scenario_editor.gd](file:///d:/AI项目/水浒/开发工程/scripts/scenario_editor.gd)：顶栏返回按钮与图鉴统一为 `返回主菜单`。
+- **隔离实机验证**：`manage_locales.py status` 7/7 100%；`1280×720` 真 Vulkan 多界面一致性专项 **25/25 PASS、20 屏 0 文本／视口溢出**（覆盖战役选关、驻守、设置、成就、图鉴、双编辑器），并复跑战斗 HUD／暂停菜单四语 8 屏 **0 重叠、0 溢出**。
+
 ## 2026-12-08 新增四语（韩／俄／德／西）真 Vulkan 1280×720 UI 干涉专项审计与修复
 
 针对新增的 `ko`、`ru`、`de`、`es` 4 门语言，在 `1280×720` 真 Vulkan Forward+ 环境下逐屏渲染并审计主菜单、八幕战役选关、第二章实机战斗 HUD（含任务卡／英雄栏／资源条／提示栏／底栏）与暂停菜单共 16 屏（未动 `main`、未上传 Steam）：

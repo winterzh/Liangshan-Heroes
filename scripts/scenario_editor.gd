@@ -259,7 +259,7 @@ func _build() -> void:
 	play.add_theme_color_override("font_color", UITheme.COMPLETE)
 	top.add_child(play)
 	var sp := Control.new(); sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL; top.add_child(sp)
-	top.add_child(_btn(Localize.text("返回菜单"), func() -> void:
+	top.add_child(_btn(Localize.text("返回主菜单"), func() -> void:
 		get_tree().change_scene_to_file("res://scenes/menu.tscn")))
 
 	var workshop_bar := HBoxContainer.new()

@@ -560,7 +560,7 @@ func _layout_top_status() -> void:
 	if battle != null and battle.economy and _res_bar != null and _res_bar.visible:
 		var res_w := maxf(_res_bar.size.x, _res_bar.get_combined_minimum_size().x)
 		left = maxf(322.0 + safe.x, _res_bar.position.x + res_w + 8.0)
-	top_label.add_theme_font_size_override("font_size", 16 if Localize.locale == "en" else 18)
+	top_label.add_theme_font_size_override("font_size", 16 if Localize.is_wide_locale() else 18)
 	if touch_ui:
 		var vp := get_viewport().get_visible_rect().size
 		var right := _fps_label.position.x - 8.0 if _fps_label != null else vp.x - safe.z - 128.0
@@ -578,7 +578,7 @@ func _layout_top_status() -> void:
 		top_label.offset_left = left
 		top_label.offset_right = -128.0
 		top_label.offset_top = 8.0
-		top_label.offset_bottom = 68.0 if Localize.locale == "en" else 48.0
+		top_label.offset_bottom = 68.0 if Localize.is_wide_locale() else 48.0
 
 
 func _fit_touch_resource_fonts(safe: Vector4) -> void:

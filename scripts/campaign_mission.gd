@@ -177,7 +177,7 @@ func _apply_restored_detail_scroll() -> void:
 		reveal_primary_level_button()
 
 func _layout_details() -> void:
-	var width := 370.0 if Localize.locale == "en" else 312.0
+	var width := 370.0 if Localize.is_wide_locale() else 312.0
 	_panel.custom_minimum_size.x = width if _expanded else 148.0
 	if _expanded:
 		var chrome := _panel.get_theme_stylebox("panel").get_minimum_size().y + _toggle.get_combined_minimum_size().y

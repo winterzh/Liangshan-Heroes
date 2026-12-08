@@ -34,6 +34,17 @@ func _build() -> void:
 	box.add_theme_constant_override("separation", 12)
 	center.add_child(box)
 
+	var backfix := Button.new()
+	backfix.text = "←  返回 (Esc)"
+	backfix.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	backfix.offset_left = 20.0
+	backfix.offset_top = 16.0
+	backfix.custom_minimum_size = Vector2(160.0, 42.0)
+	backfix.focus_mode = Control.FOCUS_NONE
+	backfix.add_theme_font_size_override("font_size", 18)
+	backfix.pressed.connect(close)
+	add_child(backfix)
+
 	var title := Label.new()
 	title.text = "⚙  设置"
 	title.add_theme_font_size_override("font_size", 32)
@@ -47,17 +58,17 @@ func _build() -> void:
 	language_row.add_theme_constant_override("separation", 14)
 	var language_label := Label.new()
 	language_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	language_label.text = "语言 / Language / 言語"
+	language_label.text = "Language / 语言 / 言語 / 언어"
 	language_row.add_child(language_label)
 	language_row.add_child(Localize.create_selector())
 	box.add_child(language_row)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(660, 460)
+	scroll.custom_minimum_size = Vector2(760, 460)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
 	var p := VBoxContainer.new()
-	p.custom_minimum_size = Vector2(636, 0)
+	p.custom_minimum_size = Vector2(736, 0)
 	p.add_theme_constant_override("separation", 6)
 	scroll.add_child(p)
 
@@ -130,7 +141,7 @@ func _build() -> void:
 	_key_overview = Label.new()
 	Localize.bind_render(_key_overview, _keybind_text)
 	_key_overview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_key_overview.custom_minimum_size = Vector2(620, 0)
+	_key_overview.custom_minimum_size = Vector2(720, 0)
 	_key_overview.add_theme_font_size_override("font_size", 14)
 	_key_overview.add_theme_color_override("font_color", UITheme.PAPER_MUTED)
 	p.add_child(_key_overview)
@@ -188,7 +199,8 @@ func _row(parent: VBoxContainer, label_text: String, control: Control) -> void:
 	hb.add_theme_constant_override("separation", 14)
 	var l := Label.new()
 	l.text = label_text
-	l.custom_minimum_size = Vector2(180, 0)
+	l.custom_minimum_size = Vector2(220, 0)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", 16)
 	l.add_theme_color_override("font_color", UITheme.PAPER)
 	hb.add_child(l)
@@ -226,7 +238,7 @@ func _note(text: String) -> Control:
 	l.add_theme_font_size_override("font_size", 12)
 	l.add_theme_color_override("font_color", UITheme.PAPER_MUTED)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(360, 0)
+	l.custom_minimum_size = Vector2(460, 0)
 	return l
 
 
@@ -257,11 +269,15 @@ func _style_seg(b: Button) -> void:
 	norm.set_corner_radius_all(3)
 	norm.set_border_width_all(1)
 	norm.border_color = UITheme.COPPER
+	norm.content_margin_left = 10
+	norm.content_margin_right = 10
 	var sel := StyleBoxFlat.new()
 	sel.bg_color = UITheme.PAPER_DARK
 	sel.set_corner_radius_all(3)
 	sel.set_border_width_all(1)
 	sel.border_color = UITheme.COPPER_LIGHT
+	sel.content_margin_left = 10
+	sel.content_margin_right = 10
 	b.add_theme_stylebox_override("normal", norm)
 	b.add_theme_stylebox_override("hover", norm)
 	b.add_theme_stylebox_override("pressed", sel)

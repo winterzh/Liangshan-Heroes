@@ -600,7 +600,7 @@ class MenuOverlay extends ColorRect:
 
 func _mk_overlay(title_text: String, format_args: Variant = null, content_width := 760.0) -> Array:
 	var overlay := MenuOverlay.new()
-	overlay.color = Color(0.06, 0.05, 0.035, 1.0)
+	overlay.color = UITheme.INK
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(overlay)
@@ -636,8 +636,8 @@ func _mk_overlay(title_text: String, format_args: Variant = null, content_width 
 	backfix.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	backfix.offset_left = 20.0
 	backfix.offset_top = 16.0
-	backfix.offset_right = 190.0
-	backfix.offset_bottom = 58.0
+	backfix.custom_minimum_size = Vector2(160.0, 42.0)
+
 	backfix.focus_mode = Control.FOCUS_NONE
 	backfix.add_theme_font_size_override("font_size", 18)
 	backfix.pressed.connect(overlay.queue_free)
@@ -795,7 +795,7 @@ func _show_story() -> void:
 	rule.custom_minimum_size = Vector2(1080, 0)
 	rule.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rule.add_theme_font_size_override("font_size", 16)
-	rule.add_theme_color_override("font_color", Color("d8c79c"))
+	rule.add_theme_color_override("font_color", UITheme.PAPER_DARK)
 	box.add_child(rule)
 	var adaptation := Label.new()
 	adaptation.text = "剧情根据原著改编；关卡顺序、对白及技能为游戏设计。"
@@ -807,7 +807,7 @@ func _show_story() -> void:
 
 	var grid := VBoxContainer.new()
 	grid.alignment = BoxContainer.ALIGNMENT_CENTER
-	grid.add_theme_constant_override("separation", 14)
+	grid.add_theme_constant_override("separation", 12)
 	var mission_scroll := ScrollContainer.new()
 	mission_scroll.name = "CampaignCardsScroll"
 	mission_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -823,7 +823,7 @@ func _show_story() -> void:
 	while i < n:
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 18)
+		row.add_theme_constant_override("separation", 16)
 		grid.add_child(row)
 		for _k in range(per_row):
 			if i >= n:
@@ -848,7 +848,7 @@ func _show_defense() -> void:
 	var tip := Label.new()
 	tip.text = "守住忠义堂，击退一波波官军围剿"
 	tip.add_theme_font_size_override("font_size", 16)
-	tip.add_theme_color_override("font_color", Color("9fb0c4"))
+	tip.add_theme_color_override("font_color", UITheme.PAPER_DARK)
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(tip)
 
@@ -868,7 +868,7 @@ func _show_defense() -> void:
 	var aftip := Label.new()
 	aftip.text = "（开启=全员英雄自动托管、可开自动镜头观战。和下面的倍率互不影响）"
 	aftip.add_theme_font_size_override("font_size", 13)
-	aftip.add_theme_color_override("font_color", Color("7c8a9c"))
+	aftip.add_theme_color_override("font_color", UITheme.PAPER_MUTED)
 	aftip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	aftip.custom_minimum_size = Vector2(520, 0)
 	aftip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -934,7 +934,7 @@ func _show_defense() -> void:
 	var sctip := Label.new()
 	sctip.text = "（敌方倍率 e：小兵数量×e、血×(1+(e-1)/3)、攻×(1+(e-1)/4)，大将只乘血/攻。英雄倍率 n：你方英雄范围/CD/伤害/血量按 n 放大。默认英雄=敌方，可单独改；e=1/n=1 即原版）"
 	sctip.add_theme_font_size_override("font_size", 13)
-	sctip.add_theme_color_override("font_color", Color("7c8a9c"))
+	sctip.add_theme_color_override("font_color", UITheme.PAPER_MUTED)
 	sctip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sctip.custom_minimum_size = Vector2(520, 0)
 	sctip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1051,7 +1051,7 @@ func _show_1v1() -> void:
 	var vlbl := Label.new()
 	vlbl.text = "胜利条件："
 	vlbl.add_theme_font_size_override("font_size", 18)
-	vlbl.add_theme_color_override("font_color", Color("c8b890"))
+	vlbl.add_theme_color_override("font_color", UITheme.PAPER_DARK)
 	vrow.add_child(vlbl)
 	var vnames := {"conquest": "征服·破营", "regicide": "斩首·杀主帅"}
 	var vstat := Label.new()
@@ -1073,7 +1073,7 @@ func _show_1v1() -> void:
 	var dtip := Label.new()
 	dtip.text = "选好胜利条件，再点难度开战"
 	dtip.add_theme_font_size_override("font_size", 15)
-	dtip.add_theme_color_override("font_color", Color("9fb0c4"))
+	dtip.add_theme_color_override("font_color", UITheme.PAPER_MUTED)
 	dtip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(dtip)
 
@@ -1270,7 +1270,7 @@ func _make_card(i: int) -> Control:
 	var unlocked := Campaign.is_unlocked(i)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(240, 270)
+	panel.custom_minimum_size = Vector2(248, 236)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(UITheme.INK_SOFT, 0.97) if unlocked else UITheme.PANEL_DISABLED
 	sb.border_color = UITheme.COPPER if unlocked else Color(0.25, 0.22, 0.18, 0.72)
@@ -1278,12 +1278,12 @@ func _make_card(i: int) -> Control:
 	sb.set_corner_radius_all(3)
 	sb.content_margin_left = 14
 	sb.content_margin_right = 14
-	sb.content_margin_top = 16
-	sb.content_margin_bottom = 16
+	sb.content_margin_top = 12
+	sb.content_margin_bottom = 12
 	panel.add_theme_stylebox_override("panel", sb)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 10)
+	vb.add_theme_constant_override("separation", 8)
 	panel.add_child(vb)
 
 	var num := Label.new()
@@ -1297,7 +1297,7 @@ func _make_card(i: int) -> Control:
 	nm.text = info["title"]
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nm.add_theme_font_size_override("font_size", 24)
+	nm.add_theme_font_size_override("font_size", 20 if Localize.is_wide_locale() else 24)
 	nm.add_theme_color_override("font_color", UITheme.PAPER_DARK if unlocked else Color(0.42, 0.38, 0.32))
 	vb.add_child(nm)
 
@@ -1401,7 +1401,7 @@ func _on_content_update_status(update_state: String, text: String, _progress: fl
 	if _update_label == null or not is_instance_valid(_update_label):
 		return
 	_update_label.text = text
-	var color := Color("8fa0b4")
+	var color := UITheme.PAPER_MUTED
 	if update_state in ["available", "ready", "full_update"]:
 		color = Color("ffd866")
 	elif update_state == "error":
@@ -1424,7 +1424,7 @@ func _on_content_update_available(version: String, size_bytes: int) -> void:
 		version, AndroidUpdater.format_bytes(size_bytes)])
 	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.add_theme_font_size_override("font_size", 19)
-	info.add_theme_color_override("font_color", Color("c8d3df"))
+	info.add_theme_color_override("font_color", UITheme.PAPER)
 	box.add_child(info)
 	var download := _mk_big_btn("下载更新", Color("a9e34b"))
 	download.pressed.connect(func() -> void:

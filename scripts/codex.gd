@@ -102,9 +102,9 @@ func _ready() -> void:
 	body.add_theme_constant_override("separation", 16)
 	add_child(body)
 
-	# 左：分组单位列表（触屏加宽，便于手指点选）
+	# 左：分组单位列表（触屏或宽体欧语加宽，便于完整展示单位名）
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(340 if _touch or Localize.locale == "en" else 232, 0)
+	scroll.custom_minimum_size = Vector2(340 if _touch or Localize.is_wide_locale() else 232, 0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(scroll)
 	_list_scroll = scroll
