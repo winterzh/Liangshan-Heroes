@@ -1,5 +1,13 @@
 # 开发日志
 
+## 2026-12-08 扩展韩语、俄语、德语、西班牙语 4 门全量语言包（支持 8 语）
+
+基于新上线的清单驱动单语扁平词典架构，一次性扩展 4 门 Steam 策略高需求语种（未动 `main`、未上传 Steam）：
+- **字形前置核验**：实测 `NotoSansCJK-Regular.ttc` 对韩文（`variation_face_index=1`）、俄语完整西里尔字母表及德／西语变音符号全部 **0 缺失**，无需额外打包字体。
+- **4 门全量语言包落地**：通过并发分片翻译与逐条占位符／段落数严格校验，生成 [ko.json](file:///d:/AI项目/水浒/开发工程/assets/localization/ko.json)（926 KB）、[ru.json](file:///d:/AI项目/水浒/开发工程/assets/localization/ru.json)（1.25 MB）、[de.json](file:///d:/AI项目/水浒/开发工程/assets/localization/de.json)（944 KB）、[es.json](file:///d:/AI项目/水浒/开发工程/assets/localization/es.json)（933 KB），每门 5,381 条、0 英语回退；同步启用至 `assets/localization/manifest.json` 并更新 `tools/build_steam_candidate.py` 白名单。
+- **修复查表优先级**（[localization.gd](file:///d:/AI项目/水浒/开发工程/scripts/localization.gd)）：`Localize.text()` 优先查 `_active_dict[source]` 再走 `_display_sources` 反向映射，修复跨语种译文与源键碰撞问题。
+- **全量验证**：`tools/manage_locales.py status` 7/7 外部语种全部 **5,381/5,381（100.0%，0 缺失，0 占位符错配）**；Godot 8 语运行时专项 **55/55 PASS**（`QA8_RC=0`，含 109 人物传记段落一致、系统语言自动识别、8 语下拉框、8 语固定短语与云档校验）。
+
 ## 2026-12-08 多语言系统改造为清单驱动单语扁平词典（惰性加载 + 工具门禁）
 
 将多语言底层从单文件嵌套 `catalog.json` 迁移为「`manifest.json` + 单语扁平 JSON 词典 + 惰性加载」模式（未动 `main`、未上传 Steam）：

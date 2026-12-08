@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-08 新增韩语、俄语、德语、西班牙语 4 门全量词典（支持 8 语）
+
+已完成韩语（`ko`）、俄语（`ru`）、德语（`de`）、西班牙语（`es`）4 门全量 5,381 条词典翻译与启用，通过 `NotoSansCJK` 0 缺字检查、`manage_locales.py status` 7/7 100% 及 Godot 8 语运行时专项 55/55 PASS。后续拟对外推送新一版 Steam 更新时，可在 `run_campaign_save_version.gd` 登记 Build `27231033` 身份后统一走导出、旧档兼容与长测验收。
+
 ## 2026-12-08 多语言系统升级为清单驱动单语扁平词典（为扩展多语种就绪）
 
 已完成 `assets/localization/manifest.json` + 单语扁平词典（`zh_TW.json`、`en.json`、`ja.json`）+ `scripts/locale_pack_loader.gd` 惰性加载改造及 `tools/manage_locales.py` 导出/校验工具，并通过 `status` 100%、Godot 专项 38/38 PASS 与 `level1` 真 Vulkan 两进程旧档闭环 29/29 PASS。后续如需新增韩语、俄语、德语等语种，可直接通过 `manage_locales.py export --lang <xx>` 生成模板并启用。

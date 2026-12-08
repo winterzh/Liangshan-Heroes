@@ -23,6 +23,8 @@ from contracts.run_content_identity_20260907.probe_runner import run_locked as p
 CORE = {"project.godot", "export_presets.cfg", "icon.png", "icon.png.import", "icon.ico"}
 LOCALIZATION = {"assets/localization/manifest.json", "assets/localization/zh_TW.json",
                 "assets/localization/en.json", "assets/localization/ja.json",
+                "assets/localization/ko.json", "assets/localization/ru.json",
+                "assets/localization/de.json", "assets/localization/es.json",
                 "assets/fonts/NotoSansCJK-Regular.ttc",
                 "assets/fonts/NotoSansCJK-Regular.ttc.import", "assets/fonts/OFL.txt"}
 RUNTIME = ("assets/anim/", "assets/campaign/anim/", "assets/campaign/objects/",

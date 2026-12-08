@@ -153,12 +153,16 @@ func apply_cloud_text(value: String) -> bool:
 func text(source: String) -> String:
 	if source.is_empty():
 		return ""
-	var canonical: String = _display_sources.get(source, source)
 	if locale == SOURCE_LOCALE:
-		return canonical
-	var hit: Variant = _active_dict.get(canonical)
+		return _display_sources.get(source, source)
+	var hit: Variant = _active_dict.get(source)
 	if hit is String and not hit.is_empty():
 		return hit
+	var canonical: String = _display_sources.get(source, source)
+	if canonical != source:
+		hit = _active_dict.get(canonical)
+		if hit is String and not hit.is_empty():
+			return hit
 	var char_fb := PackLoader.translate_fallback_chars(locale, canonical)
 	if not char_fb.is_empty():
 		return char_fb

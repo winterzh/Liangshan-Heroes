@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-08 新增韩语、俄语、德语、西班牙语 4 门全量词典（全游戏 8 语）
+
+已新增并启用 `assets/localization/{ko,ru,de,es}.json`（各 5,381 条，0 回退，共支持 8 语），同步更新 `assets/localization/manifest.json`、`scripts/localization.gd`（精确命中优先）与 `tools/build_steam_candidate.py`。已通过 `NotoSansCJK` 0 缺字检查、`manage_locales.py status` 7/7 100% 及 Godot 8 语运行时专项 **55/55 PASS**（未动 `main`、未上传 Steam）。
+
 ## 2026-12-08 多语言系统升级为清单驱动单语扁平词典
 
 已将 `assets/localization/catalog.json` 替换为 `assets/localization/manifest.json` + 单语扁平 JSON（`zh_TW.json`、`en.json`、`ja.json`），新增 `scripts/locale_pack_loader.gd` 与 `tools/manage_locales.py`，同步适配 `scripts/localization.gd`、`scripts/run_campaign_presentation_state.gd`、`scripts/ui_theme.gd`、`export_presets.cfg`、`tools/build_steam_candidate.py` 与 `tools/steam_package_probe.gd`。已通过 `manage_locales.py status`（3/3 100%）、Godot 词典专项 38/38 PASS 及 `level1` 真 Vulkan 两进程旧档闭环 29/29 PASS（未动 `main`、未上传 Steam）。
