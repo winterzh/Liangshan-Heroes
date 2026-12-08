@@ -1,5 +1,15 @@
 # 开发日志
 
+## 2026-12-08 Steam 正式版 Build 26921663 旧档兼容登记与 27 进程闭环复验
+
+完成线上正式版 Build `26921663` 的旧档兼容白名单登记与全模式隔离 Vulkan 实机复验（未动 `main`、未上传 Steam）：
+- **兼容白名单登记**（[run_campaign_save_version.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_save_version.gd)）：核验 Steam 安装目录 `LiangshanHeroes.exe`（SHA-256 `d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4`）与 `LiangshanHeroes.pck`（SHA-256 `17c4e36e768ba8f5657d254439a584e9db174a258630a6d1f47c352c642e8a4a`），提取并登记 `BUILD_26921663_CONTENT`（`source-v1:4355ff18cda6015c7338bedc95986e9550fa9636f240eb187bef75fbc6030765`）与 `BUILD_26921663_SPLIT_ID`（`fd0f6d20bb7768861df0fc45cc29a342e6e1df005e317f2234f2db57fd65dce1`），同步加入 `APPROVED_WINDOWS_ORIGINS` 与 `classic_from_release`。
+- **补齐 `level7` 缺失的 10 份 `.png.import`**：首轮源码树复验在 `level7` 捕获 `SCENERY_FIXED_STATE_CHANGED`（`section: "map_display"`），根因为 `assets/campaign/environment/level7/` 下 10 张 PNG（`roadside_tavern_a..d.png`、`stall_*.png`）未入库 `.png.import` 导致源码树回退加载与正式包 `CompressedTexture2D` 不一致；执行 `Godot --headless --import` 补齐并入库后 `level7` 立即全绿。
+- **27 进程全模式闭环验收（`STEAM_DISABLED=1`、隔离 `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP`）**：
+  - 进程组 1（9 个正式版 Build `26921663` 进程）：从正常主菜单逐一进入 `level1`–`level8` 与 `classic30`，跳过对话/开战后经暂停菜单「保存并退出游戏」落盘首代槽位与账本（9/9 退出码 `0`）。
+  - 进程组 2 & 3（18 个当前候选独立 Vulkan 进程）：逐模式校验首代槽位 SHA-256、`ContinueFlow.request_continue()` 恢复、Build `26921663` 原始 `content_version`/`engine_binary_sha256` 保留、单位非空与 `_ai_tick_frame` 实帧推进、再保存为二代槽位，并由独立进程重读二代槽位验证通过。总计 **9/9 模式、261/261 检查项 PASS**（0 脚本报错）。
+- **后续**：因本轮更新了 `run_campaign_save_version.gd`，发布前需重新导出 Windows 成品包，并在宿主机空闲窗口补跑完整 600 秒六入口全绿长测。
+
 ## 2026-12-08 候选 2e63a14e Windows 导出、离线冒烟与宿主机竞争下长测实况记录
 
 在隔离目录完成 `2e63a14e` 的 Windows Desktop 正式导出与隔离离线启动冒烟（未动 `main`、未上传 Steam，已清理导出在 `assets/campaign/environment/level7/` 生成的 10 个未跟踪 `.png.import` 残留）：

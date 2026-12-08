@@ -1,5 +1,13 @@
 # 当前项目总览
 
+## 2026-12-08 Steam 正式版 Build 26921663 旧档兼容登记与 27 进程全绿复验
+
+已完成 Steam 正式版 Build `26921663`（Depot `5088121` 清单 `5048782531594136459`）的旧档兼容登记与 9 模式隔离实机复验（未动 `main`、未上传 Steam）：
+- **身份登记**（[run_campaign_save_version.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_save_version.gd)）：新增 `BUILD_26921663_CONTENT`（`source-v1:4355ff18cda6015c7338bedc95986e9550fa9636f240eb187bef75fbc6030765`）与 `BUILD_26921663_SPLIT_ID`（`fd0f6d20bb7768861df0fc45cc29a342e6e1df005e317f2234f2db57fd65dce1`），覆盖八章战役与经典 30 波驻守。
+- **第 7 关导入配置补齐**：复验中捕获 `level7` 因源码树缺少 10 份 `assets/campaign/environment/level7/*.png.import` 导致的 `SCENERY_FIXED_STATE_CHANGED`（源码回退路径与正式包 `CompressedTexture2D` 不一致）；现已通过 `--import` 补齐并一并入库，消除源码复验偏差与后续导出残留。
+- **27 进程隔离 Vulkan 复验全绿**：使用本机 Steam 正式版 Build `26921663`（9 进程，`STEAM_DISABLED=1` 隔离档案）正常进场生成 `level1`–`level8` 及 `classic30` 共 9 份首代旧档与账本，再由当前候选经 18 个独立 Vulkan 进程逐一完成「续玩恢复 → 校验 Build `26921663` 原始身份与单位 → 实帧推进 → 写入二代槽位 → 独立重启复读二代槽位」，**9/9 模式、261/261 检查项全部 PASS**（0 脚本报错）。
+- **剩余发布阻塞项**：待宿主机空闲窗口补跑完整 600 秒六入口全绿长测并重新导出包含本轮兼容登记的 Windows 成品包。
+
 ## 2026-12-08 候选 2e63a14e Windows 导出、离线冒烟与宿主机竞争下长测实况记录
 
 已在隔离目录完成 `2e63a14e` Windows 候选导出与离线启动冒烟（未动 `main`、未上传 Steam）：

@@ -13,12 +13,15 @@ const BUILD_26915924_CONTENT := "source-v1:1060bebc78efe42b528979adc717d96782c18
 const BUILD_26915924_SPLIT_ID := "7e7d3cb68f7b27cd444d10873f6ea2e1e9a5bbd1469091a4beffd7fb6ca58121"
 const BUILD_26918086_CONTENT := "source-v1:9ebcfe7d0701fb7c8709537f48f0e102fc30a8e60aaad98dcf97d7f1774c0c9a"
 const BUILD_26918086_SPLIT_ID := "a7729da026d71d3c64eead35290dc52b597aa160764ba7dee5468ae7aaf92670"
+const BUILD_26921663_CONTENT := "source-v1:4355ff18cda6015c7338bedc95986e9550fa9636f240eb187bef75fbc6030765"
+const BUILD_26921663_SPLIT_ID := "fd0f6d20bb7768861df0fc45cc29a342e6e1df005e317f2234f2db57fd65dce1"
 const APPROVED_WINDOWS_ORIGINS := {
 	BUILD_26735223_CONTENT: BUILD_26735223_EXE,
 	BUILD_26752476_CONTENT: BUILD_26752476_EXE,
 	BUILD_26873421_CONTENT: BUILD_26873421_SPLIT_ID,
 	BUILD_26915924_CONTENT: BUILD_26915924_SPLIT_ID,
 	BUILD_26918086_CONTENT: BUILD_26918086_SPLIT_ID,
+	BUILD_26921663_CONTENT: BUILD_26921663_SPLIT_ID,
 }
 
 
@@ -33,7 +36,7 @@ static func resolve(context: Variant, content_version: Variant, engine_sha: Vari
 	if not profile.ok:
 		return {"ok": false, "code": "WORLD_CORE_IDENTITY"}
 	var classic_from_release: bool = profile.context == Profiles.CLASSIC_CONTEXT \
-		and content_version in [BUILD_26873421_CONTENT, BUILD_26915924_CONTENT, BUILD_26918086_CONTENT]
+		and content_version in [BUILD_26873421_CONTENT, BUILD_26915924_CONTENT, BUILD_26918086_CONTENT, BUILD_26921663_CONTENT]
 	if profile.context.mode != "campaign" and not classic_from_release:
 		return {"ok": false, "code": "WORLD_CORE_IDENTITY"}
 	return {"ok": true, "legacy": true, "identity": {"ok": true, "save_eligible": true,

@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-08 Steam Build 26921663 旧档兼容复验全绿通过（27 进程 261/261 PASS）
+
+已在 `scripts/run_campaign_save_version.gd` 登记 Steam 正式版 Build `26921663` 身份并补齐 `assets/campaign/environment/level7/*.png.import`（10 份），完成 `level1`–`level8` 与 `classic30` 共 9 模式、27 个隔离 Windows Vulkan 进程的旧档生成→续玩推进→二代再保存→独立重启复读全闭环，**261/261 PASS**。下一步：在宿主机空闲窗口重新导出 Windows 候选包并补跑完整 600 秒六入口全绿长测。
+
 ## 2026-12-08 候选 2e63a14e Windows 导出与离线冒烟完成（600 秒正式长测待空闲窗口补跑）
 
 已完成 `2e63a14e` Windows Desktop 候选导出（`LiangshanHeroes.exe`，`1,422,412,712` 字节，SHA-256 `B14F3131EABB057E9F4F178E6FEEA82DEBB44FC4B5764946A10015DB37B4D14F`，`EXPORT_RC=0`）及隔离离线启动冒烟（`EXE_SMOKE_RC=0`）。源码树 600 秒长测第 2 轮前 6 分钟 19 次进出全绿（P95／P99 `14.097–14.172 / 14.340–14.988 ms`、0 警告、0 报错），但因宿主机常驻后台内存/磁盘竞争触发第 20 次切图 25 秒源码散文件校验超时，暂不作正式放行收据。下一步：待宿主机空闲内存充裕时补跑 600 秒全绿收据 + Build `26921663` 旧档兼容复验。
