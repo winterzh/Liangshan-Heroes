@@ -1,5 +1,13 @@
 # 当前项目总览
 
+## 2026-12-08 新增四语（韩／俄／德／西）1280×720 真 Vulkan UI 干涉审计与 3 处修复
+
+对 `ko`、`ru`、`de`、`es` 4 门新增语言在 `1280×720` 真 Vulkan Forward+ 渲染下完成 16 屏全量 UI 几何与视觉审计（主菜单、八幕战役选关、第二章战斗 HUD、暂停菜单各 4 语），捕获并修复 3 处越界／折行问题（0 新增实例字段、0 存档改动，未动 `main`、未上传 Steam）：
+- **主菜单右上角全屏按钮右越界**（[menu.gd](file:///d:/AI项目/水浒/开发工程/scripts/menu.gd)）：为全屏按钮补充 `fs.grow_horizontal = Control.GROW_DIRECTION_BEGIN`，修复西语 `⛶ Pantalla completa` 宽文本向右越出 `1280px` 视口 `6px` 的问题。
+- **战斗 HUD 紧凑底栏信息切换按钮贴边**（[ru.json](file:///d:/AI项目/水浒/开发工程/assets/localization/ru.json)、[de.json](file:///d:/AI项目/水浒/开发工程/assets/localization/de.json)）：精简俄语（`▲ Инфо` / `▼ Скрыть`）与德语（`▲ Infos` / `▼ Infos`）底栏收展文案，在 `132px` 最小宽度下获得充足水平留白。
+- **德语第二章战役卡标题词中折行**（[de.json](file:///d:/AI项目/水浒/开发工程/assets/localization/de.json)）：将 `智取生辰纲` 译文由超长复合词 `Der Raub der Geburtstagsgeschenke` 调整为 `Der Raub des Tributzugs`，在 `212px` 战役卡宽内自然居中双行展示。
+- **复验全绿**：`tools/manage_locales.py status` 7/7 语种 **5,381/5,381（100.0%，0 缺失，0 占位符错配）**；重跑全部 16 屏真 Vulkan 几何审计与截图抽检，**0 节点重叠、0 文本溢出、0 视口越界**。
+
 ## 2026-12-08 新增韩语、俄语、德语、西班牙语 4 门完整词典（全游戏扩至 8 语）
 
 基于清单驱动单语扁平词典架构，新增 4 门全量覆盖语言包（未动 `main`、未上传 Steam）：

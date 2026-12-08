@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-08 新增四语（韩／俄／德／西）1280×720 UI 干涉审计与修复
+
+已完成 `ko`/`ru`/`de`/`es` 16 屏真 Vulkan Forward+ UI 布局与截图审计，修复 3 处越界／折行问题：`scripts/menu.gd`（全屏按钮补齐 `GROW_DIRECTION_BEGIN` 防西语右越界）、`assets/localization/de.json`（第二章标题精简为 `Der Raub des Tributzugs` 与底栏 `▲ Infos`/`▼ Infos`）、`assets/localization/ru.json`（底栏 `▲ Инфо`/`▼ Скрыть`）。复验 `manage_locales.py status` 7/7 100%，全部 16 屏 `overlaps`/`text_overflows`/`vp_overflows` 均为 0（0 新增实例字段，未动 `main`、未上传 Steam）。
+
 ## 2026-12-08 新增韩语、俄语、德语、西班牙语 4 门全量词典（全游戏 8 语）
 
 已新增并启用 `assets/localization/{ko,ru,de,es}.json`（各 5,381 条，0 回退，共支持 8 语），同步更新 `assets/localization/manifest.json`、`scripts/localization.gd`（精确命中优先）与 `tools/build_steam_candidate.py`。已通过 `NotoSansCJK` 0 缺字检查、`manage_locales.py status` 7/7 100% 及 Godot 8 语运行时专项 **55/55 PASS**（未动 `main`、未上传 Steam）。

@@ -444,6 +444,7 @@ func _build() -> void:
 	fs.tooltip_text = "切换全屏 / 窗口（F11 或 Alt+Enter）"
 	fs.focus_mode = Control.FOCUS_NONE
 	fs.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	fs.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	fs.offset_left = -170.0
 	fs.offset_right = -16.0
 	fs.offset_top = 14.0
