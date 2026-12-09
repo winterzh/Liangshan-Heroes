@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-09 重绘 60 张成就图标并发布 Steamworks（`stats` Rev 3）
+
+已替换仓库 `assets/ui/achievements/` 下全部 60 张 `256×256` RGBA PNG（30 解锁 + 30 锁定）并同步批量上传发布至 Steamworks（`stats` Rev 3，0 待发布差异，Steam 社区成就页回读确认生效；本次未重新导出/上传游戏二进制，游戏内成就面板将于下次发版同步生效）。
+
 ## 2026-12-09 Steamworks 8 语商店页、成就与 Rich Presence 补齐上线
 
 未改动游戏源码与二进制；Steamworks App `5088120` 已公开发布 8 语 30 项成就（8/8 语种 `60 / 60`，`stats` Rev 2 / `common` Rev 9）、8 语 Rich Presence VDF（`localization` Rev 3）及商店页 8 语支持语言与 8 语完整简介／详情（Store Rev 10），公开商店页 `https://store.steampowered.com/app/5088120/` 全部语种回读通过。
