@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-09 Steam Windows 正式版 Build 27252273 上线与收尾
+
+Steam Windows 正式分支 `default/public` 已上线 **Build `27252273`**（生产源码 `bc2e91ed`，已登记 Build `27250046` 旧档兼容，Windows Depot `5088121` 清单 `7010446725003913873`，`content_version` `source-v1:71327419c3dc4228b1eaae8c80d277d745dcdebcd6092836812d53d7fbc1822e`，`SPLIT_ID` `0b922e2c737469171847460ad4997b791edb15011717f3e8ce65085f3fdebd59`，回滚基线 Build `27250046`）：包内探针 `1,742/1,742 PASS`、7 文件 SteamCMD 干净下载 SHA-256 全匹配、下载版离线 Vulkan 冒烟 `DL_SMOKE_RC=0` 及四语补丁说明（Event ID `708916870625886245`、`https://store.steampowered.com/news/app/5088120/view/708916870625886245`）均已回读确认。
+
 ## 2026-12-09 重绘 60 张成就图标并发布 Steamworks（`stats` Rev 3）
 
 已替换仓库 `assets/ui/achievements/` 下全部 60 张 `256×256` RGBA PNG（30 解锁 + 30 锁定）并同步批量上传发布至 Steamworks（`stats` Rev 3，0 待发布差异，Steam 社区成就页回读确认生效；本次未重新导出/上传游戏二进制，游戏内成就面板将于下次发版同步生效）。

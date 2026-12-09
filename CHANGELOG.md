@@ -2,6 +2,15 @@
 
 Steam Build、Git源码提交、版本标签及GitHub Release各自记账。源码里有新提交或新候选，不代表玩家已收到更新。
 
+## 2026-12-09 · Steam Windows Build 27252273
+
+- 全部 30 项成就图标全面重绘为 60 枚独立北宋金漆水墨徽章（30 彩色解锁 + 30 玄铁灰锁定），游戏内成就面板与 Steam 社区（`stats` Rev 3）同步焕新。
+- Steamworks 商店页（Store Rev 10）、30 项成就（`stats` Rev 2 / `common` Rev 9）与好友状态（`localization` Rev 3）全面补齐至 8 门语言。
+- 兼容 Build `27250046` 创建的八章战役与经典 30 波存档；生产源码为 `bc2e91ed`（`content_version`：`source-v1:71327419c3dc4228b1eaae8c80d277d745dcdebcd6092836812d53d7fbc1822e`，`SPLIT_ID`：`0b922e2c737469171847460ad4997b791edb15011717f3e8ce65085f3fdebd59`），包内探针 `1,742/1,742 PASS`。
+- 正式分支 `default`、Windows Depot `5088121` 清单（`7010446725003913873`）、7 文件 SHA-256、SteamCMD 干净下载、下载版离线 Vulkan 启动冒烟及四语公告（Event ID `708916870625886245`）均已回读核验（回滚基线 Build `27250046`）。
+
+[四语公告](https://store.steampowered.com/news/app/5088120/view/708916870625886245)
+
 ## 2026-12-09 · Steam Windows Build 27250046
 
 - 新增韩语（`ko`）、俄语（`ru`）、德语（`de`）、西班牙语（`es`）4 门全量语言包（每门 5,381 条，现共支持 8 种语言），并升级为清单驱动按需加载架构。

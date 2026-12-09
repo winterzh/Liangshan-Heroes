@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-09 Steam Windows 正式版 Build 27252273 已上线（60 枚重绘成就图标入包 + 四语公告公开回读）
+
+已完成 Build `27250046` 旧档兼容登记（`bc2e91ed`）、`main` 快进合并与 Steam Windows 正式版 Build `27252273`（Depot `5088121` 清单 `7010446725003913873`，回滚基线 Build `27250046`）发布上线、SteamCMD 隔离下载 7 文件 SHA-256 核验与离线 Vulkan 冒烟，以及四语补丁说明发布回读（Event ID `708916870625886245`，`https://store.steampowered.com/news/app/5088120/view/708916870625886245`）。后续继续按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 推进 **N5** 与 **N6**，并在下一版更新前登记 Build `27252273` 旧档兼容身份。
+
 ## 2026-12-09 全部 30 项成就图标重绘完成并已上线 Steamworks（`stats` Rev 3）
 
 已完成全部 30 项成就图标（60 张 `256×256` 北宋金漆水墨解锁/锁定 PNG）重绘、Steamworks 批量上传与发布（0 待发布差异，社区成就页回读生效）及仓库 `assets/ui/achievements/` 同步（下次发布新游戏构建时一并打入游戏内成就面板）。后续继续按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 推进 **N5** 与 **N6**。

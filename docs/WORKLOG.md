@@ -1,5 +1,13 @@
 # 开发日志
 
+## 2026-12-09 Steam Windows 正式版 Build 27252273（60 枚重绘成就图标入包 + Build 27250046 兼容）上线与四语公告回读
+
+在用户明确授权（“github合并整理一下，文档更新下，推送到steam把”）后，登记 Build `27250046` 存档兼容身份（`bc2e91ed`，无头解析 `CAMPAIGN_OK=true LEGACY=true CLASSIC_OK=true`），完成 `main` 快进合并及 Steam Windows 正式版 **Build `27252273`** 全流程发布与回读：
+- **冻结构建与全套包内验证**（隔离目录 `D:\CodexTemp\lsh_steam_release_20261209_r2`）：官方 7 文件 `Windows Steam Split` 导出 `import`/`gen_identity`/`export` 全退出 `0`、`steam_package_probe.gd` **1,742/1,742 PASS**、`exe_smoke`（3 枚原生 DLL 实载核验）与 `1280×720` Vulkan 离线冒烟均 `0` 报错，工作区 0 残留；`content_version` 为 `source-v1:71327419c3dc4228b1eaae8c80d277d745dcdebcd6092836812d53d7fbc1822e`，`SPLIT_ID` 为 `0b922e2c737469171847460ad4997b791edb15011717f3e8ce65085f3fdebd59`（`LiangshanHeroes.exe` `104,886,784` B SHA-256 `d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4`；`LiangshanHeroes.pck` `1,755,524,384` B SHA-256 `5a224ff71e616ceaeee91115b95012db00c6a49bada1b18d39db0b74e58cec08`）。
+- **SteamPipe 预览、增量上传与 `default` 上线**：显式 7 文件 VDF Preview（`PREVIEW_RC=0`）逐项核对 7/7 根文件字节数与 SHA-1 完全匹配后增量上传（仅变更 `LiangshanHeroes.pck` 8.38 MB / 11 块），取得 **BuildID `27252273`**、Windows Depot `5088121` **ManifestID `7010446725003913873`**（回滚基线 Build `27250046` / Manifest `2135818665228629938`）；经 Steamworks 网页变更预览与手机 Steam Guard 批准切换 `default`，Steamworks 构建页与 SteamCMD `app_info_print` 双双回读确认 `default/public = 27252273`（未改动 `macos` 与 `steam-integration`）。
+- **服务端全新下载与离线冒烟**：SteamCMD 隔离下载 `5088120`（`D:\CodexTemp\lsh_steam_dl_27252273`，`DL_RC=0`），`appmanifest` 回读 `27252273` / `7010446725003913873`，7/7 文件字节数与 SHA-256 与冻结发布包完全一致，下载版 `LiangshanHeroes.exe` 隔离离线 `1280×720` Vulkan 冒烟通过（`DL_SMOKE_RC=0`，9.39s，0 报错；本机 Steam 客户端下载与真人试玩另计）。
+- **四语补丁说明公开回读**：发布「小型更新/补丁说明」并关联 Build `27252273`（Event ID `708916870625886245`），已逐页打开 `https://store.steampowered.com/news/app/5088120/view/708916870625886245` 的 `?l=schinese`、`?l=tchinese`、`?l=english`、`?l=japanese`，确认四语标题、副标题与正文全部渲染完整。
+
 ## 2026-12-09 重绘全部 30 项成就图标（60 张 256×256 北宋金漆水墨徽章）并发布至 Steamworks
 
 按用户要求替换原有的极简线框成就图标，为全部 30 项成就逐一重绘独立的北宋水墨金漆绘徽章（30 张彩色解锁版 + 30 张暗玄铁灰锁定版，共 60 张 `256×256` RGBA PNG），并同步更新 Steamworks 与项目仓库（未改动玩法逻辑与构建分支）：

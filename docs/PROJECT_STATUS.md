@@ -1,5 +1,13 @@
 # 当前项目总览
 
+## 2026-12-09 Steam Windows 正式版 Build 27252273（60 枚重绘成就图标入包）上线与四语公告回读
+
+已按用户授权合并 `main` 并完成 Steam Windows 正式版 **Build `27252273`**（生产源码 `bc2e91ed`）发布上线与公开回读：
+- **构建与包内探针**：已登记 Build `27250046` 旧档兼容身份（八章 + 经典 30 波），冻结导出官方 7 文件 `Windows Steam Split` 拆包版，`steam_package_probe.gd` **1,742/1,742 PASS**，`exe_smoke` 三枚原生 DLL 实载核验与 `1280×720` Vulkan 离线冒烟通过；`content_version` 为 `source-v1:71327419c3dc4228b1eaae8c80d277d745dcdebcd6092836812d53d7fbc1822e`，`SPLIT_ID` 为 `0b922e2c737469171847460ad4997b791edb15011717f3e8ce65085f3fdebd59`。
+- **上传与正式分支上线**：SteamCMD Preview 7/7 根文件字节数与 SHA-1 完全匹配后增量上传（仅变更 `LiangshanHeroes.pck` 8.38 MB / 11 块），取得 **BuildID `27252273`**、Windows Depot `5088121` **ManifestID `7010446725003913873`**（回滚基线 Build `27250046` / Manifest `2135818665228629938`）；经手机 Steam Guard 批准切换 `default`，Steamworks 构建页与 SteamCMD `app_info_print` 双双回读确认 `default/public` 为 `27252273`（未改动 `macos` 与 `steam-integration`）。
+- **服务端交付校验**：SteamCMD 全新隔离下载 `default`（`DL_RC=0`），7/7 文件字节数与 SHA-256 与冻结候选完全一致，下载版 `LiangshanHeroes.exe` 隔离离线 `1280×720` Vulkan 冒烟通过（`DL_SMOKE_RC=0`，0 报错；本机 Steam 客户端自动更新与真人首玩另行验收）。
+- **四语补丁说明公开回读**：已发布「小型更新 / 补丁说明」并关联 Build `27252273`（Event ID `708916870625886245`），[公开页面](https://store.steampowered.com/news/app/5088120/view/708916870625886245) 的 `schinese`、`tchinese`、`english`、`japanese` 四个语言页面标题、副标题与正文均已回读确认。
+
 ## 2026-12-09 全部 30 项成就图标重绘（60 张北宋金漆水墨徽章）并发布上线 Steamworks
 
 已完成全部 30 项成就图标（30 解锁彩版 + 30 锁定玄铁灰版，共 60 张 `256×256` RGBA PNG）重绘与上线：

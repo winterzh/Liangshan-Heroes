@@ -8,11 +8,11 @@ Liangshan Heroes · 基于 Godot 4.6.3 的水浒题材即时战略项目。
 
 | 入口 | 版本与用途 |
 | --- | --- |
-| [Steam Windows](https://store.steampowered.com/app/5088120/) | 正式 Build **27250046**（Depot `5088121` 清单 `2135818665228629938`）。[四语公告](https://store.steampowered.com/news/app/5088120/view/708916870625886232) |
-| [main](https://github.com/winterzh/Liangshan-Heroes/tree/main) · [开发分支](https://github.com/winterzh/Liangshan-Heroes/tree/codex/sync-20260905-stable) | 正式版生产源码为 `48d0a2c2`，版本说明和验收记录与源码一并维护。 |
+| [Steam Windows](https://store.steampowered.com/app/5088120/) | 正式 Build **27252273**（Depot `5088121` 清单 `7010446725003913873`）。[四语公告](https://store.steampowered.com/news/app/5088120/view/708916870625886245) |
+| [main](https://github.com/winterzh/Liangshan-Heroes/tree/main) · [开发分支](https://github.com/winterzh/Liangshan-Heroes/tree/codex/sync-20260905-stable) | 正式版生产源码为 `bc2e91ed`，版本说明和验收记录与源码一并维护。 |
 | [GitHub Releases](https://github.com/winterzh/Liangshan-Heroes/releases) | GitHub 历史安装包，平台和版本见[更新记录](CHANGELOG.md)。 |
 
-当前试玩入口使用 Steam Windows 正式版 Build **27250046**；历史离线试玩候选包（`ee9f29f5`）需完整解压，保持 EXE 与 PCK 在同一目录后双击 `Start Local Playtest.cmd`。[试玩步骤](docs/PLAYTEST_CHECKLIST_20260906.md)
+当前试玩入口使用 Steam Windows 正式版 Build **27252273**；历史离线试玩候选包（`ee9f29f5`）需完整解压，保持 EXE 与 PCK 在同一目录后双击 `Start Local Playtest.cmd`。[试玩步骤](docs/PLAYTEST_CHECKLIST_20260906.md)
 
 Windows 战役多页开场可点「跳过对话」进入备战（自 Build 26915924 起已上线正式版）。回车每次继续一页，到备战后照常点「开战」。[操作验收记录](qa/battle_entry_timing_20261116/windows_dialogue_skip_04a227d6.json)
 
