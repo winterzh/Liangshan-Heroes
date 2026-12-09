@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-09 140 敌群交战热路径优化（N6）
+
+在 `codex/sync-20260905-stable` 提交 4 个核心热路径脚本优化（`scripts/crowd_separation.gd`、`scripts/game_map.gd`、`scripts/battle.gd`、`scripts/unit.gd`；0 新增实例字段、0 存档格式变动，未动 `main`、未导出成品、未上传 Steam）。实机隔离验证：交错 3+3 轮真 Vulkan `1280×720` 对照 `march_140` `-9.3%`（静载 `-17.4%`）、`clash_140` `-11.5%`（静载 `-19.5%`），420 帧确定性 SHA-256 7/7 比特全同，`crowd_buffer_qa` 105/105、`segment_navigation_qa` 58/58、`enemy_candidates_qa` PASS、`combat_controls_regression_qa` 95/95、`rts_hud_snapshot_qa` 38/38 及 `level5` 两进程真 Vulkan 存读档 `P1_RC=0`/`P2_RC=0`；临时目录 `D:\CodexTemp\lsh_n6_prof` 已清理。
+
 ## 2026-12-09 剩余 7 幕战役 8 语真 Vulkan UI 巡检与非简中悬浮条存档修复（N5）
 
 在 `codex/sync-20260905-stable` 提交 8 语剩余 7 关 UI 巡检修复（`assets/localization/{ko,ru,de,es}.json` 230 处字面 `\n` + 西语备战文案、`tools/manage_locales.py` `esc_nl` 门禁、`scripts/hud.gd` 资源栏/顶栏/建筑名/开场按钮绑定、`scripts/campaign_mission.gd` 关卡按钮折行、`scripts/zhujiazhuang_recovery_hint.gd` 初始宽度及 `scripts/run_hud_messages_state.gd` 译文悬浮条存档校验；未动 `main`、未导出成品、未上传 Steam）。实机隔离复验：`manage_locales.py status` 7/7 5,381/5,381 100%、7 关 × 8 语 808 屏真 Vulkan 0 缺陷、第三章西语两进程真 Vulkan 存读档 `P1_RC=0`/`P2_RC=0`；临时目录 `D:\CodexTemp\lsh_n5_audit` 已清理。

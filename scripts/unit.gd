@@ -696,8 +696,13 @@ func _enqueue(o: Dictionary, queued: bool) -> void:
 
 ## Battle拥有待结算/走近技能与物品，Unit拥有抬手/引导计时；两边都空才能执行下一令。
 func _action_queue_busy() -> bool:
-	return _cast_t > 0.0 or _channel_t > 0.0 or (is_instance_valid(battle) \
-		and battle.has_method("unit_action_queue_busy") and battle.unit_action_queue_busy(self))
+	if _cast_t > 0.0 or _channel_t > 0.0:
+		return true
+	if battle == null or not is_instance_valid(battle):
+		return false
+	if battle.get_script() == Battle:
+		return battle.unit_action_queue_busy(self)
+	return battle.has_method("unit_action_queue_busy") and battle.unit_action_queue_busy(self)
 
 
 ## 同一走近施法动作的内部重寻，不清空玩家已追加的后续命令。
@@ -1239,7 +1244,7 @@ func take_damage(d: float, from: Unit = null, crit := false, ignore_reduction :=
 ## No new Unit state and no global RNG fallback. Detached non-random fixtures
 ## may tick, but an actual draw without an owner fails the current action.
 func _gameplay_rng_fault() -> String:
-	if not is_instance_valid(battle): return ""
+	if battle == null or not is_instance_valid(battle): return ""
 	if battle.get_script() == Battle: return battle._gameplay_rng_issue
 	if not battle.has_method("gameplay_rng_fault"): return "GAMEPLAY_RNG_INTERFACE"
 	var fault: Variant = battle.gameplay_rng_fault()
@@ -1282,13 +1287,16 @@ func _physics_process(delta: float) -> void:
 		battle._unit_proc_us += Time.get_ticks_usec() - __t0
 	else:
 		_phys_body(delta)
-	if not _gameplay_rng_fault().is_empty(): return
 	# This chapter has only two paired actors. Either actor changing position, dying or
 	# attacking must invalidate BOTH canvas command lists, even if the other is idle.
-	if is_instance_valid(story_assist_partner) or is_instance_valid(story_assist_owner):
-		_request_redraw()
-		if is_instance_valid(story_assist_partner): story_assist_partner._request_redraw()
-		if is_instance_valid(story_assist_owner): story_assist_owner._request_redraw()
+	if story_assist_partner != null or story_assist_owner != null:
+		if not _gameplay_rng_fault().is_empty(): return
+		var has_partner := story_assist_partner != null and is_instance_valid(story_assist_partner)
+		var has_owner := story_assist_owner != null and is_instance_valid(story_assist_owner)
+		if has_partner or has_owner:
+			_request_redraw()
+			if has_partner: story_assist_partner._request_redraw()
+			if has_owner: story_assist_owner._request_redraw()
 
 
 func _request_redraw() -> void:
@@ -1345,18 +1353,23 @@ func _mass_status_visuals() -> bool:
 
 
 func _phys_body(delta: float) -> void:
-	if not _gameplay_rng_fault().is_empty(): return
+	var real_battle: bool = battle != null and is_instance_valid(battle) and battle.get_script() == Battle
+	if real_battle:
+		if not battle._gameplay_rng_issue.is_empty(): return
+	elif battle != null and not _gameplay_rng_fault().is_empty():
+		return
 	var tribute_roll := not art_variant.is_empty() and not is_building and TributeCartWheel.enabled(self)
-	var tribute_motion_origin := position
+	var tribute_motion_origin := position if tribute_roll else Vector2.ZERO
 	if _story_pose_t > 0.0:
 		_story_pose_t -= delta
 		if _story_pose_t <= 0.0:
 			art_variant = _pose_previous_variant
 			remove_meta("story_pose")
 			_request_redraw()
-	if story_outcome != "" or is_captive:
+	if not story_outcome.is_empty() or is_captive:
 		return
-	_animated_redraw_t = maxf(0.0, _animated_redraw_t - delta)
+	if _animated_redraw_t > 0.0:
+		_animated_redraw_t = maxf(0.0, _animated_redraw_t - delta)
 	if is_building:
 		if hp <= 0.0:
 			return   # 已被摧毁的建筑：停止一切活动（节点随后由主控释放；自检直接置 hp=0 时也安全）
@@ -1403,7 +1416,8 @@ func _phys_body(delta: float) -> void:
 		return
 	if garrisoned:
 		return   # 驻军中：藏在建筑里，停止一切活动（移动/索敌/动画）
-	_cd = maxf(0.0, _cd - delta)
+	if _cd > 0.0:
+		_cd = maxf(0.0, _cd - delta)
 	if _flash > 0.0:
 		_flash = maxf(0.0, _flash - delta)
 		_queue_animated_redraw(0.08, _flash <= 0.0)
@@ -1412,8 +1426,10 @@ func _phys_body(delta: float) -> void:
 		_request_redraw()
 
 	# 梁山兵熟悉水泊、补给充足，脱战 6 秒后缓慢回血；官军远征无此待遇
-	_combat_cool = maxf(0.0, _combat_cool - delta)
-	_hit_recent_t = maxf(0.0, _hit_recent_t - delta)
+	if _combat_cool > 0.0:
+		_combat_cool = maxf(0.0, _combat_cool - delta)
+	if _hit_recent_t > 0.0:
+		_hit_recent_t = maxf(0.0, _hit_recent_t - delta)
 	# 只有受伤时才汇总英雄被动与装备回血。
 	if hp < max_hp:
 		var regen := 0.0
@@ -1609,7 +1625,7 @@ func _phys_body(delta: float) -> void:
 		var target_invalid: bool = not is_instance_valid(_target) or _target.hp <= 0.0 or _target.garrisoned \
 				or not _target.story_outcome.is_empty() or _target._invis_t > 0.0
 		if not target_invalid and battle != null:
-			if battle.get_script() == Battle:
+			if real_battle:
 				if battle.fog and faction == FACTION_LIANG and _target.faction == FACTION_GUAN and not battle.target_visible_to(self, _target):
 					target_invalid = true
 			elif battle.has_method("target_visible_to") and not battle.target_visible_to(self, _target):
@@ -1623,7 +1639,7 @@ func _phys_body(delta: float) -> void:
 	if _target == null and _hua_lock_target != null and hua_lock_active():
 		var lock_vis := true
 		if battle != null:
-			if battle.get_script() == Battle:
+			if real_battle:
 				lock_vis = not (battle.fog and faction == FACTION_LIANG and _hua_lock_target.faction == FACTION_GUAN) or battle.target_visible_to(self, _hua_lock_target)
 			elif battle.has_method("target_visible_to"):
 				lock_vis = battle.target_visible_to(self, _hua_lock_target)
@@ -1664,7 +1680,7 @@ func _phys_body(delta: float) -> void:
 			ST_IDLE:
 				# 已到任务现场、正等待前一项办理结束：短凭证由任务层逐帧验资格后续期。
 				# 不让待机索敌/守备归位抢走玩家到达意图；取消或失效后仍会自然恢复。
-				var awaiting_task := waiting_manual_mission_arrival() or _action_queue_busy()
+				var awaiting_task := (mission_order_arrival_t > 0.0 and waiting_manual_mission_arrival()) or _action_queue_busy()
 				if not passive and not is_worker and not awaiting_task:   # 工人不主动索敌（经典RTS式村民）
 					_acq_t -= delta
 					if _acq_t <= 0.0:
@@ -1748,7 +1764,10 @@ func _phys_body(delta: float) -> void:
 				_do_garrison(delta)
 
 	# 动画状态推进：步频随移速，骑兵更快；停下时平滑收势
-	if not _gameplay_rng_fault().is_empty(): return
+	if real_battle:
+		if not battle._gameplay_rng_issue.is_empty(): return
+	elif battle != null and not _gameplay_rng_fault().is_empty():
+		return
 	if tribute_roll:
 		_tribute_wheel_angle = fposmod(_tribute_wheel_angle + TributeCartWheel.phase_delta(self, position - tribute_motion_origin, radius * 3.7 * visual_scale), TAU)
 	_move_blend = move_toward(_move_blend, 1.0 if _stepped else 0.0, delta * 6.0)
@@ -1779,7 +1798,10 @@ func _phys_body(delta: float) -> void:
 		_lunge = maxf(0.0, _lunge - delta * _swing_speed)
 		if not _pending_done and prev_l > _hit_at and _lunge <= _hit_at:
 			_deal_hit()
-			if not _gameplay_rng_fault().is_empty(): return
+			if real_battle:
+				if not battle._gameplay_rng_issue.is_empty(): return
+			elif battle != null and not _gameplay_rng_fault().is_empty():
+				return
 		_request_redraw()
 	if _flinch != Vector2.ZERO:
 		_flinch = _flinch.move_toward(Vector2.ZERO, delta * 90.0)
@@ -2664,28 +2686,31 @@ func _follow_path(delta: float) -> bool:
 		_stuck_t = 0.0
 		_last_pos = position
 		return false
-	if _path_i >= _path.size():
+	var path_size := _path.size()
+	if _path_i >= path_size:
 		return true
+	var cur_pos := position
 	var wp := _path[_path_i]
-	var dir := wp - position
+	var dir := wp - cur_pos
 	var dist := dir.length()
-	var sp := current_move_speed()
+	var sp := current_move_speed(cur_pos)
 	if _group_cap > 0.0 and (_state == ST_MOVE or _state == ST_AMOVE):
 		sp = minf(sp, _group_cap)   # _group_cap 是下令时队伍最慢成员的实际速度上限
 	var step := sp * delta
 	var has_step_check: bool = battle != null and (battle.get_script() == Battle or battle.has_method("can_unit_step"))
+	var is_last := _path_i >= path_size - 1
 	# 中间路点到达半径放宽：被挤开时不必精确踩点（精确踩点会和挤开逻辑互相拉锯）
-	var arrive := maxf(step, 4.0) if _path_i >= _path.size() - 1 else 14.0
+	var arrive := maxf(step, 4.0) if is_last else 14.0
 	if dist <= arrive:
-		if _path_i >= _path.size() - 1:
+		if is_last:
 			# 终点被敌方身体占住时视作已到邻接位，不把最后几像素硬吸进对方体内。
-			if map._segment_open(position, wp, movement_profile) and (not has_step_check or battle.can_unit_step(self, wp)):
+			if map._segment_open(cur_pos, wp, movement_profile) and (not has_step_check or battle.can_unit_step(self, wp)):
 				position = wp
 		_path_i += 1
-		return _path_i >= _path.size()
-	var next := position + dir / dist * step
+		return _path_i >= path_size
+	var next := cur_pos + dir / dist * step
 	_face_dir(dir)
-	var next_map_open := map._segment_open(position, next, movement_profile)
+	var next_map_open := map._segment_open(cur_pos, next, movement_profile)
 	var next_body_open: bool = next_map_open and (not has_step_check or battle.can_unit_step(self, next))
 	if next_body_open:
 		position = next
@@ -2693,10 +2718,10 @@ func _follow_path(delta: float) -> bool:
 	else:
 		# 静态封格与动态身体分开处理：都先贴边滑；只有建筑/地形真封路才重算 AStar。
 		# 动态单位不在 AStar 里，反复重寻同一条静态路径只会制造 CPU 峰值，交给分离和卡死看门狗即可。
-		var nx := Vector2(next.x, position.y)
-		var ny := Vector2(position.x, next.y)
-		var nx_map_open := absf(dir.x) > 0.5 and map._segment_open(position, nx, movement_profile)
-		var ny_map_open := absf(dir.y) > 0.5 and map._segment_open(position, ny, movement_profile)
+		var nx := Vector2(next.x, cur_pos.y)
+		var ny := Vector2(cur_pos.x, next.y)
+		var nx_map_open := absf(dir.x) > 0.5 and map._segment_open(cur_pos, nx, movement_profile)
+		var ny_map_open := absf(dir.y) > 0.5 and map._segment_open(cur_pos, ny, movement_profile)
 		var nx_body_open: bool = nx_map_open and (not has_step_check or battle.can_unit_step(self, nx))
 		var ny_body_open: bool = ny_map_open and (not has_step_check or battle.can_unit_step(self, ny))
 		if nx_body_open:
@@ -2709,7 +2734,7 @@ func _follow_path(delta: float) -> bool:
 			_block_rp -= delta
 			if _block_rp <= 0.0:
 				_block_rp = 0.45   # 重寻节流：封死路段最多每 0.45s 重算一次
-				_path = map.find_path(position, _path[_path.size() - 1], faction, movement_profile)
+				_path = map.find_path(cur_pos, _path[path_size - 1], faction, movement_profile)
 				_path_i = 0
 	return false
 
@@ -2718,13 +2743,20 @@ const FACE_FLIP_MIN := 7.0   # 翻面磁滞带：要改朝向必须明确朝反�
                              # 否则目标在正上/正下方(sdx≈0)时微小抖动会让单位左右摇头
 func _face_dir(d: Vector2, force := false) -> void:
 	var redraw_needed := false
+	var sdx := d.x - d.y  # 等距投影下屏幕横向 = 逻辑 x - 逻辑 y
 	# 所有可移动人物都持续记录四象限；即使当前仍用旧素材，之后换成剧情variant也能保持朝向。
 	if not is_building and base_speed > 0.0:
 		if not force and (_lunge > 0.0 or _cast_t > 0.0):
 			return
-		if d.length_squared() < (0.000001 if force else 4.0):
+		var d2 := d.length_squared()
+		if d2 < (0.000001 if force else 4.0):
 			return
-		var desired := CampaignArt.direction_from_delta(d, animation_direction)
+		var desired: String
+		if d2 <= 0.000001:
+			desired = animation_direction if animation_direction in CampaignArt.DIRECTIONS else "se"
+		else:
+			var sdy := d.x + d.y
+			desired = ("se" if sdx >= 0.0 else "sw") if sdy >= 0.0 else ("ne" if sdx >= 0.0 else "nw")
 		if desired != _direction_candidate:
 			_direction_candidate = desired
 			_direction_votes = 0
@@ -2733,7 +2765,6 @@ func _face_dir(d: Vector2, force := false) -> void:
 			if animation_direction != desired:
 				animation_direction = desired
 				redraw_needed = true
-	var sdx := d.x - d.y  # 等距投影下屏幕横向 = 逻辑 x - 逻辑 y
 	var f := sdx < 0.0
 	if f != face_left and (force or absf(sdx) >= FACE_FLIP_MIN):
 		face_left = f

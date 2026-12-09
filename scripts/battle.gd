@@ -1089,10 +1089,23 @@ func players_alive() -> int:
 
 func enemies_alive() -> int:
 	var n := 0
-	for u in units:
-		if is_instance_valid(u) and u.faction == Unit.FACTION_GUAN and not u.is_building and u.hp > 0.0 and u.story_outcome == "":
+	for u_v in units:
+		if not is_instance_valid(u_v):
+			continue
+		var u: Unit = u_v
+		if u.faction == Unit.FACTION_GUAN and not u.is_building and u.hp > 0.0 and u.story_outcome.is_empty():
 			n += 1
 	return n
+
+
+func _has_alive_enemy() -> bool:
+	for u_v in units:
+		if not is_instance_valid(u_v):
+			continue
+		var u: Unit = u_v
+		if u.faction == Unit.FACTION_GUAN and not u.is_building and u.hp > 0.0 and u.story_outcome.is_empty():
+			return true
+	return false
 
 
 func msg(text: String, dur := 3.5) -> void:
@@ -2907,7 +2920,7 @@ func _process(_delta: float) -> void:
 	_update_hover_cursor()
 	# BGM 情绪：交战阶段且场上有敌→战斗曲，否则→经营曲（交叉淡变在 Music 内处理）
 	if phase == Phase.FIGHT:
-		var want := "battle" if enemies_alive() > 0 else "calm"
+		var want := "battle" if _has_alive_enemy() else "calm"
 		if Music.mood() != want:
 			Music.set_mood(want)
 	if ai_friendly:   # 自动镜头仅在 AI友好模式下生效（含其下的全托管档）
@@ -2977,9 +2990,13 @@ func _all_heroes_managed() -> bool:
 	if int(Settings.auto_micro_level) <= 0:
 		return false
 	var any := false
-	for u in units:
-		if is_instance_valid(u) and u.is_hero and u.faction == Unit.FACTION_LIANG \
-				and u.hp > 0.0 and not u.is_building:
+	for u_v in units:
+		if not is_instance_valid(u_v):
+			continue
+		var u: Unit = u_v
+		if not u.is_hero:
+			continue
+		if u.faction == Unit.FACTION_LIANG and u.hp > 0.0 and not u.is_building:
 			any = true
 			if not u.auto_micro:
 				return false
@@ -4882,7 +4899,8 @@ func _active_ability_ids_for_hero(hero_key: String) -> Array:
 
 func _aura_pass() -> void:
 	var holders: Array[Unit] = []
-	for u in units:
+	for u_v in units:
+		var u: Unit = u_v
 		u.buff_atk = 1.0
 		u.buff_speed = 1.0
 		u.aura_slow = 1.0
@@ -4908,12 +4926,13 @@ func _aura_pass() -> void:
 						var rr := ceili(ar * inv_cell)
 						var cx := floori(hpos.x * inv_cell)
 						var cy := floori(hpos.y * inv_cell)
-						for gy in range(cy - rr, cy + rr + 1):
-							for gx in range(cx - rr, cx + rr + 1):
-								var bucket: Variant = fgrid.get(Vector2i(gx, gy))
-								if bucket == null:
+						var span := 2 * rr + 1
+						if fgrid.size() < span * span:
+							for cell: Vector2i in fgrid:
+								if absi(cell.x - cx) > rr or absi(cell.y - cy) > rr:
 									continue
-								for v in bucket:
+								for v_v in fgrid[cell]:
+									var v: Unit = v_v
 									if v == h or v.faction != hfac or v.hp <= 0.0 or v.garrisoned or not v.story_outcome.is_empty():
 										continue
 									if hpos.distance_squared_to(v.position) <= ar2:
@@ -4921,8 +4940,24 @@ func _aura_pass() -> void:
 											v.buff_atk = maxf(v.buff_atk, apow)
 										else:
 											v.buff_speed = maxf(v.buff_speed, apow)
+						else:
+							for gy in range(cy - rr, cy + rr + 1):
+								for gx in range(cx - rr, cx + rr + 1):
+									var bucket: Variant = fgrid.get(Vector2i(gx, gy))
+									if bucket == null:
+										continue
+									for v_v in bucket:
+										var v: Unit = v_v
+										if v == h or v.faction != hfac or v.hp <= 0.0 or v.garrisoned or not v.story_outcome.is_empty():
+											continue
+										if hpos.distance_squared_to(v.position) <= ar2:
+											if is_atk:
+												v.buff_atk = maxf(v.buff_atk, apow)
+											else:
+												v.buff_speed = maxf(v.buff_speed, apow)
 				else:
-					for v in units:
+					for v_v in units:
+						var v: Unit = v_v
 						if v == h or v.faction != hfac or v.is_building or v.hp <= 0.0 or v.garrisoned or not v.story_outcome.is_empty():
 							continue
 						if hpos.distance_squared_to(v.position) <= ar2:
@@ -4966,17 +5001,30 @@ func _aura_pass() -> void:
 						var rr := ceili(slow_r * inv_cell)
 						var cx := floori(hpos.x * inv_cell)
 						var cy := floori(hpos.y * inv_cell)
-						for gy in range(cy - rr, cy + rr + 1):
-							for gx in range(cx - rr, cx + rr + 1):
-								var bucket: Variant = egrid.get(Vector2i(gx, gy))
-								if bucket == null:
+						var span := 2 * rr + 1
+						if egrid.size() < span * span:
+							for cell: Vector2i in egrid:
+								if absi(cell.x - cx) > rr or absi(cell.y - cy) > rr:
 									continue
-								for v in bucket:
+								for v_v in egrid[cell]:
+									var v: Unit = v_v
 									if v.faction == sfoe and v.hp > 0.0 and not v.garrisoned and v.story_outcome.is_empty() \
 											and hpos.distance_squared_to(v.position) <= sr2:
 										v.aura_slow = minf(v.aura_slow, slow_mult)
+						else:
+							for gy in range(cy - rr, cy + rr + 1):
+								for gx in range(cx - rr, cx + rr + 1):
+									var bucket: Variant = egrid.get(Vector2i(gx, gy))
+									if bucket == null:
+										continue
+									for v_v in bucket:
+										var v: Unit = v_v
+										if v.faction == sfoe and v.hp > 0.0 and not v.garrisoned and v.story_outcome.is_empty() \
+												and hpos.distance_squared_to(v.position) <= sr2:
+											v.aura_slow = minf(v.aura_slow, slow_mult)
 				else:
-					for v in units:
+					for v_v in units:
+						var v: Unit = v_v
 						if v.faction == sfoe and not v.is_building and not v.is_resource and v.hp > 0.0 and not v.garrisoned and v.story_outcome.is_empty() \
 								and hpos.distance_squared_to(v.position) <= sr2:
 							v.aura_slow = minf(v.aura_slow, slow_mult)
@@ -4988,17 +5036,30 @@ func _aura_pass() -> void:
 						var rr := ceili(speed_r * inv_cell)
 						var cx := floori(hpos.x * inv_cell)
 						var cy := floori(hpos.y * inv_cell)
-						for gy in range(cy - rr, cy + rr + 1):
-							for gx in range(cx - rr, cx + rr + 1):
-								var bucket: Variant = fgrid.get(Vector2i(gx, gy))
-								if bucket == null:
+						var span := 2 * rr + 1
+						if fgrid.size() < span * span:
+							for cell: Vector2i in fgrid:
+								if absi(cell.x - cx) > rr or absi(cell.y - cy) > rr:
 									continue
-								for v in bucket:
+								for v_v in fgrid[cell]:
+									var v: Unit = v_v
 									if v.faction == hfac and v.hp > 0.0 and not v.garrisoned and v.story_outcome.is_empty() \
 											and hpos.distance_squared_to(v.position) <= spr2:
 										v.buff_speed = maxf(v.buff_speed, speed_mult)
+						else:
+							for gy in range(cy - rr, cy + rr + 1):
+								for gx in range(cx - rr, cx + rr + 1):
+									var bucket: Variant = fgrid.get(Vector2i(gx, gy))
+									if bucket == null:
+										continue
+									for v_v in bucket:
+										var v: Unit = v_v
+										if v.faction == hfac and v.hp > 0.0 and not v.garrisoned and v.story_outcome.is_empty() \
+												and hpos.distance_squared_to(v.position) <= spr2:
+											v.buff_speed = maxf(v.buff_speed, speed_mult)
 				else:
-					for v in units:
+					for v_v in units:
+						var v: Unit = v_v
 						if v.faction == hfac and not v.is_building and v.hp > 0.0 and not v.garrisoned and v.story_outcome.is_empty() \
 								and hpos.distance_squared_to(v.position) <= spr2:
 							v.buff_speed = maxf(v.buff_speed, speed_mult)
@@ -5107,10 +5168,48 @@ func _enemy_ability_pass() -> void:
 
 ## 在 pos 半径 r 内是否有 my_fac 的敌方作战单位（供敌将范围技能起手判定）。
 func _foe_within(pos: Vector2, r: float, my_fac: int) -> bool:
-	for v in units_near(pos, r):
-		if is_instance_valid(v) and v.faction != my_fac and not v.is_building and not v.is_resource \
-				and not v.garrisoned and v.story_outcome == "" and v.hp > 0.0 and pos.distance_to(v.position) <= r:
-			return true
+	var r2 := r * r
+	if _grid.is_empty():
+		for v_v in units:
+			if not is_instance_valid(v_v):
+				continue
+			var v: Unit = v_v
+			if v.faction != my_fac and not v.is_building and not v.is_resource \
+					and not v.garrisoned and v.story_outcome.is_empty() and v.hp > 0.0 and pos.distance_squared_to(v.position) <= r2:
+				return true
+		return false
+	var src_grid: Dictionary = _body_grid_guan if my_fac == Unit.FACTION_LIANG else _grid
+	if src_grid.is_empty():
+		return false
+	var inv_cell := 1.0 / GRID_CELL
+	var rr := ceili(r * inv_cell)
+	var cx := floori(pos.x * inv_cell)
+	var cy := floori(pos.y * inv_cell)
+	var span := 2 * rr + 1
+	if src_grid.size() < span * span:
+		for cell: Vector2i in src_grid:
+			if absi(cell.x - cx) > rr or absi(cell.y - cy) > rr:
+				continue
+			for v_v in src_grid[cell]:
+				if not is_instance_valid(v_v):
+					continue
+				var v: Unit = v_v
+				if v.faction != my_fac and not v.is_building and not v.is_resource \
+						and not v.garrisoned and v.story_outcome.is_empty() and v.hp > 0.0 and pos.distance_squared_to(v.position) <= r2:
+					return true
+		return false
+	for gy in range(cy - rr, cy + rr + 1):
+		for gx in range(cx - rr, cx + rr + 1):
+			var bucket: Variant = src_grid.get(Vector2i(gx, gy))
+			if bucket == null:
+				continue
+			for v_v in bucket:
+				if not is_instance_valid(v_v):
+					continue
+				var v: Unit = v_v
+				if v.faction != my_fac and not v.is_building and not v.is_resource \
+						and not v.garrisoned and v.story_outcome.is_empty() and v.hp > 0.0 and pos.distance_squared_to(v.position) <= r2:
+					return true
 	return false
 
 
@@ -5163,31 +5262,37 @@ func _auto_micro_pass() -> void:
 	var lvl := int(Settings.auto_micro_level)
 	if lvl <= 0:
 		# 无托管：把任何仍处托管态的英雄一律关掉（切到「无」即全军取消托管）
-		for u in units:
-			if is_instance_valid(u) and u.is_hero and u.auto_micro:
+		for u_v in units:
+			if not is_instance_valid(u_v):
+				continue
+			var u: Unit = u_v
+			if u.is_hero and u.auto_micro:
 				u.auto_micro = false
 		return
-	if lvl >= 3 and ai_friendly:   # 全托管(仅AI友好模式)：所有英雄自动进入托管，无需手动点「托管军」
-		for u in units:
-			if is_instance_valid(u) and u.is_hero and u.faction == Unit.FACTION_LIANG and u.hp > 0.0 and not u.auto_micro:
-				u.auto_micro = true
-	var frame := _ai_tick_frame
-	for u in units:
-		if not is_instance_valid(u) or u.faction != Unit.FACTION_LIANG or not u.is_hero \
-				or not u.auto_micro or u.hp <= 0.0 or u.is_building:
+	var full_auto := lvl >= 3 and ai_friendly
+	var frame_mod := _ai_tick_frame % AI_TICK
+	for u_v in units:
+		if not is_instance_valid(u_v):
+			continue
+		var u: Unit = u_v
+		if not u.is_hero or u.faction != Unit.FACTION_LIANG or u.hp <= 0.0:
+			continue
+		if full_auto and not u.auto_micro:
+			u.auto_micro = true   # 全托管(仅AI友好模式)：所有英雄自动进入托管，无需手动点「托管军」
+		if not u.auto_micro or u.is_building:
 			continue
 		if u.skill_points > 0:   # 自动加点（受 can_learn 等级门槛约束）
 			_auto_learn(u)
-		if u.slot_count() <= 0 or u._cast_t > 0.0:
+		# 每 ~0.27s 一次；按战斗内生成顺序分配相位，不受装饰对象数量影响。
+		if frame_mod != u.ai_tick_phase:
+			continue
+		if u.ability_slots.is_empty() or u._cast_t > 0.0:
 			continue
 		if u.manual_order_active or u.manual_order_t > 0.0 \
 				or u.waiting_manual_mission_arrival() or is_manual_aiming(u) or unit_action_queue_busy(u):
 			continue   # 玩家命令及经任务层有限续期的现场等待：托管不抢走；取消/完成后解除
 		if String(u.key) == "hua_rong" and u.hua_lock_active() and target_visible_to(u, u._hua_lock_target):
 			continue   # E 的五次跨距锁定普攻正在执行：托管不能用走位/换目标把它中途覆盖
-		# 每 ~0.27s 一次；按战斗内生成顺序分配相位，不受装饰对象数量影响。
-		if frame % AI_TICK != u.ai_tick_phase:
-			continue
 		if lvl == 1:
 			_auto_micro_weak(u)   # 弱托管：守住附近一块（~15×15 格），不追远、不管别处
 		else:
@@ -5294,11 +5399,14 @@ func _auto_micro_weak(u: Unit) -> void:
 ## 召唤物自动出击：召出来的猛虎/金龙(is_summon)无需手操——空闲就攻击移动扑向最近敌、持续索敌
 ## （等价「框住按 A 出去」）。与托管档位无关，始终生效；不打断正在进行的攻击/移动。
 func _summon_hunt_pass() -> void:
-	var frame := _ai_tick_frame
-	for u in units:
-		if not is_instance_valid(u) or not u.is_summon or u.hp <= 0.0 or u._state != Unit.ST_IDLE:
+	var frame_mod := _ai_tick_frame % AI_TICK
+	for u_v in units:
+		if not is_instance_valid(u_v):
 			continue
-		if frame % AI_TICK != u.ai_tick_phase:
+		var u: Unit = u_v
+		if not u.is_summon or u.hp <= 0.0 or u._state != Unit.ST_IDLE:
+			continue
+		if frame_mod != u.ai_tick_phase:
 			continue
 		var fp := _nearest_foe_pos(u.position, u.faction)
 		if fp != Vector2.INF:
@@ -5958,10 +6066,14 @@ func _grid_build() -> void:
 	var inv_cell := 1.0 / GRID_CELL
 	var lite_fx := _lite_fx
 	var draw_rect := _unit_draw_rect
-	for u in units:
-		if not is_instance_valid(u):
+	var has_height: bool = map != null and map.height_field != null
+	var iso := GameMap.ISO
+	for u_v in units:
+		if not is_instance_valid(u_v):
 			continue
-		var screen_pos := to_screen(u.position)
+		var u: Unit = u_v
+		var upos: Vector2 = u.position
+		var screen_pos: Vector2 = to_screen(upos) if has_height else (iso * upos)
 		var outcome: String = u.story_outcome
 		var render_visible: bool = u.fog_visible and not u.garrisoned \
 				and (outcome.is_empty() or (outcome != "retreated" and outcome != "embarked")) \
@@ -5971,7 +6083,8 @@ func _grid_build() -> void:
 				u.queue_redraw()
 			u.visible = render_visible
 			# Visibility callbacks may move a unit; retain the post-change depth.
-			screen_pos = to_screen(u.position)
+			upos = u.position
+			screen_pos = to_screen(upos) if has_height else (iso * upos)
 		# 等距深度序：屏幕深度 = (x+y)（本作 ISO 投影 screen_y=(x+y)/2）。y_sort 的纯 y 轴在斜投影下会排错——
 		# 单位站在建筑东南侧被整个盖住。每帧顺路回填 z_index（含建筑/资源/废墟，靠后=靠前景=盖住身后）。
 		var z := clampi(1 + int(screen_pos.y), 1, 3400)
@@ -5979,7 +6092,6 @@ func _grid_build() -> void:
 			u.z_index = z
 		if u.hp <= 0.0 or u.garrisoned or not outcome.is_empty() or u.is_resource:
 			continue   # 资源点(金矿/林木)从不是分离/索敌/光环目标 → 不入网格，免得林边把桶撑大拖慢邻近查询
-		var upos: Vector2 = u.position
 		var k := Vector2i(floori(upos.x * inv_cell), floori(upos.y * inv_cell))
 		if not u.is_building:
 			mob += 1
@@ -5996,7 +6108,7 @@ func _grid_build() -> void:
 				body_grid[k] = [u]
 			var ft = u._target   # 目标可能已在同帧释放；先以 Variant 接住，再做实例有效性检查。
 			if ft != null and is_instance_valid(ft):   # 顺路统计「谁被几人锁定」，索敌打分 O(1) 查——别在打分里逐目标扫邻格
-				var fid: int = ft.entity_id
+				var fid: int = (ft as Unit).entity_id
 				_focus_counts[fid] = int(_focus_counts.get(fid, 0)) + 1
 		var gb: Variant = _grid.get(k)
 		if gb != null:
@@ -6104,20 +6216,38 @@ func can_unit_step(mover: Unit, next: Vector2) -> bool:
 	var blockers: Dictionary = _body_grid_guan if mover.faction == Unit.FACTION_LIANG else _body_grid_liang
 	if blockers.is_empty():
 		return true
-	var radius_q := mover.radius + 34.0
-	var inv_cell := 1.0 / GRID_CELL
-	var rr := ceili(radius_q * inv_cell)
-	var cx := floori(next.x * inv_cell)
-	var cy := floori(next.y * inv_cell)
 	var m_rad := mover.radius
 	var m_prof := mover.movement_profile
+	var inv_cell := 1.0 / GRID_CELL
+	var rr := ceili((m_rad + 34.0) * inv_cell)
+	var cx := floori(next.x * inv_cell)
+	var cy := floori(next.y * inv_cell)
+	var span := 2 * rr + 1
+	if blockers.size() < span * span:
+		for cell: Vector2i in blockers:
+			if absi(cell.x - cx) > rr or absi(cell.y - cy) > rr:
+				continue
+			for other_v in blockers[cell]:
+				if not is_instance_valid(other_v):
+					continue
+				var other: Unit = other_v
+				if other.hp <= 0.0 or other.garrisoned or not other.story_outcome.is_empty() or other.movement_profile != m_prof:
+					continue
+				var diff: Vector2 = next - other.position
+				var min_d: float = m_rad + other.radius + 2.0
+				if diff.length_squared() < min_d * min_d:
+					return false
+		return true
 	for gy in range(cy - rr, cy + rr + 1):
 		for gx in range(cx - rr, cx + rr + 1):
 			var bucket: Variant = blockers.get(Vector2i(gx, gy))
 			if bucket == null:
 				continue
-			for other in bucket:
-				if not is_instance_valid(other) or other.hp <= 0.0 or other.garrisoned or not other.story_outcome.is_empty() or other.movement_profile != m_prof:
+			for other_v in bucket:
+				if not is_instance_valid(other_v):
+					continue
+				var other: Unit = other_v
+				if other.hp <= 0.0 or other.garrisoned or not other.story_outcome.is_empty() or other.movement_profile != m_prof:
 					continue
 				var diff: Vector2 = next - other.position
 				var min_d: float = m_rad + other.radius + 2.0
@@ -6653,9 +6783,10 @@ func _hover_kind_at(p: Vector2) -> String:
 	var has_select := false
 	# 单遍扫描单位列表，按优先级提前短路，并用等距 X 坐标 (pos.x - pos.y) 提前剔除远端单位。
 	var px: float = p.x
-	for u in units:
-		if not is_instance_valid(u):
+	for u_v in units:
+		if not is_instance_valid(u_v):
 			continue
+		var u: Unit = u_v
 		var upos: Vector2 = u.position
 		var sx_dx: float = absf((upos.x - upos.y) - px)
 		if has_attack:
@@ -9797,15 +9928,22 @@ func _pick(arr, rank: int):
 
 func _nearest_foe_pos(from: Vector2, my_fac: int) -> Vector2:
 	var best := Vector2.INF
-	var bd := 1.0e20
-	for u in units:
-		if is_instance_valid(u) and u.faction != my_fac and not u.is_building and not u.is_resource and not u.garrisoned and u.story_outcome == "" and not u.is_captive and u.hp > 0.0:
-			if fog and my_fac == Unit.FACTION_LIANG and not is_visible_world(u.position):
-				continue   # 托管不开图挂：雾里的敌人对我方 AI 同样不可见
-			var d := from.distance_to(u.position)
-			if d < bd:
-				bd = d
-				best = u.position
+	var bd2 := INF
+	var check_fog := fog and my_fac == Unit.FACTION_LIANG
+	for u_v in units:
+		if not is_instance_valid(u_v):
+			continue
+		var u: Unit = u_v
+		if u.faction == my_fac or u.is_building or u.is_resource or u.garrisoned or not u.story_outcome.is_empty() or u.is_captive or u.hp <= 0.0:
+			continue
+		var upos := u.position
+		var d2 := from.distance_squared_to(upos)
+		if d2 >= bd2:
+			continue
+		if check_fog and not is_visible_world(upos):
+			continue   # 托管不开图挂：雾里的敌人对我方 AI 同样不可见
+		bd2 = d2
+		best = upos
 	return best
 
 
@@ -9814,25 +9952,31 @@ func _nearest_foe_pos(from: Vector2, my_fac: int) -> Vector2:
 ## 最近的敌方『单位』（非位置），可按类别过滤：only_cav=只骑兵 / only_ranged=只远程 / only_melee=非远程(含骑兵)。
 func _nearest_foe_unit(from: Vector2, my_fac: int, only_cav := false, only_ranged := false, only_melee := false, chaser: Unit = null) -> Unit:
 	var best: Unit = null
-	var bd := 1.0e20
-	for v in units:
-		if not is_instance_valid(v) or v.faction == my_fac or v.is_building or v.is_resource \
-				or v.garrisoned or v.story_outcome != "" or v.is_captive or v.hp <= 0.0 or v._invis_t > 0.0:
+	var bd2 := INF
+	var check_fog := fog and my_fac == Unit.FACTION_LIANG
+	for v_v in units:
+		if not is_instance_valid(v_v):
 			continue
-		if fog and my_fac == Unit.FACTION_LIANG and not is_visible_world(v.position):
-			continue   # 托管不开图挂
-		if chaser != null and chaser.chase_blocked(v):
-			continue   # 追击放弃冷却中：本单位暂不重锁该目标（取次近的）
+		var v: Unit = v_v
+		if v.faction == my_fac or v.is_building or v.is_resource \
+				or v.garrisoned or not v.story_outcome.is_empty() or v.is_captive or v.hp <= 0.0 or v._invis_t > 0.0:
+			continue
 		if only_cav and not v.is_cavalry:
 			continue
 		if only_ranged and not v.is_ranged:
 			continue
 		if only_melee and v.is_ranged:
 			continue
-		var d := from.distance_to(v.position)
-		if d < bd:
-			bd = d
-			best = v
+		var vpos := v.position
+		var d2 := from.distance_squared_to(vpos)
+		if d2 >= bd2:
+			continue
+		if check_fog and not is_visible_world(vpos):
+			continue   # 托管不开图挂
+		if chaser != null and chaser.chase_blocked(v):
+			continue   # 追击放弃冷却中：本单位暂不重锁该目标（取次近的）
+		bd2 = d2
+		best = v
 	return best
 
 
@@ -9841,19 +9985,26 @@ func _nearest_foe_unit(from: Vector2, my_fac: int, only_cav := false, only_range
 func _focus_target(u: Unit, reach: float) -> Unit:
 	var best: Unit = null
 	var best_s := -1.0e20
-	for v in units:
-		if not (is_instance_valid(v) and v.faction != u.faction and not v.is_building \
-				and not v.is_resource and not v.garrisoned and v.story_outcome == "" and not v.is_captive and v.hp > 0.0):
+	var u_fac := u.faction
+	var u_pos := u.position
+	var reach2 := reach * reach
+	var check_fog := fog and u_fac == Unit.FACTION_LIANG
+	for v_v in units:
+		if not is_instance_valid(v_v):
 			continue
-		if v._invis_t > 0.0:
-			continue   # 主动隐身：集火目标也点不到
-		if fog and u.faction == Unit.FACTION_LIANG and not is_visible_world(v.position):
+		var v: Unit = v_v
+		if v.faction == u_fac or v.is_building or v.is_resource or v.garrisoned \
+				or not v.story_outcome.is_empty() or v.is_captive or v.hp <= 0.0 or v._invis_t > 0.0:
+			continue
+		var vpos := v.position
+		var d2 := u_pos.distance_squared_to(vpos)
+		if d2 > reach2:
+			continue
+		if check_fog and not is_visible_world(vpos):
 			continue   # 托管不开图挂
 		if u.chase_blocked(v):
 			continue   # 刚追不上放弃的目标：冷却期内不再集火（免得立刻又锁回去一路追）
-		var d := u.position.distance_to(v.position)
-		if d > reach:
-			continue
+		var d := sqrt(d2)
 		var s := -d                                       # 近优先（基准）
 		if v.is_hero:
 			s += 320.0                                    # 敌将最该集火

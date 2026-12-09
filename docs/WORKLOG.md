@@ -1,5 +1,16 @@
 # 开发日志
 
+## 2026-12-09 140 敌群交战物理热路径零字段／零存档变动优化（N6）
+
+完成队列 **N6**，在 0 新增 `Battle`/`Unit`/`GameMap`/`Level` 实例字段、0 玩法数值与存档格式改动的硬约束下，针对 140 敌群（166 总单位）交战剖析结果（基线 `unit_phys` 占 45.9%、`separation` 占 28.8%、`grid` 占 10.8%、`automicro`/`aura`/`Battle._process` 合计占 14.5%）落地 4 项比特级等价热路径优化（未动 `main`、未上传 Steam）：
+- **群体分离平坦网格化**（[crowd_separation.gd](file:///d:/AI项目/水浒/开发工程/scripts/crowd_separation.gd)）：单移动配置场景按活跃桶边界建紧凑平坦整数数组 `flat_max`（`PackedInt64Array`）+ `flat_arrs`（范围 ≤ 8,192 格，超范围无缝回退字典），消除 3×3 内循环约 1,350 次/帧 `Vector2i` 字典哈希；以 `nav_x0`/`nav_y0` 标量数组替代 150 个 `Rect2` 分配与 `is_finite()`/`has_point()` 调用，并内联 `is_holding_ground()` 与单次 `indexes.get()` 查询。
+- **地形移速查表与线段直通**（[game_map.gd](file:///d:/AI项目/水浒/开发工程/scripts/game_map.gd)）：新增 `const _SPEED_LIANG`/`_SPEED_GUAN` 64 位浮点数组（与 `INFO` `sl`/`sg` 逐项一致），消除每名移动单位每帧 `speed_mult_at()` → `t_world()` → `INFO[t]["sl"/"sg"]` 多层函数与字典查找；`_segment_open()` 射线步进内直调已验 `nav.is_point_solid` 并以精确 `0.03125` 替代 `/ 32`。
+- **空间网格、阻挡、光环与托管扫描收紧**（[battle.gd](file:///d:/AI项目/水浒/开发工程/scripts/battle.gd)）：`_grid_build()` 对无高度场地图直算 `GameMap.ISO * upos` 且全循环静态类型化 `Unit` 访问；`can_unit_step()`、`_aura_pass()`、`_foe_within()` 在稀疏阵营桶（桶数 < 查询窗口格数）改走直接键过滤免除 3×3/7×7 字典空查与 `units_near()` 临时数组分配；`_auto_micro_pass()` 合并全托管双遍历并将 `frame_mod != ai_tick_phase` 提前至开销较大的任务/队列检查前；`Battle._process()` 以短路 `_has_alive_enemy()` 替代每渲染帧 `enemies_alive()` 全表计数；`_all_heroes_managed()`、`_summon_hunt_pass()`、`_hover_kind_at()`、`_nearest_foe_*()` 与 `_focus_target()` 统一类型化与平方距离筛选。
+- **单位物理与朝向热路径减负**（[unit.gd](file:///d:/AI项目/水浒/开发工程/scripts/unit.gd)）：`_physics_process()` 仅在存在 `story_assist_partner`/`story_assist_owner` 时执行双节点重绘校验（免除普通单位每帧冗余 `_gameplay_rng_fault()` + 双 `is_instance_valid()`）；`_phys_body()` 单次缓存 `real_battle` 并跳过已归零计时器写回；`_follow_path()` 缓存 `path_size`/`cur_pos`；`_face_dir()` 内联四象限朝向判定并复用 `sdx = d.x - d.y`。
+- **同机对照与比特级等价／回归全绿**：
+  - 交错 3+3 轮真 Vulkan `1280×720` 对照（同机 vs `HEAD d4549ddd`，确定性 RNG 种子 + 同步弹道）：`march_140` 总耗时中位 `5094.8 → 4619.0 us/f`（**`-9.3%`**，静载对照 `4868.0 → 4021.8 us/f` **`-17.4%`**；`sep -10.4%`、`automicro -16.8%`、`aura -12.3%`、`unit -11.3%`），`clash_140` 总耗时中位 `5455.4 → 4827.7 us/f`（**`-11.5%`**，静载对照 `5999.9 → 4827.7 us/f` **`-19.5%`**；`sep -10.2%`、`automicro -17.1%`、`aura -15.5%`、`unit -14.4%`、`bproc -18.4%`），全部 6 轮 `march_140`（`a6c40aa78e7ca392`）与 `clash_140`（`e18dc66351f8bbe3`）状态摘要 100% 一致。
+  - 420 帧完整战斗确定性比对 `det_equiv`（含全 15 地形 `speed_mult_at`、`can_unit_step` 与第 60/180/240/360/420 帧全体单位状态）7/7 SHA-256 比特级全同（`BIT_EXACT_MATCH=True`）；冻结回归 `crowd_buffer_qa.gd` **105/105 PASS**（82,872 位置校验 / 444 步）、`segment_navigation_qa.gd` **58/58 PASS**（81,000 次比对，`0.416×`）、`enemy_candidates_qa.gd` **PASS**、`combat_controls_regression_qa.gd` **95/95 PASS**、`rts_hud_snapshot_qa.gd` **38/38 PASS**；`level5`（含高度场）两进程真 Vulkan `1280×720` `ContinueFlow` 存读档 `+24` 物理帧闭环 `P1_RC=0`/`P2_RC=0`（0 报错）。
+
 ## 2026-12-09 剩余 7 幕战役 8 语真 Vulkan UI 干涉巡检、230 处转义换行与非简中悬浮条存档修复（N5）
 
 完成队列 **N5**，在 `1280×720` 真 Vulkan Forward+ 隔离环境下对第 1、3、4、5、6、7、8 关共 7 幕战役 × 8 门语言（总计 **808 屏**，覆盖全部开场对白页、备战、战斗 HUD、展开任务栏及 48 项真实关卡快捷按钮、信息抽屉、建筑命令卡、祝家庄 9 态补员提示、暂停菜单及胜负结算页）完成全量几何与视觉巡检并落地修复（0 新增实例字段、0 存档格式变动，未动 `main`、未上传 Steam）：

@@ -44,6 +44,10 @@ const INFO := {
 	T.DOCK:    {"tex": "bridge",  "color": "8a6f4d", "solid": false, "sl": 1.1,  "sg": 1.1,  "rank": 6},
 }
 
+# 按 enum T 索引的移速倍率查表（与 INFO sl/sg 严格一一对应，直接数组寻址）
+const _SPEED_LIANG := [0.4, 0.9, 0.85, 0.85, 1.0, 1.15, 0.8, 1.0, 1.0, 1.0, 1.1, 1.1, 0.95, 1.05, 1.1]
+const _SPEED_GUAN := [0.4, 0.7, 0.5, 0.5, 1.0, 1.15, 0.8, 1.0, 1.0, 1.0, 1.1, 1.1, 0.9, 1.05, 1.1]
+
 var w := 60
 var h := 60
 var theme := "marsh"
@@ -286,7 +290,7 @@ func bake() -> void:
 
 
 func world_to_cell(p: Vector2) -> Vector2i:
-	return Vector2i(clampi(int(floor(p.x / CELL)), 0, w - 1), clampi(int(floor(p.y / CELL)), 0, h - 1))
+	return Vector2i(clampi(floori(p.x * 0.03125), 0, w - 1), clampi(floori(p.y * 0.03125), 0, h - 1))
 
 
 func cell_to_world(c: Vector2i) -> Vector2:
@@ -460,9 +464,8 @@ func _segment_open(a: Vector2, b: Vector2, profile: String = "land") -> bool:
 		return false
 	# Bounds above imply finite non-negative coordinates: truncation equals floor,
 	# and endpoint cells need neither clamping nor another bounds check.
-	var inv_cell := 1.0 / float(CELL)
-	var c := Vector2i(int(a.x * inv_cell), int(a.y * inv_cell))
-	var cb := Vector2i(int(b.x * inv_cell), int(b.y * inv_cell))
+	var c := Vector2i(int(a.x * 0.03125), int(a.y * 0.03125))
+	var cb := Vector2i(int(b.x * 0.03125), int(b.y * 0.03125))
 	var nav := astar_water if profile == "water" else astar
 	if nav.is_point_solid(c):
 		return false
@@ -488,10 +491,12 @@ func _segment_open(a: Vector2, b: Vector2, profile: String = "land") -> bool:
 	while (c.x != cb.x or c.y != cb.y) and guard < 512:
 		guard += 1
 		if absf(tmx - tmy) < 0.0001:   # 恰好穿过格角：斜向两侧任一实心即视为堵（防贴角穿缝）
-			if not is_open_cell(Vector2i(c.x + sx, c.y), profile) or not is_open_cell(Vector2i(c.x, c.y + sy), profile):
+			var nx := c.x + sx
+			var ny := c.y + sy
+			if nx < 0 or nx >= w or ny < 0 or ny >= h or nav.is_point_solid(Vector2i(nx, c.y)) or nav.is_point_solid(Vector2i(c.x, ny)):
 				return false
-			c.x += sx
-			c.y += sy
+			c.x = nx
+			c.y = ny
 			tmx += tdx
 			tmy += tdy
 		elif tmx < tmy:
@@ -500,7 +505,7 @@ func _segment_open(a: Vector2, b: Vector2, profile: String = "land") -> bool:
 		else:
 			c.y += sy
 			tmy += tdy
-		if not is_open_cell(c, profile):
+		if c.x < 0 or c.y < 0 or c.x >= w or c.y >= h or nav.is_point_solid(c):
 			return false
 	return true
 
@@ -545,8 +550,11 @@ func t_world(p: Vector2) -> int:
 func speed_mult_at(p: Vector2, faction: int, profile: String = "land") -> float:
 	if profile == "water":
 		return 1.0 if is_open_world(p, profile) else 0.0
-	var info: Dictionary = INFO[t_world(p)]
-	return info["sl"] if faction == Unit.FACTION_LIANG else info["sg"]
+	var cx := clampi(floori(p.x * 0.03125), 0, w - 1)
+	var cy := clampi(floori(p.y * 0.03125), 0, h - 1)
+	var cell_idx := cy * w + cx
+	var t: int = T.WATER if (cx < 0 or cy < 0 or cx >= w or cy >= h or cell_idx >= grid.size()) else grid[cell_idx]
+	return _SPEED_LIANG[t] if faction == Unit.FACTION_LIANG else _SPEED_GUAN[t]
 
 
 ## ---------- 渲染 ----------

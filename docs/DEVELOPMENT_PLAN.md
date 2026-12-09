@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-09 140 敌群交战热路径零字段／零存档变动优化完成（N6）
+
+已完成队列 **N6**：围绕 140 敌群（166 总单位）交战热路径优化 `crowd_separation.gd`（平坦整数数组网格与标量导航边界）、`game_map.gd`（64 位移速查表与 `_segment_open` 直调）、`battle.gd`（无高度场直算投影、稀疏桶直扫、`_auto_micro_pass` 单遍历与 `_has_alive_enemy()` 短路）及 `unit.gd`（单次 `real_battle` 缓存、无伴随短路与 `_face_dir` 内联），0 新增实例字段、0 存档格式变动。同机 3+3 轮真 Vulkan `1280×720` 交错对照 `march_140` 中位 `-9.3%`（静载 `-17.4%`）、`clash_140` 中位 `-11.5%`（静载 `-19.5%`），420 帧确定性 SHA-256 7/7 比特全同，`crowd_buffer_qa` 105/105、`segment_navigation_qa` 58/58、`enemy_candidates_qa` PASS、`combat_controls_regression_qa` 95/95、`rts_hud_snapshot_qa` 38/38 及 `level5` 两进程真 Vulkan 存读档全绿。下一步按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 执行最后一项 **N7**（登记 Build `27252273` 旧档兼容身份，完成 Build `27252273` 27 进程旧档兼容、冻结候选导出与包内探针、以及宿主机空闲窗口独占 600 秒六入口 Vulkan 长测）。
+
 ## 2026-12-09 剩余 7 幕战役 8 语真 Vulkan UI 干涉巡检与非简中悬浮条存档修复完成（N5）
 
 已完成队列 **N5**：修复 `ko`/`ru`/`de`/`es` 共 230 处字面 `\n` 并在 `tools/manage_locales.py` 补齐 `esc_nl` 门禁（7/7 5,381/5,381 100%）、精简西语备战横幅、消除经济关资源栏与英雄栏 `9px` 重叠与顶栏截断、补齐 `add_level_button()` 自动折行、优化 `1280×720` 建筑命令卡与单体名称自适应字号、修复 `_intro_btn.reparent()` 绑定丢失与祝家庄补员卡首帧高度，并修复 `run_hud_messages_state.gd` 非简中悬浮条保存 `HUD_TOAST_TEXT` 拦截；7 关 × 8 语 **808/808 屏真 Vulkan 复验 0 缺陷**，第三章西语两进程真 Vulkan 存读档全绿。下一步按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 推进 **N6**（低风险性能热点打磨）与 **N7**（登记 Build `27252273` 旧档兼容并复验导出、旧档闭环与独占 600 秒长测）。

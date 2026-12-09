@@ -1,5 +1,11 @@
 # 当前项目总览
 
+## 2026-12-09 140 敌群交战热路径零字段／零存档变动优化（N6）
+
+已完成队列 **N6**，在 0 新增实例字段、0 存档格式改动前提下优化 4 个交战核心热路径脚本（未动 `main`、未上传 Steam）：
+- **优化内容**：[crowd_separation.gd](file:///d:/AI项目/水浒/开发工程/scripts/crowd_separation.gd) 单配置平坦整数数组网格与标量导航格判断；[game_map.gd](file:///d:/AI项目/水浒/开发工程/scripts/game_map.gd) 64 位浮点移速直查表与 `_segment_open` 射线内直调 `nav.is_point_solid`；[battle.gd](file:///d:/AI项目/水浒/开发工程/scripts/battle.gd) 无高度场直算等距投影、稀疏桶直扫（`can_unit_step`/`_aura_pass`/`_foe_within`）、`_auto_micro_pass` 单遍历提前相位门禁与 `_has_alive_enemy()` 渲染帧短路；[unit.gd](file:///d:/AI项目/水浒/开发工程/scripts/unit.gd) 无伴随单位短路校验、单次 `real_battle` 缓存与 `_face_dir` 内联四象限计算。
+- **同机量化收益与等价回归**：交错 3+3 轮真 Vulkan `1280×720` 140 敌群对照：`march_140` 中位 `5094.8 → 4619.0 us/f`（`-9.3%`，静载 `-17.4%`）、`clash_140` 中位 `5455.4 → 4827.7 us/f`（`-11.5%`，静载 `-19.5%`）；420 帧全战斗确定性 SHA-256 7/7 比特全同，`crowd_buffer_qa` 105/105、`segment_navigation_qa` 58/58、`enemy_candidates_qa` PASS、`combat_controls_regression_qa` 95/95、`rts_hud_snapshot_qa` 38/38 及 `level5` 两进程真 Vulkan `1280×720` 存读档 `+24` tick 闭环全绿（0 报错）。
+
 ## 2026-12-09 剩余 7 幕战役 8 语真 Vulkan UI 干涉巡检与非简中悬浮条存档修复（N5）
 
 已完成队列 **N5**，在 `1280×720` 真 Vulkan Forward+ 下对第 1、3、4、5、6、7、8 关 × 8 语共 **808 屏**完成全量巡检并修复全部缺陷（0 新增实例字段、0 存档格式改动，未动 `main`、未上传 Steam）：
