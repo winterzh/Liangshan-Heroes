@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-09 8 语新版独占 600 秒六入口 Vulkan 长测全绿通过（N4 完成，技术发布放行就绪）
+
+已完成夜间队列 **N4**：在宿主机空闲窗口（起步空闲内存 `8.95 GB`、0 并发 Godot/游戏进程）独占通过 600 秒六入口 Vulkan Forward+ 长测（实跑 `604.826` 秒、37 次进出、各分钟最高 P95／P99 `14.223 / 14.594 ms`、退出码 `0`、0 警告、0 孤儿节点、显存 `-2.0 MiB`、`object_count -11`、`passed: true`、`failures: []`；首轮 `610.870` 秒退出瞬时偶发 `ObjectDB` 警告已如实保留于 `D:\CodexTemp\shuihu_n4_soak_20261209_run1`）。至此 8 语新版全部技术发布门槛（N1–N4）已达成，待用户授权后可安排 `main` 合并与 Steam 发布，或按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 继续推进 **N5**（剩余 7 关 8 语 UI 干涉巡检）。
+
 ## 2026-12-09 8 语新版 Windows 候选包导出、包内探针与离线冒烟通过（N3 完成）
 
 已完成夜间队列 **N3**：在隔离目录基于 `5813247f` 完成 `Windows Steam Split` 冻结导出（`EXPORT_RC=0`，工作区 0 未跟踪 `.import` 残留；`LiangshanHeroes.exe` `104,886,784` 字节 / `LiangshanHeroes.pck` `1,752,045,440` 字节）、[steam_package_probe.gd](file:///d:/AI项目/水浒/开发工程/tools/steam_package_probe.gd) **1,742/1,742 PASS**（8 语清单与 7×5,381 词典、109 传记、172 脚本）、无头原生 DLL 加载冒烟（`EXE_SMOKE_RC=0`）与 `1280×720` Vulkan Forward+ 离线启动冒烟（`VULKAN_SMOKE_RC=0`，0 报错，临时构建目录已清理）。下一步按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 在 0 并发 Godot 窗口推进 **N4**（独占 600 秒六入口 Vulkan 长测）或无阻塞条目 **N5**。

@@ -45,11 +45,12 @@
   - 收尾：更新 `docs/` 四份交接文档并按白名单提交推送。
   - 完成记录（2026-12-09 02:10）：在隔离目录 `D:\CodexTemp\lsh_win_candidate_n3` 按冻结 `Windows Steam Split` 流程导出 `5813247f` 8 语候选包（`EXPORT_RC=0`，工作区 0 未跟踪 `.import` 残留，`content_version` `source-v1:a63a6dda1c9d9dad75d5c6a67343470a80d1aeeea5e2d0aa93755247f51bfaf4`，`SPLIT_ID` `45c7248767b6478f50dadb25d7881072d85bc0fa53cfc8dc797491eb90086c37`）；`LiangshanHeroes.exe`（`104,886,784` B，SHA-256 `d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4`）、`LiangshanHeroes.pck`（`1,752,045,440` B，SHA-256 `05ac72699478f2e3cd797ec72c35ed0c0ec5cde34666c05fb84b38699004dd68`）及 3 枚原生 DLL 哈希一致；`tools/steam_package_probe.gd` **1,742/1,742 PASS**（8 语清单与 7×5,381 词典、109 传记、172 脚本全过），`EXE_SMOKE_RC=0`、`VULKAN_SMOKE_RC=0`（`1280×720` Vulkan `1.4.357` Forward+ 0 报错），临时构建目录已清理。
 
-- [ ] **N4｜独占 600 秒六入口 Vulkan Forward+ 长测验收**
+- [x] **N4｜独占 600 秒六入口 Vulkan Forward+ 长测验收**
   - 前置依赖：N3
   - 范围：先核对宿主机空闲内存（建议 ≥ 5 GB）与 0 并发 Godot/游戏进程；独占运行 `tools/run_campaign_mode_soak.ps1` 完成完整 600 秒六入口 Vulkan Forward+ 长测（`1280×720`、隔离档案、`STEAM_DISABLED=1`）。
   - 验收：各完整分钟最差 P95 ≤ 16.7 ms、P99 ≤ 33.3 ms、0 警告、0 孤儿节点、资源/显存/节点收敛且 `passed: true`。若遇宿主机竞争导致失败，如实保留原始失败记录并标 `[!]`，不伪造通过。
   - 收尾：保存长测收据，更新 `docs/` 四份交接文档并按白名单提交推送。
+  - 完成记录（2026-12-09 12:01）：宿主机空闲窗口（起步可用内存 `8.95 GB`、0 并发 Godot/游戏进程）独占复跑 `tools/run_campaign_mode_soak.ps1` 全绿通过（`exit_code=0`、`warnings_count=0`、`passed: true`、`acceptance_eligible: true`、`failures: []`）：实跑 `604.826` 秒、10 个完整分钟、**37 次进出**、各分钟最高 **P95／P99 `14.223 / 14.594 ms`**（门槛 `16.7 / 33.3 ms`）、`campaign.cfg` 字节未变、0 孤儿节点，热基线后 `render_texture_bytes` `-0.7 MiB`、`render_buffer_bytes` `-1.3 MiB`、`render_video_bytes` `-2.0 MiB`、`object_count` `-11`、`resource_count` `+2`、`node_count` `0`（收据保留于 `D:\CodexTemp\shuihu_n4_soak_20261209_run2\out\campaign_mode_soak.json`）。注：首轮（`run1`，`610.870` 秒、36 次进出、P95／P99 `14.211 / 14.597 ms`、`runtime_checks_passed: true`、`failures: []`）因退出瞬时出现偶发 `ObjectDB instances leaked at exit` 警告未作放行收据（原始证据保留于 `D:\CodexTemp\shuihu_n4_soak_20261209_run1`；3 轮 `--verbose` 探针与第 2 轮完整长测均 0 警告）。
 
 - [ ] **N5｜8 语全八幕战役（第 1、3、4、5、6、7、8 关）真 Vulkan UI 干涉巡检与修复**
   - 前置依赖：N1
@@ -78,3 +79,4 @@
 - `2026-12-09 06:01`：SKIP（独占槽位冲突，**N4** 要求全机 0 个任何项目的 Godot/游戏进程）—— 宿主机空闲内存 `11.92 GB`（满足 ≥ 5 GB），但仍检测到跨项目 Godot 进程正在运行：`Godot_v4.6.3-stable_win64_console.exe`（PID `20796`）与 `Godot_v4.6.3-stable_win64.exe`（PID `36372`），命令行指向 `c:\Users\rsb\Desktop\Godot_v4.6.3-stable_win64.exe\盲盒`（脚本 `D:\CodexTemp\manghe\ui_cohesion_20261208_2219_unbox\capture_unbox_tex.gd`）。按槽位保护规则未强杀进程、保持 **N4** 为 `[ ]` 并立即结束本轮。
 - `2026-12-09 07:01`：SKIP（独占槽位冲突，**N4** 要求全机 0 个任何项目的 Godot/游戏进程）—— 宿主机空闲内存 `11.76 GB`（满足 ≥ 5 GB），但仍检测到跨项目 Godot 进程正在运行：`Godot_v4.6.3-stable_win64_console.exe`（PID `20796`）与 `Godot_v4.6.3-stable_win64.exe`（PID `36372`），命令行指向 `c:\Users\rsb\Desktop\Godot_v4.6.3-stable_win64.exe\盲盒`（脚本 `D:\CodexTemp\manghe\ui_cohesion_20261208_2219_unbox\capture_unbox_tex.gd`）。按槽位保护规则未强杀进程、保持 **N4** 为 `[ ]` 并立即结束本轮。
 - `2026-12-09 08:01`：SKIP（独占槽位冲突，**N4** 要求全机 0 个任何项目的 Godot/游戏进程）—— 宿主机空闲内存 `11.76 GB`（满足 ≥ 5 GB），但仍检测到跨项目 Godot 进程正在运行：`Godot_v4.6.3-stable_win64_console.exe`（PID `20796`）与 `Godot_v4.6.3-stable_win64.exe`（PID `36372`），命令行指向 `c:\Users\rsb\Desktop\Godot_v4.6.3-stable_win64.exe\盲盒`（脚本 `D:\CodexTemp\manghe\ui_cohesion_20261208_2219_unbox\capture_unbox_tex.gd`）。按槽位保护规则未强杀进程、保持 **N4** 为 `[ ]` 并立即结束本轮。
+- `2026-12-09 12:02`：完成 **N4**（独占 600 秒六入口 Vulkan Forward+ 长测全绿通过）：第 2 轮（起步空闲内存 `8.95 GB`、0 并发 Godot/游戏进程）实跑 `604.826` 秒、37 次进出、各分钟最高 P95／P99 `14.223 / 14.594 ms`、`exit_code=0`、`warnings_count=0`、0 孤儿节点、`passed: true`（首轮 `610.870` 秒退出时遇偶发 `ObjectDB` 警告已如实保留于 `D:\CodexTemp\shuihu_n4_soak_20261209_run1`）。至此 8 语新版技术发布门槛（N1–N4）全部全绿就绪，同步文档并推送 `codex/sync-20260905-stable`。下一待执行条目：**N5**。

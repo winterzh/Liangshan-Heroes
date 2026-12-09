@@ -1,5 +1,12 @@
 # 开发日志
 
+## 2026-12-09 8 语新版独占 600 秒六入口 Vulkan Forward+ 长测全绿通过（N4）
+
+在宿主机空闲窗口（起步可用内存 `8.95 GB`，0 并发 Godot/游戏进程，隔离 `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP`、`STEAM_DISABLED=1`，NVIDIA GeForce RTX 4060 Laptop GPU / Vulkan `1.4.357`，未动 `main`、未上传 Steam）完成当前 8 语分支的独占 **600 秒六入口 Vulkan Forward+ 长测**全绿验收（`tools/run_campaign_mode_soak.ps1`）：
+- **正式全绿收据（第 2 轮，`D:\CodexTemp\shuihu_n4_soak_20261209_run2\out\campaign_mode_soak.json`）**：实跑 `604.826` 秒、10 个完整分钟、**37 次进出**（战役 `level1` → 竞技场 → 遭遇战 → AI 对战 → 自定义据守 → 战役 `level5`），全部场景与关键节点 100% 释放，**退出码 `0`、0 警告、0 孤儿节点**、`campaign.cfg` 字节未变；各完整分钟最高 **P95／P99 为 `14.223 / 14.594 ms`**（门槛 `16.7 / 33.3 ms`，峰值 DrawCall `1,420`，最差单帧 `387.957 ms`）；热基线后 `working_set_bytes` `+25.4 MiB`、`private_bytes` `+29.3 MiB`、`godot_static_bytes` `+0.3 MiB`、`render_texture_bytes` `-0.7 MiB`、`render_buffer_bytes` `-1.3 MiB`、`render_video_bytes` `-2.0 MiB`、`object_count` `-11`、`resource_count` `+2`、`node_count` `0`，全项 `recovery_passed=true`、`monotonic_growth_detected=false`（`acceptance_eligible: true`, `runtime_checks_passed: true`, `passed: true`, `failures: []`；不代表真人首玩节奏或平衡结论）。
+- **首轮实况如实保留**：第 1 轮（`D:\CodexTemp\shuihu_n4_soak_20261209_run1`）实跑 `610.870` 秒、36 次进出、P95／P99 `14.211 / 14.597 ms`、`runtime_checks_passed: true`、`failures: []`，但引擎退出瞬时输出偶发 `WARNING: ObjectDB instances leaked at exit` 未作放行收据；3 轮 `--verbose` 短程复现（最高 130.88 秒 / 8 次切换）及第 2 轮完整 600 秒长测均 0 泄漏、0 警告。
+- **8 语版本技术发布门槛全部达成**：结合 N1（8 语好友状态 115/115）、N2（Build `27231033` 27 进程旧档兼容 261/261）与 N3（Windows Split 冻结导出 + 包内探针 1,742/1,742 + 离线冒烟），当前 `codex/sync-20260905-stable` 已具备完整技术发布放行收据，待用户明确授权后再执行 `main` 合并与 Steam 发布。
+
 ## 2026-12-09 8 语新版 Windows 候选包导出、包内探针与离线 Vulkan 冒烟（N3）
 
 在隔离目录 `D:\CodexTemp\lsh_win_candidate_n3` 基于冻结构建流程（`Windows Steam Split` 预设，因本机 `git sparse-checkout` 排除 `tools/contracts/`，沿用 `build_steam_candidate.py` 同款白名单、Windows 贴图/头像重导入、`gen_build_identity.gd` 与 `steam_candidate_verification.py` 校验链路）完成 `5813247f` 8 语 Windows 候选包导出与实机冒烟（`STEAM_DISABLED=1`、隔离 `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP`，未动 `main`、未上传 Steam，验证后已清理临时目录）：

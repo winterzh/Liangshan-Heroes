@@ -1,5 +1,11 @@
 # 当前项目总览
 
+## 2026-12-09 8 语新版独占 600 秒六入口 Vulkan 长测全绿通过（N4，技术发布放行就绪）
+
+已完成夜间队列 **N4**，在宿主机空闲窗口（起步空闲内存 `8.95 GB`、0 并发 Godot/游戏进程、隔离 `APPDATA`、`STEAM_DISABLED=1`，未动 `main`、未上传 Steam）通过独占 **600 秒六入口 Vulkan Forward+ 长测**：
+- **正式全绿收据（第 2 轮）**：实跑 `604.826` 秒、10 个完整分钟、**37 次进出**、**退出码 `0`、0 警告、0 孤儿节点**、`campaign.cfg` 字节未变；各完整分钟最高 **P95／P99 为 `14.223 / 14.594 ms`**（门槛 `16.7 / 33.3 ms`）；热基线后 `working_set_bytes` `+25.4 MiB`、`private_bytes` `+29.3 MiB`、`render_texture_bytes` `-0.7 MiB`、`render_buffer_bytes` `-1.3 MiB`、`render_video_bytes` `-2.0 MiB`、`object_count` `-11`、`resource_count` `+2`、`node_count` `0`，全项 `recovery_passed=true`、`monotonic_growth_detected=false`（`acceptance_eligible: true`, `passed: true`, `failures: []`；首轮 `610.870` 秒退出时偶发 `ObjectDB` 警告已如实留证于 `D:\CodexTemp\shuihu_n4_soak_20261209_run1`；真人首玩体验另计）。
+- **技术发布门槛全绿就绪**：N1（8 语好友状态 115/115）+ N2（Build `27231033` 27 进程旧档兼容 261/261）+ N3（Windows Split 候选导出 + 包内探针 1,742/1,742 + 离线冒烟）+ N4（独占 600 秒 Vulkan 长测全绿）全部达成，待用户明确授权后可执行 `main` 合并与 Steam 发布。
+
 ## 2026-12-09 8 语新版 Windows 候选包导出、包内探针与离线 Vulkan 冒烟全绿通过（N3）
 
 已完成夜间队列 **N3**：基于当前分支 `5813247f` 在隔离目录 `D:\CodexTemp\lsh_win_candidate_n3` 完成 `Windows Steam Split` 冻结候选包导出、8 语包内探针与隔离离线启动冒烟（`STEAM_DISABLED=1`、隔离 `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP`，未动 `main`、未上传 Steam，验证后已清理临时构建目录）：
