@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-09 Steamworks 8 语商店页、成就与 Rich Presence 补齐上线
+
+未改动游戏源码与二进制；Steamworks App `5088120` 已公开发布 8 语 30 项成就（8/8 语种 `60 / 60`，`stats` Rev 2 / `common` Rev 9）、8 语 Rich Presence VDF（`localization` Rev 3）及商店页 8 语支持语言与 8 语完整简介／详情（Store Rev 10），公开商店页 `https://store.steampowered.com/app/5088120/` 全部语种回读通过。
+
 ## 2026-12-09 Steam Windows 正式版 Build 27250046 上线与收尾
 
 Steam Windows 正式分支 `default/public` 已上线 **Build `27250046`**（生产源码 `48d0a2c2`，Windows Depot `5088121` 清单 `2135818665228629938`，`content_version` `source-v1:a72548fe50fc8e9fdf19d3c8c24475ba6e674622f72b6fb511340879364ca25e`，`SPLIT_ID` `3e95335b84223765be47719be1e732e405f47eaa774cc42e84a159f2d7d9cd99`，回滚基线 Build `27231033`）：包内探针 `1,742/1,742 PASS`、7 文件 SteamCMD 干净下载 SHA-256 全匹配、下载版离线 Vulkan 冒烟 `DL_SMOKE_RC=0` 及四语补丁说明（Event ID `708916870625886232`、`https://store.steampowered.com/news/app/5088120/view/708916870625886232`）均已回读确认。

@@ -1,5 +1,12 @@
 # 开发日志
 
+## 2026-12-09 Steamworks 8 语成就、Rich Presence 与商店页信息补全并公开发布
+
+按用户要求为已上线的 8 语正式版（Build `27250046`）补齐 Steamworks 商店信息、30 项成就与好友状态本地化，全部公开发布并完成公开页面回读（未改动游戏二进制与构建分支）：
+- **Steamworks 30 项成就补齐至 8 语（`stats` Rev 2 / `common` Rev 9）**：在成就后台开启全部 8 门语言（`english`、`schinese`、`tchinese`、`japanese`、`koreana`、`russian`、`german`、`spanish`），导出官方 CSV 模板并以游戏内 8 语词典（与 `SteamPanels._achievement_display` 同源）填满全部 30 项成就 × 8 语共 480 条名称与说明后批量导入，核验 **8/8 语种均为 `60 / 60`**。
+- **Steamworks Rich Presence 扩展至 8 语（`localization` Rev 3）**：上传 8 语 `rich_presence.vdf`（映射 `english`/`schinese`/`tchinese`/`japanese`/`koreana`/`russian`/`german`/`spanish` 至 `%status_en%`…`%status_es%`），核验 8 门语言全部生效并与 `scripts/steam_presence.gd` 一致；已同批公开发布 Steamworks 技术配置（0 待发布差异）。
+- **Steam 商店页 8 语支持与全量文案发布（Store Rev 10）**：在商店页基本信息中为 `koreana`、`russian`、`german`、`spanish` 补勾「界面」支持（共 8 语）；修正英文版过时的「仅支持简体中文」提示，并在原始 BBCode 模式下补全 `tchinese`、`japanese`、`koreana`、`russian`、`german`、`spanish` 全部 6 门语言的「概述（≤ 300 字符）」与「关于此游戏」；公开发布后逐页回读 `https://store.steampowered.com/app/5088120/` 的 `?l=english`/`korean`/`russian`/`german`/`spanish`/`japanese`/`tchinese`，确认 8 语支持表与各语言简介/正文均已线上生效。
+
 ## 2026-12-09 Steam Windows 正式版 Build 27250046（8 语大版本）发布上线与四语补丁说明回读
 
 在用户明确授权（“授权合并 main 并发布这版 8 语 Steam 更新”）后，完成 `main` 快进合并（`48d0a2c2`）与 Steam Windows 正式版 **Build `27250046`** 全流程发布与回读：

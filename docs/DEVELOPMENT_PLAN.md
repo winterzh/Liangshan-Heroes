@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-09 Steamworks 8 语商店页、成就与 Rich Presence 全部补齐上线
+
+已完成 App `5088120` 全部 30 项成就 8 语（`60 / 60` × 8，`stats` Rev 2 / `common` Rev 9）、Rich Presence 8 语 VDF（`localization` Rev 3）及 Steam 商店页 8 语支持语言与全部 8 语简介／详情（Store Rev 10）公开发布与公开商店页逐语回读。后续按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 推进 **N5**（剩余 7 关 8 语 UI 干涉巡检）与 **N6**（低风险性能热点打磨）。
+
 ## 2026-12-09 Steam Windows 正式版 Build 27250046（8 语大版本）已上线（四语公告公开回读完成）
 
 已完成 `main` 快进合并（`48d0a2c2`）与 Steam Windows 正式版 Build `27250046`（Depot `5088121` 清单 `2135818665228629938`，回滚基线 Build `27231033`）发布上线、SteamCMD 隔离下载 7 文件 SHA-256 核验与离线 Vulkan 冒烟，以及四语补丁说明发布回读（Event ID `708916870625886232`，`https://store.steampowered.com/news/app/5088120/view/708916870625886232`）。后续按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 推进 **N5**（剩余 7 关 8 语 UI 干涉巡检）与 **N6**（低风险性能热点打磨），并在下一版更新前登记 Build `27250046` 旧档兼容身份。

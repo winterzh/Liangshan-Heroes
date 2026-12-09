@@ -1,5 +1,12 @@
 # 当前项目总览
 
+## 2026-12-09 Steamworks 8 语商店页、30 项成就与 Rich Presence 补全上线
+
+已完成 Steam App `5088120` 配套 8 语元数据全量补齐并公开发布（0 待发布差异）：
+- **30 项 Steam 成就**：开启 8 语并批量导入与游戏内词典一致的 480 条译文，后台核验 8/8 语种 **`60 / 60`**（`stats` Rev 2 / `common` Rev 9 已发布）。
+- **Steam 好友状态（Rich Presence）**：上传并发布 8 语 VDF 映射（`localization` Rev 3），`english`/`schinese`/`tchinese`/`japanese`/`koreana`/`russian`/`german`/`spanish` 全部生效。
+- **Steam 商店页（Store Rev 10）**：支持语言界面勾选扩展至 8 语，修复英文页过时单语提示并补全其余 6 语「概述」与「关于此游戏」；公开回读 `https://store.steampowered.com/app/5088120/`（`english`/`korean`/`russian`/`german`/`spanish`/`japanese`/`tchinese`）确认全部生效。
+
 ## 2026-12-09 Steam Windows 正式版 Build 27250046（8 语大版本）上线与四语公告公开回读
 
 已按用户授权合并 `main` 并完成 Steam Windows 正式版 **Build `27250046`**（生产源码 `48d0a2c2`）发布上线与公开回读：
