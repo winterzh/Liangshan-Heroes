@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-09 Steam Windows 正式版 Build 27250046 上线与收尾
+
+Steam Windows 正式分支 `default/public` 已上线 **Build `27250046`**（生产源码 `48d0a2c2`，Windows Depot `5088121` 清单 `2135818665228629938`，`content_version` `source-v1:a72548fe50fc8e9fdf19d3c8c24475ba6e674622f72b6fb511340879364ca25e`，`SPLIT_ID` `3e95335b84223765be47719be1e732e405f47eaa774cc42e84a159f2d7d9cd99`，回滚基线 Build `27231033`）：包内探针 `1,742/1,742 PASS`、7 文件 SteamCMD 干净下载 SHA-256 全匹配、下载版离线 Vulkan 冒烟 `DL_SMOKE_RC=0` 及四语补丁说明（Event ID `708916870625886232`、`https://store.steampowered.com/news/app/5088120/view/708916870625886232`）均已回读确认。
+
 ## 2026-12-09 8 语新版独占 600 秒六入口 Vulkan 长测全绿通过（N4）
 
 未改动游戏源码与导出资产；在宿主机空闲窗口（起步空闲内存 `8.95 GB`、0 并发 Godot/游戏进程、隔离 `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP`、`STEAM_DISABLED=1`，未动 `main`、未上传 Steam）通过 `tools/run_campaign_mode_soak.ps1` 完整 600 秒六入口 Vulkan Forward+ 长测（第 2 轮实跑 `604.826` 秒、37 次进出、P95／P99 `14.223 / 14.594 ms`、退出码 `0`、0 警告、0 孤儿节点、`passed: true`、`failures: []`，收据位于 `D:\CodexTemp\shuihu_n4_soak_20261209_run2\out\campaign_mode_soak.json`；首轮 `610.870` 秒退出偶发 `ObjectDB` 警告保留于 `D:\CodexTemp\shuihu_n4_soak_20261209_run1`）。

@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-09 Steam Windows 正式版 Build 27250046（8 语大版本）已上线（四语公告公开回读完成）
+
+已完成 `main` 快进合并（`48d0a2c2`）与 Steam Windows 正式版 Build `27250046`（Depot `5088121` 清单 `2135818665228629938`，回滚基线 Build `27231033`）发布上线、SteamCMD 隔离下载 7 文件 SHA-256 核验与离线 Vulkan 冒烟，以及四语补丁说明发布回读（Event ID `708916870625886232`，`https://store.steampowered.com/news/app/5088120/view/708916870625886232`）。后续按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 推进 **N5**（剩余 7 关 8 语 UI 干涉巡检）与 **N6**（低风险性能热点打磨），并在下一版更新前登记 Build `27250046` 旧档兼容身份。
+
 ## 2026-12-09 8 语新版独占 600 秒六入口 Vulkan 长测全绿通过（N4 完成，技术发布放行就绪）
 
 已完成夜间队列 **N4**：在宿主机空闲窗口（起步空闲内存 `8.95 GB`、0 并发 Godot/游戏进程）独占通过 600 秒六入口 Vulkan Forward+ 长测（实跑 `604.826` 秒、37 次进出、各分钟最高 P95／P99 `14.223 / 14.594 ms`、退出码 `0`、0 警告、0 孤儿节点、显存 `-2.0 MiB`、`object_count -11`、`passed: true`、`failures: []`；首轮 `610.870` 秒退出瞬时偶发 `ObjectDB` 警告已如实保留于 `D:\CodexTemp\shuihu_n4_soak_20261209_run1`）。至此 8 语新版全部技术发布门槛（N1–N4）已达成，待用户授权后可安排 `main` 合并与 Steam 发布，或按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 继续推进 **N5**（剩余 7 关 8 语 UI 干涉巡检）。

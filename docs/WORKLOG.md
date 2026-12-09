@@ -1,5 +1,13 @@
 # 开发日志
 
+## 2026-12-09 Steam Windows 正式版 Build 27250046（8 语大版本）发布上线与四语补丁说明回读
+
+在用户明确授权（“授权合并 main 并发布这版 8 语 Steam 更新”）后，完成 `main` 快进合并（`48d0a2c2`）与 Steam Windows 正式版 **Build `27250046`** 全流程发布与回读：
+- **冻结构建与全套包内验证**（隔离目录 `D:\CodexTemp\lsh_steam_release_20261209`）：官方 7 文件 `Windows Steam Split` 导出 `import`/`gen_identity`/`export` 全退出 `0`、`steam_package_probe.gd` **1,742/1,742 PASS**（8 语清单与 7×5,381 词典全包）、`exe_smoke`（3 枚原生 DLL 实载哈希核验）与 `1280×720` Vulkan 离线冒烟均 `0` 报错，工作区 0 残留；`content_version` 为 `source-v1:a72548fe50fc8e9fdf19d3c8c24475ba6e674622f72b6fb511340879364ca25e`，`SPLIT_ID` 为 `3e95335b84223765be47719be1e732e405f47eaa774cc42e84a159f2d7d9cd99`（`LiangshanHeroes.exe` `104,886,784` B SHA-256 `d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4`；`LiangshanHeroes.pck` `1,752,007,744` B SHA-256 `e3ae15bc76c327acd72d92171896aea4ab88e5c259cde5f77893a39d008daada`）。
+- **SteamPipe 预览、增量上传与 `default` 上线**：显式 7 文件 VDF Preview（`PREVIEW_RC=0`）逐项核对 7/7 根文件字节数与 SHA-1 完全匹配后增量上传（仅变更 `LiangshanHeroes.pck` 14.18 MB / 18 块），取得 **BuildID `27250046`**、Windows Depot `5088121` **ManifestID `2135818665228629938`**（回滚基线 Build `27231033` / Manifest `8676499768117947517`）；经 Steamworks 网页变更预览与手机 Steam Guard 批准切换 `default`，Steamworks 构建页与 SteamCMD `app_info_print` 双双回读确认 `default/public = 27250046`（未改动 `macos` 与 `steam-integration`）。
+- **服务端全新下载与离线冒烟**：SteamCMD 隔离下载 `5088120`（`D:\CodexTemp\lsh_steam_dl_27250046`，`DL_RC=0`），`appmanifest` 回读 `27250046` / `2135818665228629938`，7/7 文件字节数与 SHA-256 与冻结发布包完全一致，下载版 `LiangshanHeroes.exe` 隔离离线 `1280×720` Vulkan 冒烟通过（`DL_SMOKE_RC=0`，8.82s，0 报错；本机 Steam 客户端下载与真人试玩另计）。
+- **四语补丁说明公开回读**：发布「小型更新/补丁说明」并关联 Build `27250046`（Event ID `708916870625886232`），已逐页打开 `https://store.steampowered.com/news/app/5088120/view/708916870625886232` 的 `?l=schinese`、`?l=tchinese`、`?l=english`、`?l=japanese`，确认四语标题、副标题与正文全部渲染完整。
+
 ## 2026-12-09 8 语新版独占 600 秒六入口 Vulkan Forward+ 长测全绿通过（N4）
 
 在宿主机空闲窗口（起步可用内存 `8.95 GB`，0 并发 Godot/游戏进程，隔离 `APPDATA`/`LOCALAPPDATA`/`TEMP`/`TMP`、`STEAM_DISABLED=1`，NVIDIA GeForce RTX 4060 Laptop GPU / Vulkan `1.4.357`，未动 `main`、未上传 Steam）完成当前 8 语分支的独占 **600 秒六入口 Vulkan Forward+ 长测**全绿验收（`tools/run_campaign_mode_soak.ps1`）：
