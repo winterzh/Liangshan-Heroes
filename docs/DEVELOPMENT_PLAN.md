@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-10 Build 27250046/27252273 旧档兼容修复与候选导出全绿（N7 仅余独占 600 秒长测待静默窗口）
+
+已完成队列 **N7** 的全部代码与打包验证（未动 `main`、未上传 Steam）：在 `scripts/run_campaign_save_version.gd`（`d1b3810c`）登记 Build `27252273` 并修复 Build `27250046`/`27252273` 实机 `SPLIT_ID` 哈希纠偏（`668232f6...`/`997c5dd1...`）；通过 Build `27252273` 9 模式 27 进程实机旧档闭环 **270/270 PASS**（收据 `qa/battle_entry_timing_20261116/windows_build_27252273_compat_d1b3810c.json`）+ Build `27250046` `level1` 实机抽检 PASS；完成 `d1b3810c` 隔离冻结 `Windows Steam Split` 候选导出、`steam_package_probe.gd` **1,742/1,742 PASS**、3 DLL `exe_smoke` 与 `1280×720` Vulkan 离线冒烟 PASS（0 报错）。唯一余项为独占 600 秒 Vulkan Forward+ 长测：2 轮分别稳定跑过 7 次与 17 次切换（6 完整分钟、`P95 14.070–14.354 ms`、0 警告），但中途均受宿主机并行 `盲盒`/`修仙分身` Godot 测试竞争触发 25s 源码哈希载入超时（已留证并标 `[!]`）。下一步待宿主机无他项目 Godot 进程干扰的 10 分钟静默窗口直接补跑 `tools/run_campaign_mode_soak.ps1` 闭环 N7，之后即可在用户明确授权下合并 `main` 并发布新一版 Steam 更新。
+
 ## 2026-12-09 140 敌群交战热路径零字段／零存档变动优化完成（N6）
 
 已完成队列 **N6**：围绕 140 敌群（166 总单位）交战热路径优化 `crowd_separation.gd`（平坦整数数组网格与标量导航边界）、`game_map.gd`（64 位移速查表与 `_segment_open` 直调）、`battle.gd`（无高度场直算投影、稀疏桶直扫、`_auto_micro_pass` 单遍历与 `_has_alive_enemy()` 短路）及 `unit.gd`（单次 `real_battle` 缓存、无伴随短路与 `_face_dir` 内联），0 新增实例字段、0 存档格式变动。同机 3+3 轮真 Vulkan `1280×720` 交错对照 `march_140` 中位 `-9.3%`（静载 `-17.4%`）、`clash_140` 中位 `-11.5%`（静载 `-19.5%`），420 帧确定性 SHA-256 7/7 比特全同，`crowd_buffer_qa` 105/105、`segment_navigation_qa` 58/58、`enemy_candidates_qa` PASS、`combat_controls_regression_qa` 95/95、`rts_hud_snapshot_qa` 38/38 及 `level5` 两进程真 Vulkan 存读档全绿。下一步按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 执行最后一项 **N7**（登记 Build `27252273` 旧档兼容身份，完成 Build `27252273` 27 进程旧档兼容、冻结候选导出与包内探针、以及宿主机空闲窗口独占 600 秒六入口 Vulkan 长测）。

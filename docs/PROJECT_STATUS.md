@@ -1,5 +1,13 @@
 # 当前项目总览
 
+## 2026-12-10 Build 27250046/27252273 SPLIT_ID 纠偏、27 进程旧档兼容 270/270 与候选导出全绿（N7，余独占长测）
+
+已完成队列 **N7** 的全部代码修复、旧档闭环与冻结导出验收（未动 `main`、未上传 Steam），仅余独占 600 秒 Vulkan 长测受宿主机他项目并发阻塞待补跑：
+- **线上升版旧档兼容关键修复**（[run_campaign_save_version.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_save_version.gd)，`d1b3810c`）：登记 Build `27252273` 并纠正 Build `27250046` 与 `27252273` 的 `SPLIT_ID`（改按运行时真实域格式 `sha256("liangshan-windows-split-v1\n<exe>\n<pck>")`：`668232f6...` 与 `997c5dd1...`，根除原 `<exe>:<pck>` 误算导致的升版 `WORLD_CORE_IDENTITY` 拒载）。
+- **真实旧档全模式闭环全绿**：Steam Build `27252273` 真实 EXE 9 模式 27 进程隔离复验（`level1`–`level8` + `classic30`，`1280×720` Vulkan Forward+）**9/9 模式、27/27 进程、270/270 PASS**（0 报错，收据 `qa/battle_entry_timing_20261116/windows_build_27252273_compat_d1b3810c.json`）；Build `27250046` 真实 EXE `level1` 2 进程抽检 PASS（`B27250046_OK=true`、`legacy=true`）。
+- **新版冻结 `Windows Steam Split` 导出与探针全绿**：基于 `d1b3810c` 隔离导出 `EXPORT_RC=0`（0 未跟踪 `.import` 残留；`content_version` `source-v1:f80a7d14d4d5ce6ae49b72de35283576cc1795133972cc6076f4047ced542f6c`，真实 `SPLIT_ID` `89183f236cb2c9fc339631dc352b65183475879585daae979a826d9679631ad0`；`LiangshanHeroes.exe` `104,886,784` B、`LiangshanHeroes.pck` `1,755,534,704` B SHA-256 `2e47afee58ca437eb565c18e0c185e813d09cade24a88076cf2c9f0b29103ee5`），[steam_package_probe.gd](file:///d:/AI项目/水浒/开发工程/tools/steam_package_probe.gd) **1,742/1,742 PASS**、原生 3 DLL `exe_smoke` 全过、`1280×720` Vulkan 离线冒烟 `VULKAN_SMOKE_RC=0`（0 报错）。
+- **独占 600 秒长测待静默窗口补跑**：2 轮运行分别稳定通过 7 次与 17 次切换（6 完整分钟、`P95 14.070–14.354 ms`、0 警告、100% 释放），均在中途因宿主机他项目（`盲盒`/`修仙分身`）并发拉起 Godot 测试使源码 6,646 文件哈希超过 25s 载入超时而中止（原始证据保留于 `D:\CodexTemp\shuihu_n7_soak_20261210` 与 `_run2`）。
+
 ## 2026-12-09 140 敌群交战热路径零字段／零存档变动优化（N6）
 
 已完成队列 **N6**，在 0 新增实例字段、0 存档格式改动前提下优化 4 个交战核心热路径脚本（未动 `main`、未上传 Steam）：

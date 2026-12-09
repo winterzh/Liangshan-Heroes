@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-10 Build 27250046/27252273 SPLIT_ID 纠偏、27 进程旧档兼容与冻结导出（N7 阶段收尾）
+
+在 `codex/sync-20260905-stable` 提交 `scripts/run_campaign_save_version.gd`（`d1b3810c`，登记 Build `27252273` 并纠偏 Build `27250046`/`27252273` 真实域哈希 `SPLIT_ID`）与结构化兼容收据 `qa/battle_entry_timing_20261116/windows_build_27252273_compat_d1b3810c.json`（未动 `main`、未上传 Steam）。实机验证：Build `27252273` 9 模式 27 进程 **270/270 PASS**、Build `27250046` `level1` 实机抽检 PASS、`d1b3810c` 隔离冻结 `Windows Steam Split` 导出 `EXPORT_RC=0`（`content_version` `source-v1:f80a7d14...`、真实 `SPLIT_ID` `89183f23...`、`LiangshanHeroes.pck` SHA-256 `2e47afee...`）、`steam_package_probe.gd` **1,742/1,742 PASS**、3 DLL `exe_smoke` 与 `1280×720` Vulkan 离线冒烟全绿（临时目录 `D:\CodexTemp\compat_27252273` 与 `D:\CodexTemp\lsh_win_candidate_n7` 已清理，工作区 0 未跟踪 `.import` 残留）；2 轮独占 600 秒长测因中途他项目 `盲盒`/`修仙分身` Godot 进程并发触发 25s 源码哈希超时，原始证据保留于 `D:\CodexTemp\shuihu_n7_soak_20261210` 与 `_run2` 待静默窗口补跑。
+
 ## 2026-12-09 140 敌群交战热路径优化（N6）
 
 在 `codex/sync-20260905-stable` 提交 4 个核心热路径脚本优化（`scripts/crowd_separation.gd`、`scripts/game_map.gd`、`scripts/battle.gd`、`scripts/unit.gd`；0 新增实例字段、0 存档格式变动，未动 `main`、未导出成品、未上传 Steam）。实机隔离验证：交错 3+3 轮真 Vulkan `1280×720` 对照 `march_140` `-9.3%`（静载 `-17.4%`）、`clash_140` `-11.5%`（静载 `-19.5%`），420 帧确定性 SHA-256 7/7 比特全同，`crowd_buffer_qa` 105/105、`segment_navigation_qa` 58/58、`enemy_candidates_qa` PASS、`combat_controls_regression_qa` 95/95、`rts_hud_snapshot_qa` 38/38 及 `level5` 两进程真 Vulkan 存读档 `P1_RC=0`/`P2_RC=0`；临时目录 `D:\CodexTemp\lsh_n6_prof` 已清理。
