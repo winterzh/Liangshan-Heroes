@@ -1,5 +1,13 @@
 # 当前项目总览
 
+## 2026-12-09 剩余 7 幕战役 8 语真 Vulkan UI 干涉巡检与非简中悬浮条存档修复（N5）
+
+已完成队列 **N5**，在 `1280×720` 真 Vulkan Forward+ 下对第 1、3、4、5、6、7、8 关 × 8 语共 **808 屏**完成全量巡检并修复全部缺陷（0 新增实例字段、0 存档格式改动，未动 `main`、未上传 Steam）：
+- **词典与门禁**：修复 `ko`/`ru`/`de`/`es` 共 **230 处**多行译文字面 `\n`（77/34/40/79）并精简西语备战横幅文案；[manage_locales.py](file:///d:/AI项目/水浒/开发工程/tools/manage_locales.py) 新增 `esc_nl` 门禁，7/7 语种 **5,381/5,381（100.0%，0 缺失，0 占位符错误，0 字面 `\n`）**。
+- **HUD／任务栏／补员提示修复**：[hud.gd](file:///d:/AI项目/水浒/开发工程/scripts/hud.gd) 根除经济关资源栏与 F1 英雄头像 `9px` 重叠及俄/德/西语顶栏截断、优化 `1280×720` 建筑命令卡与单体名称字号自适应、修复开场对话 `_intro_btn.reparent()` 丢失 `Localize` 绑定；[campaign_mission.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_mission.gd) 为 `add_level_button()` 补齐 `AUTOWRAP_WORD_SMART`；[zhujiazhuang_recovery_hint.gd](file:///d:/AI项目/水浒/开发工程/scripts/zhujiazhuang_recovery_hint.gd) 补齐首帧宽度。
+- **非简中存档拦截修复**：[run_hud_messages_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_hud_messages_state.gd) 校验战报悬浮条文本时兼容 `Localize.current_text()` 译文，消除 7 门非简中语种带悬浮条保存触发 `HUD_TOAST_TEXT` 的问题。
+- **实机复验**：全部 7 关 × 8 语 **808/808 屏 0 重叠、0 文本溢出、0 视口越界、0 字面 `\n`**；第三章西语两进程真 Vulkan 存读档与 6 语实时切换 `P1_RC=0`/`P2_RC=0`。
+
 ## 2026-12-09 Steam Windows 正式版 Build 27252273（60 枚重绘成就图标入包）上线与四语公告回读
 
 已按用户授权合并 `main` 并完成 Steam Windows 正式版 **Build `27252273`**（生产源码 `bc2e91ed`）发布上线与公开回读：

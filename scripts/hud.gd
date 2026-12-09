@@ -558,6 +558,16 @@ func _layout_top_status() -> void:
 		_fit_touch_resource_fonts(safe)
 	var left := 170.0 + safe.x
 	if battle != null and battle.economy and _res_bar != null and _res_bar.visible:
+		if not touch_ui:
+			var wide := Localize.is_wide_locale()
+			var res_fs := 16 if wide else 19
+			var res_hb := _res_bar.get_child(0) as HBoxContainer
+			if res_hb != null:
+				res_hb.add_theme_constant_override("separation", 12 if wide else 20)
+			for res_ctrl in [_res_gold, _res_wood, _res_pop, _res_idle]:
+				if res_ctrl != null and res_ctrl.get_theme_font_size("font_size") != res_fs:
+					res_ctrl.add_theme_font_size_override("font_size", res_fs)
+			_res_bar.reset_size()
 		var res_w := maxf(_res_bar.size.x, _res_bar.get_combined_minimum_size().x)
 		left = maxf(322.0 + safe.x, _res_bar.position.x + res_w + 8.0)
 	top_label.add_theme_font_size_override("font_size", 16 if Localize.is_wide_locale() else 18)
@@ -1049,6 +1059,8 @@ func _layout_hero_bar() -> void:
 	var vp := get_viewport().get_visible_rect().size
 	var safe := _logical_safe_insets()
 	var band_top := 52.0 + safe.y                   # 让位给左上资源条
+	if _res_bar != null and _res_bar.visible:
+		band_top = maxf(band_top, _res_bar.position.y + maxf(_res_bar.size.y, _res_bar.get_combined_minimum_size().y) + 6.0)
 	var band_bottom := vp.y - 250.0 - safe.w        # 让位给左下编队 chips
 	var band_h := maxf(120.0, band_bottom - band_top)
 	var sep := 8.0
@@ -1142,6 +1154,13 @@ func _build_resource_bar() -> void:
 	_res_idle.flat = true
 	_res_idle.focus_mode = Control.FOCUS_NONE
 	_res_idle.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var idle_sb := StyleBoxEmpty.new()
+	idle_sb.content_margin_left = 4.0
+	idle_sb.content_margin_right = 4.0
+	idle_sb.content_margin_top = 0.0
+	idle_sb.content_margin_bottom = 0.0
+	for st in ["normal", "hover", "pressed", "focus"]:
+		_res_idle.add_theme_stylebox_override(st, idle_sb)
 	_res_idle.add_theme_font_size_override("font_size", 19)
 	_res_idle.add_theme_color_override("font_color", Color("6fe06f"))
 	_res_idle.add_theme_color_override("font_color_hover", Color("b6ffb6"))
@@ -2225,11 +2244,26 @@ func update_selection_panel(sel: Array) -> void:
 
 ## Keep desktop commands, production queues and right-hand controls inside a narrow window.
 ## Existing buttons, their order, learn hit areas and inventory actions remain.
+func _fit_info_name_font(dense: bool, multi := false) -> void:
+	if touch_ui or _info_name == null:
+		return
+	var chosen_fs := 18 if dense else 22
+	var txt := _info_name.text
+	if not multi and not txt.begins_with("▸ ") and txt != "":
+		var max_name_w := maxf(_info_name.size.x, _info_name.custom_minimum_size.x)
+		var nf: Font = _info_name.get_theme_font("font")
+		if nf != null and max_name_w > 0.0:
+			while chosen_fs > 13 and nf.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, chosen_fs).x > max_name_w - 2.0:
+				chosen_fs -= 1
+	if _info_name.get_theme_font_size("font_size") != chosen_fs:
+		_info_name.add_theme_font_size_override("font_size", chosen_fs)
+
+
 func _layout_desktop_hero() -> void:
 	if not is_inside_tree() or _bottom_row == null or _command_scroll == null or _selection_scroll == null:
 		return
 	var actor = battle.active_unit() if battle != null else null
-	var narrow_limit := 1100.0 if actor != null and actor.is_hero else 1400.0
+	var narrow_limit := 1100.0 if actor != null and actor.is_hero else 1150.0
 	if _queue_bar.visible: narrow_limit = 1800.0
 	var dense: bool = not touch_ui and not _bottom_collapsed and get_viewport().get_visible_rect().size.x < narrow_limit \
 		and actor != null
@@ -2248,7 +2282,7 @@ func _layout_desktop_hero() -> void:
 	_info_name.clip_text = not touch_ui
 	_info_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if not touch_ui else TextServer.OVERRUN_NO_TRIMMING
 	_info_hp.clip_text = dense
-	_info_name.add_theme_font_size_override("font_size", 18 if dense else 22)
+	_fit_info_name_font(dense)
 	_info_hp.add_theme_font_size_override("font_size", 13 if dense else 15)
 	_info_stats.add_theme_font_size_override("font_size", 12 if dense else 13)
 	var has_commands := _skill_bar.get_children().any(func(c): return not c.is_queued_for_deletion())
@@ -2612,6 +2646,7 @@ func _refresh_panel() -> void:
 		title = "▸ " + title + Localize.format_text("  (当前 ｜ 共 %d ｜ Tab 切换)", alive.size())
 	_info_name.text = title
 	_info_name.tooltip_text = title
+	_fit_info_name_font(_desktop_hero_dense, multi)
 	_info_hp.text = Localize.format_text("生命  %d / %d", [int(prim.hp), int(prim.max_hp)])
 	if prim.is_building:
 		if prim.is_constructing:
@@ -2832,6 +2867,7 @@ func _update_intro_skip_button() -> void:
 		_intro_skip_btn.pressed.connect(_advance_intro.bind(true))
 		row.add_child(_intro_skip_btn)
 		_intro_btn.reparent(row, false)
+		Localize.bind_render(_intro_btn, func() -> String: return Localize.text("继续 ▸"))
 	if _intro_skip_btn != null:
 		_intro_skip_btn.visible = available
 
@@ -4844,9 +4880,13 @@ func _refresh_resource_values() -> void:
 			Localize.bind_text(_res_wood, Localize.format_text("木 %d · %d工", [battle.wood, wood_w]))
 			Localize.bind_text(_res_pop, Localize.format_text("人口 %d+%d / %d", [pop_active, pop_queued, pop_cap]))
 			Localize.bind_text(_res_pop, "现役 + 排队 / 人口上限", &"tooltip_text")
+			var prev_idle_vis := _res_idle.visible
 			_res_idle.visible = idle > 0
 			if idle > 0:
 				Localize.bind_text(_res_idle, Localize.format_text("⚒ 闲置 %d", idle))
+			if prev_idle_vis != _res_idle.visible:
+				_layout_top_status()
+				_layout_hero_bar()
 		# 人口已满 → 标红提示（该造民居/聚义厅扩人口了）
 		var pop_full := 1 if (up >= battle.pop_cap and battle.pop_cap > 0) else 0
 		if pop_full != _res_pop_full_cached:

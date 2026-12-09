@@ -68,6 +68,7 @@ def cmd_status(strict: bool = True) -> int:
         missing = [k for k in keys if not isinstance(entries.get(k), str) or not entries[k].strip()]
         extra = [k for k in entries if k not in key_set]
         ph_errors: list[tuple[str, list[str], list[str]]] = []
+        esc_nl_errors: list[str] = []
         for k, v in entries.items():
             if not isinstance(v, str) or not v.strip():
                 continue
@@ -75,16 +76,20 @@ def cmd_status(strict: bool = True) -> int:
             dst_ph = placeholders(v)
             if src_ph != dst_ph:
                 ph_errors.append((k, src_ph, dst_ph))
+            if "\\n" in v and "\\n" not in k:
+                esc_nl_errors.append(k)
         covered = len(keys) - len(missing)
         pct = (covered / len(keys) * 100.0) if keys else 100.0
         tag = "ENABLED " if enabled else "DISABLED"
-        print(f"  [{code:5s}] {tag} | {covered}/{len(keys)} ({pct:5.1f}%) | missing={len(missing)} extra={len(extra)} ph_mismatch={len(ph_errors)}")
-        if enabled and (missing or ph_errors):
+        print(f"  [{code:5s}] {tag} | {covered}/{len(keys)} ({pct:5.1f}%) | missing={len(missing)} extra={len(extra)} ph_mismatch={len(ph_errors)} esc_nl={len(esc_nl_errors)}")
+        if enabled and (missing or ph_errors or esc_nl_errors):
             ok = False
             for m in missing[:5]:
                 print(f"      missing: {m!r}")
             for k, sp, dp in ph_errors[:5]:
                 print(f"      placeholder mismatch: {k!r} src={sp} dst={dp}")
+            for k in esc_nl_errors[:5]:
+                print(f"      literal \\n in translation: {k!r}")
     return 0 if (ok or not strict) else 1
 
 

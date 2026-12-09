@@ -1,5 +1,17 @@
 # 开发日志
 
+## 2026-12-09 剩余 7 幕战役 8 语真 Vulkan UI 干涉巡检、230 处转义换行与非简中悬浮条存档修复（N5）
+
+完成队列 **N5**，在 `1280×720` 真 Vulkan Forward+ 隔离环境下对第 1、3、4、5、6、7、8 关共 7 幕战役 × 8 门语言（总计 **808 屏**，覆盖全部开场对白页、备战、战斗 HUD、展开任务栏及 48 项真实关卡快捷按钮、信息抽屉、建筑命令卡、祝家庄 9 态补员提示、暂停菜单及胜负结算页）完成全量几何与视觉巡检并落地修复（0 新增实例字段、0 存档格式变动，未动 `main`、未上传 Steam）：
+- **修复 4 门新增语种 230 处字面 `\n` 缺陷与门禁加固**（`assets/localization/{ko,ru,de,es}.json`、[manage_locales.py](file:///d:/AI项目/水浒/开发工程/tools/manage_locales.py)）：修复 `ko`（77）、`ru`（34）、`de`（40）、`es`（79）词典中多行条目误存双反斜杠字面 `\n` 导致胜负结算页、技能悬浮说明与战败指引直接渲染 `\n` 字符的问题，并精简西语备战横幅文案避免 3 行截断；在 `tools/manage_locales.py status` 新增 `esc_nl` 严格门禁。
+- **修复战斗 HUD、任务按钮与补员提示 5 处布局干涉**（[hud.gd](file:///d:/AI项目/水浒/开发工程/scripts/hud.gd)、[campaign_mission.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_mission.gd)、[zhujiazhuang_recovery_hint.gd](file:///d:/AI项目/水浒/开发工程/scripts/zhujiazhuang_recovery_hint.gd)）：
+  1. 为 `_res_idle` 设置紧凑无上下边距 `StyleBoxEmpty`，宽语桌面资源栏自适应 `16px` 字号与 `12px` 间距，`_layout_hero_bar()` 动态按 `_res_bar` 实际底缘留白且在闲置按钮显隐变化时联动刷新，根除经济关资源栏与 F1 英雄头像 `9px` 重叠及俄/德/西语顶栏截断。
+  2. 为 `CampaignMission.add_level_button()` 补齐 `AUTOWRAP_WORD_SMART`，使 40–42 字符宽语关卡按钮在任务栏内自然折行无水平裁切。
+  3. 将 `_layout_desktop_hero()` 无队列时的非英雄窄窗阈值由 `1400px` 放宽至 `1150px`（保持 `960×540` 紧凑模式与 `1920×1080` 宽屏队列行为不变），并新增 `_fit_info_name_font()` 按实际宽度自适应缩放单体名称字号，消除 `1280×720` 下西/俄/德/英语长建筑名截断与建筑命令卡底部半裁。
+  4. 修复 `_update_intro_skip_button()` 中 `_intro_btn.reparent()` 触发 `tree_exiting` 丢失 `Localize` 绑定的边界；为 `ZhujiazhuangRecoveryHint` 补齐 `_ready()` 初始宽度与 `message.custom_minimum_size.x` 消除首帧竖向拉高。
+- **顺带修复非简中语种带战报悬浮条存档被拦截缺陷**（[run_hud_messages_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_hud_messages_state.gd)）：`capture()` 校验 `InfoToast/Text` 时此前仅比对中文源键导致 7 门非简中语种在消息悬浮条显示期内执行「保存并退出」被误拒（`HUD_TOAST_TEXT`）；现兼容 `Localize.current_text()` 渲染译文比对，保持原存档结构与篡改拦截不变。
+- **实机复验全绿**：`python tools/manage_locales.py status` 7/7 语种 **5,381/5,381（100.0%，`missing=0 extra=0 ph_mismatch=0 esc_nl=0`）**；重跑 7 关 × 8 语 **808/808 屏真 Vulkan 复验 0 重叠、0 文本溢出、0 视口越界、0 字面 `\n`** 并抽检渲染截图；第三章《三打祝家庄》西语两进程真 Vulkan 存读档与 6 语实时切换闭环 `P1_RC=0` / `P2_RC=0`（0 报错）。临时巡检目录已清理。
+
 ## 2026-12-09 Steam Windows 正式版 Build 27252273（60 枚重绘成就图标入包 + Build 27250046 兼容）上线与四语公告回读
 
 在用户明确授权（“github合并整理一下，文档更新下，推送到steam把”）后，登记 Build `27250046` 存档兼容身份（`bc2e91ed`，无头解析 `CAMPAIGN_OK=true LEGACY=true CLASSIC_OK=true`），完成 `main` 快进合并及 Steam Windows 正式版 **Build `27252273`** 全流程发布与回读：

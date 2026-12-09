@@ -74,7 +74,12 @@ func capture(owner: Variant) -> Dictionary:
 		if not tween is Tween or not tween.is_valid() or not tween.is_running() or tween.get_loops_left() != 1: return _bad("HUD_TOAST_TWEEN")
 		var text: Variant = row.get_meta("info_text")
 		var count: Variant = row.get_meta("info_count")
-		if not _message(text) or not _count(count) or label.text != ("%s  ×%d" % [text, count] if count > 1 else text): return _bad("HUD_TOAST_TEXT")
+		if not _message(text) or not _count(count): return _bad("HUD_TOAST_TEXT")
+		var loc_node: Node = owner.get_node_or_null("/root/Localize")
+		var shown: String = String(loc_node.call("current_text", text)) if loc_node != null else String(text)
+		var expected_raw: String = "%s  ×%d" % [text, count] if count > 1 else String(text)
+		var expected_shown: String = "%s  ×%d" % [shown, count] if count > 1 else shown
+		if label.text != expected_shown and label.text != expected_raw: return _bad("HUD_TOAST_TEXT")
 		rows.append({"text": text, "count": count, "fade_in": row.get_meta("toast_fade_in"), "hold": row.get_meta("toast_hold"), "elapsed": tween.get_total_elapsed_time(), "alpha": float(row.modulate.a)})
 	var scroll: Vector2i = hud._info_scroll_restore if hud._info_scroll_restore.x >= 0 else Vector2i(hud._info_scroll.scroll_horizontal, hud._info_scroll.scroll_vertical)
 	var raw := {"schema": SCHEMA, "log": hud._message_log.duplicate(true), "unread": hud._info_unread, "expanded": hud._info_expanded, "scroll": scroll, "scroll_pending": hud._info_scroll_pending, "toasts": rows}

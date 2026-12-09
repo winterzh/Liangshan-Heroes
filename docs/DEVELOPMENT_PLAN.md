@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-09 剩余 7 幕战役 8 语真 Vulkan UI 干涉巡检与非简中悬浮条存档修复完成（N5）
+
+已完成队列 **N5**：修复 `ko`/`ru`/`de`/`es` 共 230 处字面 `\n` 并在 `tools/manage_locales.py` 补齐 `esc_nl` 门禁（7/7 5,381/5,381 100%）、精简西语备战横幅、消除经济关资源栏与英雄栏 `9px` 重叠与顶栏截断、补齐 `add_level_button()` 自动折行、优化 `1280×720` 建筑命令卡与单体名称自适应字号、修复 `_intro_btn.reparent()` 绑定丢失与祝家庄补员卡首帧高度，并修复 `run_hud_messages_state.gd` 非简中悬浮条保存 `HUD_TOAST_TEXT` 拦截；7 关 × 8 语 **808/808 屏真 Vulkan 复验 0 缺陷**，第三章西语两进程真 Vulkan 存读档全绿。下一步按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 推进 **N6**（低风险性能热点打磨）与 **N7**（登记 Build `27252273` 旧档兼容并复验导出、旧档闭环与独占 600 秒长测）。
+
 ## 2026-12-09 Steam Windows 正式版 Build 27252273 已上线（60 枚重绘成就图标入包 + 四语公告公开回读）
 
 已完成 Build `27250046` 旧档兼容登记（`bc2e91ed`）、`main` 快进合并与 Steam Windows 正式版 Build `27252273`（Depot `5088121` 清单 `7010446725003913873`，回滚基线 Build `27250046`）发布上线、SteamCMD 隔离下载 7 文件 SHA-256 核验与离线 Vulkan 冒烟，以及四语补丁说明发布回读（Event ID `708916870625886245`，`https://store.steampowered.com/news/app/5088120/view/708916870625886245`）。后续继续按 [NIGHTLY_QUEUE.md](file:///d:/AI项目/水浒/开发工程/docs/NIGHTLY_QUEUE.md) 推进 **N5** 与 **N6**，并在下一版更新前登记 Build `27252273` 旧档兼容身份。

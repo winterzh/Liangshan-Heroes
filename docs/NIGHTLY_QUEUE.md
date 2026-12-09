@@ -52,17 +52,24 @@
   - 收尾：保存长测收据，更新 `docs/` 四份交接文档并按白名单提交推送。
   - 完成记录（2026-12-09 12:01）：宿主机空闲窗口（起步可用内存 `8.95 GB`、0 并发 Godot/游戏进程）独占复跑 `tools/run_campaign_mode_soak.ps1` 全绿通过（`exit_code=0`、`warnings_count=0`、`passed: true`、`acceptance_eligible: true`、`failures: []`）：实跑 `604.826` 秒、10 个完整分钟、**37 次进出**、各分钟最高 **P95／P99 `14.223 / 14.594 ms`**（门槛 `16.7 / 33.3 ms`）、`campaign.cfg` 字节未变、0 孤儿节点，热基线后 `render_texture_bytes` `-0.7 MiB`、`render_buffer_bytes` `-1.3 MiB`、`render_video_bytes` `-2.0 MiB`、`object_count` `-11`、`resource_count` `+2`、`node_count` `0`（收据保留于 `D:\CodexTemp\shuihu_n4_soak_20261209_run2\out\campaign_mode_soak.json`）。注：首轮（`run1`，`610.870` 秒、36 次进出、P95／P99 `14.211 / 14.597 ms`、`runtime_checks_passed: true`、`failures: []`）因退出瞬时出现偶发 `ObjectDB instances leaked at exit` 警告未作放行收据（原始证据保留于 `D:\CodexTemp\shuihu_n4_soak_20261209_run1`；3 轮 `--verbose` 探针与第 2 轮完整长测均 0 警告）。
 
-- [ ] **N5｜8 语全八幕战役（第 1、3、4、5、6、7、8 关）真 Vulkan UI 干涉巡检与修复**
+- [x] **N5｜8 语全八幕战役（第 1、3、4、5、6、7、8 关）真 Vulkan UI 干涉巡检与修复**
   - 前置依赖：N1
   - 范围：此前已完成第 2 关与主菜单/设置/图鉴/编辑器巡检；本条目在 `1280×720` 真 Vulkan 下覆盖其余 7 个战役关卡的战斗 HUD、任务栏、快捷按钮、开场对白与结算页（重点查 `ko`/`ru`/`de`/`es` 与 `en` 宽语），修复发现的文本溢出、重叠或越界（0 新增实例字段、不改存档格式）。
   - 验收：`python tools/manage_locales.py status` 7/7 100%；修复后复验全部巡检屏幕 0 重叠、0 文本溢出、0 视口越界。
   - 收尾：更新 `docs/` 四份交接文档并按白名单提交推送（若改动了代码/词典，同步在队列末尾追加一轮 N3/N4 复验提示）。
+  - 完成记录（2026-12-09 16:17）：在 `1280×720` 真 Vulkan 下完成第 1、3、4、5、6、7、8 关 × 8 语（808 屏，涵盖全部开场对白页、备战、战斗 HUD、展开任务栏与全部真实关卡快捷按钮、信息抽屉、建筑命令卡、祝家庄 9 态补员提示、暂停与胜负结算）巡检并修复 7 类实机问题：1) 清理 `ko`/`ru`/`de`/`es` 共 230 处字面 `\n` 转义缺陷（77/34/40/79）并在 `tools/manage_locales.py` 新增 `esc_nl` 门禁；2) 精简西语备战横幅文案避免 3 行截断；3) `scripts/hud.gd` 统一 `_res_idle` 紧凑无边距样式、宽语桌面资源栏自适应 `16px`/紧凑间距并动态联动 `_layout_hero_bar()`/`_layout_top_status()` 消除资源栏与英雄栏 `9px` 重叠；4) `scripts/campaign_mission.gd` 为 `add_level_button()` 补齐 `AUTOWRAP_WORD_SMART`；5) `scripts/hud.gd` 放宽无排队时非英雄窄窗阈值至 `1150px` 并新增 `_fit_info_name_font()` 消除长建筑名截断，同时修复 `_intro_btn.reparent()` 丢失 `Localize` 绑定；6) `scripts/zhujiazhuang_recovery_hint.gd` 补齐初始最小宽度消除首帧竖向拉高；7) 顺带修复 `scripts/run_hud_messages_state.gd` 捕获战报悬浮条时未比对译文导致非简中语种触发 `HUD_TOAST_TEXT` 的存档拦截。复验 `manage_locales.py status` 7/7 5,381/5,381（`missing=0 extra=0 ph_mismatch=0 esc_nl=0`），全部 7 关 × 8 语 808 屏 0 重叠/0 溢出/0 越界/0 字面 `\n`，第三章西语两进程真 Vulkan 存读档与 6 语实时切换 `P1_RC=0`/`P2_RC=0` 全绿。因改动了代码与词典，已于下方追加 N7（Build `27252273` 旧档兼容登记与 N3/N4 复验闭环）。
 
 - [ ] **N6｜低风险性能热点剖析与零存档改动优化（机动打磨）**
   - 前置依赖：N4, N5
   - 范围：仅在前序发版验收与 UI 巡检全部完成后执行。在不新增 `Battle`/`Unit`/`Level` 实例字段、不改动玩法数值与存档结构的前提下，做一轮 126+ 单位交战或进场热路径剖析，落地 1 组低风险可量化优化。
   - 验收：同机对照数据提升明确，既有等价回归 + HUD 专项 + 两进程 Vulkan 存读档全绿。
   - 收尾：更新 `docs/` 四份交接文档并按白名单提交推送。
+
+- [ ] **N7｜登记 Build 27252273 旧档兼容并复验候选导出、旧档闭环与独占 600 秒长测（N5/N6 后复验）**
+  - 前置依赖：N5, N6
+  - 范围：在 `scripts/run_campaign_save_version.gd` 登记 Steam Windows 正式版 Build `27252273` 身份；完成 Build `27252273` 旧档兼容复验、冻结 `Windows Steam Split` 候选导出与 `steam_package_probe.gd`（1,742/1,742）+ 离线 Vulkan 冒烟，以及宿主机空闲窗口独占 600 秒六入口 Vulkan Forward+ 长测。
+  - 验收：旧档兼容全绿、包内探针与冒烟全绿、600 秒长测 P95 ≤ 16.7 ms / P99 ≤ 33.3 ms / 0 警告 / 0 孤儿节点 / `passed: true`（严禁自动合并 `main` 或上传 Steam）。
+  - 收尾：保存收据，更新 `docs/` 四份交接文档并按白名单提交推送。
 
 ---
 
@@ -80,3 +87,4 @@
 - `2026-12-09 07:01`：SKIP（独占槽位冲突，**N4** 要求全机 0 个任何项目的 Godot/游戏进程）—— 宿主机空闲内存 `11.76 GB`（满足 ≥ 5 GB），但仍检测到跨项目 Godot 进程正在运行：`Godot_v4.6.3-stable_win64_console.exe`（PID `20796`）与 `Godot_v4.6.3-stable_win64.exe`（PID `36372`），命令行指向 `c:\Users\rsb\Desktop\Godot_v4.6.3-stable_win64.exe\盲盒`（脚本 `D:\CodexTemp\manghe\ui_cohesion_20261208_2219_unbox\capture_unbox_tex.gd`）。按槽位保护规则未强杀进程、保持 **N4** 为 `[ ]` 并立即结束本轮。
 - `2026-12-09 08:01`：SKIP（独占槽位冲突，**N4** 要求全机 0 个任何项目的 Godot/游戏进程）—— 宿主机空闲内存 `11.76 GB`（满足 ≥ 5 GB），但仍检测到跨项目 Godot 进程正在运行：`Godot_v4.6.3-stable_win64_console.exe`（PID `20796`）与 `Godot_v4.6.3-stable_win64.exe`（PID `36372`），命令行指向 `c:\Users\rsb\Desktop\Godot_v4.6.3-stable_win64.exe\盲盒`（脚本 `D:\CodexTemp\manghe\ui_cohesion_20261208_2219_unbox\capture_unbox_tex.gd`）。按槽位保护规则未强杀进程、保持 **N4** 为 `[ ]` 并立即结束本轮。
 - `2026-12-09 12:02`：完成 **N4**（独占 600 秒六入口 Vulkan Forward+ 长测全绿通过）：第 2 轮（起步空闲内存 `8.95 GB`、0 并发 Godot/游戏进程）实跑 `604.826` 秒、37 次进出、各分钟最高 P95／P99 `14.223 / 14.594 ms`、`exit_code=0`、`warnings_count=0`、0 孤儿节点、`passed: true`（首轮 `610.870` 秒退出时遇偶发 `ObjectDB` 警告已如实保留于 `D:\CodexTemp\shuihu_n4_soak_20261209_run1`）。至此 8 语新版技术发布门槛（N1–N4）全部全绿就绪，同步文档并推送 `codex/sync-20260905-stable`。下一待执行条目：**N5**。
+- `2026-12-09 16:17`：完成 **N5**（剩余 7 幕战役 8 语 `1280×720` 真 Vulkan UI 干涉巡检与修复）：修复 `ko`/`ru`/`de`/`es` 共 230 处字面 `\n` 缺陷并在 `manage_locales.py` 补齐 `esc_nl` 门禁、修复经济关资源栏与英雄栏 `9px` 重叠与宽语备战顶栏截断、补齐 `add_level_button()` 自动折行、优化 `1280×720` 建筑命令卡与单选建筑名自适应字号、修复 `_intro_btn.reparent()` 丢失绑定与祝家庄补员卡首帧高度，并顺带修复非简中语种在战报悬浮条显示期间保存被 `HUD_TOAST_TEXT` 误拒的问题；7 关 × 8 语 808 屏复验 0 缺陷、第三章西语两进程真 Vulkan 存读档全绿，追加 **N7** 复验条目，同步文档并推送 `codex/sync-20260905-stable`。下一待执行条目：**N6**。

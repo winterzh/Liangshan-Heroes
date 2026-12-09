@@ -552,6 +552,7 @@ func _activate_actor_locator(action_id: String, actor_key: String) -> void:
 func add_level_button(button_id: String, label: String, tooltip := "") -> Button:
 	if not LEVEL_BUTTON_IDS.get(battle.level.id(), []).has(button_id): return null
 	var button := Button.new()
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	button.custom_minimum_size.y = 32
 	button.add_theme_font_size_override("font_size", 15)
 	Localize.bind_text(button, label)

@@ -40,6 +40,7 @@ static func _soldier(u) -> bool:
 
 func _ready() -> void:
 	theme = UITheme.shared()
+	custom_minimum_size.x = 430.0 if Localize.is_wide_locale() else 380.0
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
 	var style := StyleBoxFlat.new()
@@ -57,6 +58,7 @@ func _ready() -> void:
 	add_child(box)
 	message = Label.new()
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	message.custom_minimum_size.x = custom_minimum_size.x - 24.0
 	message.add_theme_font_size_override("font_size", 15)
 	message.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(message)
@@ -91,7 +93,9 @@ func _process(_delta: float) -> void:
 		state_key = "hidden"
 		hide()
 	if visible:
-		custom_minimum_size.x = 430.0 if Localize.is_wide_locale() else 380.0
+		var panel_w := 430.0 if Localize.is_wide_locale() else 380.0
+		custom_minimum_size.x = panel_w
+		message.custom_minimum_size.x = panel_w - 24.0
 		reset_size()
 		var top_bottom: float = _battle.hud.top_label.get_global_rect().end.y
 		position = Vector2(get_viewport_rect().size.x - size.x - 12.0, maxf(62.0, top_bottom + 12.0))
