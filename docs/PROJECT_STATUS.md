@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-10 战役重塑第 6 幕《大破连环马》完成全绿（C3-6，推进 C3-7《智取大名府》）
+
+已完成战役重塑队列 **C3-6**（结合 ChatGPT Batch 2 评审定稿，未动 `main`、未上传 Steam）：重塑 [level4_lianhuanma_rts.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level4_lianhuanma_rts.gd)（`LIAN_ID = "campaign_level4_v2"`，`campaign_level4_v1` 入 `RETIRED_CAMPAIGN_PROFILES`），实装连环马明确三态（70% 铁索减伤 → 一次性翻马眩晕与非递归连锁拽翻至多 2 邻骑 → 永久解链交由刀弓英雄收割）、`gou_lian` 回归 1 人口、可选 400 HP 教场木桩赠全军钩镰强化、40s 韩滔前锋试探 + `90s/155s` 含提前触发波次、拆辎重营即时缴获 `+140金/+80木`、砍除 110s 投石车绕南并补营前双箭楼 + 彭玘 + 呼延灼真决战。7 门外语 **5,971/5,971（100.0%）**；4 路径与混编 vs 硬冲对照 **22/22 PASS**、`campaign_controls` **32/32 PASS**、`1280×720` 真 Vulkan `v2` 两进程存读档与 4/4 印落盘 **8/8 + 10/10 PASS**、Build `27252273` `v1` 方案 A 拦截与一键重开 **6/6 + 8/8 PASS**、8 语 UI 巡检 **13/13 PASS**（全部 0 报错）。下一步立即推进 **C3-7（第 7 幕《智取大名府》重塑）**。
+
 ## 2026-12-10 战役重塑第 5 幕《三打祝家庄》完成全绿（C3-5，推进 C3-6《大破连环马》）
 
 已完成战役重塑队列 **C3-5**（结合 ChatGPT Batch 2 评审定稿，未动 `main`、未上传 Steam）：重塑 [level3_zhujiazhuang_rts.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level3_zhujiazhuang_rts.gd)（`ZHU_ID = "campaign_level3_v4"`，`campaign_level3_v3` 入 `RETIRED_CAMPAIGN_PROFILES`），实装真实正门佯攻守军调度（6 秒牵动栾廷玉与偏门主力南调，侧门守军 HP `1010→155`，创 25 秒空虚窗令孙立 2.5 秒速开偏门、零人造钥匙）、启用祝龙/祝彪/栾廷玉三名差异化原著大将、压紧 `train_clock 35s`/`raid_clock 65s` 与开局 6 兵先遣小队、破主庄且牢院近身自动救七人即直接凯旋。7 门外语 **5,884/5,884（100.0%）**；4 路径与佯攻调兵对照 **22/22 PASS**、`campaign_controls` **32/32 PASS**、`1280×720` 真 Vulkan `v4` 两进程存读档与 3/3 印落盘 **9/9 + 11/11 PASS**、Build `27252273` `v3` 方案 A 拦截与一键重开 **6/6 + 8/8 PASS**、8 语 UI 巡检 **13/13 PASS**（全部 0 报错）。下一步立即推进 **C3-6（第 6 幕《大破连环马》重塑）**。

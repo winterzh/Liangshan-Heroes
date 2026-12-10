@@ -16,7 +16,7 @@ const LEVEL5_SCHEMA := "level5_unit_state_v1"
 const LEVEL8_SCHEMA := "level8_unit_state_v1"
 var _gao_contract: RefCounted
 var _daming_contract: RefCounted
-const LEVEL4_SCHEMA := "level4_unit_state_v1"
+const LEVEL4_SCHEMA := "level4_unit_state_v2"
 var _lian_contract: RefCounted
 const LEVEL7_SCHEMA := "level7_unit_state_v2"
 const CLASSIC_CONTEXT := {"mode": "defense", "level_id": "", "waves": 30}

@@ -41,10 +41,10 @@ const FIELDS := {
 		"units": "prisoners workers enemy_workers enemy_nodes reserve trained resource_guards raiders gate_defenders"},
 	"level4": {
 		"int": "ai_trained ai_spent_gold ai_spent_wood broken_count lhm_killed",
-		"bool": "manor_fallen drill_entered drill_withdrew drill_coordinated drill_complete",
+		"bool": "manor_fallen drill_entered drill_withdrew drill_coordinated drill_complete vanguard_warned vanguard_sent victory",
 		"float": "elapsed strategy_t escort_t", "vec": "drill_lure_origin", "text": "phase_title", "waves": "waves",
-		"unit": "hall song xu hu han enemy_base dummy drill_lure",
-		"units": "riders posts workers enemy_workers enemy_nodes escorts"},
+		"unit": "hall song xu hu han peng enemy_base dummy drill_lure",
+		"units": "riders posts workers enemy_workers enemy_nodes escorts vanguard towers"},
 	"level5": {
 		"int": "ai_spent_gold ai_spent_wood", "ints": "produced", "floats": "production_t",
 		"bool": "lure_started fire_prepared fire_lit fire_abandoned port_sealed flagship_disabled recovered landed capture_lost core_ready escort_warning",

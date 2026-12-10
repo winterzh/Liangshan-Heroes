@@ -1,5 +1,14 @@
 # 开发日志
 
+## 2026-12-10 第 6 幕《大破连环马》重塑与真 Vulkan 全套验收（C3-6）
+
+结合 ChatGPT Batch 2 协同评审完成战役重塑主线 **C3-6**（未动 `main`、未上传 Steam）：
+- **第 6 幕《大破连环马》兵种克制与三态破链重塑**（[level4_lianhuanma_rts.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level4_lianhuanma_rts.gd)、[run_official_restore_profile.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_official_restore_profile.gd)、[run_campaign_level_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_level_state.gd)、[run_level4_unit_contract.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_level4_unit_contract.gd)、[run_unit_graph.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_graph.gd)、[run_unit_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_state.gd)）：
+  - **连环马三态模型（防递归清屏与无限晕锁）**：① 未破链连环马享 `70%` 铁索高减伤（`LINK_SOURCE=4705`），纯步弓硬冲收效甚微；② 钩镰手/徐宁首次破链触发一次性 `22%` 直伤 + `2.2s` 翻马眩晕，并**非递归**连锁拽翻附近至多 2 匹未破链邻骑（各 `12%` 直伤 + `2.0s` 眩晕）；③ 破链后永久剥离 `LINK_SOURCE=4705` 且免疫二次百分比破阵爆发，由刀弓与英雄集火收割。
+  - **兵种定位、快节奏波次与即时缴获**：`gou_lian` 回归 `1` 人口专克骑兵，0 秒即可破链；可选 400 HP 教场木桩合击激活全军钩镰破阵强化（平地单人可破且提升翻马伤害）与 `lhm_training` 印；新增 40s 韩滔率 4 护卫中路前锋试探、`90s/155s` 南北连环马（清完北路东推提前 12s 触发南路）、拆辎重营即时缴获 `+140金/+80木` 并断援（消除 `+45s` 干等）。
+  - **正面决战取代绕南跑图**：移除 110s 投石车绕南按钮与脚本，大营前增设 2 座箭楼 + 天目将彭玘 + 呼延灼构成正面强攻防线；升 `LIAN_ID = "campaign_level4_v2"`（`level4_unit_graph_v2`/`level4_unit_state_v2`），将 `campaign_level4_v1` 登记入 `RETIRED_CAMPAIGN_PROFILES`。
+- **全套实机验收全绿**：7 门外语补齐 87 条，**5,971/5,971（100.0%，`missing=0 extra=0 ph_mismatch=0 esc_nl=0`）**；`LevelState("level4")`（39 字段）与 `MissionState` PASS；4 路径与混编钩镰 vs 纯硬冲对照 **22/22 PASS**（混编钩镰击杀 `2/6` 完胜纯硬冲 `0/6`，4/4 演义印全通）；`campaign_controls` **32/32 PASS**；`1280×720` 真 Vulkan `v2` 两进程存读档（含教场强化/破链 3 骑/彭玘/擒韩滔/断粮恢复与 4/4 印落盘）**8/8 + 10/10 PASS（0 报错）**、Build `27252273` `v1` 方案 A 拦截与一键重开 **6/6 + 8/8 PASS（0 报错）**、8 语 UI 巡检 **13/13 PASS（0 报错）**。
+
 ## 2026-12-10 第 5 幕《三打祝家庄》重塑与真 Vulkan 全套验收（C3-5）
 
 结合 ChatGPT Batch 2 协同评审完成战役重塑主线 **C3-5**（未动 `main`、未上传 Steam）：

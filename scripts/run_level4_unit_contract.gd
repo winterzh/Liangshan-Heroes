@@ -3,20 +3,22 @@ extends RefCounted
 ## supplied only by the installed LevelState validator, never by a slot caller.
 var roles: Dictionary = {}
 var actors: Dictionary = {}
+var pools: Dictionary = {}
 
 func bad(code: String) -> Dictionary:
 	return {"ok": false, "code": "LEVEL4_" + code}
 
 func configure(value: Dictionary) -> Dictionary:
-	var expected := ["hall", "song", "xu", "hu", "han", "enemy_base", "dummy", "drill_lure", "riders", "posts", "workers", "enemy_workers", "enemy_nodes", "escorts", "broken_count", "lhm_killed", "waves", "drill_complete"]
+	var expected := ["hall", "song", "xu", "hu", "han", "peng", "enemy_base", "dummy", "drill_lure", "riders", "posts", "workers", "enemy_workers", "enemy_nodes", "escorts", "vanguard", "towers", "broken_count", "lhm_killed", "waves", "drill_complete"]
 	if value.size() != expected.size() or not value.has_all(expected): return bad("ROLES")
 	if typeof(value.riders) != TYPE_ARRAY or value.riders.size() != 12: return bad("RIDERS")
 	if typeof(value.posts) != TYPE_ARRAY or value.posts.size() != 2: return bad("POSTS")
 	if typeof(value.waves) != TYPE_ARRAY or value.waves.size() != 2: return bad("WAVES")
 	for field in ["broken_count", "lhm_killed"]:
 		if typeof(value[field]) != TYPE_INT or value[field] < 0 or value[field] > 12: return bad("COUNTER")
-	var named := {"hall": "hall", "song": "song_jiang", "xu": "xu_ning", "hu": "hu_yanzhuo", "han": "han_tao", "enemy_base": "hall", "dummy": "hook_training_dummy"}
+	var named := {"hall": "hall", "song": "song_jiang", "xu": "xu_ning", "hu": "hu_yanzhuo", "han": "han_tao", "peng": "peng_qi", "enemy_base": "hall", "dummy": "hook_training_dummy"}
 	var pending := {}
+	var pool_map := {}
 	for field in named:
 		var id: Variant = value[field]
 		if id == null: continue
@@ -27,12 +29,20 @@ func configure(value: Dictionary) -> Dictionary:
 		if id == null: continue
 		if typeof(id) != TYPE_STRING or not id.is_valid_int() or id.to_int() <= 0 or pending.has(id): return bad("RIDER_ID")
 		pending[id] = {"role": "rider", "key": "lian_huan_ma", "lane": index / 6}
+	for pfield in ["vanguard", "towers"]:
+		if typeof(value[pfield]) != TYPE_ARRAY: return bad("POOL_TYPE")
+		for id in value[pfield]:
+			if id == null: continue
+			if typeof(id) != TYPE_STRING or not id.is_valid_int() or id.to_int() <= 0 or pending.has(id) or pool_map.has(id): return bad("POOL_ID")
+			pool_map[id] = pfield
 	roles = value.duplicate(true)
 	actors = pending
+	pools = pool_map
 	return {"ok": true}
 
 func values(v: Dictionary) -> Dictionary:
 	var role: Dictionary = actors.get(str(v.entity_id), {})
+	var pool: String = pools.get(str(v.entity_id), "")
 	if v._story_pose_t != 0.0 or v._pose_previous_variant != "" or v.is_captive: return bad("UNSUPPORTED_POSE_OR_CAPTIVE")
 	if v.faction not in [0, 1]: return bad("FACTION")
 	if not role.is_empty() and v.key != role.key: return bad("ROLE_KEY")
@@ -41,10 +51,12 @@ func values(v: Dictionary) -> Dictionary:
 	if role.get("role") == "han": outcome = "captured"
 	if role.get("role") == "dummy": outcome = "subdued"
 	if v.defeat_outcome != outcome or v.story_outcome not in ["", outcome]: return bad("OUTCOME")
-	if role.get("role") in ["hu", "han", "dummy", "rider", "enemy_base"] and v.faction != 1: return bad("ENEMY_ROLE_FACTION")
+	if role.get("role") in ["hu", "han", "peng", "dummy", "rider", "enemy_base"] and v.faction != 1: return bad("ENEMY_ROLE_FACTION")
 	if role.get("role") in ["hall", "song", "xu"] and v.faction != 0: return bad("FRIENDLY_ROLE_FACTION")
-	if role.get("role") in ["hu", "han", "song", "xu"] and (not v.is_hero or v.is_summon or v.is_building): return bad("HERO_IDENTITY")
+	if role.get("role") in ["hu", "han", "peng", "song", "xu"] and (not v.is_hero or v.is_summon or v.is_building): return bad("HERO_IDENTITY")
 	if role.get("role") in ["dummy", "rider"] and (v.is_hero or v.is_summon or v.is_building or not v.is_cavalry): return bad("RIDER_IDENTITY")
+	if pool == "towers" and (v.key != "arrow_tower" or v.faction != 1 or not v.is_building): return bad("TOWER_IDENTITY")
+	if pool == "vanguard" and (v.faction != 1 or v.is_building or v.is_worker or v.is_noncombat): return bad("VANGUARD_IDENTITY")
 	if (v.hp <= 0.0) != v._dying: return bad("LIFETIME")
 	if v.story_outcome != "":
 		if not v.passive or v.stance != 3 or v.selected or v.hp < 1.0 or v._dying or v.garrisoned: return bad("RESOLVED_LIFETIME")
@@ -68,7 +80,7 @@ func parts(v: Dictionary, refs: Dictionary, meta: Dictionary, _node: Dictionary)
 	return {"ok": true}
 
 func membership(states: Dictionary, active_ids: Array) -> Dictionary:
-	for id in actors:
+	for id in actors.keys() + pools.keys():
 		if not states.has(id): return bad("ROLE_NOT_IN_GRAPH")
 		var v: Dictionary = states[id].values
 		if active_ids.has(id) != (v.hp > 0.0 and not v._dying): return bad("ACTIVE_MEMBERSHIP")
