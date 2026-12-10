@@ -1,0 +1,2027 @@
+{
+  "date_local": "2026-12-11",
+  "scope": "Windows packaged cold decode and sprite rendering",
+  "base_source": "52a30239c0cf28464104f60764b60466d7eb954f",
+  "candidate_source_sums": {
+    "tools/build_steam_candidate.py": "52dcc35e0cfc9cca590f7f047dae1a51e51479b9df428c22b181d7969a0f48d1"
+  },
+  "builds": {
+    "baseline": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "05351e3029cab912e16444cc22b4e4266059d2d75f28a7cc449e8e21afa78387"
+    },
+    "candidate": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "3d14ebb3956dcaba4caa764fdac853a02689c7ae056ec15a8f350aaa40dba89f"
+    }
+  },
+  "frozen_export": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "reuse": "This frozen input already completed import successfully before correcting the receipt parser."
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 27.775
+    }
+  ],
+  "method": {
+    "render_configuration": "Windows, Godot 4.6.3, Vulkan Forward+, RTX 4060 Laptop GPU, native 1280×720, 90 FPS cap, hidden desktop",
+    "scenario": "Real menu defense entry and gameplay. Existing 140-invader fixture, six allied heroes and scheduled classic wave 30. Fixed gameplay seed 5088120. Each process samples a 14-second prep window with the battle node paused to keep initial positions reproducible, then samples 14 seconds of normal simulation after a 1-second warmup. Alternated old, new, new, old native Windows binaries.",
+    "visual_contract": "112 lookups over 7 key actors, 4 directions and idle/walk/attack/hurt. Compare ordered texture paths, atlas regions, atlas margins, frame offsets and scale. This checks source selection and framing rather than pixel comparisons or visual judgment of the full battlefield.",
+    "estimate": "The peak staged byte count assumes RGBA8 with a full mip pyramid and covers only unclaimed prepared frames. It is not process RSS or GPU memory.",
+    "scope_limit": "Other jobs on the host are uncontrolled unless the timing log shows a separately isolated run. Wall-time observations describe only this fixture and four short samples. Release acceptance and long-run soak require a separate pass."
+  },
+  "texture_imports": [
+    {
+      "descriptor": "assets/characters/gongsun_sheng_daily_20261017/attack_reach.png.import",
+      "source_descriptor_sha256": "eae6bd1c5e972e912bc94467b2b26313201893b0b3f80c794abf1556bcc1f690",
+      "import_descriptor_sha256": "4520f22817145f48d98ea37f3dabb1fdfdee07bd8d771266616568b311a5065d",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "5d08f803fd900c01fbf27e552bca3dd628d6570deff1a1f77900d06ea929a8d4"
+    },
+    {
+      "descriptor": "assets/characters/gongsun_sheng_daily_20261017/attack_recover.png.import",
+      "source_descriptor_sha256": "026359423e7665580e221d27cd468b39cfe58416e4e5d903e48650a1dcf0388b",
+      "import_descriptor_sha256": "ce3cb2a6ce1aab70981f426d3d2b9d2e827710ce25f85a38024c7a49f047a62b",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "bc060d2ecb7da0bfcf57ad4676f5913e63c695e548ab6b5e8bc278e1e86c23c9"
+    },
+    {
+      "descriptor": "assets/characters/gongsun_sheng_daily_20261017/attack_strike.png.import",
+      "source_descriptor_sha256": "49def2c2c465e34ac0890d8cc350d879dc6660174c13d3158f955db75d1ac5eb",
+      "import_descriptor_sha256": "184a075bc67c200bb210035c18550f68d389545fb62bdb4418b50040c053ae9f",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "c2a96edd0b3bc5e850873207e9c13c564b6cc00589a90d1bfcc3f887e722e48a"
+    },
+    {
+      "descriptor": "assets/characters/gongsun_sheng_daily_20261017/attack_windup.png.import",
+      "source_descriptor_sha256": "a00b8cadce42bb3a863aa1549525a00018a9a704ee72f86b0be26591f04848e9",
+      "import_descriptor_sha256": "63215c27ca6bd12fac00e83ed6c4637f38842fbe9745e0c4e2ad62367975071a",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "f9b18748ef4301631ce830d018994d6109542f70e51d93bcaeabbac1501e42cd"
+    },
+    {
+      "descriptor": "assets/characters/gongsun_sheng_daily_20261017/idle.png.import",
+      "source_descriptor_sha256": "f9614faa7ac95855b2ccab15285ca1360dc812e9664e312d9f3780847e5dc26f",
+      "import_descriptor_sha256": "52c09908e8642c19856a37931db98542e2b0cb8a93dcac715332e050404dccf4",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "f88e27314c8a5e3773648aae526a310b13caa8adb79f500f3650835e7a5d3394"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/actions_ne_v6.png.import",
+      "source_descriptor_sha256": "9c6af6366838bb184fdffc6371162689547183475e707144aeb293d733f876cc",
+      "import_descriptor_sha256": "5e9e46cec335042143b15cbba0636f93ffe66b19f64f18a9ce04337518031a83",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "c5e81eb52fff39e6a9369a570a860d7c40fb3c82eb2396e36982b5c22d5ec4e9"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/actions_nw3_v7.png.import",
+      "source_descriptor_sha256": "06923c932a87829eac0d6e5749aba315d8e92d08b788243d6414fbe507f198eb",
+      "import_descriptor_sha256": "5fa685fc8e228dee1445f2c9693f424cb911d168035414c7e95b0731a70df015",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "63c03bd6c85b8b11b4a27eb9635b219134583059471508cf22e0d7284e00b180"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/actions_se_v6.png.import",
+      "source_descriptor_sha256": "807a4da091e4b2136fbdb135c9e2d5fabc62baeaf6d00eeba3e82bea7d8984f3",
+      "import_descriptor_sha256": "1582605b6ca588b9b7ae899e93634576d5ab68aaf3f4aaa6d19f40c9791dff21",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "20730439af4d0ff97e0a38020e936b688d1caa9bc2dc50798ca76bb7d7d625b9"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/actions_sw2_v6.png.import",
+      "source_descriptor_sha256": "be95db8ba7b419d2b5833b3c0e276e47ac16c0111aa931837a399ae73a8d33bf",
+      "import_descriptor_sha256": "a3b2e8ca8ba05eb3ae9482cea83200375a1744a46e738f52f24c8b0ebc357b86",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "5e42bf46dc23f3dd8ae9cb2c1fe0e261ce79340630b4c3446786b6ce162f9271"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/idle_spacing_v4.png.import",
+      "source_descriptor_sha256": "0210a594426bb1e2ec405dd2b28ce631a8d92070c474644fd0280e1402a388f6",
+      "import_descriptor_sha256": "c0c12218a305b41df7eff9ea67f38d008cca205226941931773157c5eb0bf49d",
+      "format": "BC7_RGBA",
+      "width": 1312,
+      "height": 1199,
+      "mipmaps": 10,
+      "bytes": 2100132,
+      "sha256": "9973fe533194afa706d7cc2e13655ec700d8d6f8f050fb714166635c5a25ea23"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/passing_a_ne_v5.png.import",
+      "source_descriptor_sha256": "684aaaac125c0611e0ef0b2cc5ed504c9e6584b02189f3388f8ecb78abb2ac03",
+      "import_descriptor_sha256": "788b2a485448dd1c5086d33d830105adb2452d1887960dbdde6affaabe3f8794",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "5034e54aa615f2ac3157b6cac38e047a1566d80ac65dac8803d40da116e5443d"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/passing_a_nw_v5.png.import",
+      "source_descriptor_sha256": "71e28d34d10d2a1fb7bf971b306680ed4ec69b3763a43ba55920b40840ddd829",
+      "import_descriptor_sha256": "58bf1ba54e1d02d7635fa884948446d26b7d02c3a414ea5f164eabfb30133da7",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "8990e0dbd3602fa0bf593c7bc486e2c65ddf33aca96fa4e8548f9bd0c6d1c73b"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/passing_a_se_v5.png.import",
+      "source_descriptor_sha256": "c64ac67ab551cd8d52123bd5138bcf67a87a4a2a223f3b72e904017d1edb6454",
+      "import_descriptor_sha256": "ed5efd382727d2e869f935a773ff37eefd85215af6fcfe80752fbb545a736ebf",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "4a837e22611168e395a911c9aa01f6cd2d4d2db4fa12d0cc0d6a6fec4ae91eee"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/passing_a_sw_v5.png.import",
+      "source_descriptor_sha256": "ad4e846e037dd2017504a7eabc45e78a10ae053b56f19599beaf255122b2d230",
+      "import_descriptor_sha256": "7b09b57a950dc78523da35fd66d749d96e80fd63ad79df5f8b0cff3867b80e1e",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "3a202bbe80905c4f1763e570a487ea0578d436db7d193a69b505b5a3da1013a7"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/passing_b_ne_v5.png.import",
+      "source_descriptor_sha256": "ab8ff5cbaec92cbf9f230ee583f8eb79f2c9a3540d8b39f40a7cfc2296eb379c",
+      "import_descriptor_sha256": "07e04386ba4b9ff4538889a06640ec3962fe940eeba3b42b44aa03c52597ea4f",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "c693041f6e9f87a683cf3344509cf3efe359a989a333cf3d7ff6770618e4bb75"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/passing_b_nw_v5.png.import",
+      "source_descriptor_sha256": "3ef0a973b61e5ab11334f1321ad3cb3634def442f59e02b59a500dd26302a0b4",
+      "import_descriptor_sha256": "ce27c6404b6c1f24646d732188e7655a1a425804f62af925a415ebf0b63b710f",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "2d8fef5f485746740a256f159d273a63c181c4ace1ccfdd1565846a6af4d9a53"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/passing_b_se_v5.png.import",
+      "source_descriptor_sha256": "c98135d04bcbb8fcd7849b1d6393ac3b61fa43392213bf01a0b7445bf80bef6b",
+      "import_descriptor_sha256": "09fd08ac009b08463fcf0d432eef9b26ce92608f755014be4ac2a2969502950f",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "4a378292c99c073a9a88811a85b198689390d5e6183dca42ec998fd442d9c5c1"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/passing_b_sw_v5.png.import",
+      "source_descriptor_sha256": "2e99c49d13581f9c34dbd997cefa0163272dbd57afb4dee1ac766c5fa7c9631a",
+      "import_descriptor_sha256": "bb9debe050606ca5b944bc8e8e9fd34a3e486efeb81ea52f225c12897fa62ba7",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "4910ddfa902821f9aab71a89847c9d4f707fcc468af86fc2b7aa0359cc5dcbcf"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/walk_a_ne_v5.png.import",
+      "source_descriptor_sha256": "a34b614485f1d5e359351249d3fb24decedf8536bff4ad1558d2231300df0fea",
+      "import_descriptor_sha256": "c297dcdaf93291a5c3851403f2cf8b3c2ca952c5d658a2a91fd061a08bbb7e2c",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "738635dbed8ad97d7dc9bb9378c4d1d058058e0bf2e51d9ff666e0fee58814f8"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/walk_a_nw_v5.png.import",
+      "source_descriptor_sha256": "316a8f0e5e4a9182678bd82860a0daa197aa0bae3bc4238073de675d652552ab",
+      "import_descriptor_sha256": "0c8e1b614d198ebfd5c382168b5eeffc4eccdb49ce5eb39eb25509eb419d7f62",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "9404e258a12902a1320c5511c6a0472d953e15069b3142dbc3c166c421a54d71"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/walk_a_se_v5.png.import",
+      "source_descriptor_sha256": "44b52a13f01b35125fe55bb2012014c51ba96473b51f08995bff7f0083aaa79a",
+      "import_descriptor_sha256": "a364b18bb8ed8ec9824c6ff766912d8c0bedf6c617be6dca329eb8ef586c733f",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "c3c5af6ef676ce333fd0cbb71884586ce3ce4525b2fb95b2080a5ad992c12d85"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/walk_a_sw_v5.png.import",
+      "source_descriptor_sha256": "2ab147666708ebc1d379d6b14e97f44feb590a3694d66bc95c6bff50e6663083",
+      "import_descriptor_sha256": "1357cd65e9b3f44e40989cdc61986b6db216aa3a417453c0e4ef115a9f3c8f30",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "615e08a7c2be533530c4788f636016717908d7996223bb9ae7027cab312c8fb2"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/walk_b_ne_v5.png.import",
+      "source_descriptor_sha256": "18b8bc5e44bcdb805e496a4e9342935e4fd643e61d02223a7abe862d80b7c6ed",
+      "import_descriptor_sha256": "79e225dc9ad8574f4e4eaed67dcf2a5eaa1b9c416ca05eafccd518841b7dcda1",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "84b8f6ce6fbeb37ec256f73fcf3fa1bf826cd8ab1bebc26642207865306758ae"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/walk_b_nw2_v5.png.import",
+      "source_descriptor_sha256": "3a9f5ff0392072b7cccf05d2126cf04c9dc1030aef35b0e898569fabd6e379fe",
+      "import_descriptor_sha256": "42974172b51d7285dd15eef236235565c009e2610e8673ecb1d156dcf8bc7022",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "48ee10b859108882fa35aad058d1f4d055c89e773a1a87a74a659e2b1c6038ea"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/walk_b_se_v5.png.import",
+      "source_descriptor_sha256": "e0ffc285354eff7eae4f479d65ac1d65a7ebb4c33cb2ecf2d953bdcca5269402",
+      "import_descriptor_sha256": "7e0e90d2265cc0b6d7157b266029f11f202a40dda70ca61f2599b6e2259029e6",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "1b2fc625b37bcc41b8d821385575a2dc304b68c7ed0d7fc58b5b892ae88aeab1"
+    },
+    {
+      "descriptor": "assets/characters/wu_song_traits_20261006/walk_b_sw3_v5.png.import",
+      "source_descriptor_sha256": "c532dc90e7a999a6110cb42fb762528496bab66b20cd8fe69cfc28a479eec31e",
+      "import_descriptor_sha256": "06ad5c496a5eee59b4d2afd8d9b91658d5eda8d2afc017baaba355b32f0d8492",
+      "format": "BC7_RGBA",
+      "width": 1254,
+      "height": 1254,
+      "mipmaps": 10,
+      "bytes": 2106020,
+      "sha256": "850c91ca6c18ede43afa0e31d1f8e4252eadb33978993715c8296419334ed962"
+    }
+  ],
+  "cold_source_loads": [
+    {
+      "window": "baseline_cold1",
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "no pre-existing frames at cold observation [\"gongsun_sheng\", \"attack\", \"nw\"]",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "cold source resolves to visible frames",
+          "detail": [
+            "gongsun_sheng",
+            "attack",
+            "nw"
+          ],
+          "passed": true
+        },
+        {
+          "check": "no pre-existing frames at cold observation [\"wu_song\", \"attack\", \"ne\"]",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "cold source resolves to visible frames",
+          "detail": [
+            "wu_song",
+            "attack",
+            "ne"
+          ],
+          "passed": true
+        },
+        {
+          "check": "no pre-existing frames at cold observation [\"wu_song\", \"walk\", \"sw\"]",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "cold source resolves to visible frames",
+          "detail": [
+            "wu_song",
+            "walk",
+            "sw"
+          ],
+          "passed": true
+        },
+        {
+          "check": "all 26 immutable source paths reached",
+          "detail": 26,
+          "passed": true
+        },
+        {
+          "check": "expected actual storage format in package",
+          "detail": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "passed": true
+        },
+        {
+          "check": "native combat art grid rendered",
+          "detail": 96,
+          "passed": true
+        },
+        {
+          "check": "native combat art grid rendered",
+          "detail": 160,
+          "passed": true
+        }
+      ],
+      "textures": {
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_reach.png": 5,
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_recover.png": 5,
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_strike.png": 5,
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_windup.png": 5,
+        "res://assets/characters/gongsun_sheng_daily_20261017/idle.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/actions_ne_v6.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/actions_nw3_v7.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/actions_se_v6.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/actions_sw2_v6.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/idle_spacing_v4.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_ne_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_nw_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_se_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_sw_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_ne_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_nw_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_se_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_sw_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_ne_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_nw_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_se_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_sw_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_ne_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_nw2_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_se_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_sw3_v5.png": 5
+      },
+      "timings": [
+        {
+          "cpu_load_ms": 132.321,
+          "frames": 8,
+          "key": [
+            "gongsun_sheng",
+            "attack",
+            "nw"
+          ]
+        },
+        {
+          "cpu_load_ms": 51.463,
+          "frames": 6,
+          "key": [
+            "wu_song",
+            "attack",
+            "ne"
+          ]
+        },
+        {
+          "cpu_load_ms": 69.619,
+          "frames": 4,
+          "key": [
+            "wu_song",
+            "walk",
+            "sw"
+          ]
+        }
+      ]
+    },
+    {
+      "window": "packaged_cold1",
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "no pre-existing frames at cold observation [\"gongsun_sheng\", \"attack\", \"nw\"]",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "cold source resolves to visible frames",
+          "detail": [
+            "gongsun_sheng",
+            "attack",
+            "nw"
+          ],
+          "passed": true
+        },
+        {
+          "check": "no pre-existing frames at cold observation [\"wu_song\", \"attack\", \"ne\"]",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "cold source resolves to visible frames",
+          "detail": [
+            "wu_song",
+            "attack",
+            "ne"
+          ],
+          "passed": true
+        },
+        {
+          "check": "no pre-existing frames at cold observation [\"wu_song\", \"walk\", \"sw\"]",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "cold source resolves to visible frames",
+          "detail": [
+            "wu_song",
+            "walk",
+            "sw"
+          ],
+          "passed": true
+        },
+        {
+          "check": "all 26 immutable source paths reached",
+          "detail": 26,
+          "passed": true
+        },
+        {
+          "check": "expected actual storage format in package",
+          "detail": [
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22
+          ],
+          "passed": true
+        },
+        {
+          "check": "native combat art grid rendered",
+          "detail": 96,
+          "passed": true
+        },
+        {
+          "check": "native combat art grid rendered",
+          "detail": 160,
+          "passed": true
+        }
+      ],
+      "textures": {
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_reach.png": 22,
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_recover.png": 22,
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_strike.png": 22,
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_windup.png": 22,
+        "res://assets/characters/gongsun_sheng_daily_20261017/idle.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/actions_ne_v6.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/actions_nw3_v7.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/actions_se_v6.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/actions_sw2_v6.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/idle_spacing_v4.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_ne_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_nw_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_se_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_sw_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_ne_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_nw_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_se_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_sw_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_ne_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_nw_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_se_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_sw_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_ne_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_nw2_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_se_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_sw3_v5.png": 22
+      },
+      "timings": [
+        {
+          "cpu_load_ms": 17.764,
+          "frames": 8,
+          "key": [
+            "gongsun_sheng",
+            "attack",
+            "nw"
+          ]
+        },
+        {
+          "cpu_load_ms": 7.657,
+          "frames": 6,
+          "key": [
+            "wu_song",
+            "attack",
+            "ne"
+          ]
+        },
+        {
+          "cpu_load_ms": 15.966,
+          "frames": 4,
+          "key": [
+            "wu_song",
+            "walk",
+            "sw"
+          ]
+        }
+      ]
+    },
+    {
+      "window": "packaged_cold2",
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "no pre-existing frames at cold observation [\"gongsun_sheng\", \"attack\", \"nw\"]",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "cold source resolves to visible frames",
+          "detail": [
+            "gongsun_sheng",
+            "attack",
+            "nw"
+          ],
+          "passed": true
+        },
+        {
+          "check": "no pre-existing frames at cold observation [\"wu_song\", \"attack\", \"ne\"]",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "cold source resolves to visible frames",
+          "detail": [
+            "wu_song",
+            "attack",
+            "ne"
+          ],
+          "passed": true
+        },
+        {
+          "check": "no pre-existing frames at cold observation [\"wu_song\", \"walk\", \"sw\"]",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "cold source resolves to visible frames",
+          "detail": [
+            "wu_song",
+            "walk",
+            "sw"
+          ],
+          "passed": true
+        },
+        {
+          "check": "all 26 immutable source paths reached",
+          "detail": 26,
+          "passed": true
+        },
+        {
+          "check": "expected actual storage format in package",
+          "detail": [
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22,
+            22
+          ],
+          "passed": true
+        },
+        {
+          "check": "native combat art grid rendered",
+          "detail": 96,
+          "passed": true
+        },
+        {
+          "check": "native combat art grid rendered",
+          "detail": 160,
+          "passed": true
+        }
+      ],
+      "textures": {
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_reach.png": 22,
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_recover.png": 22,
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_strike.png": 22,
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_windup.png": 22,
+        "res://assets/characters/gongsun_sheng_daily_20261017/idle.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/actions_ne_v6.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/actions_nw3_v7.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/actions_se_v6.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/actions_sw2_v6.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/idle_spacing_v4.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_ne_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_nw_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_se_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_sw_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_ne_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_nw_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_se_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_sw_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_ne_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_nw_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_se_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_sw_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_ne_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_nw2_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_se_v5.png": 22,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_sw3_v5.png": 22
+      },
+      "timings": [
+        {
+          "cpu_load_ms": 13.916,
+          "frames": 8,
+          "key": [
+            "gongsun_sheng",
+            "attack",
+            "nw"
+          ]
+        },
+        {
+          "cpu_load_ms": 5.675,
+          "frames": 6,
+          "key": [
+            "wu_song",
+            "attack",
+            "ne"
+          ]
+        },
+        {
+          "cpu_load_ms": 9.675,
+          "frames": 4,
+          "key": [
+            "wu_song",
+            "walk",
+            "sw"
+          ]
+        }
+      ]
+    },
+    {
+      "window": "baseline_cold2",
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "no pre-existing frames at cold observation [\"gongsun_sheng\", \"attack\", \"nw\"]",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "cold source resolves to visible frames",
+          "detail": [
+            "gongsun_sheng",
+            "attack",
+            "nw"
+          ],
+          "passed": true
+        },
+        {
+          "check": "no pre-existing frames at cold observation [\"wu_song\", \"attack\", \"ne\"]",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "cold source resolves to visible frames",
+          "detail": [
+            "wu_song",
+            "attack",
+            "ne"
+          ],
+          "passed": true
+        },
+        {
+          "check": "no pre-existing frames at cold observation [\"wu_song\", \"walk\", \"sw\"]",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "cold source resolves to visible frames",
+          "detail": [
+            "wu_song",
+            "walk",
+            "sw"
+          ],
+          "passed": true
+        },
+        {
+          "check": "all 26 immutable source paths reached",
+          "detail": 26,
+          "passed": true
+        },
+        {
+          "check": "expected actual storage format in package",
+          "detail": [
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5,
+            5
+          ],
+          "passed": true
+        },
+        {
+          "check": "native combat art grid rendered",
+          "detail": 96,
+          "passed": true
+        },
+        {
+          "check": "native combat art grid rendered",
+          "detail": 160,
+          "passed": true
+        }
+      ],
+      "textures": {
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_reach.png": 5,
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_recover.png": 5,
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_strike.png": 5,
+        "res://assets/characters/gongsun_sheng_daily_20261017/attack_windup.png": 5,
+        "res://assets/characters/gongsun_sheng_daily_20261017/idle.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/actions_ne_v6.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/actions_nw3_v7.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/actions_se_v6.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/actions_sw2_v6.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/idle_spacing_v4.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_ne_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_nw_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_se_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_a_sw_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_ne_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_nw_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_se_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/passing_b_sw_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_ne_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_nw_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_se_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_a_sw_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_ne_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_nw2_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_se_v5.png": 5,
+        "res://assets/characters/wu_song_traits_20261006/walk_b_sw3_v5.png": 5
+      },
+      "timings": [
+        {
+          "cpu_load_ms": 109.931,
+          "frames": 8,
+          "key": [
+            "gongsun_sheng",
+            "attack",
+            "nw"
+          ]
+        },
+        {
+          "cpu_load_ms": 38.697,
+          "frames": 6,
+          "key": [
+            "wu_song",
+            "attack",
+            "ne"
+          ]
+        },
+        {
+          "cpu_load_ms": 70.033,
+          "frames": 4,
+          "key": [
+            "wu_song",
+            "walk",
+            "sw"
+          ]
+        }
+      ]
+    }
+  ],
+  "rendered_color_differences": [
+    {
+      "pair": 1,
+      "display_side_px": 96,
+      "sampled_sprite_pixels": 164256,
+      "mean_absolute_channel_difference": 7.548373676862134,
+      "p99_channel_difference": 49.0,
+      "maximum_channel_difference": 129
+    },
+    {
+      "pair": 1,
+      "display_side_px": 160,
+      "sampled_sprite_pixels": 426558,
+      "mean_absolute_channel_difference": 8.363741859254779,
+      "p99_channel_difference": 50.0,
+      "maximum_channel_difference": 170
+    },
+    {
+      "pair": 2,
+      "display_side_px": 96,
+      "sampled_sprite_pixels": 164256,
+      "mean_absolute_channel_difference": 7.548373676862134,
+      "p99_channel_difference": 49.0,
+      "maximum_channel_difference": 129
+    },
+    {
+      "pair": 2,
+      "display_side_px": 160,
+      "sampled_sprite_pixels": 426558,
+      "mean_absolute_channel_difference": 8.363741859254779,
+      "p99_channel_difference": 50.0,
+      "maximum_channel_difference": 170
+    }
+  ],
+  "payload_bytes": {
+    "baseline": 1349821400,
+    "candidate": 1381266396
+  },
+  "medians_across_two_runs_per_package": {
+    "baseline": {
+      "prep": {
+        "p95": 12.4625,
+        "p99": 13.468,
+        "max": 199.6365,
+        "over50": 1.0
+      },
+      "combat": {
+        "p95": 19.613999999999997,
+        "p99": 27.645,
+        "max": 111.548,
+        "over50": 4.0
+      }
+    },
+    "candidate": {
+      "prep": {
+        "p95": 12.100000000000001,
+        "p99": 12.5925,
+        "max": 142.89350000000002,
+        "over50": 1.0
+      },
+      "combat": {
+        "p95": 17.564,
+        "p99": 21.052999999999997,
+        "max": 56.6975,
+        "over50": 1.0
+      }
+    }
+  },
+  "windows": [
+    {
+      "window": "baseline_final1",
+      "candidate": false,
+      "prep": {
+        "frames": {
+          "count": 1242,
+          "max": 228.351,
+          "over50": 1,
+          "p95": 12.522,
+          "p99": 13.431
+        },
+        "peak_prepared_bytes": 331671342,
+        "pool": {
+          "hurt_directions": 8,
+          "paths": 41,
+          "unique_backing_textures": 44,
+          "unique_texture_bytes": 331671342
+        }
+      },
+      "combat": {
+        "count": 1118,
+        "max": 123.366,
+        "over50": 4,
+        "p95": 19.432,
+        "p99": 28.086
+      },
+      "last_wave_frame": {
+        "draw_calls": 1056,
+        "draw_signal_ms": 3.381,
+        "enemy_count": -1,
+        "movers": 146,
+        "ms": 25.314,
+        "new_animations": [
+          "unit|guan_gong|idle|se"
+        ],
+        "physics_prev_ms": 7.686,
+        "physics_ticks": 1,
+        "pre_draw_ms": 21.933,
+        "process_prev_ms": 8.2,
+        "t": 2885.839,
+        "viewport_cpu_ms": 1.20500004291534,
+        "viewport_gpu_ms": 1.692999958992,
+        "wave": 30,
+        "wave_changed": true
+      },
+      "three_slowest": [
+        {
+          "draw_calls": 1046,
+          "draw_signal_ms": 2.366,
+          "enemy_count": 177,
+          "movers": 183,
+          "ms": 123.366,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v2_gongsun_sheng_daily_attack_nw.tres"
+          ],
+          "physics_prev_ms": 7.686,
+          "physics_ticks": 4,
+          "pre_draw_ms": 121.0,
+          "process_prev_ms": 8.2,
+          "t": 3102.835,
+          "viewport_cpu_ms": 0.954999983310699,
+          "viewport_gpu_ms": 1.70700001716614,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1240,
+          "draw_signal_ms": 2.123,
+          "enemy_count": 90,
+          "movers": 99,
+          "ms": 96.673,
+          "new_animations": [
+            "unit|song_jiang|idle|nw",
+            "unit|song_jiang|walk|nw",
+            "unit|hua_rong|idle|nw",
+            "unit|hua_rong|walk|nw",
+            "ordinary_character|res://assets/anim/character_traits_v5_wu_song_gait_idle_sw.tres",
+            "ordinary_character|res://assets/anim/character_traits_v5_wu_song_gait_walk_sw.tres"
+          ],
+          "physics_prev_ms": 7.695,
+          "physics_ticks": 4,
+          "pre_draw_ms": 94.55,
+          "process_prev_ms": 18.824,
+          "t": 9968.938,
+          "viewport_cpu_ms": 0.76800000667572,
+          "viewport_gpu_ms": 1.77600002288818,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1221,
+          "draw_signal_ms": 2.531,
+          "enemy_count": 90,
+          "movers": 100,
+          "ms": 85.515,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v5_wu_song_gait_idle_nw.tres",
+            "ordinary_character|res://assets/anim/character_traits_v5_wu_song_gait_walk_nw.tres",
+            "ordinary_character|res://assets/anim/character_traits_v5_lin_chong_gait_idle_nw.tres",
+            "ordinary_character|res://assets/anim/character_traits_v5_lin_chong_gait_walk_nw.tres"
+          ],
+          "physics_prev_ms": 7.695,
+          "physics_ticks": 1,
+          "pre_draw_ms": 82.984,
+          "process_prev_ms": 18.824,
+          "t": 9872.265,
+          "viewport_cpu_ms": 0.632000029087067,
+          "viewport_gpu_ms": 1.77499997615814,
+          "wave": 30,
+          "wave_changed": false
+        }
+      ],
+      "first_lookup_frame_intervals": {
+        "gongsun_attack_nw": [
+          123.366
+        ],
+        "wu_song_attack_ne": [
+          82.587
+        ],
+        "wu_song_walk_sw": [
+          96.673
+        ]
+      },
+      "slowest_infantry_hurt_first_use_ms": 22.334,
+      "infantry_hurt_first_use_per_frame_ms": [
+        22.334,
+        19.027,
+        16.823,
+        18.688
+      ],
+      "slow_frames_with_new_animations": 4,
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal battle tick scheduled the actual upcoming wave",
+          "detail": 29,
+          "passed": true
+        },
+        {
+          "check": "prefetched textures remain within budget",
+          "detail": 331671342,
+          "passed": true
+        },
+        {
+          "check": "last wave and sustained combat",
+          "detail": 1118,
+          "passed": true
+        },
+        {
+          "check": "unused warmed frames released on battle exit",
+          "detail": null,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "window": "packaged_final1",
+      "candidate": true,
+      "prep": {
+        "frames": {
+          "count": 1252,
+          "max": 130.769,
+          "over50": 1,
+          "p95": 12.214,
+          "p99": 12.642
+        },
+        "peak_prepared_bytes": 331671342,
+        "pool": {
+          "hurt_directions": 8,
+          "paths": 41,
+          "unique_backing_textures": 44,
+          "unique_texture_bytes": 331671342
+        }
+      },
+      "combat": {
+        "count": 1255,
+        "max": 56.766,
+        "over50": 1,
+        "p95": 17.303,
+        "p99": 21.171
+      },
+      "last_wave_frame": {
+        "draw_calls": 1056,
+        "draw_signal_ms": 1.473,
+        "enemy_count": -1,
+        "movers": 146,
+        "ms": 26.49,
+        "new_animations": [
+          "unit|guan_gong|idle|se"
+        ],
+        "physics_prev_ms": 5.152,
+        "physics_ticks": 1,
+        "pre_draw_ms": 25.017,
+        "process_prev_ms": 5.068,
+        "t": 2894.893,
+        "viewport_cpu_ms": 0.592000007629395,
+        "viewport_gpu_ms": 1.9650000333786,
+        "wave": 30,
+        "wave_changed": true
+      },
+      "three_slowest": [
+        {
+          "draw_calls": 1052,
+          "draw_signal_ms": 1.431,
+          "enemy_count": 177,
+          "movers": 183,
+          "ms": 56.766,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v7_wu_song_combat_attack_ne.tres",
+            "unit|hua_rong|attack|se",
+            "unit|guan_gong|idle|sw",
+            "unit|guan_gong|attack|sw",
+            "unit|guan_gong|attack|se",
+            "unit|guan_gong|idle|ne",
+            "unit|guan_gong|attack|ne"
+          ],
+          "physics_prev_ms": 5.152,
+          "physics_ticks": 1,
+          "pre_draw_ms": 55.335,
+          "process_prev_ms": 5.068,
+          "t": 2962.575,
+          "viewport_cpu_ms": 0.515999972820282,
+          "viewport_gpu_ms": 2.01200008392334,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1053,
+          "draw_signal_ms": 1.5,
+          "enemy_count": -1,
+          "movers": 87,
+          "ms": 32.033,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v12_lin_chong_hurt_hurt_sw.tres"
+          ],
+          "physics_prev_ms": 3.951,
+          "physics_ticks": 1,
+          "pre_draw_ms": 30.533,
+          "process_prev_ms": 9.071,
+          "t": 11518.037,
+          "viewport_cpu_ms": 0.796999990940094,
+          "viewport_gpu_ms": 2.01999998092651,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1349,
+          "draw_signal_ms": 2.038,
+          "enemy_count": -1,
+          "movers": 178,
+          "ms": 31.349,
+          "new_animations": [
+            "unit|guan_dao|idle|nw",
+            "unit|guan_dao|idle|sw",
+            "unit|guan_dao|walk|nw",
+            "unit|guan_dao|walk|sw",
+            "unit|guan_gong|idle|nw",
+            "unit|guan_gong|walk|nw",
+            "unit|guan_gong|attack|nw",
+            "unit|guan_dao|attack|sw",
+            "unit|guan_dao|attack|nw",
+            "unit|guan_dao|idle|se",
+            "unit|guan_dao|idle|ne",
+            "unit|guan_dao|walk|ne",
+            "unit|guan_dao|attack|ne",
+            "legacy|shi_wengong|walk",
+            "unit|shi_wengong|walk|nw"
+          ],
+          "physics_prev_ms": 5.152,
+          "physics_ticks": 1,
+          "pre_draw_ms": 29.311,
+          "process_prev_ms": 5.068,
+          "t": 3445.012,
+          "viewport_cpu_ms": 0.545000016689301,
+          "viewport_gpu_ms": 2.66899991035461,
+          "wave": 30,
+          "wave_changed": false
+        }
+      ],
+      "first_lookup_frame_intervals": {
+        "gongsun_attack_nw": [
+          19.681
+        ],
+        "wu_song_attack_ne": [
+          56.766
+        ],
+        "wu_song_walk_sw": [
+          17.903
+        ]
+      },
+      "slowest_infantry_hurt_first_use_ms": 23.139,
+      "infantry_hurt_first_use_per_frame_ms": [
+        17.67,
+        23.139,
+        19.62,
+        15.589,
+        20.508
+      ],
+      "slow_frames_with_new_animations": 1,
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal battle tick scheduled the actual upcoming wave",
+          "detail": 29,
+          "passed": true
+        },
+        {
+          "check": "prefetched textures remain within budget",
+          "detail": 331671342,
+          "passed": true
+        },
+        {
+          "check": "each of the eight infantry hurt animations is prepared or already decoded",
+          "detail": {
+            "hurt_directions": 8,
+            "paths": 41,
+            "unique_backing_textures": 44,
+            "unique_texture_bytes": 331671342
+          },
+          "passed": true
+        },
+        {
+          "check": "staged bytes account for each backing texture only once",
+          "detail": {
+            "hurt_directions": 8,
+            "paths": 41,
+            "unique_backing_textures": 44,
+            "unique_texture_bytes": 331671342
+          },
+          "passed": true
+        },
+        {
+          "check": "last wave and sustained combat",
+          "detail": 1255,
+          "passed": true
+        },
+        {
+          "check": "unused warmed frames released on battle exit",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "two directional frames charge a single backing atlas",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "releasing the first direction retains the shared charge",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "releasing the last direction frees the atlas charge",
+          "detail": null,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "window": "packaged_final2",
+      "candidate": true,
+      "prep": {
+        "frames": {
+          "count": 1249,
+          "max": 155.018,
+          "over50": 1,
+          "p95": 11.986,
+          "p99": 12.543
+        },
+        "peak_prepared_bytes": 331671342,
+        "pool": {
+          "hurt_directions": 8,
+          "paths": 41,
+          "unique_backing_textures": 44,
+          "unique_texture_bytes": 331671342
+        }
+      },
+      "combat": {
+        "count": 1249,
+        "max": 56.629,
+        "over50": 1,
+        "p95": 17.825,
+        "p99": 20.935
+      },
+      "last_wave_frame": {
+        "draw_calls": 1056,
+        "draw_signal_ms": 1.873,
+        "enemy_count": -1,
+        "movers": 146,
+        "ms": 27.916,
+        "new_animations": [
+          "unit|guan_gong|idle|se"
+        ],
+        "physics_prev_ms": 5.631,
+        "physics_ticks": 1,
+        "pre_draw_ms": 26.043,
+        "process_prev_ms": 5.226,
+        "t": 2882.222,
+        "viewport_cpu_ms": 0.662000000476837,
+        "viewport_gpu_ms": 2.43799996376038,
+        "wave": 30,
+        "wave_changed": true
+      },
+      "three_slowest": [
+        {
+          "draw_calls": 1052,
+          "draw_signal_ms": 1.638,
+          "enemy_count": 177,
+          "movers": 183,
+          "ms": 56.629,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v7_wu_song_combat_attack_ne.tres",
+            "unit|hua_rong|attack|se",
+            "unit|guan_gong|idle|sw",
+            "unit|guan_gong|attack|sw",
+            "unit|guan_gong|attack|se",
+            "unit|guan_gong|idle|ne",
+            "unit|guan_gong|attack|ne"
+          ],
+          "physics_prev_ms": 5.631,
+          "physics_ticks": 1,
+          "pre_draw_ms": 54.991,
+          "process_prev_ms": 5.226,
+          "t": 2951.087,
+          "viewport_cpu_ms": 0.652999997138977,
+          "viewport_gpu_ms": 1.52999997138977,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1188,
+          "draw_signal_ms": 2.266,
+          "enemy_count": -1,
+          "movers": 99,
+          "ms": 38.022,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v5_lin_chong_gait_idle_nw.tres",
+            "ordinary_character|res://assets/anim/character_traits_v5_lin_chong_gait_walk_nw.tres",
+            "ordinary_character|res://assets/anim/character_traits_v5_wu_song_gait_idle_nw.tres",
+            "ordinary_character|res://assets/anim/character_traits_v5_wu_song_gait_walk_nw.tres"
+          ],
+          "physics_prev_ms": 4.641,
+          "physics_ticks": 1,
+          "pre_draw_ms": 35.756,
+          "process_prev_ms": 6.046,
+          "t": 10020.461,
+          "viewport_cpu_ms": 0.676999986171722,
+          "viewport_gpu_ms": 1.94900000095367,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1339,
+          "draw_signal_ms": 2.584,
+          "enemy_count": -1,
+          "movers": 178,
+          "ms": 33.618,
+          "new_animations": [
+            "unit|guan_dao|idle|nw",
+            "unit|guan_dao|idle|sw",
+            "unit|guan_dao|walk|nw",
+            "unit|guan_dao|walk|sw",
+            "unit|guan_gong|idle|nw",
+            "unit|guan_gong|walk|nw",
+            "unit|guan_gong|attack|nw",
+            "unit|guan_dao|attack|sw",
+            "unit|guan_dao|attack|nw",
+            "unit|guan_dao|idle|se",
+            "unit|guan_dao|idle|ne",
+            "unit|guan_dao|walk|ne",
+            "unit|guan_dao|attack|ne",
+            "legacy|shi_wengong|walk",
+            "unit|shi_wengong|walk|nw"
+          ],
+          "physics_prev_ms": 5.631,
+          "physics_ticks": 1,
+          "pre_draw_ms": 31.034,
+          "process_prev_ms": 5.226,
+          "t": 3429.407,
+          "viewport_cpu_ms": 0.958000004291534,
+          "viewport_gpu_ms": 1.43900001049042,
+          "wave": 30,
+          "wave_changed": false
+        }
+      ],
+      "first_lookup_frame_intervals": {
+        "gongsun_attack_nw": [
+          28.367
+        ],
+        "wu_song_attack_ne": [
+          56.629
+        ],
+        "wu_song_walk_sw": [
+          26.573
+        ]
+      },
+      "slowest_infantry_hurt_first_use_ms": 16.287,
+      "infantry_hurt_first_use_per_frame_ms": [
+        16.287,
+        15.828,
+        12.081,
+        11.231
+      ],
+      "slow_frames_with_new_animations": 1,
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal battle tick scheduled the actual upcoming wave",
+          "detail": 29,
+          "passed": true
+        },
+        {
+          "check": "prefetched textures remain within budget",
+          "detail": 331671342,
+          "passed": true
+        },
+        {
+          "check": "each of the eight infantry hurt animations is prepared or already decoded",
+          "detail": {
+            "hurt_directions": 8,
+            "paths": 41,
+            "unique_backing_textures": 44,
+            "unique_texture_bytes": 331671342
+          },
+          "passed": true
+        },
+        {
+          "check": "staged bytes account for each backing texture only once",
+          "detail": {
+            "hurt_directions": 8,
+            "paths": 41,
+            "unique_backing_textures": 44,
+            "unique_texture_bytes": 331671342
+          },
+          "passed": true
+        },
+        {
+          "check": "last wave and sustained combat",
+          "detail": 1249,
+          "passed": true
+        },
+        {
+          "check": "unused warmed frames released on battle exit",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "two directional frames charge a single backing atlas",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "releasing the first direction retains the shared charge",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "releasing the last direction frees the atlas charge",
+          "detail": null,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "window": "baseline_final2",
+      "candidate": false,
+      "prep": {
+        "frames": {
+          "count": 1247,
+          "max": 170.922,
+          "over50": 1,
+          "p95": 12.403,
+          "p99": 13.505
+        },
+        "peak_prepared_bytes": 331671342,
+        "pool": {
+          "hurt_directions": 8,
+          "paths": 41,
+          "unique_backing_textures": 44,
+          "unique_texture_bytes": 331671342
+        }
+      },
+      "combat": {
+        "count": 1133,
+        "max": 99.73,
+        "over50": 4,
+        "p95": 19.796,
+        "p99": 27.204
+      },
+      "last_wave_frame": {
+        "draw_calls": 1056,
+        "draw_signal_ms": 2.232,
+        "enemy_count": -1,
+        "movers": 146,
+        "ms": 24.594,
+        "new_animations": [
+          "unit|guan_gong|idle|se"
+        ],
+        "physics_prev_ms": 8.247,
+        "physics_ticks": 1,
+        "pre_draw_ms": 22.362,
+        "process_prev_ms": 7.931,
+        "t": 2882.692,
+        "viewport_cpu_ms": 0.815999984741211,
+        "viewport_gpu_ms": 0.953000009059906,
+        "wave": 30,
+        "wave_changed": true
+      },
+      "three_slowest": [
+        {
+          "draw_calls": 1039,
+          "draw_signal_ms": 3.621,
+          "enemy_count": 177,
+          "movers": 183,
+          "ms": 99.73,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v2_gongsun_sheng_daily_attack_nw.tres"
+          ],
+          "physics_prev_ms": 8.247,
+          "physics_ticks": 3,
+          "pre_draw_ms": 96.109,
+          "process_prev_ms": 7.931,
+          "t": 3083.445,
+          "viewport_cpu_ms": 1.08800005912781,
+          "viewport_gpu_ms": 1.66100001335144,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1227,
+          "draw_signal_ms": 3.218,
+          "enemy_count": 90,
+          "movers": 100,
+          "ms": 85.989,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v5_wu_song_gait_idle_nw.tres",
+            "ordinary_character|res://assets/anim/character_traits_v5_wu_song_gait_walk_nw.tres",
+            "ordinary_character|res://assets/anim/character_traits_v5_lin_chong_gait_idle_nw.tres",
+            "ordinary_character|res://assets/anim/character_traits_v5_lin_chong_gait_walk_nw.tres"
+          ],
+          "physics_prev_ms": 6.197,
+          "physics_ticks": 1,
+          "pre_draw_ms": 82.771,
+          "process_prev_ms": 17.324,
+          "t": 9892.895,
+          "viewport_cpu_ms": 0.910000026226044,
+          "viewport_gpu_ms": 0.505999982357025,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1039,
+          "draw_signal_ms": 2.371,
+          "enemy_count": 177,
+          "movers": 183,
+          "ms": 80.654,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v7_wu_song_combat_attack_ne.tres",
+            "unit|hua_rong|attack|se",
+            "unit|guan_gong|idle|sw",
+            "unit|guan_gong|attack|sw",
+            "unit|guan_gong|attack|se",
+            "unit|guan_gong|idle|ne",
+            "unit|guan_gong|attack|ne"
+          ],
+          "physics_prev_ms": 8.247,
+          "physics_ticks": 1,
+          "pre_draw_ms": 78.283,
+          "process_prev_ms": 7.931,
+          "t": 2983.715,
+          "viewport_cpu_ms": 1.26499998569489,
+          "viewport_gpu_ms": 0.968999981880188,
+          "wave": 30,
+          "wave_changed": false
+        }
+      ],
+      "first_lookup_frame_intervals": {
+        "gongsun_attack_nw": [
+          99.73
+        ],
+        "wu_song_attack_ne": [
+          80.654
+        ],
+        "wu_song_walk_sw": [
+          69.29
+        ]
+      },
+      "slowest_infantry_hurt_first_use_ms": 23.31,
+      "infantry_hurt_first_use_per_frame_ms": [
+        23.31,
+        16.962,
+        16.375,
+        21.174
+      ],
+      "slow_frames_with_new_animations": 4,
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal battle tick scheduled the actual upcoming wave",
+          "detail": 29,
+          "passed": true
+        },
+        {
+          "check": "prefetched textures remain within budget",
+          "detail": 331671342,
+          "passed": true
+        },
+        {
+          "check": "last wave and sustained combat",
+          "detail": 1133,
+          "passed": true
+        },
+        {
+          "check": "unused warmed frames released on battle exit",
+          "detail": null,
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "visual_parity": {
+    "lookups": 112,
+    "nonempty_lookups": 108,
+    "ordered_frames": 328,
+    "maps_equal": true
+  },
+  "restore_qa": {
+    "source_build": 27290244,
+    "checks": [
+      {
+        "check": "startup",
+        "detail": {
+          "ok": true,
+          "progress_recovered": 0,
+          "settlement_authorized": false,
+          "startup_checked": true
+        },
+        "passed": true
+      },
+      {
+        "check": "continued real stock save from menu",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "battle reached",
+        "detail": {
+          "generation": 1,
+          "ok": true,
+          "paused": true,
+          "steam_credit": false
+        },
+        "passed": true
+      },
+      {
+        "check": "classic 30 identity",
+        "detail": {
+          "level_id": "",
+          "mode": "defense",
+          "waves": 30
+        },
+        "passed": true
+      },
+      {
+        "check": "normal combat phase",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "old timer and wave retained",
+        "detail": 22.0,
+        "passed": true
+      },
+      {
+        "check": "restored battle keeps simulating after resume",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "old save immediately forecasts wave 12",
+        "detail": {
+          "panel": true,
+          "paused": false,
+          "shown": true
+        },
+        "passed": true
+      },
+      {
+        "check": "real click centers lane 1 without orders or fog change",
+        "detail": {
+          "actual": "(0.0, 1040.0)",
+          "expected": "(0.0, 1040.0)",
+          "target": "(0.0, 1040.0)"
+        },
+        "passed": true
+      },
+      {
+        "check": "restored battle schedules the restored upcoming wave without a restart",
+        "detail": null,
+        "passed": true
+      }
+    ],
+    "unchanged_records": [
+      {
+        "sha256": "23cfff057e08f9c57fa1fcc9f9ae0e48be62e58ae09f57443f6263db98511384",
+        "bytes": 3927194
+      },
+      {
+        "sha256": "5f78311f0d9528faae45ecb2c3f53399bb60034bae019d7567be4e403508cafa",
+        "bytes": 513
+      }
+    ]
+  }
+}

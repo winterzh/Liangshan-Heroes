@@ -47,13 +47,23 @@ WINDOWS_OPENING_PORTRAITS = (
 # dimensions and regenerate the mip chain in the Windows export copy.
 WINDOWS_OPENING_PORTRAIT_SIDE = 627
 
+# First use of these large, multi-texture actions was visible in the Windows
+# frame timings. Resolve their dependencies from the authored directions so
+# frame order, atlas regions and draw offsets stay authored in SpriteFrames.
+WINDOWS_COMBAT_ANIMATIONS = (
+    "character_traits_v2_gongsun_sheng_daily_attack",
+    "character_traits_v7_wu_song_combat_attack",
+    "character_traits_v5_wu_song_gait_walk",
+)
+
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _texture_cache(project, descriptor):
-    remap = re.search(rb'(?m)^path="res://(\.godot/imported/[\w.-]+\.ctex)"\r?$', descriptor)
+def _texture_cache(project, descriptor, variant=""):
+    remap_key = ("path." + variant if variant else "path").encode("ascii")
+    remap = re.search(rb'(?m)^' + re.escape(remap_key) + rb'="res://(\.godot/imported/[\w.-]+\.ctex)"\r?$', descriptor)
     if remap is None:
         raise RuntimeError("A Windows texture is missing its standard import path")
     cache = project / remap[1].decode("ascii")
@@ -116,6 +126,60 @@ def prepare_windows_opening_portraits(project):
 
 def windows_opening_portrait_receipt(project, prepared):
     return _windows_texture_import_receipt(project, prepared, 2, WINDOWS_OPENING_PORTRAIT_SIDE)
+
+
+def windows_combat_texture_descriptors(project):
+    descriptors = set()
+    for family in WINDOWS_COMBAT_ANIMATIONS:
+        for direction in ("se", "sw", "ne", "nw"):
+            animation = project / f"assets/anim/{family}_{direction}.tres"
+            paths = re.findall(r'type="Texture2D" path="res://([^"]+)"', animation.read_text(encoding="utf-8"))
+            if not paths:
+                raise RuntimeError("Windows combat animation has no texture dependencies: " + animation.name)
+            for path in paths:
+                artwork = PurePosixPath(path)
+                if artwork.parts[:2] != ("assets", "characters") or ".." in artwork.parts or artwork.suffix != ".png":
+                    raise RuntimeError("Unexpected Windows combat animation texture: " + path)
+                descriptors.add(path + ".import")
+    return sorted(descriptors)
+
+
+def prepare_windows_combat_textures(project):
+    prepared = _prepare_windows_texture_imports(
+        project, windows_combat_texture_descriptors(project), b"compress/mode", b"0", b"2", b"true")
+    for entry in prepared:
+        descriptor = project / entry["descriptor"]
+        data = descriptor.read_bytes()
+        updated, count = re.subn(rb"(?m)^compress/high_quality=false(?=\r?$)",
+                                 b"compress/high_quality=true", data)
+        if count != 1:
+            raise RuntimeError("Unexpected Windows combat texture quality option: " + entry["descriptor"])
+        descriptor.write_bytes(updated)
+    return prepared
+
+
+def windows_combat_texture_receipt(project, prepared):
+    assets = []
+    for entry in prepared:
+        descriptor = project / entry["descriptor"]
+        data = descriptor.read_bytes()
+        cache = _texture_cache(project, data, "bptc")
+        with cache.open("rb") as stream:
+            header = stream.read(56)
+        with descriptor.with_suffix("").open("rb") as stream:
+            png = stream.read(24)
+        if len(header) != 56 or header[:4] != b"GST2" or png[:8] != b"\x89PNG\r\n\x1a\n":
+            raise RuntimeError("Invalid Windows combat texture: " + entry["descriptor"])
+        width, height = struct.unpack_from("<II", header, 8)
+        storage, mipmaps, pixel_format = (struct.unpack_from("<I", header, offset)[0]
+                                          for offset in (36, 44, 48))
+        # GST2 stores logical dimensions ahead of the block-padded GPU image.
+        if (width, height) != struct.unpack_from(">II", png, 16) or storage != 0 or pixel_format != 22 or mipmaps == 0:
+            raise RuntimeError("Expected a mipmapped BC7 texture at its original logical size: " + entry["descriptor"])
+        assets.append({**entry, "import_descriptor_sha256": hashlib.sha256(data).hexdigest(),
+                       "format": "BC7_RGBA", "width": width, "height": height, "mipmaps": mipmaps,
+                       "bytes": cache.stat().st_size, "sha256": sha(cache)})
+    return assets
 
 
 def allowed(name):
@@ -203,6 +267,7 @@ def main():
         shutil.copytree(qa / "project/.godot/imported", project / ".godot/imported")
         prepared_surfaces = prepare_windows_surface_imports(project)
         prepared_portraits = prepare_windows_opening_portraits(project)
+        prepared_combat_textures = prepare_windows_combat_textures(project)
         receipt["native_dependencies"] = install_native(project)
         if receipt["native_dependencies"] != proof["native_dependencies"]:
             raise RuntimeError("Native dependencies changed after QA")
@@ -253,6 +318,7 @@ def main():
             if name == "import":
                 receipt["windows_surface_imports"] = windows_surface_import_receipt(project, prepared_surfaces)
                 receipt["windows_opening_portraits"] = windows_opening_portrait_receipt(project, prepared_portraits)
+                receipt["windows_combat_textures"] = windows_combat_texture_receipt(project, prepared_combat_textures)
                 identity_generation = generate(project)
                 with (run / "content_identity_generation.json").open("x", encoding="utf-8") as output:
                     output.write(json.dumps(identity_generation, indent=2) + "\n")
@@ -263,6 +329,8 @@ def main():
                     raise RuntimeError("Windows ground texture imports changed during export")
                 if receipt["windows_opening_portraits"] != windows_opening_portrait_receipt(project, prepared_portraits):
                     raise RuntimeError("Windows opening portrait imports changed during export")
+                if receipt["windows_combat_textures"] != windows_combat_texture_receipt(project, prepared_combat_textures):
+                    raise RuntimeError("Windows combat texture imports changed during export")
         pack = exe.with_suffix(".pck")
         if pack.is_file() != args.split_pck:
             raise RuntimeError("Exported payload layout does not match the selected preset")
