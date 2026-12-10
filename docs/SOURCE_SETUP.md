@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-10 八幕战役重塑总计划落盘与队列切换（C0）
+
+纯文档同步，未改动游戏代码与资产（未动 `main`、未上传 Steam）：在 `codex/sync-20260905-stable` 新增 `docs/CAMPAIGN_REWORK_PLAN_20261210.md`，切换 `docs/NIGHTLY_QUEUE.md` 为 `C0 → C5` 战役重塑队列，并同步入口文档，后续按序列推进 `C1-A` / `C1-B` / `C2` 等条目。
+
 ## 2026-12-10 Build 27250046/27252273 SPLIT_ID 纠偏、27 进程旧档兼容与冻结导出（N7 阶段收尾）
 
 在 `codex/sync-20260905-stable` 提交 `scripts/run_campaign_save_version.gd`（`d1b3810c`，登记 Build `27252273` 并纠偏 Build `27250046`/`27252273` 真实域哈希 `SPLIT_ID`）与结构化兼容收据 `qa/battle_entry_timing_20261116/windows_build_27252273_compat_d1b3810c.json`（未动 `main`、未上传 Steam）。实机验证：Build `27252273` 9 模式 27 进程 **270/270 PASS**、Build `27250046` `level1` 实机抽检 PASS、`d1b3810c` 隔离冻结 `Windows Steam Split` 导出 `EXPORT_RC=0`（`content_version` `source-v1:f80a7d14...`、真实 `SPLIT_ID` `89183f23...`、`LiangshanHeroes.pck` SHA-256 `2e47afee...`）、`steam_package_probe.gd` **1,742/1,742 PASS**、3 DLL `exe_smoke` 与 `1280×720` Vulkan 离线冒烟全绿（临时目录 `D:\CodexTemp\compat_27252273` 与 `D:\CodexTemp\lsh_win_candidate_n7` 已清理，工作区 0 未跟踪 `.import` 残留）；2 轮独占 600 秒长测因中途他项目 `盲盒`/`修仙分身` Godot 进程并发触发 25s 源码哈希超时，原始证据保留于 `D:\CodexTemp\shuihu_n7_soak_20261210` 与 `_run2` 待静默窗口补跑。

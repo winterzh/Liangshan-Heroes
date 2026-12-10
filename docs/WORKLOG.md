@@ -1,5 +1,11 @@
 # 开发日志
 
+## 2026-12-10 八幕战役重塑总计划落盘与队列切换（C0）
+
+完成全八幕源码级体验审计并整合用户已拍板蓝图，正式将后续主线写入仓库文档（未动 `main`、未上传 Steam）：
+- 新增 [CAMPAIGN_REWORK_PLAN_20261210.md](CAMPAIGN_REWORK_PLAN_20261210.md)，合并 5 条已锁定原则（先里后外 1→8 幕、冻结永久数值成长、优先复用 `defs.gd` 现成大将、方案 A 旧中途档处理、零外部真人试玩依赖）与八幕逐关源码体检改造清单。
+- 将 [NIGHTLY_QUEUE.md](NIGHTLY_QUEUE.md) 归档 N1–N7 维护队列，切换为 `C0 → C5` 战役重塑执行队列，并同步 `docs/README.md`、`docs/DEVELOPMENT_PLAN.md`、`docs/PROJECT_STATUS.md` 与 `docs/SOURCE_SETUP.md`。
+
 ## 2026-12-10 Build 27250046/27252273 SPLIT_ID 纠偏、27 进程旧档兼容 270/270 与候选导出全绿（N7，长测待静默窗口）
 
 推进队列 **N7**（未动 `main`、未上传 Steam），在实机运行已发布 Steam Build `27252273` EXE 落盘旧档时**发现并修复一处严重线上升版旧档兼容缺陷**，并完成 27 进程旧档闭环与新版冻结导出全套探针／冒烟：
