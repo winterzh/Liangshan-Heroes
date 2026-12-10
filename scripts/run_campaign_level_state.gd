@@ -19,8 +19,8 @@ const SCRIPTS := {
 const FIELDS := {
 	"level1": {
 		"int": "st core_dead delivered distraction_serial controls_generation bai_arrival_serial",
-		"bool": "drug_done attention_missed clean_trial scoop_prepared sale_drugged suspicion_seen cover_restored force_started victory depart_requested bai_arrival_auto",
-		"float": "rest_t exposure smoke_t attention_left team_t convoy_entry_t bai_unload_t",
+		"bool": "drug_done attention_missed clean_trial scoop_prepared sale_drugged suspicion_seen cover_restored force_started victory depart_requested bai_arrival_auto wake_warned wake_triggered auto_haul",
+		"float": "rest_t exposure smoke_t attention_left team_t convoy_entry_t bai_unload_t inspect_left decoy_cd wake_left stuck_check_t",
 		"text": "cargo_plan cargo_objective_cache wine_step", "strings": "suspicious_keys",
 		"index_text": "cargo_assignments", "index_bool": "cargo_ready", "index_int": "force_attempts",
 		"unit": "cart yang", "units": "convoy bundles actors", "index_unit": "cargo empty_cargo",

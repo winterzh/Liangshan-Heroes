@@ -7,7 +7,7 @@ extends RefCounted
 ## prepare() never installs Battle fields, connects signals, attaches or activates.
 const SCHEMA := "defense_unit_graph_v2"
 const LEVEL3_SCHEMA := "level3_unit_graph_v1"
-const LEVEL1_SCHEMA := "level1_unit_graph_v2"
+const LEVEL1_SCHEMA := "level1_unit_graph_v3"
 const LEVEL6_SCHEMA := "level6_unit_graph_v2"
 const LEVEL2_SCHEMA := "level2_unit_graph_v1"
 const LEVEL5_SCHEMA := "level5_unit_graph_v1"

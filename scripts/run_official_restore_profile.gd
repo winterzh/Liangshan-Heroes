@@ -22,7 +22,7 @@ const CLASSIC_ID := "classic_30_v1"
 const ZHU_ID := "campaign_level3_v3"
 # Eleven distinct loads cannot be inferred from the old three-load profile.
 # The old profile is rejected by the existing slot/core gates, never migrated.
-const HG_ID := "campaign_level1_v2"
+const HG_ID := "campaign_level1_v3"
 const YEZHU_ID := "campaign_level6_v2"
 const JIANG_ID := "campaign_level2_v2"
 const LIAN_ID := "campaign_level4_v1"
@@ -41,6 +41,7 @@ const PLAYER_CAMPAIGN_CONTEXTS := [ZHU_CONTEXT, LIAN_CONTEXT, DAMING_CONTEXT, GA
 # 以便明确告知玩家已保留通关进度与演义印，并提供「重新出征本幕」直达入口。
 const RETIRED_CAMPAIGN_PROFILES := {
 	"campaign_level6_v1": "level6",
+	"campaign_level1_v2": "level1",
 }
 
 

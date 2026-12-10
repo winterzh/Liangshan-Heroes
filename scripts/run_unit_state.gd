@@ -9,7 +9,7 @@ extends RefCounted
 ## Six visual caches are regenerated; wheel angle is not gameplay/save state.
 const SCHEMA := "defense_unit_state_v2"
 const LEVEL3_SCHEMA := "level3_unit_state_v1"
-const LEVEL1_SCHEMA := "level1_unit_state_v2"
+const LEVEL1_SCHEMA := "level1_unit_state_v3"
 const LEVEL6_SCHEMA := "level6_unit_state_v2"
 const LEVEL2_SCHEMA := "level2_unit_state_v1"
 const LEVEL5_SCHEMA := "level5_unit_state_v1"

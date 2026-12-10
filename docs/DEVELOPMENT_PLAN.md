@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-10 战役重塑第 2 幕《智取生辰纲》完成全绿（C3-2，顺次推进 C3-3《醉打蒋门神》）
+
+结合 ChatGPT 协同评审完成 **C3-2**（重塑 `scripts/levels/level1_huangnigang_short.gd`，升 `HG_ID = "campaign_level1_v3"` 并登记 `campaign_level1_v2` 方案 A 退休槽）：砍 40s 开局空等、实装三级疑心与吴用话术消疑、并行自动装车不可逆交付 + 38s 药效渐退杨志挣扎醒转追击、校准阮小五并恢复强夺线朴实近战主动技。7 门外语同步至 5,580/5,580（100.0%），4 路径与策略对照 25/25、`campaign_controls` 32/32、`1280×720` 真 Vulkan `v3` 两进程存读档 8/8 + 10/10、Build `27252273` `v2` 方案 A 拦截与一键重开 6/6 + 8/8、8 语 UI 巡检 13/13 全部 0 报错通过。下一步顺次推进 **C3-3（第 3 幕《醉打蒋门神》）→ C3-4（第 4 幕《江州劫法场》）**。
+
 ## 2026-12-10 战役重塑阶段 2 完成（C2 战前简报 + 第 1 幕样板重塑全绿，待个人冷跑验味后推进 C3-2）
 
 已完成 **C2**（新增 `scripts/campaign_briefing.gd` 一屏战前简报与 `menu.gd`「推荐下一幕」入口，完成第 1 幕《大闹野猪林》`level6_yezhulin.gd` 样板重塑、`YEZHU_ID = "campaign_level6_v2"` 升版与方案 A 旧槽拦截，同步修复 `campaign_mission.gd` `_recheck_active` 元数据与 `run_slot_store.gd` 方案 A 路由）。7 门外语补齐至 5,483/5,483（100.0%），4 路径防软锁与策略对照 28/28、`campaign_controls_regression_qa` 32/32、`1280×720` 真 Vulkan `campaign_level6_v2` 两进程存读档 8/8 + 13/13、Build `27252273` `v1` 方案 A 拦截与一键重开 8/8 + 10/10、`classic30` 兼容与 8 语 UI 巡检 66/66 全部 0 报错通过。下一步待用户完成 5 分钟个人冷跑自检确认样板手感后，按 [NIGHTLY_QUEUE.md](NIGHTLY_QUEUE.md) 顺次推进 **C3-2 → C3-8**（第 2–8 幕逐关重塑）。

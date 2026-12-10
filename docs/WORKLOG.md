@@ -1,5 +1,15 @@
 # 开发日志
 
+## 2026-12-10 第 2 幕《智取生辰纲》重塑与真 Vulkan 全套验收（C3-2）
+
+结合 ChatGPT 协同评审完成战役重塑主线 **C3-2**（未动 `main`、未上传 Steam）：
+- **第 2 幕《智取生辰纲》玩法重塑**（[level1_huangnigang_short.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level1_huangnigang_short.gd)、[run_official_restore_profile.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_official_restore_profile.gd)、[run_campaign_level_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_level_state.gd)、[run_unit_graph.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_graph.gd)、[run_unit_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_state.gd)、[campaign_mission.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_mission.gd)）：
+  - **砍除 40s 死等与近坡快节奏入场**：15 人押队紧贴冈顶东侧入场（约 `8.0s` 歇担并触发杨志盘问），盘问通过后白胜从东侧近坡 `(35,26)` 约 `6.0s` 挑酒落担，并新增 `campaign_briefing()` 与精简任务栏。
+  - **三级疑心 + 吴用主动话术消疑**：实装 `0–39 镇定 / 40–79 起疑 / 80–100 盘查 4.5s 补救窗`（不再碰线瞬败），并新增「吴用 · 借话消疑」（立降 30 疑心并解除盘查临界，10s 冷却）与「选中 · 吴用与白胜」快捷编组；败露后平滑切入破局强夺。
+  - **并行自动装运 + 38s 药效渐退软压迫**：下药麻倒 15 人后立即并行自动取车/弃枣装车/不可逆交付西冈口（彻底消除 21 次串行点旗），7 车交付点收拢至西冈口 `(5..7, 17..23)` 消除第 7 车撤离圈偏差；配 38s 药效倒计时（10s 预警，0s 杨志与 2 虞候 5 军汉挣扎醒转追击，不交火出冈仍保无伤印）。
+  - **强夺线朴实兵器技能与数值校准**：校准阮小五（`235/20/90`）对齐阮氏三雄，恢复七星与杨志朴实近战 1 级主动技（含晁盖 `chao_rally`、刘唐与阮氏刀枪技，0 仙侠召唤），并补 `allows_checkpoint_save()` 必败保护；升 `HG_ID = "campaign_level1_v3"` 并将 `campaign_level1_v2` 登记入 `RETIRED_CAMPAIGN_PROFILES`。
+- **全套实机验收全绿**：7 门外语补齐 97 条，**5,580/5,580（100.0%，`missing=0 extra=0 ph_mismatch=0 esc_nl=0`）**；`LevelState("level1")`（50 字段）与 `MissionState` PASS；4 路径与策略对照 **25/25 PASS**（智取 17.0s 并行全运 4/4 演义印且余 19.8s 药效；醒转追击无软锁通；强夺开技 `1329 HP / 13.0s` 胜站撸 `1262 HP / 15.0s`）；`campaign_controls` **32/32 PASS**；`1280×720` 真 Vulkan `v3` 两进程存读档与 4/4 演义印落盘 **8/8 + 10/10 PASS（0 报错）**、Build `27252273` `v2` 方案 A 拦截与一键重开 **6/6 + 8/8 PASS（0 报错）**、8 语简报与战斗 HUD 几何巡检 **13/13 PASS（0 报错）**。
+
 ## 2026-12-10 极简战前简报 + 第 1 幕《大闹野猪林》样板重塑与真 Vulkan 全套验收（C2）
 
 完成战役重塑主线 **C2**（阶段 2 样板闭环，未动 `main`、未上传 Steam）：
