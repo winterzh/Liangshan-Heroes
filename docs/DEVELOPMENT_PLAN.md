@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 战役旗标数字和定位提示
+
+战役定位与实地下令的闭环已在江州通过复验。提示中的号码能对应战场旗号，三档镜头缩放都能点数字牌，正式版旧档可继续未完成的解缚。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_flag_badges_20261211.json)
+
 ## 2026-12-11 Windows 战役旗圈办理进度
 
 已把现有任务进度显示到战场上的旗圈。验收覆盖并行解缚、改令中断、完成收旗和半程存档恢复。江州两个解缚点的进度由各自的原有任务计时驱动。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_flag_progress_20261211.json)

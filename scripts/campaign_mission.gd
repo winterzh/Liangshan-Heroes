@@ -577,7 +577,10 @@ func focus_action(action_id: String) -> bool:
 	if _status.text.is_empty():
 		var prompt := "已定位：%s。选中%s后轻点旗标，到场停留%s秒。" if battle.hud.touch_ui \
 			else "已定位：%s。选中%s后右键旗标，停留%s秒。"
-		set_status(Localize.format_text(prompt, [action.label, _actor_labels(action.actors), str(action.duration)]))
+		var caption := "%d · %s" % [action.marker.number, Localize.text(action.label)]
+		set_status(Localize.format_text(prompt, [caption, _actor_labels(action.actors), str(action.duration)]))
+		if action.marker.is_visible_in_tree():
+			action.marker.flash_locator()
 	return true
 
 ## Locator only: select and show the required actor without issuing any order.
@@ -692,9 +695,12 @@ func clicked_pennant_target(movers: Array, screen_point: Vector2) -> Vector2:
 				or not is_instance_valid(marker) or not marker.is_visible_in_tree():
 			continue
 		var relative: Vector2 = screen_point - battle.to_screen(marker.position)
-		if not MissionMarker.PENNANT_HIT_RECT.has_point(relative):
+		var handle := MissionMarker.PENNANT_HIT_RECT
+		if MissionMarker.NUMBER_BADGE.has_point(relative):
+			handle = MissionMarker.NUMBER_BADGE
+		elif not handle.has_point(relative):
 			continue
-		var distance := relative.distance_squared_to(MissionMarker.PENNANT_HIT_RECT.get_center())
+		var distance := relative.distance_squared_to(handle.get_center())
 		if distance >= best or not movers.any(func(unit): return _valid_action_actor(unit, action)):
 			continue
 		var target: Vector2 = battle.map.cell_to_world(action.cell)
@@ -1089,13 +1095,26 @@ class MissionMarker extends Node2D:
 	const RING_RADIUS := 25.0
 	const PENNANT_POINTS := [Vector2(0,-30), Vector2(16,-26), Vector2(0,-22)]
 	const PENNANT_HIT_RECT := Rect2(-2,-32,20,12)
+	const NUMBER_BADGE := Rect2(0,-20,24,17)
 	const PROGRESS_STEPS := 32
+	const FLAG_GOLD := Color(0.98,0.79,0.34)
 	var label := ""
 	var number := 1
 	var show_caption := true
 	var _progress_step := 0
+	var _locator_tween: Tween
+	var _locator_highlight := 0.0:
+		set(value):
+			_locator_highlight = value
+			queue_redraw()
 	func _ready() -> void:
 		Localize.language_changed.connect(func(_locale): queue_redraw())
+	func flash_locator() -> void:
+		if _locator_tween != null and _locator_tween.is_valid():
+			_locator_tween.kill()
+		_locator_highlight = 1.0
+		_locator_tween = create_tween()
+		_locator_tween.tween_property(self, "_locator_highlight", 0.0, 1.1)
 	func set_progress(seconds: float, duration: float) -> void:
 		var step := ceili(clampf(seconds / duration, 0.0, 1.0) * PROGRESS_STEPS)
 		if step != _progress_step:
@@ -1110,8 +1129,14 @@ class MissionMarker extends Node2D:
 			draw_arc(Vector2.ZERO, RING_RADIUS, start, end, points, Color(0.10,0.13,0.09,0.92), 7.0, true)
 			draw_arc(Vector2.ZERO, RING_RADIUS, start, end, points, Color(0.80,1.0,0.76), 4.0, true)
 		draw_set_transform_matrix(GameMap.ISO_INV)
-		draw_line(Vector2(0,-8),Vector2(0,-30),Color(0.98,0.79,0.34),2.0)
-		draw_colored_polygon(PackedVector2Array(PENNANT_POINTS),Color(0.98,0.79,0.34))
-		draw_string(ThemeDB.fallback_font,Vector2(1,-15),str(number),HORIZONTAL_ALIGNMENT_CENTER,18,12,Color(1.0,0.90,0.66))
+		var ink := FLAG_GOLD.lerp(Color.WHITE, _locator_highlight)
+		draw_line(Vector2(0,-8),Vector2(0,-30),ink,2.0)
+		draw_colored_polygon(PackedVector2Array(PENNANT_POINTS),ink)
+		draw_rect(NUMBER_BADGE, Color(0.12,0.10,0.075))
+		draw_rect(NUMBER_BADGE, ink, false, 1.0 + _locator_highlight)
+		var font := ThemeDB.fallback_font
+		var baseline := NUMBER_BADGE.get_center().y + (font.get_ascent(14) - font.get_descent(14)) * 0.5
+		draw_string(font, Vector2(NUMBER_BADGE.position.x, baseline), str(number), HORIZONTAL_ALIGNMENT_CENTER,
+			NUMBER_BADGE.size.x, 14, Color(1.0,0.96,0.84))
 		if show_caption:
 			draw_string(ThemeDB.fallback_font,Vector2(-100,-40),Localize.text(label),HORIZONTAL_ALIGNMENT_CENTER,200,12,Color(1.0,0.90,0.66))

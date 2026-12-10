@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 战役旗标数字和定位提示
+
+数字牌使用旗标现有编号，位置和命中区域共用 `MissionMarker.NUMBER_BADGE`。任务定位只改变镜头和临时高亮。旧档继续按原任务编号及计时恢复。验收记录包含上版候选、本版候选和 Steam 27290244 的 EXE、PCK 哈希。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_flag_badges_20261211.json)
+
 ## 2026-12-11 Windows 战役旗圈办理进度
 
 `campaign_mission.gd` 从原有串行和并行计时计算旗圈进度，显示按 32 段刷新。续玩后任务状态重检从存下的计时恢复进度，存档格式沿用既有字段。验收记录包含两份 Windows 成品及帧截图 SHA-256。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_flag_progress_20261211.json)

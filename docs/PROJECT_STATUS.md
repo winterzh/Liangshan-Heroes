@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 战役旗标数字和定位提示
+
+Windows 候选可直接右键任务旗号。定位时会在战场上高亮对应的旗标，并显示同号提示。实测江州的正式版旧档从暂停保存、主菜单续玩到原解缚完成。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_flag_badges_20261211.json)
+
 ## 2026-12-11 Windows 战役旗圈办理进度
 
 Windows 候选已加入战役旗圈办理进度。江州实测两处解缚可独立推进，玩家可在收起任务栏时看进度和撤人结果。交互与渲染 19 项通过，任务存档组件两进程合计 144 项通过。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_flag_progress_20261211.json)
