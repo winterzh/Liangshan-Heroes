@@ -18279,11 +18279,38 @@ func _on_unit_story_resolved(unit: Unit, outcome: String) -> void:
 
 
 func next_campaign_chapter() -> void:
-	if mission == null or phase != Phase.END or not Campaign.has_next():
+	if mission == null or phase != Phase.END or not Campaign.has_next() or _run_capture_input_closed():
 		return
-	Campaign.current = Campaign.next_index()
+	var next_index := Campaign.next_index()
+	if _begin_campaign_reentry(String(Campaign.LEVELS[next_index].id)):
+		return
+	Campaign.current = next_index
 	get_tree().paused = false
 	get_tree().reload_current_scene()
+
+
+func _restart_battle() -> void:
+	if _run_capture_input_closed():
+		return
+	if _official_context.get("mode") == "campaign" and _begin_campaign_reentry(String(_official_context.level_id)):
+		return
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+func _begin_campaign_reentry(level_id: String) -> bool:
+	if OS.get_name() != "Windows" or DisplayServer.get_name() == "headless" or AndroidUpdater.enabled:
+		return false
+	var scene := get_tree()
+	var was_paused := scene.paused
+	var loader := (load("res://scenes/menu.tscn") as PackedScene).instantiate()
+	loader.prepare_campaign_reentry(level_id)
+	scene.paused = false
+	if scene.change_scene_to_node(loader) == OK:
+		return true
+	scene.paused = was_paused
+	loader.free()
+	return false
 
 func show_story_art(key: String, world_position: Vector2, size := 110.0, duration := 2.0, state := "default") -> void:
 	var texture := Art.campaign_object_texture(key,state)
@@ -18354,7 +18381,7 @@ func clear_campaign_section() -> void:
 func _connect_hud_signals() -> void:
 	hud.start_battle.connect(_on_start_battle)
 	hud.intro_done.connect(_on_intro_done)
-	hud.restart.connect(func() -> void: get_tree().paused = false; get_tree().reload_current_scene())
+	hud.restart.connect(_restart_battle)
 	hud.to_menu.connect(func() -> void: get_tree().paused = false; _goto_menu())
 	hud.resume_game.connect(_close_pause)
 	hud.quit_game.connect(func() -> void: get_tree().paused = false; AppLifecycle.request_quit("battle_quit"))

@@ -1,0 +1,130 @@
+{
+  "verified_at_utc": "2026-12-10T15:41:54.639523+00:00",
+  "app_build_baseline": 27290244,
+  "scope": "Windows 1280x720 native Vulkan Forward+, fresh offline profiles. Normal-speed battle before each real mouse click. The three timing cases use a controlled result when needed; the terminal cases separately exercise the actual settlement transaction without the campaign QA preference-write bypass. Scene-ready measurements exclude introductory dialogue.",
+  "candidate": {
+    "source_base": "c49f7652a0792815e740338d3b57a155aa4a997f",
+    "source_sha256": {
+      "scripts/battle.gd": "ea5af2c9ed9561c47417641685f74eb0c1480286b5f14f61f37982e943d40ce3",
+      "scripts/menu.gd": "c12dd55f036a05e165edfb6a908ea3ef8556cc03ebdde4ce226456efb6615325",
+      "scripts/campaign_map_view.gd": "52d7fce4b8f39511eaf0042e17d1678e7fc39683680181cbdcd55a4a40f22b42",
+      "scripts/campaign_briefing.gd": "7f6ead1622f54690a98e830ed7e6c1dec26b03538e967cc6de6bb21464349108",
+      "scripts/hud.gd": "c1d947fc016473198004cdd69158cc6e9e07c5907bcd7d5b8bec7ba27efae260"
+    },
+    "pck_sha256": "69d8674befd6f25902159453715b9fd22d71570480017ca8401cdf4b293fa939",
+    "import_export": [
+      {
+        "name": "import",
+        "exit_code": 0,
+        "errors": [],
+        "seconds": 17.129
+      },
+      {
+        "name": "export",
+        "exit_code": 0,
+        "errors": [],
+        "seconds": 42.464
+      }
+    ]
+  },
+  "routes": {
+    "retry": {
+      "from": "level1",
+      "target": "level1",
+      "public": {
+        "first_loading_ms": null,
+        "max_draw_gap_ms": 110.498,
+        "ready_ms": 119.316,
+        "records_preserved": true,
+        "correct_difficulty": true,
+        "reached_fight": true,
+        "order_worked": true
+      },
+      "candidate": {
+        "first_loading_ms": 11.207,
+        "max_draw_gap_ms": 41.851,
+        "ready_ms": 93.825,
+        "records_preserved": true,
+        "correct_difficulty": true,
+        "reached_fight": true,
+        "order_worked": true
+      }
+    },
+    "lower": {
+      "from": "level5",
+      "target": "level5",
+      "public": {
+        "first_loading_ms": null,
+        "max_draw_gap_ms": 114.589,
+        "ready_ms": 135.86,
+        "records_preserved": true,
+        "correct_difficulty": true,
+        "reached_fight": true,
+        "order_worked": true
+      },
+      "candidate": {
+        "first_loading_ms": 12.745,
+        "max_draw_gap_ms": 60.027,
+        "ready_ms": 129.175,
+        "records_preserved": true,
+        "correct_difficulty": true,
+        "reached_fight": true,
+        "order_worked": true
+      }
+    },
+    "next": {
+      "from": "level8",
+      "target": "level5",
+      "public": {
+        "first_loading_ms": null,
+        "max_draw_gap_ms": 104.459,
+        "ready_ms": 124.925,
+        "records_preserved": true,
+        "correct_difficulty": true,
+        "reached_fight": true,
+        "order_worked": true
+      },
+      "candidate": {
+        "first_loading_ms": 14.461,
+        "max_draw_gap_ms": 63.778,
+        "ready_ms": 144.939,
+        "records_preserved": true,
+        "correct_difficulty": true,
+        "reached_fight": true,
+        "order_worked": true
+      }
+    }
+  },
+  "cancel": {
+    "first_loading_ms": 8.99,
+    "cancel_returned": true,
+    "cancel_selected_target": true,
+    "max_draw_gap_ms": 184.222
+  },
+  "actual_settlement": {
+    "lower": {
+      "settled": true,
+      "records_preserved": true,
+      "correct_difficulty": true,
+      "order_worked": true
+    },
+    "next": {
+      "settled": true,
+      "records_preserved": true,
+      "correct_difficulty": true,
+      "order_worked": true
+    }
+  },
+  "difficulty_preference_persisted": true,
+  "source_only_observation": {
+    "before_max_gap_ms": 10423.244,
+    "after_max_gap_ms": 75.03
+  },
+  "raw_report_sha256": {
+    "installed_public": "6bc5da5f924b16c5f3ead72cc317c3007f303d681f74ed4bbe9eb9ac299b65db",
+    "private_export": "0d87e1b673f0b98fdcd8b9d15c99199dce8bdda8fd95038b9ae230275ddf4e79",
+    "private_actual_settlement": "4db7fa531a7e4ab7c82621ea018177ad51da8adf2e3347219f09a2085f1a48d6",
+    "source_before": "736fa65eed9ae65e424158aa16c9b7a0dc7be9991afd12a31ad6011e2bce648a",
+    "source_after": "cca896aac39c8e0da8fcd36a3846045439da68c6a9af844ed71723ee7c1e5db5"
+  }
+}

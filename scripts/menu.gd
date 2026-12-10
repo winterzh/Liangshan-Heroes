@@ -20,11 +20,22 @@ var _entry_opening_frame_requests: Dictionary[String, String] = {}
 var _entry_opening_portrait_requests: Array[String] = []
 var _entry_previous_max_fps := -1
 var _waiting_autostart := false
+var _campaign_reentry_level_id := ""
+
+
+func prepare_campaign_reentry(level_id: String) -> void:
+	_campaign_reentry_level_id = level_id
 
 
 func _ready() -> void:
 	theme = UITheme.shared()
 	Engine.time_scale = 1.0   # 回到主菜单复位全局节奏（战斗内放慢到 0.6）
+	if not _campaign_reentry_level_id.is_empty():
+		# Enter through the existing loader without drawing the main menu in between.
+		launch_campaign_chapter(_campaign_reentry_level_id)
+		if _entry_overlay == null:
+			_show_campaign_reentry_picker()
+		return
 	Music.set_mood("calm")    # 主菜单/选关时放经营曲
 	if OS.get_environment("SMOKE_TEST") == "1" or OS.get_environment("SCREENSHOT_DIR") != "" \
 			or OS.get_environment("LEVEL") != "" or OS.get_environment("SKIRMISH") == "1" \
@@ -232,6 +243,19 @@ func _close_battle_loading() -> void:
 	_entry_message = null
 	_entry_progress = null
 	_restore_battle_loading_frame_limit()
+	if not _campaign_reentry_level_id.is_empty():
+		_show_campaign_reentry_picker()
+
+
+func _show_campaign_reentry_picker() -> void:
+	var chapter := Campaign.index_for_id(_campaign_reentry_level_id)
+	_campaign_reentry_level_id = ""
+	Music.set_mood("calm")
+	_build()
+	var presence := get_node_or_null("/root/SteamPresence")
+	if presence != null:
+		presence.set_presence({"mode": "menu"})
+	_show_story(chapter)
 
 
 func _show_battle_loading_failure(attempt: int) -> void:
@@ -840,12 +864,12 @@ func _open_campaign_briefing(i: int) -> void:
 		_launch(level_id))
 
 
-func _show_story() -> void:
+func _show_story(selected_index := -1) -> void:
 	var prev_map := get_node_or_null("CampaignMapView")
 	if prev_map != null and is_instance_valid(prev_map):
 		prev_map.queue_free()
 	var map_view = load("res://scripts/campaign_map_view.gd").new()
-	map_view.setup(self, _recommended_story_index())
+	map_view.setup(self, _recommended_story_index(), selected_index)
 	var prev_focus := get_viewport().gui_get_focus_owner()
 	add_child(map_view)
 	if OS.get_name() == "Windows":

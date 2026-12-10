@@ -22,11 +22,12 @@ var _launch_btn: Button
 var _goal_cache: Dictionary = {}
 
 
-func setup(menu_owner: Node, recommended_idx: int) -> void:
+func setup(menu_owner: Node, recommended_idx: int, selected_idx := -1) -> void:
 	_menu_owner = menu_owner
 	_recommended_idx = recommended_idx
-	var rec_id := String(Campaign.LEVELS[recommended_idx]["id"]) if (recommended_idx >= 0 and recommended_idx < Campaign.LEVELS.size()) else Campaign.STORY_ORDER[0]
-	var slot := Campaign.STORY_ORDER.find(rec_id)
+	var initial_idx := selected_idx if selected_idx >= 0 else recommended_idx
+	var initial_id := String(Campaign.LEVELS[initial_idx]["id"]) if (initial_idx >= 0 and initial_idx < Campaign.LEVELS.size()) else Campaign.STORY_ORDER[0]
+	var slot := Campaign.STORY_ORDER.find(initial_id)
 	_selected_story_slot = slot if slot >= 0 else 0
 
 
