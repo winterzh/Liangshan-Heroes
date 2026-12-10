@@ -1053,6 +1053,15 @@ var _prefetched_opening_textures: Dictionary[String, Texture2D] = {}
 var _gao_opening_art_requested := false
 var _menu_surface_requests: Dictionary[String, bool] = {}
 
+# Estimate mipmapped RGBA bytes for prefetched frames the battle has yet to request.
+const CLASSIC_PREFETCH_TEXTURE_BUDGET := 512 * 1024 * 1024
+var _classic_prefetch_owner_id := 0
+var _classic_prefetch_wave := -1
+var _classic_prefetch_active := false
+var _classic_prefetch_paths: Dictionary[String, String] = {}
+var _classic_prepared_frames: Dictionary[String, Dictionary] = {}
+var _classic_prepared_bytes := 0
+
 
 func ability_icon_path(ability_id: String) -> String:
 	return String(ART_ICON_PATHS.get(ability_id, ""))
@@ -1252,6 +1261,102 @@ func _prefetch_opening_art(paths: Dictionary[String, String]) -> void:
 				clear_resolved_unit_art()
 
 
+## Classic defense gives the background loader the actual upcoming unit types.
+## Keep the ordinary animation lookup in charge of art selection and alignment.
+func prefetch_classic_defense_art(battle: Node, wave: int) -> void:
+	var owner := battle.get_instance_id()
+	if (_classic_prefetch_owner_id == owner and _classic_prefetch_wave == wave) \
+			or DisplayServer.get_name() == "headless" or AppLifecycle.quit_started():
+		return
+	if _classic_prefetch_owner_id != owner:
+		_classic_prepared_frames.clear()
+		_classic_prepared_bytes = 0
+		_classic_prefetch_owner_id = owner
+		battle.tree_exiting.connect(_clear_classic_prefetch.bind(owner), CONNECT_ONE_SHOT)
+	_classic_prefetch_wave = wave
+	_classic_prefetch_paths.clear()
+	var keys := {}
+	for unit_v in battle.units:
+		if not is_instance_valid(unit_v):
+			continue
+		var unit: Unit = unit_v
+		if unit.hp > 0.0 and unit.art_variant.is_empty() \
+				and (unit.is_hero or (unit.faction == Unit.FACTION_GUAN and not unit.is_building)):
+			keys[unit.key] = true
+	for lane: Dictionary in battle.level.next_wave_forecast(battle.enemy_count_mult()):
+		for key: String in lane.groups:
+			keys[key] = true
+	# Warm changes of facing and active combat motion before extra idle poses.
+	for state: String in ["walk", "attack", "idle", "hurt"]:
+		for key: String in keys:
+			if not _canonical_character_variant(key, "").is_empty():
+				continue
+			var alias_key := _ra(key)
+			var generic_key: String = SPRITE_ALIAS.get(alias_key, alias_key)
+			for direction: String in CampaignArt.DIRECTIONS:
+				var ordinary := _ordinary_character_path(key, state, direction)
+				if not ordinary.is_empty():
+					_classic_prefetch_paths[ordinary] = "ordinary_character|" + ordinary
+					continue
+				var native := _generic_directional_path(generic_key, state, direction).get_basename() + ".tres"
+				_classic_prefetch_paths[native] = "unit|%s|%s|%s" % [generic_key, state, direction]
+	if not _classic_prefetch_active:
+		_classic_prefetch_active = true
+		_drain_classic_prefetch.call_deferred()
+
+
+func _clear_classic_prefetch(owner: int) -> void:
+	if _classic_prefetch_owner_id == owner:
+		_classic_prefetch_owner_id = 0
+		_classic_prefetch_wave = -1
+		_classic_prefetch_paths.clear()
+		_classic_prepared_frames.clear()
+		_classic_prepared_bytes = 0
+
+
+func _drain_classic_prefetch() -> void:
+	while not _classic_prefetch_paths.is_empty() and not AppLifecycle.quit_started():
+		await get_tree().process_frame
+		if _classic_prefetch_paths.is_empty() or AppLifecycle.quit_started():
+			break
+		if _classic_prepared_bytes >= CLASSIC_PREFETCH_TEXTURE_BUDGET:
+			continue
+		var path: String = _classic_prefetch_paths.keys()[0]
+		var cache_key := _classic_prefetch_paths[path]
+		_classic_prefetch_paths.erase(path)
+		if _classic_prepared_frames.has(path) or _anim_cache.has(cache_key) \
+				or _anim_cache.has("validated|" + path) or not ResourceLoader.exists(path):
+			continue
+		var owner := _classic_prefetch_owner_id
+		if ResourceLoader.load_threaded_request(path, "SpriteFrames") != OK:
+			continue
+		var resource := await _collect_menu_request(path)
+		if owner != _classic_prefetch_owner_id or AppLifecycle.quit_started() or _anim_cache.has(cache_key):
+			continue
+		var frames := _decode_directional_frames(resource)
+		if frames.is_empty():
+			continue
+		var bytes := _classic_frame_texture_bytes(frames)
+		if _classic_prepared_bytes + bytes <= CLASSIC_PREFETCH_TEXTURE_BUDGET:
+			_classic_prepared_frames[path] = {"frames": frames, "bytes": bytes}
+			_classic_prepared_bytes += bytes
+	_classic_prefetch_active = false
+
+
+func _classic_frame_texture_bytes(frames: Array) -> int:
+	var seen := {}
+	var bytes := 0
+	for frame: Texture2D in frames:
+		var texture: Texture2D = frame
+		while texture is AtlasTexture:
+			texture = texture.atlas
+		if texture == null or seen.has(texture):
+			continue
+		seen[texture] = true
+		bytes += ceili(texture.get_width() * texture.get_height() * 16.0 / 3.0)
+	return bytes
+
+
 func _prepare_directional_frames(path: String) -> bool:
 	if not ResourceLoader.exists(path):
 		return false
@@ -1272,6 +1377,11 @@ func _load_generic_directional_frames(path: String) -> Array:
 		var prepared: Array = _anim_cache[prepared_key]
 		_anim_cache.erase(prepared_key)
 		return prepared
+	if _classic_prepared_frames.has(path):
+		var prepared := _classic_prepared_frames[path]
+		_classic_prepared_frames.erase(path)
+		_classic_prepared_bytes -= int(prepared.bytes)
+		return prepared.frames
 	return _decode_directional_frames(load(path))
 
 

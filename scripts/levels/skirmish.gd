@@ -433,6 +433,9 @@ func process(b, delta: float) -> void:
 	var ws: Array = _waves()
 	if ws.is_empty() or not b.gameplay_rng_fault().is_empty(): return
 	if _wave < ws.size():
+		if OS.has_feature("windows") and b._official_context.get("mode") == "defense" \
+				and b._official_context.get("waves") == 30:
+			Art.prefetch_classic_defense_art(b, _wave)
 		# 定时出兵：到点就放，不等上一波被清完 → 波次叠加，密度大、间隔短
 		_wave_t -= delta
 		if _wave_t <= 0.0:
