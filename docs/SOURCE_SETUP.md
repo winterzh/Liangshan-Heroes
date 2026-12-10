@@ -1,5 +1,10 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-10 Windows 八幕战役发版前独立试玩验收
+
+用 Windows 冻结成品 1605051b 从舆图逐幕进简报，点击「立即出征」并实际下令，八幕开局验证通过。修复战前简报不可见和野猪林林冲押送期间误显示阵亡。正式 Build 27252273 的八幕中途档均正确提示重新出征，原槽位保持，经典 30 波旧档成功继续。包内检查 1748 项通过。六入口 Vulkan 长测实跑 605.791 秒、切换 98 次，P95／P99 为 11.699／16.579 毫秒。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_rework_review_1605051b.json)
+
+
 ## 2026-12-10 战役重塑阶段 5 验收收官文档提交（C5）
 
 在 `codex/sync-20260905-stable` 提交战役重塑 **C5** 最终验收记录（仅更新 5 份文档，未改动生产代码、未动 `main`、未上传 Steam；全部临时导出与测试目录均已清理，工作区 0 未跟踪残留）。实机隔离验证全绿：`manage_locales.py status` 7/7 6,250/6,250 100.0%、`combat_controls` 95/95、`campaign_controls` 32/32、`1280×720` 真 Vulkan 8×8 全矩阵 + Build `27252273` 八幕方案 A 拦截与 `classic30` 跨版本双进程续玩 62/62 PASS（0 报错）、冻结 `Windows Steam Split` 导出（`content_version` `source-v1:996942b9...`、`SPLIT_ID` `eaeb0fab...`、`LiangshanHeroes.pck` `1,756,646,444` B SHA-256 `86f7f6d1...`）+ `steam_package_probe.gd` 1,748/1,748 PASS（175 脚本）+ 3 DLL `exe_smoke` + `1280×720` Vulkan 离线冒烟 0 报错、独占 600 秒六入口 Vulkan Forward+ 长测 611.675s / 35 次进出 / 281/281 PASS / P95 `14.279 ms` / P99 `14.649 ms` / 0 警告 / 0 孤儿节点（收据保留于 `D:\CodexTemp\shuihu_c5_soak_20261210\out\campaign_mode_soak.json`）。

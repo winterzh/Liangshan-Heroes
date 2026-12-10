@@ -1,5 +1,10 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-10 Windows 八幕战役发版前独立试玩验收
+
+用 Windows 冻结成品 1605051b 从舆图逐幕进简报，点击「立即出征」并实际下令，八幕开局验证通过。修复战前简报不可见和野猪林林冲押送期间误显示阵亡。正式 Build 27252273 的八幕中途档均正确提示重新出征，原槽位保持，经典 30 波旧档成功继续。包内检查 1748 项通过。六入口 Vulkan 长测实跑 605.791 秒、切换 98 次，P95／P99 为 11.699／16.579 毫秒。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_rework_review_1605051b.json)
+
+
 ## 2026-12-10 战役重塑大版本 C5 验收全绿（C0–C5 全队列收官，待用户授权发版）
 
 已完成收官阶段 **C5**，至此 [CAMPAIGN_REWORK_PLAN_20261210.md](CAMPAIGN_REWORK_PLAN_20261210.md) 与 [NIGHTLY_QUEUE.md](NIGHTLY_QUEUE.md) 全部 `C0 → C5` 队列条目 100% 闭环通过（未动 `main`、未上传 Steam）：7/7 外部语种 6,250/6,250（100.0%）、`combat_controls` 95/95、`campaign_controls` 32/32、`1280×720` 真 Vulkan 8×8 全矩阵（64 屏简报 + 8 语舆图/聚义录）与 Build `27252273` 八幕方案 A 拦截（29/29 演义印完好）+ `classic30` 跨版本续玩 62/62 PASS（0 报错）、冻结 `Windows Steam Split` 候选导出与 `steam_package_probe.gd` 1,748/1,748 PASS（175 脚本）+ 3 DLL `exe_smoke` + `1280×720` Vulkan 离线冒烟全 0 报错、独占 600 秒六入口 Vulkan Forward+ 长测 611.675s / 35 次切换 / 281/281 PASS / P95 `14.279 ms` / P99 `14.649 ms` / 0 警告 / 0 孤儿节点。当前技术发布门槛全部达成，等待用户个人试玩体验反馈或明确授权后再执行 `main` 合并与 Steam 发版。
