@@ -1,0 +1,618 @@
+{
+  "date_local": "2026-12-11",
+  "scope": "Windows Classic 30 mobility / enemy-body contact",
+  "base_source": "2a8496e5c3838f98eee038632131fdeab4d363bd",
+  "candidate_battle_script_sha256": "fa7b8f7faef7f986b3dff59c92df992f2f807c78220db1c8cdc21c38b0712ce8",
+  "reference_function_sha256": "2c6c99f77f6c95f6ef1a28ce55c357db21d3e960fe00121aaabbc9776a92f470",
+  "packages": {
+    "baseline": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "e514d61d542ed4372f67b968f2b6bba2dd2457a0d53b80d18af16c661a0c2b00"
+    },
+    "candidate": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "6e5b162687c467f31528b9bd490cd56a3d7f7b70ec7a2b69d3a8e21b4f68fd56"
+    }
+  },
+  "candidate_import_and_export": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 9.587
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 35.83
+    }
+  ],
+  "method": {
+    "environment": "Godot 4.6.3, Windows Forward+ Vulkan, RTX 4060 Laptop GPU, 1280x720, 90fps cap, hidden Windows desktop and separate profiles",
+    "sampling": "Started via defense mode picker. Setup 140 invaders with 6 allied heroes using existing pressure setup, then released the real 30th wave. Fixed gameplay RNG seed 5088120. Measured frame_post_draw intervals for 12s after 1s warm-up and alternated packages ABBA. The run is synthetic pressure gameplay, with no general FPS claim.",
+    "component": "Alternated current and the previous exact function on the same Battle and ordered coordinates, 7 timings per variant and scenario. Checked every decision separately before timing; this scope measures only enemy-body query CPU time.",
+    "restore": "Resumed a copied signed defense slot produced by the public Build 27290244 on the prior QA round. Logged in-game simulated progress and compared the copied save and ownership record byte hashes after process exit."
+  },
+  "initial_profiler_us_per_physics_frame_median": {
+    "work": 3815,
+    "units": 1757,
+    "separation": 949,
+    "grid": 497,
+    "level_hud": 86
+  },
+  "combat_windows": [
+    {
+      "case": "baseline_seed1",
+      "variant": "baseline",
+      "frame_interval": {
+        "frames": 969,
+        "max_ms": 246.636,
+        "p50_ms": 11.313,
+        "p95_ms": 19.801,
+        "p99_ms": 31.89,
+        "peak_movers": 186,
+        "surviving_enemies": 78,
+        "top": "忠义堂防线 ｜ 30/30波 ｜ 清剿残敌 ｜ 堂100% ｜ 敌78"
+      },
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "sustained run",
+          "detail": 969,
+          "passed": true
+        },
+        {
+          "check": "last official wave deployed",
+          "detail": 30,
+          "passed": true
+        },
+        {
+          "check": "no RNG error",
+          "detail": "",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "case": "packaged_seed1",
+      "variant": "candidate",
+      "frame_interval": {
+        "frames": 992,
+        "max_ms": 115.118,
+        "p50_ms": 11.909,
+        "p95_ms": 19.928,
+        "p99_ms": 33.312,
+        "peak_movers": 186,
+        "surviving_enemies": 70,
+        "top": "忠义堂防线 ｜ 30/30波 ｜ 清剿残敌 ｜ 堂100% ｜ 敌70"
+      },
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "sustained run",
+          "detail": 992,
+          "passed": true
+        },
+        {
+          "check": "last official wave deployed",
+          "detail": 30,
+          "passed": true
+        },
+        {
+          "check": "no RNG error",
+          "detail": "",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "case": "packaged_seed2",
+      "variant": "candidate",
+      "frame_interval": {
+        "frames": 890,
+        "max_ms": 168.825,
+        "p50_ms": 13.271,
+        "p95_ms": 22.701,
+        "p99_ms": 43.518,
+        "peak_movers": 186,
+        "surviving_enemies": 76,
+        "top": "忠义堂防线 ｜ 30/30波 ｜ 清剿残敌 ｜ 堂100% ｜ 敌76"
+      },
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "sustained run",
+          "detail": 890,
+          "passed": true
+        },
+        {
+          "check": "last official wave deployed",
+          "detail": 30,
+          "passed": true
+        },
+        {
+          "check": "no RNG error",
+          "detail": "",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "case": "baseline_seed2",
+      "variant": "baseline",
+      "frame_interval": {
+        "frames": 959,
+        "max_ms": 121.576,
+        "p50_ms": 11.752,
+        "p95_ms": 20.539,
+        "p99_ms": 32.333,
+        "peak_movers": 186,
+        "surviving_enemies": 70,
+        "top": "忠义堂防线 ｜ 30/30波 ｜ 清剿残敌 ｜ 堂100% ｜ 敌70"
+      },
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "sustained run",
+          "detail": 959,
+          "passed": true
+        },
+        {
+          "check": "last official wave deployed",
+          "detail": 30,
+          "passed": true
+        },
+        {
+          "check": "no RNG error",
+          "detail": "",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "body_query_qa": {
+    "query_count": 24000,
+    "checks": [
+      {
+        "check": "startup",
+        "detail": {
+          "ok": true,
+          "progress_recovered": 0,
+          "settlement_authorized": false,
+          "startup_checked": true
+        },
+        "passed": true
+      },
+      {
+        "check": "opened defense picker",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "selected classic 30 waves",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "battle reached",
+        "detail": {
+          "ok": true,
+          "progress_recovered": 0,
+          "settlement_authorized": false,
+          "startup_checked": true
+        },
+        "passed": true
+      },
+      {
+        "check": "classic 30 identity",
+        "detail": {
+          "level_id": "",
+          "mode": "defense",
+          "waves": 30
+        },
+        "passed": true
+      },
+      {
+        "check": "normal combat phase",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "reference compiles",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "asymmetric exact decisions",
+        "detail": {
+          "blocked": 0,
+          "compared": 6000
+        },
+        "passed": true
+      },
+      {
+        "check": "dense_contact exact decisions",
+        "detail": {
+          "blocked": 3821,
+          "compared": 6000
+        },
+        "passed": true
+      },
+      {
+        "check": "live_state_changes exact decisions",
+        "detail": {
+          "blocked": 2054,
+          "compared": 6000
+        },
+        "passed": true
+      },
+      {
+        "check": "empty_grid exact decisions",
+        "detail": {
+          "blocked": 2407,
+          "compared": 6000
+        },
+        "passed": true
+      }
+    ],
+    "timings": [
+      {
+        "after_median": 3885,
+        "after_us": [
+          3807,
+          3841,
+          3858,
+          3885,
+          3924,
+          3943,
+          3975
+        ],
+        "before_median": 3740,
+        "before_us": [
+          3689,
+          3706,
+          3728,
+          3740,
+          3841,
+          3879,
+          4004
+        ],
+        "calls": 6000,
+        "fixture": "asymmetric",
+        "reduction_percent": -3.88
+      },
+      {
+        "after_median": 20402,
+        "after_us": [
+          20016,
+          20051,
+          20258,
+          20402,
+          20421,
+          20583,
+          20691
+        ],
+        "before_median": 28791,
+        "before_us": [
+          27545,
+          28204,
+          28329,
+          28791,
+          28960,
+          28999,
+          29989
+        ],
+        "calls": 6000,
+        "fixture": "dense_contact",
+        "reduction_percent": 29.14
+      },
+      {
+        "after_median": 24473,
+        "after_us": [
+          23988,
+          24130,
+          24198,
+          24473,
+          24540,
+          24555,
+          24635
+        ],
+        "before_median": 29274,
+        "before_us": [
+          28180,
+          28582,
+          28792,
+          29274,
+          29275,
+          29910,
+          29952
+        ],
+        "calls": 6000,
+        "fixture": "live_state_changes",
+        "reduction_percent": 16.4
+      },
+      {
+        "after_median": 266456,
+        "after_us": [
+          263603,
+          263738,
+          264742,
+          266456,
+          269500,
+          279483,
+          280073
+        ],
+        "before_median": 270287,
+        "before_us": [
+          264182,
+          266908,
+          267689,
+          270287,
+          271973,
+          281185,
+          282944
+        ],
+        "calls": 6000,
+        "fixture": "empty_grid",
+        "reduction_percent": 1.42
+      }
+    ]
+  },
+  "old_save_qa": {
+    "steam_source_build": 27290244,
+    "checks": [
+      {
+        "check": "startup",
+        "detail": {
+          "ok": true,
+          "progress_recovered": 0,
+          "settlement_authorized": false,
+          "startup_checked": true
+        },
+        "passed": true
+      },
+      {
+        "check": "continued real stock save from menu",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "battle reached",
+        "detail": {
+          "generation": 1,
+          "ok": true,
+          "paused": true,
+          "steam_credit": false
+        },
+        "passed": true
+      },
+      {
+        "check": "classic 30 identity",
+        "detail": {
+          "level_id": "",
+          "mode": "defense",
+          "waves": 30
+        },
+        "passed": true
+      },
+      {
+        "check": "normal combat phase",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "old timer and wave retained",
+        "detail": 22.0,
+        "passed": true
+      },
+      {
+        "check": "restored battle keeps simulating after resume",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "old save immediately forecasts wave 12",
+        "detail": {
+          "panel": true,
+          "paused": false,
+          "shown": true
+        },
+        "passed": true
+      },
+      {
+        "check": "real click centers lane 1 without orders or fog change",
+        "detail": {
+          "actual": "(0.0, 1040.0)",
+          "expected": "(0.0, 1040.0)",
+          "target": "(0.0, 1040.0)"
+        },
+        "passed": true
+      }
+    ],
+    "records": [
+      {
+        "bytes": 3927194,
+        "sha256": "23cfff057e08f9c57fa1fcc9f9ae0e48be62e58ae09f57443f6263db98511384",
+        "copied_record_unchanged": true
+      },
+      {
+        "bytes": 513,
+        "sha256": "5f78311f0d9528faae45ecb2c3f53399bb60034bae019d7567be4e403508cafa",
+        "copied_record_unchanged": true
+      }
+    ]
+  }
+}

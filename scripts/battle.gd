@@ -6256,6 +6256,8 @@ func can_unit_step(mover: Unit, next: Vector2) -> bool:
 	var rr := ceili((m_rad + 34.0) * inv_cell)
 	var cx := floori(next.x * inv_cell)
 	var cy := floori(next.y * inv_cell)
+	# Most candidates share nearby buckets but are still outside contact distance.
+	# Inspect live activity and movement profile only when the bodies overlap.
 	var span := 2 * rr + 1
 	if blockers.size() < span * span:
 		for cell: Vector2i in blockers:
@@ -6265,11 +6267,10 @@ func can_unit_step(mover: Unit, next: Vector2) -> bool:
 				if not is_instance_valid(other_v):
 					continue
 				var other: Unit = other_v
-				if other.hp <= 0.0 or other.garrisoned or not other.story_outcome.is_empty() or other.movement_profile != m_prof:
-					continue
 				var diff: Vector2 = next - other.position
 				var min_d: float = m_rad + other.radius + 2.0
-				if diff.length_squared() < min_d * min_d:
+				if diff.length_squared() < min_d * min_d and not (other.hp <= 0.0 or other.garrisoned \
+						or not other.story_outcome.is_empty() or other.movement_profile != m_prof):
 					return false
 		return true
 	for gy in range(cy - rr, cy + rr + 1):
@@ -6281,11 +6282,10 @@ func can_unit_step(mover: Unit, next: Vector2) -> bool:
 				if not is_instance_valid(other_v):
 					continue
 				var other: Unit = other_v
-				if other.hp <= 0.0 or other.garrisoned or not other.story_outcome.is_empty() or other.movement_profile != m_prof:
-					continue
 				var diff: Vector2 = next - other.position
 				var min_d: float = m_rad + other.radius + 2.0
-				if diff.length_squared() < min_d * min_d:
+				if diff.length_squared() < min_d * min_d and not (other.hp <= 0.0 or other.garrisoned \
+						or not other.story_outcome.is_empty() or other.movement_profile != m_prof):
 					return false
 	return true
 
