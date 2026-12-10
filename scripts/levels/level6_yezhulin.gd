@@ -10,6 +10,7 @@ const CHECKPOINT_CELL := Vector2i(11, 20)
 const BYPASS_CELL := Vector2i(13, 28)
 const EXEC_TIME := 20.0
 const INTERCEPT_R := 148.0
+const INTERCEPT_LOCATOR := "pine_intercept"
 const DETECT_COVER_R := 82.0
 const DETECT_OPEN_R := 155.0
 const EXIT_R := 140.0
@@ -291,10 +292,22 @@ func activate_mission_button(b, button_id: String) -> void:
 			if not group.is_empty():
 				b.select_members(group, false)
 				b.center_camera_cell(b.map.world_to_cell(group[0].position))
+		INTERCEPT_LOCATOR:
+			if st == STALK and _alive(lin_bound):
+				b.center_camera_cell(b.map.world_to_cell(lin_bound.position))
 		"pine_route_gate":
 			b.center_camera_cell(CHECKPOINT_CELL)
 		"pine_route_woods":
 			b.center_camera_cell(BYPASS_CELL)
+
+
+func _ensure_intercept_locator(b) -> void:
+	if st != STALK or not _alive(lin_bound) or b.mission.find_level_button(INTERCEPT_LOCATOR) != null:
+		return
+	var button: Button = b.mission.add_level_button(INTERCEPT_LOCATOR, "查看 · 大松树")
+	button.get_parent().move_child(button, 0)
+	b.mission.set_status("")
+	b.mission.reveal_primary_level_button()
 
 
 func allows_checkpoint_save(b) -> bool:
@@ -516,10 +529,22 @@ func _ambush_alive_count() -> int:
 
 
 func _both_at_exit(b) -> bool:
-	if not rescued or not _alive(lu) or not _alive(lin_hero):
-		return false
 	var exit_pos: Vector2 = b.map.cell_to_world(EXIT_W)
-	return lu.position.distance_to(exit_pos) <= EXIT_R and lin_hero.position.distance_to(exit_pos) <= EXIT_R
+	return rescued and _hero_at_exit(lu, exit_pos) and _hero_at_exit(lin_hero, exit_pos)
+
+
+func _hero_at_exit(hero, exit_pos: Vector2) -> bool:
+	return _alive(hero) and hero.position.distance_to(exit_pos) <= EXIT_R
+
+
+func top_status(b) -> String:
+	if st == STALK and _alive(lin_bound):
+		return Localize.format_text("水火棍即将落下：%d 秒！立刻让鲁智深靠近大松树拦棍！", ceili(exec_timer))
+	if st == BREAKOUT:
+		var exit_pos: Vector2 = b.map.cell_to_world(EXIT_W)
+		var arrived := int(_hero_at_exit(lu, exit_pos)) + int(_hero_at_exit(lin_hero, exit_pos))
+		return Localize.format_text("西林口 · 双雄到位%d/2", arrived)
+	return ""
 
 
 func _try_win(b) -> void:
@@ -538,6 +563,7 @@ func _try_win(b) -> void:
 func recheck_mission_state(b) -> void:
 	if victory or b.phase != b.Phase.FIGHT:
 		return
+	_ensure_intercept_locator(b)
 	if st == RESCUE_FIGHT and not rescued and _rescue_threat_cleared() and untie_t <= 0.0:
 		untie_t = 0.01
 	if st == AMBUSH_FIGHT and not ambush_cleared and _ambush_alive_count() == 0:
@@ -627,6 +653,7 @@ func _process_stalk(b, delta: float) -> void:
 			b.msg("薛霸举起水火棍：林冲，今日便是你的死期！鲁智深速冲松树拦棍！", 5.0)
 			b.mission.set_title("千钧一发 · 禅杖拦棍")
 			b.mission.set_objective("公人已举水火棍！立刻指挥鲁智深冲近大松树（或发动技能）现身救人！")
+			_ensure_intercept_locator(b)
 	else:
 		# 已绑于松树下：倒计时内靠拢松树即触发完美暗随拦棍！
 		exec_timer -= delta
@@ -637,7 +664,6 @@ func _process_stalk(b, delta: float) -> void:
 		if exec_timer <= 0.0:
 			b.lose("水火棍落下，未能及时救下林冲。")
 			return
-		b.mission.set_status(Localize.format_text("水火棍即将落下：%d 秒！立刻让鲁智深靠近大松树拦棍！", ceili(exec_timer)))
 
 
 func _process_rescue_fight(b, delta: float) -> void:
@@ -727,6 +753,15 @@ func on_unit_died(b, u: Unit) -> void:
 	bypass_patrol.erase(u)
 
 
+func _draw_ground_ring(b, canvas: Node2D, center: Vector2, radius: float, color: Color, width: float) -> void:
+	var points := PackedVector2Array()
+	points.resize(49)
+	for index in range(points.size()):
+		var offset := Vector2.from_angle(TAU * index / (points.size() - 1)) * radius
+		points[index] = b.to_screen(center + offset)
+	canvas.draw_polyline(points, color, width, true)
+
+
 func draw_tactical_overlay(b, canvas: Node2D) -> void:
 	if b.phase != b.Phase.FIGHT:
 		return
@@ -744,26 +779,19 @@ func draw_tactical_overlay(b, canvas: Node2D) -> void:
 		var anchor := _escort_anchor()
 		if anchor != Vector2.ZERO and b.is_visible_world(anchor):
 			var dr := _detect_radius_for(b, lu.position) if _alive(lu) else DETECT_OPEN_R
-			var edge: Vector2 = b.to_screen(anchor + Vector2(dr, 0.0))
-			var center: Vector2 = b.to_screen(anchor)
-			var sr: float = center.distance_to(edge)
 			var col := Color(0.95, 0.38, 0.28, 0.72) if lookback_active else Color(0.92, 0.76, 0.35, 0.42)
-			canvas.draw_arc(center, sr, 0, TAU, 48, col, 2.5 if lookback_active else 1.5, true)
+			_draw_ground_ring(b, canvas, anchor, dr, col, 2.5 if lookback_active else 1.5)
 
 	# 3. 绑树行刑警报圈
 	if st == STALK and _alive(lin_bound):
-		var pc: Vector2 = b.to_screen(lin_bound.position)
-		canvas.draw_arc(pc, 42.0 + 4.0 * sin(exec_timer * 7.0), 0, TAU, 36, Color(0.95, 0.26, 0.22, 0.85), 3.0, true)
+		var alpha := 0.78 + 0.11 * sin(exec_timer * 7.0)
+		_draw_ground_ring(b, canvas, lin_bound.position, INTERCEPT_R, Color(0.95, 0.26, 0.22, alpha), 3.0)
 
 	# 4. 突围阶段：西林口翠绿撤离信标
 	if rescued:
 		var ep: Vector2 = b.map.cell_to_world(EXIT_W)
 		if b.is_visible_world(ep):
-			var ec: Vector2 = b.to_screen(ep)
-			var er_edge: Vector2 = b.to_screen(ep + Vector2(EXIT_R * 0.55, 0.0))
-			var er: float = er_edge.distance_to(ec)
-			canvas.draw_arc(ec, er, 0, TAU, 48, Color(0.32, 0.88, 0.48, 0.8), 2.5, true)
-			canvas.draw_arc(ec, er * 0.65, 0, TAU, 32, Color(0.75, 0.98, 0.78, 0.65), 1.5, true)
+			_draw_ground_ring(b, canvas, ep, EXIT_R, Color(0.32, 0.88, 0.48, 0.85), 2.5)
 
 
 func result_facts(_mission) -> Array:

@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 野猪林警戒、拦棍和撤离范围
+
+`level6_yezhulin.gd` 复用关卡原有的警戒、拦棍和撤离数值描绘地图上的实际范围。大松树定位入口在拦棍阶段按状态创建，存档继续保存原有倒计时和人物状态。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_yezhulin_tactical_ranges_20261211.json)
+
 ## 2026-12-11 Windows 高太尉火船目标预览与点火
 
 `level5_gao_rts.gd` 先按当前可见性筛选瞬爆目标，再按原有舰队顺序取目标。船底圈用于预览瞬爆的直接目标，持续地火和后续延迟蔓延沿用原逻辑。正式版备火档可继续使用现有船只、乘员和点火状态。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_gao_fireboat_targets_20261211.json)

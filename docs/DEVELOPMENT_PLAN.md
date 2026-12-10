@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 野猪林警戒、拦棍和撤离范围
+
+野猪林已有可按实际边界判断的警戒、拦棍和撤离圈。已验证侧面暴露边界、倒计时中定位林冲、双人到位和中途档继续救援。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_yezhulin_tactical_ranges_20261211.json)
+
 ## 2026-12-11 Windows 高太尉火船目标预览与点火
 
 高太尉水战已复验备火、预览、点火、瞬爆与延迟蔓延。可据圈出的瞬爆目标决定点火时机，正式版备火档可打开并继续原有任务。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_gao_fireboat_targets_20261211.json)

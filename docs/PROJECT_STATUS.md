@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 野猪林警戒、拦棍和撤离范围
+
+Windows 候选已对齐《大闹野猪林》的三种战场范围，顶栏可见当前救援时限和西林口人数。正式版林冲绑树档已实测续玩。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_yezhulin_tactical_ranges_20261211.json)
+
 ## 2026-12-11 Windows 高太尉火船目标预览与点火
 
 Windows 候选的高太尉火船已显示直接命中目标，并在点火时核对视野和接应船。选择普通官船、优先连船、延迟蔓延和正式版备火档续玩均已实测。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_gao_fireboat_targets_20261211.json)

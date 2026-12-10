@@ -1,0 +1,607 @@
+{
+  "date_local": "2026-12-11",
+  "base_source": "1e16397f99c9b6ace7d5cbb8d4283ceddfa94439",
+  "scope": "Wild Boar Forest world-space detection, intercept and exit rings, timely HUD, and stock continuation",
+  "method": {
+    "render": "Frozen native Windows EXE/PCK, 1280×720 Vulkan Forward+, isolated Win32 desktop and offline profile",
+    "detection": "On the authored terrain, placed Lu Zhishen in the real detection radius but outside the old circle's horizontal screen extent. Compared native pixels at the correct and old-only edges with the tactical overlay active and hidden. Verified actual detection and the larger look-back radius.",
+    "rescue": "Allowed the authored convoy transition when bound Lin Chong reaches the pine. Checked the visible deadline with the objective pane collapsed, the actual radius, and the locator's camera-only behavior. Issued an ordinary right-click move, simulated real unit movement, and triggered the authored intercept.",
+    "exit": "Staged the original rescue and ambush resolutions, verified the drawn exit border and one-of-two count when one hero entered, then completed the actual victory condition when both reached the outer part of the radius.",
+    "locale": "Ran the real exit count across all eight enabled locales. Seven external catalogs pass 6274/6274 with zero missing, extra, placeholder or escaped-newline mismatches.",
+    "continuation": "Used downloaded Steam Build 27290244 and the real pause menu to save bound Lin Chong and the remaining intercept timer. Restored via the candidate menu, verified the unchanged checkpoint bytes, and resumed the authored rescue with an ordinary movement order."
+  },
+  "source_hashes": {
+    "scripts/levels/level6_yezhulin.gd": "a4a4b11bea1b7063c39f811a6dfc13a1b619e8ea1e4f2c4f8b1b7ee52ad46733",
+    "scripts/campaign_mission.gd": "e417e69be66c0bbca74aa0e02bf5eef297d2be929dc0cc42d258839b8a1f6aed",
+    "assets/localization/de.json": "a872155d47e73d06977b19f39d511972a27d66e64aa74c3d4e6aaa23152ab8d1",
+    "assets/localization/en.json": "416c9220464959b4e50f16f82ff527ebeb614715209daa742599fc457f106235",
+    "assets/localization/es.json": "01800947b8cb8647ec165721fa002f34ac8127c33bdb22fc050968a2851bff26",
+    "assets/localization/ja.json": "d194625f3fd3840356941dea86613b731eb9547509f641eb07c0f95136f6a962",
+    "assets/localization/ko.json": "735cef3a12999afeb472bb4f823a669befeb16b5444e5f3e8c3de0a6a2792136",
+    "assets/localization/ru.json": "16c855224eb7caf424e69df8c75d45dbe026a23133fbaa20ede2d4fc49f46efa",
+    "assets/localization/zh_TW.json": "5be511130ff50bcb8760b60dd71d6aa5f5576d211adbd44fe17411c434a3fa8d"
+  },
+  "package_hashes": {
+    "baseline": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "ab9d9515713e5b0f3d64aaabc8e833f1b6f3c509dfa499ce5e17666f2f895bc3"
+    },
+    "candidate": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "199026b28048eaf00960e004b00c4fb39f20d4e9f2dea0f984c18ebacaecd54f"
+    },
+    "steam_27290244": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "fc6868b2eb99065de4088cd4376d0dc2833592304174f61d04a5acaada79379c"
+    }
+  },
+  "candidate_import_and_export": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 17.881
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 42.481
+    }
+  ],
+  "stock_checkpoint_copy_sha256": [
+    "859b9beec6cad948d4266f6de0a9dc089690a487e98798853165fa2d648180e5",
+    "e44a1e63cdfbd605780d99b835d8a93a48fdd16e49c9632d4331de8d627f0b6d"
+  ],
+  "renders_sha256": {
+    "baseline_stalk_final/convoy-detection.png": "33192e699f85345f7f69a2c8e98c00f4d0e809012f004d1e07312b30c9272adb",
+    "packaged_stalk/convoy-detection.png": "b3a9725df6400fc216233001b3ec43b095633665ee9734faaf1f975997af55e3",
+    "baseline_rescue_final/pine-rescue.png": "b5d5792c45671f91eba63627b177e1f63a41782f4f20f906caea883d083e3811",
+    "packaged_rescue/pine-rescue.png": "51e8bcd86d3985232a8f19d5fd2438a55f8293af3653cbfe0680b43eebf65ffd",
+    "baseline_rescue_final/west-exit.png": "724f878501287c1e846f3fc894d2fcac3a821be49dc0857ef2f874e255652508",
+    "packaged_rescue/west-exit.png": "f19a538c9606654c4096b22fcadb7e762b90168dc2f17cd3c37f55a82ae8b836"
+  },
+  "runs": {
+    "baseline_stalk": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Wild Boar Forest selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "native first chapter is active",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "legal position lies in the real flank detection band",
+          "detail": "(1132.473, 722.6414)",
+          "passed": true
+        },
+        {
+          "check": "controlled point is beyond old drawn circle but still detected",
+          "detail": {
+            "actual": 155.0,
+            "old_screen_radius": 173.295272827148,
+            "point": "(1132.473, 722.6414)"
+          },
+          "passed": true
+        },
+        {
+          "check": "real lateral detection edge is drawn only on candidate",
+          "detail": 0,
+          "passed": true
+        },
+        {
+          "check": "old exaggerated vertical boundary disappears",
+          "detail": 33,
+          "passed": true
+        },
+        {
+          "check": "look-back warning projects the actual enlarged boundary",
+          "detail": [
+            182.9,
+            0
+          ],
+          "passed": true
+        },
+        {
+          "check": "actual game still exposes Lu at the tested flank point",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "baseline_stalk_final",
+      "passed": true
+    },
+    "baseline_rescue_and_exit": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Wild Boar Forest selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "native first chapter is active",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Lu can wait on nearby open ground before intercept",
+          "detail": "(656.0, 560.0)",
+          "passed": true
+        },
+        {
+          "check": "authored escort reaches pine and starts the real countdown",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "collapsed mission panel still leaves the rescue timer visible in the candidate",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "intercept ring shows the actual capture radius on candidate",
+          "detail": 0,
+          "passed": true
+        },
+        {
+          "check": "ordinary open position inside the rescue boundary",
+          "detail": "(752.0, 624.0)",
+          "passed": true
+        },
+        {
+          "check": "Lu moves into the actual catch radius on a normal right click",
+          "detail": "(738.3711, 614.9139)",
+          "passed": true
+        },
+        {
+          "check": "reaching the marked radius triggers the actual stealth rescue",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "actual rescue creates the controlling Lin Chong hero",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "the actual exit has separate inside and outside staging cells",
+          "detail": [
+            "(16.0, 656.0)",
+            "(16.0, 464.0)"
+          ],
+          "passed": true
+        },
+        {
+          "check": "one hero inside the real exit still waits for the other",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "exit marker includes the real outer arrival zone",
+          "detail": 0,
+          "passed": true
+        },
+        {
+          "check": "true exit condition completes the level with both heroes",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "baseline_rescue_final",
+      "passed": true
+    },
+    "candidate_stalk": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Wild Boar Forest selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "native first chapter is active",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "legal position lies in the real flank detection band",
+          "detail": "(1132.473, 722.6414)",
+          "passed": true
+        },
+        {
+          "check": "controlled point is beyond old drawn circle but still detected",
+          "detail": {
+            "actual": 155.0,
+            "old_screen_radius": 173.295272827148,
+            "point": "(1132.473, 722.6414)"
+          },
+          "passed": true
+        },
+        {
+          "check": "real lateral detection edge is drawn only on candidate",
+          "detail": 32,
+          "passed": true
+        },
+        {
+          "check": "old exaggerated vertical boundary disappears",
+          "detail": 0,
+          "passed": true
+        },
+        {
+          "check": "look-back warning projects the actual enlarged boundary",
+          "detail": [
+            182.9,
+            42
+          ],
+          "passed": true
+        },
+        {
+          "check": "actual game still exposes Lu at the tested flank point",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "packaged_stalk",
+      "passed": true
+    },
+    "candidate_rescue_and_exit": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Wild Boar Forest selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "native first chapter is active",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Lu can wait on nearby open ground before intercept",
+          "detail": "(656.0, 560.0)",
+          "passed": true
+        },
+        {
+          "check": "authored escort reaches pine and starts the real countdown",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "collapsed mission panel still leaves the rescue timer visible in the candidate",
+          "detail": "水火棍即将落下：20 秒！立刻让鲁智深靠近大松树拦棍！",
+          "passed": true
+        },
+        {
+          "check": "intercept ring shows the actual capture radius on candidate",
+          "detail": 48,
+          "passed": true
+        },
+        {
+          "check": "the current pine tree has a real locator",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "clicked the pine locator",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "locator centers the endangered ally without issuing an order",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "ordinary open position inside the rescue boundary",
+          "detail": "(752.0, 624.0)",
+          "passed": true
+        },
+        {
+          "check": "Lu moves into the actual catch radius on a normal right click",
+          "detail": "(738.3711, 614.9139)",
+          "passed": true
+        },
+        {
+          "check": "reaching the marked radius triggers the actual stealth rescue",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "actual rescue creates the controlling Lin Chong hero",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "the actual exit has separate inside and outside staging cells",
+          "detail": [
+            "(16.0, 656.0)",
+            "(16.0, 464.0)"
+          ],
+          "passed": true
+        },
+        {
+          "check": "one hero inside the real exit still waits for the other",
+          "detail": "西林口 · 双雄到位1/2",
+          "passed": true
+        },
+        {
+          "check": "exit count formats in zh_CN",
+          "detail": "西林口 · 双雄到位1/2",
+          "passed": true
+        },
+        {
+          "check": "exit count formats in zh_TW",
+          "detail": "西林口 · 雙雄到位1/2",
+          "passed": true
+        },
+        {
+          "check": "exit count formats in en",
+          "detail": "West Exit · Heroes arrived 1/2",
+          "passed": true
+        },
+        {
+          "check": "exit count formats in ja",
+          "detail": "西の出口・到着した英雄 1/2",
+          "passed": true
+        },
+        {
+          "check": "exit count formats in ko",
+          "detail": "서쪽 출구 · 도착한 영웅 1/2",
+          "passed": true
+        },
+        {
+          "check": "exit count formats in ru",
+          "detail": "Западный выход · Прибыли герои 1/2",
+          "passed": true
+        },
+        {
+          "check": "exit count formats in de",
+          "detail": "Westausgang · Helden angekommen 1/2",
+          "passed": true
+        },
+        {
+          "check": "exit count formats in es",
+          "detail": "Salida oeste · Héroes en la salida 1/2",
+          "passed": true
+        },
+        {
+          "check": "exit marker includes the real outer arrival zone",
+          "detail": 45,
+          "passed": true
+        },
+        {
+          "check": "true exit condition completes the level with both heroes",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "packaged_rescue",
+      "passed": true
+    },
+    "steam_27290244_seed": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Wild Boar Forest selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock chapter has a legitimate approach and pause save",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock Build saved midway through the authored intercept countdown",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "clicked Save and Exit on stock Windows",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "actual stock pause menu wrote the bound Lin Chong checkpoint",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "stock checkpoint parses",
+          "detail": "859b9beec6cad948d4266f6de0a9dc089690a487e98798853165fa2d648180e5",
+          "passed": true
+        }
+      ],
+      "mode": "stock_intercept_seed",
+      "passed": true
+    },
+    "steam_27290244_continue": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock mid-intercept checkpoint exists",
+          "detail": "859b9beec6cad948d4266f6de0a9dc089690a487e98798853165fa2d648180e5",
+          "passed": true
+        },
+        {
+          "check": "candidate Continue entry is available",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "clicked candidate Continue entry",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "candidate restored the stock checkpoint",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "restored the authored Wild Boar Forest battle",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "bound Lin and the exact previous timer survive restoration",
+          "detail": 12.5,
+          "passed": true
+        },
+        {
+          "check": "restored danger now shows its deadline in the HUD",
+          "detail": "水火棍即将落下：13 秒！立刻让鲁智深靠近大松树拦棍！",
+          "passed": true
+        },
+        {
+          "check": "resume leaves checkpoint bytes intact",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "the new pine locator becomes available on normal resume",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "original rescue continues by ordinary movement after loading",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "packaged_intercept_restore",
+      "passed": true
+    }
+  }
+}
