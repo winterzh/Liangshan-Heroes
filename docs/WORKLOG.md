@@ -1,5 +1,14 @@
 # 开发日志
 
+## 2026-12-10 第 8 幕《三败高太尉》终幕重塑与真 Vulkan 全套验收（C3-8，八幕全部重塑闭环）
+
+结合 ChatGPT Batch 2 协同评审完成战役重塑主线 **C3-8**（未动 `main`、未上传 Steam，至此全部 8 幕核心战役玩法重塑完成）：
+- **第 8 幕《三败高太尉》水陆终战与火船擒高重塑**（[level5_gao_rts.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level5_gao_rts.gd)、[run_official_restore_profile.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_official_restore_profile.gd)、[run_campaign_legacy_data.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_legacy_data.gd)、[run_campaign_level_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_level_state.gd)、[run_level5_unit_contract.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_level5_unit_contract.gd)、[run_unit_graph.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_graph.gd)、[run_unit_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_state.gd)、[campaign_mission.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_mission.gd)）：
+  - **快节奏波次、240 射程反白嫖与十节度使名将**：完整保留原生梁山 60×60 实景与 `refresh_restored_liu_return()`，三波压紧至 `55s/145s/250s` 并实装清波提前 `10s` 触发；官军战船与海鳅座船射程升至 `240`（高于岸上箭楼 `215`），我方开局 `hero_start_rank=1`、`hero_cap=6`；启用 5 名十节度使波次名将（王焕、梅展、张开、王文德、段鹏举）随三批陆军压境；第三批出发前摧毁东岸官军船坞直接减半护航舰队（`6→3`）。
+  - **一键火船连锁焚舰与高俅督战鼓**：刘唐备火后解锁一键点燃按钮 `gao_ignite_now`（`14%` 瞬爆 + 减速 + `1.0s` 延迟非叠层连锁蔓延至多 4 艘邻近官船 + `7s` 25% 持续灼烧）；高俅海鳅座船配备 `+15%` 周边官船攻速的督战鼓光环（`DRUM_AURA_SOURCE=5801`，带战术范围圈）。
+  - **25% 血座船搁浅与流畅自动擒高**：座船生命 `<=25%` 立即搁浅停航（`defeat_outcome="subdued"` 防爆发一击跳过），清开周边敌船后阮氏战船贴近自动封港、张顺贴近 `3.5s` 自动凿船擒高俅并引导返航主码头自动上岸，高俅岸上移速提至 `64` 押抵忠义堂迎来终幕大捷（100% 兼容 `campaign_controls_regression_qa` 全部押俘不变量）。升 `GAO_ID = "campaign_level5_v3"`（`level5_unit_graph_v2`/`level5_unit_state_v2`），将 `campaign_level5_v2` 登记入 `RETIRED_CAMPAIGN_PROFILES` 与 `HISTORICAL`。
+- **全套实机验收全绿**：7 门外语补齐 103 条，**6,195/6,195（100.0%，`missing=0 extra=0 ph_mismatch=0 esc_nl=0`）**；`LevelState("level5")`（41 字段）与 `MissionState` PASS；4 路径与拆船坞减半/连锁焚舰对照 **22/22 PASS**；`campaign_controls` **32/32 PASS**；`1280×720` 真 Vulkan `v3` 两进程存读档（含火船灼烧/搁浅座船/5 名节度使恢复与 4/4 印落盘）**8/8 + 10/10 PASS（0 报错）**、Build `27252273` `v2` 方案 A 拦截与一键重开 **6/6 + 8/8 PASS（0 报错）**、8 语 UI 巡检 **13/13 PASS（0 报错）**。
+
 ## 2026-12-10 第 7 幕《智取大名府》重塑与真 Vulkan 全套验收（C3-7）
 
 结合 ChatGPT Batch 2 协同评审完成战役重塑主线 **C3-7**（未动 `main`、未上传 Steam）：

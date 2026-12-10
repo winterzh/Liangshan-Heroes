@@ -16,9 +16,9 @@ func _add(id: Variant,role: String,key: String,lane := -1) -> bool:
 func configure(value: Dictionary) -> Dictionary:
 	if not _fields(value,["values","references","external"]):return bad("ROLES")
 	var refs: Variant=value.references;var values: Variant=value.values
-	if not _fields(refs,["hall","song","flagship","fireboat","embarked_liu","liu_carrier","prisoner","carrier","workers","posts","support","water_groups","land_groups"]):return bad("REFERENCE_FIELDS")
-	if typeof(values)!=TYPE_DICTIONARY or not values.has_all(["fire_prepared","fire_lit","fire_abandoned","recovered","landed","flagship_disabled","capture_lost","core_ready","produced","waves"]):return bad("STAGE_FIELDS")
-	for field in ["fire_prepared","fire_lit","fire_abandoned","recovered","landed","flagship_disabled","capture_lost","core_ready"]:
+	if not _fields(refs,["hall","song","flagship","fireboat","embarked_liu","liu_carrier","prisoner","carrier","workers","posts","support","generals","burn_targets","water_groups","land_groups"]):return bad("REFERENCE_FIELDS")
+	if typeof(values)!=TYPE_DICTIONARY or not values.has_all(["fire_prepared","fire_lit","fire_abandoned","recovered","landed","flagship_disabled","capture_lost","core_ready","burn_spread_done","east_yard_halved","victory","produced","waves"]):return bad("STAGE_FIELDS")
+	for field in ["fire_prepared","fire_lit","fire_abandoned","recovered","landed","flagship_disabled","capture_lost","core_ready","burn_spread_done","east_yard_halved","victory"]:
 		if typeof(values[field])!=TYPE_BOOL:return bad("STAGE_TYPE")
 	if values.fire_abandoned and (not values.fire_prepared or refs.embarked_liu!=null or refs.liu_carrier!=null):return bad("ABANDONED_CREW")
 	if typeof(values.produced)!=TYPE_ARRAY or values.produced.size()!=2:return bad("PRODUCTION")
@@ -39,13 +39,17 @@ func configure(value: Dictionary) -> Dictionary:
 	if typeof(refs.posts)!=TYPE_ARRAY or refs.posts.size()!=2:return bad("POSTS")
 	for i in range(2):
 		if not _add(refs.posts[i],"post","barracks" if i==0 else "shipyard"):return bad("POST_ROLE")
-	for field in ["workers","support"]:
+	for field in ["workers","support","generals"]:
 		if typeof(refs[field])!=TYPE_ARRAY:return bad("POOL_TYPE")
 		var seen := {}
 		for id in refs[field]:
 			if id==null:continue
 			if typeof(id)!=TYPE_STRING or not id.is_valid_int() or id.to_int()<=0 or seen.has(id) or actors.has(id):return bad("POOL_ROLE")
 			seen[id]=true;pools[id]=field
+	if typeof(refs.burn_targets)!=TYPE_ARRAY:return bad("POOL_TYPE")
+	for id in refs.burn_targets:
+		if id==null:continue
+		if typeof(id)!=TYPE_STRING or not id.is_valid_int() or id.to_int()<=0:return bad("BURN_TARGET_ID")
 	return {"ok":true}
 
 func values(v: Dictionary) -> Dictionary:
@@ -66,13 +70,14 @@ func values(v: Dictionary) -> Dictionary:
 	if names.has("song") or names.has("embarked_liu"):
 		if not v.is_hero or v.is_building or v.is_summon:return bad("HERO_IDENTITY")
 	if names.has("prisoner"):
-		if not roles.values.landed or v.is_hero or v.is_building or not v.is_noncombat or v.is_cavalry or v.atk!=0.0 or v.base_speed!=42.0 or v.max_hp!=180.0 or v.ability!="" or not v.ability_slots.is_empty() or v.aura!="" or v.art_variant!="gao_qiu_captured":return bad("PRISONER_IDENTITY")
+		if not roles.values.landed or v.is_hero or v.is_building or not v.is_noncombat or v.is_cavalry or v.atk!=0.0 or v.base_speed!=64.0 or v.max_hp!=180.0 or v.ability!="" or not v.ability_slots.is_empty() or v.aura!="" or v.art_variant!="gao_qiu_captured":return bad("PRISONER_IDENTITY")
 	if v.story_outcome!="":
 		if not v.passive or v.stance!=3 or v.selected or v.hp<1.0 or v._dying:return bad("RESOLVED_LIFETIME")
 		if v._state!=0 or not v._path.is_empty() or v.mission_order_active:return bad("RESOLVED_ORDER")
 	var pool: String=pools.get(str(v.entity_id),"")
 	if pool=="workers" and (v.key!="lou_luo" or v.faction!=0 or not v.is_worker):return bad("WORKER_IDENTITY")
 	if pool=="support" and (v.key not in ["guan_dao","guan_gong","imperial_warship"] or v.faction!=1):return bad("SUPPORT_IDENTITY")
+	if pool=="generals" and (v.key not in ["wang_huan","mei_zhan","zhang_kai","wang_wende","duan_pengju"] or v.faction!=1):return bad("GENERAL_IDENTITY")
 	return {"ok":true}
 
 func parts(v: Dictionary,refs: Dictionary,meta: Dictionary,_node: Dictionary) -> Dictionary:

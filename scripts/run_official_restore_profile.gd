@@ -11,7 +11,7 @@ const Jiang := preload("res://scripts/levels/level2_jiangzhou_rts.gd")
 const Kuai := preload("res://scripts/levels/level7_kuaihuolin_short.gd")
 const Gao := preload("res://scripts/levels/level5_gao_rts.gd")
 const Daming := preload("res://scripts/levels/level8_daming_rts.gd")
-const GAO_ID := "campaign_level5_v2"
+const GAO_ID := "campaign_level5_v3"
 const DAMING_ID := "campaign_level8_v2"
 const GAO_CONTEXT := {"mode": "campaign", "level_id": "level5", "waves": 0}
 const DAMING_CONTEXT := {"mode": "campaign", "level_id": "level8", "waves": 0}
@@ -47,6 +47,7 @@ const RETIRED_CAMPAIGN_PROFILES := {
 	"campaign_level3_v3": "level3",
 	"campaign_level4_v1": "level4",
 	"campaign_level8_v1": "level8",
+	"campaign_level5_v2": "level5",
 }
 
 

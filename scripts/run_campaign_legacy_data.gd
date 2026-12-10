@@ -19,6 +19,7 @@ const HISTORICAL := {
 	"campaign_level3_v3":{"level":"level3","version":2,"ids":["zhu_capture","zhu_inside","zhu_seven"]},
 	"campaign_level4_v1":{"level":"level4","version":2,"ids":["lhm_training","lhm_hooks","lhm_han","lhm_hu"]},
 	"campaign_level5_v1":{"level":"level5","version":3,"ids":["gao_lure","gao_fire","gao_land","gao_capture"]},
+	"campaign_level5_v2":{"level":"level5","version":3,"ids":["gao_lure","gao_fire","gao_land","gao_capture"]},
 	"campaign_level6_v1":{"level":"level6","version":2,"ids":["hidden_intercept","spare_escorts","care_and_escort"]},
 	"campaign_level7_v1":{"level":"level7","version":2,"ids":["three_bowls","drunken_provocation","signature_fists","spare_and_restore"]},
 	"campaign_level8_v1":{"level":"level8","version":2,"ids":["daming_infiltration","daming_signal","daming_response"]},

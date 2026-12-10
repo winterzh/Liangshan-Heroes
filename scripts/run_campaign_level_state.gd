@@ -47,10 +47,10 @@ const FIELDS := {
 		"units": "riders posts workers enemy_workers enemy_nodes escorts vanguard towers"},
 	"level5": {
 		"int": "ai_spent_gold ai_spent_wood", "ints": "produced", "floats": "production_t",
-		"bool": "lure_started fire_prepared fire_lit fire_abandoned port_sealed flagship_disabled recovered landed capture_lost core_ready escort_warning",
-		"float": "elapsed strategy_t", "cell": "lure_cell", "waves": "waves",
+		"bool": "lure_started fire_prepared fire_lit fire_abandoned port_sealed flagship_disabled recovered landed capture_lost core_ready escort_warning burn_spread_done east_yard_halved victory",
+		"float": "elapsed strategy_t burn_left burn_spread_t scuttle_auto_t", "cell": "lure_cell", "waves": "waves",
 		"unit": "hall song flagship fireboat embarked_liu liu_carrier prisoner carrier",
-		"units": "workers posts support", "groups": "water_groups land_groups", "external": "end_button"},
+		"units": "workers posts support generals burn_targets", "groups": "water_groups land_groups", "external": "end_button"},
 	"level6": {
 		"int": "st",
 		"bool": "rescued shadow_exposed early_engaged escort_killed escorts_spared_done ambush_cleared lu_qian_defeated checkpoint_alerted lookback_active lookback_done victory",

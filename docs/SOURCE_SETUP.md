@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-10 战役重塑第 8 幕《三败高太尉》提交（C3-8）
+
+在 `codex/sync-20260905-stable` 提交战役重塑 **C3-8**（更新 `scripts/levels/level5_gao_rts.gd`、`scripts/run_official_restore_profile.gd`、`scripts/run_campaign_legacy_data.gd`、`scripts/run_campaign_level_state.gd`、`scripts/run_level5_unit_contract.gd`、`scripts/run_unit_graph.gd`、`scripts/run_unit_state.gd`、`scripts/campaign_mission.gd`、7 门外部语种词典与 5 份文档；未动 `main`、未导出成品、未上传 Steam）。实机隔离验证：`manage_locales.py status` 7/7 6,195/6,195 100.0%、`LevelState("level5")` & `MissionState` PASS、4 路径与拆船坞/连锁火船对照 22/22 PASS、`campaign_controls` 32/32 PASS、`1280×720` 真 Vulkan `campaign_level5_v3` 两进程存读档与 4/4 演义印落盘 8/8 + 10/10 PASS（0 报错）、Build `27252273` `campaign_level5_v2` 方案 A 拦截与一键重开 6/6 + 8/8 PASS（0 报错）、8 语 UI 几何巡检 13/13 PASS（0 报错）；临时测试目录已清理。
+
 ## 2026-12-10 战役重塑第 7 幕《智取大名府》提交（C3-7）
 
 在 `codex/sync-20260905-stable` 提交战役重塑 **C3-7**（更新 `scripts/levels/level8_daming_rts.gd`、`scripts/run_official_restore_profile.gd`、`scripts/run_campaign_level_state.gd`、`scripts/run_level8_unit_contract.gd`、`scripts/run_unit_graph.gd`、`scripts/run_unit_state.gd`、7 门外部语种词典与 5 份文档；未动 `main`、未导出成品、未上传 Steam）。实机隔离验证：`manage_locales.py status` 7/7 6,092/6,092 100.0%、`LevelState("level8")` & `MissionState` PASS、4 路径与举火永久破防对照 25/25 PASS、`campaign_controls` 32/32 PASS、`1280×720` 真 Vulkan `campaign_level8_v2` 两进程存读档与 3/3 演义印落盘 8/8 + 10/10 PASS（0 报错）、Build `27252273` `campaign_level8_v1` 方案 A 拦截与一键重开 6/6 + 8/8 PASS（0 报错）、8 语 UI 几何巡检 13/13 PASS（0 报错）；临时测试目录已清理。
