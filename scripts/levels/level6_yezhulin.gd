@@ -161,6 +161,10 @@ func _tune_hero_skills(u: Unit) -> void:
 	u._recompute_hero_stats()
 
 
+func hero_awaiting_rescue(hero_key: String) -> bool:
+	return hero_key == "lin_chong" and not rescued and _alive(lin_prisoner)
+
+
 func _alive(u: Unit) -> bool:
 	return u != null and is_instance_valid(u) and u.hp > 0.0 and u.story_outcome == ""
 

@@ -7077,7 +7077,10 @@ func _select_hero_by_index(idx: int) -> void:
 		return
 	var h: Unit = hs[idx].get("hero")
 	if not is_instance_valid(h):
-		msg(Localize.text("该英雄已阵亡，可在聚义厅复活"), 1.5)
+		if hero_awaiting_rescue(String(hs[idx].get("key", ""))):
+			msg(Localize.text("待营救"), 1.5)
+		else:
+			msg(Localize.text("该英雄已阵亡，可在聚义厅复活"), 1.5)
 		return
 	if h.garrisoned:
 		sortie_unit(h)
@@ -7089,6 +7092,10 @@ func _select_hero_by_index(idx: int) -> void:
 			_center_on([h])
 		_last_hero_key = h.key
 		_last_hero_time = now
+
+
+func hero_awaiting_rescue(hero_key: String) -> bool:
+	return level != null and level.has_method("hero_awaiting_rescue") and level.hero_awaiting_rescue(hero_key)
 
 
 func hero_revive_left(hero_key: String) -> float:

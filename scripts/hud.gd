@@ -4754,6 +4754,9 @@ class HeroChip extends Control:
 		else:
 			var name_src := String(hud.battle._defs.get(roster_key, {}).get("name", roster_key))
 			var title := Localize.text(name_src) + hk
+			if _awaiting_rescue():
+				hud.show_skill_tip(self, get_global_rect(), title, Localize.text("待营救"), "", Color("d9a84e"))
+				return
 			var rev_left: float = hud.battle.hero_revive_left(roster_key) if hud.battle.has_method("hero_revive_left") else -1.0
 			var body := Localize.format_text("正在祭坛复活 · 剩余 %d 秒", int(ceil(rev_left))) if rev_left > 0.0 else Localize.text("已阵亡 · 可在聚义厅或祭坛复活")
 			var foot := Localize.text("英雄复活后将自动回到原槽位")
@@ -4762,6 +4765,9 @@ class HeroChip extends Control:
 	func _on_hover_out() -> void:
 		if hud != null:
 			hud.hide_skill_tip(self)
+
+	func _awaiting_rescue() -> bool:
+		return hud != null and hud.battle != null and hud.battle.hero_awaiting_rescue(roster_key)
 
 	func _draw() -> void:
 		if not is_instance_valid(hero):
@@ -4775,7 +4781,9 @@ class HeroChip extends Control:
 			var tex := Art.ui_portrait_texture(roster_key)
 			if tex != null:
 				draw_texture_rect(tex, Rect2(3, 3, avatar_w - 6, size.y - 15), false, Color(0.58, 0.54, 0.44) if reviving else Color(0.38, 0.38, 0.38))
-			var status_txt := Localize.format_text("复活 %ds", int(ceil(rev_left))) if reviving else Localize.text("阵亡")
+			var status_txt := Localize.text("待营救") if _awaiting_rescue() else Localize.text("阵亡")
+			if reviving:
+				status_txt = Localize.format_text("复活 %ds", int(ceil(rev_left)))
 			draw_string(f, Vector2(0, size.y - 3), status_txt, HORIZONTAL_ALIGNMENT_CENTER, avatar_w, 12, Color("ffe399") if reviving else UITheme.PAPER_MUTED)
 			if roster_hotkey != "" and (hud == null or not hud.touch_ui):
 				draw_string(f, Vector2(4, 14), roster_hotkey, HORIZONTAL_ALIGNMENT_LEFT, avatar_w - 8, 11, UITheme.PAPER)
