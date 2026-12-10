@@ -2957,7 +2957,9 @@ func _ensure_end_controls() -> void:
 	row.add_child(lbtn)
 
 	var mbtn := Button.new()
-	Localize.bind_render(mbtn, func() -> String: return Localize.text("战役地图"))
+	Localize.bind_render(mbtn, func() -> String:
+		var is_campaign: bool = battle != null and battle._official_context.get("mode") == "campaign"
+		return Localize.text("战役地图" if is_campaign else "返回主菜单"))
 	mbtn.add_theme_font_size_override("font_size", 20)
 	mbtn.pressed.connect(func() -> void:
 		if battle != null and battle._official_context.get("mode") == "campaign":

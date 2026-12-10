@@ -1,0 +1,67 @@
+{
+  "verified_at_utc": "2026-12-10T15:24:05.494736+00:00",
+  "method": "Windows native Vulkan Forward+, isolated profiles, 1280x720. Official baseline for layout and label; source for the candidate. Alternating real mouse inputs throughout the matrix, with the regular menu-to-battle transition and results-to-map action sampled separately.",
+  "baseline": {
+    "steam_build_id": 27290244,
+    "initially_clipped": [
+      {
+        "locale": "en",
+        "level": "level1"
+      },
+      {
+        "locale": "ru",
+        "level": "level1"
+      },
+      {
+        "locale": "ru",
+        "level": "level5"
+      },
+      {
+        "locale": "ru",
+        "level": "level7"
+      },
+      {
+        "locale": "de",
+        "level": "level1"
+      },
+      {
+        "locale": "es",
+        "level": "level1"
+      }
+    ],
+    "classic_defeat_buttons": [
+      "Retry Mission",
+      "Campaign Map"
+    ],
+    "report_sha256": "c6d33cc3d94327a932e11e5d934c86d5e79137c54a17cbbb1a91e9f768c92b32"
+  },
+  "candidate": {
+    "scripts_sha256": {
+      "scripts/campaign_briefing.gd": "7f6ead1622f54690a98e830ed7e6c1dec26b03538e967cc6de6bb21464349108",
+      "scripts/hud.gd": "c1d947fc016473198004cdd69158cc6e9e07c5907bcd7d5b8bec7ba27efae260"
+    },
+    "briefings": 64,
+    "scrollable_briefings": 8,
+    "initial_buttons_visible": 64,
+    "buttons_stay_visible_when_scrolling": 64,
+    "mouse_clicks": 64,
+    "classic_defeat_buttons": [
+      "Retry Mission",
+      "Main Menu"
+    ],
+    "campaign_sortie_and_return": {
+      "battle_entered": true,
+      "campaign_map_label": true,
+      "correct_act": true,
+      "returns_to_map": true
+    },
+    "report_sha256": "5c61221f4a0be08764c503a19c9239aedc0a7a7083a6d1dc16a803a0e874b8ad",
+    "render_sha256": "ab9ce2e503c9197b4d5eece562097c30f5500361ee0b55551b61bb7698fb7618",
+    "focus_and_classic_return": {
+      "scroll_position_after_difficulty_focus_px": 15,
+      "difficulty_visible_on_focus": true,
+      "classic_main_menu_mouse_return": true,
+      "report_sha256": "c02459d82e55101192e274ed6413687fc6a398ef05c823a63b78f533bc512ebd"
+    }
+  }
+}

@@ -89,8 +89,9 @@ func _build() -> void:
 	scroll.offset_left = 24
 	scroll.offset_right = -24
 	scroll.offset_top = 18
-	scroll.offset_bottom = -18
+	scroll.offset_bottom = -82
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
 	add_child(scroll)
 
 	var center := CenterContainer.new()
@@ -217,11 +218,14 @@ func _build() -> void:
 	diff_row.add_child(_diff_hint)
 	_refresh_difficulty_ui()
 
-	# 底部操作行
+	# Keep the primary actions reachable even when the briefing scrolls.
 	var actions := HBoxContainer.new()
+	actions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	actions.offset_top = -70
+	actions.offset_bottom = -18
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 24)
-	root_box.add_child(actions)
+	add_child(actions)
 
 	_back_btn = Button.new()
 	_back_btn.name = "BriefingBack"
