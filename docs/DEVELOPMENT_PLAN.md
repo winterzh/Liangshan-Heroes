@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 战役旗圈办理进度
+
+已把现有任务进度显示到战场上的旗圈。验收覆盖并行解缚、改令中断、完成收旗和半程存档恢复。江州两个解缚点的进度由各自的原有任务计时驱动。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_flag_progress_20261211.json)
+
 ## 2026-12-11 Windows 战役旗标右键下令
 
 已修复 Windows 战役右键点击旗面落到地面的问题。后续给战役增加任务旗标时，在正常出征路线验证任务旗面、旗圈中心和旗边敌人的点击结果，并覆盖至少一次缩放后的实际到场办理。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_pennant_orders_20261211.json)

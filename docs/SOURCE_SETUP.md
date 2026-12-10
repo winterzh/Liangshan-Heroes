@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 战役旗圈办理进度
+
+`campaign_mission.gd` 从原有串行和并行计时计算旗圈进度，显示按 32 段刷新。续玩后任务状态重检从存下的计时恢复进度，存档格式沿用既有字段。验收记录包含两份 Windows 成品及帧截图 SHA-256。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_flag_progress_20261211.json)
+
 ## 2026-12-11 Windows 战役旗标右键下令
 
 Windows 实体鼠标的非排队右键经过 `battle.gd` 的旗面检测，`campaign_mission.gd` 将已探索且可办理的旗面点归到现有任务中心。选人、到场办理和存档任务凭证沿用既有逻辑。验收记录附两个冻结导出包的 EXE、PCK 和源码 SHA-256。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_pennant_orders_20261211.json)

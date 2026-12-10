@@ -19,6 +19,7 @@ class FixtureMap extends RefCounted:
 	func _segment_open(_from: Vector2, _to: Vector2, _profile) -> bool: return true
 
 class FixtureHUD extends Control:
+	var touch_ui := false
 	func campaign_objective_position() -> Vector2: return Vector2(84, 78)
 
 class FixtureLevel extends RefCounted:
@@ -149,6 +150,9 @@ func exercise_progress(record: Dictionary, prefix: String) -> void:
 	var recaptured := state.capture(mission, CONTEXT, target.ids, 2, target.to_token, 1000, BOUNDARY)
 	check(prefix + " exact wire recapture before ticks", recaptured.ok and recaptured.record == record)
 	check(prefix + " second install rejected", not restore(target, record).ok)
+	mission.recheck_state()
+	var marker: Mission.MissionMarker = mission.actions.rescue.marker
+	check(prefix + " redraw restores the half-finished flag from the saved timer", marker._progress_step == marker.PROGRESS_STEPS / 2)
 	mission.tick(0.5)
 	check(prefix + " remaining time not shortened", mission._progress == 1.25 and target.owner.level.callbacks == 0)
 	mission.tick(0.25)

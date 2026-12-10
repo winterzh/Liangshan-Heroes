@@ -433,7 +433,8 @@ func recheck_state() -> void:
 		return
 	set_meta(&"_recheck_active", true)
 	_evaluate_all_story_goals(false)
-	for action in actions.values():
+	for action_id in actions:
+		var action: Dictionary = actions[action_id]
 		if bool(action.get("done", false)):
 			if is_instance_valid(action.get("button")):
 				action.button.disabled = true
@@ -441,6 +442,13 @@ func recheck_state() -> void:
 				action.actor_button.disabled = true
 			if is_instance_valid(action.get("marker")):
 				action.marker.hide()
+		elif is_instance_valid(action.get("marker")):
+			var seconds := 0.0
+			if action_id == active_action_id:
+				seconds = _progress
+			elif bool(action.get("parallel", false)):
+				seconds = float(action.get("parallel_progress", 0.0))
+			action.marker.set_progress(seconds, action.duration)
 	if battle != null and battle.phase == battle.Phase.FIGHT and battle.level != null and battle.level.has_method("recheck_mission_state"):
 		battle.level.recheck_mission_state(battle)
 	_refresh_campaign_text()
@@ -454,6 +462,8 @@ func set_action_parallel(action_id: String, enabled := true) -> void:
 	actions[action_id]["parallel"] = enabled
 	if enabled and not actions[action_id].has("parallel_progress"):
 		actions[action_id]["parallel_progress"] = 0.0
+	if not enabled and active_action_id != action_id:
+		actions[action_id].marker.set_progress(0.0, actions[action_id].duration)
 
 ## Change the heading while ongoing economy, actions and their progress continue.
 func set_title(text: String) -> void:
@@ -770,9 +780,10 @@ func _start_action(action_id: String, candidate, dispatch: bool) -> void:
 	if active_action_id != "":
 		_stage_interruptions += 1
 		_clear_auto_dispatch(_actor)
+		_set_active_progress(0.0)
 	_actor = candidate
 	active_action_id = action_id
-	_progress = 0.0
+	_set_active_progress(0.0)
 	_retry = 0.0
 	if dispatch:
 		var destination: Vector2 = battle.map.cell_to_world(action.cell)
@@ -812,12 +823,19 @@ func on_player_order(candidate) -> void:
 		return
 	_stage_interruptions += 1
 	_clear_auto_dispatch(candidate)
+	_set_active_progress(0.0)
 	active_action_id = ""
 	_actor = null
-	_progress = 0.0
 	_retry = 0.0
 	set_feedback("玩家已改令，现场动作取消。")
 	_refresh_marker_captions()
+
+
+func _set_active_progress(seconds: float) -> void:
+	_progress = seconds
+	var action: Dictionary = actions[active_action_id]
+	action.marker.set_progress(seconds, action.duration)
+
 
 func _consume_mission_order_token(token: int) -> void:
 	if token <= 0:
@@ -937,9 +955,9 @@ func tick(delta: float) -> void:
 	if not is_instance_valid(_actor) or _actor.hp <= 0 or _actor.story_outcome != "" or _actor.is_captive or _actor.garrisoned:
 		_stage_interruptions += 1
 		_clear_auto_dispatch(_actor)
+		_set_active_progress(0.0)
 		active_action_id = ""
 		_actor = null
-		_progress = 0.0
 		_retry = 0.0
 		set_feedback("办理中断：人物已无法行动。")
 		return
@@ -950,7 +968,7 @@ func tick(delta: float) -> void:
 	# New player commands still cancel immediately through on_player_order().
 	var progress_reach: float = float(action.reach) + clampf(float(action.get("settle_margin",0.0)),0.0,16.0)
 	if _actor.position.distance_to(destination) > progress_reach or not battle.map._segment_open(_actor.position, destination, _actor.movement_profile):
-		_progress = 0.0
+		_set_active_progress(0.0)
 		if _retry > 3.0:
 			if bool(_actor.get_meta(AUTO_DISPATCH_META, false)):
 				# request_action() 只保留给自动回归夹具；玩家界面不会进入该分支。
@@ -961,12 +979,11 @@ func tick(delta: float) -> void:
 				var interrupted_actor = _actor
 				active_action_id = ""
 				_actor = null
-				_progress = 0.0
 				_retry = 0.0
 				set_feedback(Localize.format_text("%s离开办理范围；请重新下令到目标标记。", interrupted_actor.display_name))
 		return
 	_actor.order_stop()
-	_progress += delta
+	_set_active_progress(_progress + delta)
 	set_status(Localize.format_text("%s：%s %d%%", [_actor.display_name, action.label, mini(100, int(100.0 * _progress / action.duration))]))
 	if _progress < action.duration:
 		return
@@ -1013,11 +1030,11 @@ func _tick_parallel_actions(delta: float) -> void:
 			if u.position.distance_to(destination) <= reach and battle.map._segment_open(u.position, destination, u.movement_profile):
 				actor = u
 				break
-		if actor == null:
-			action["parallel_progress"] = 0.0
-			continue
-		var prog: float = float(action.get("parallel_progress", 0.0)) + delta
+		var prog := 0.0
+		if actor != null:
+			prog = float(action.get("parallel_progress", 0.0)) + delta
 		action["parallel_progress"] = prog
+		action.marker.set_progress(prog, action.duration)
 		if prog < float(action.duration):
 			continue
 		action["done"] = true
@@ -1072,13 +1089,26 @@ class MissionMarker extends Node2D:
 	const RING_RADIUS := 25.0
 	const PENNANT_POINTS := [Vector2(0,-30), Vector2(16,-26), Vector2(0,-22)]
 	const PENNANT_HIT_RECT := Rect2(-2,-32,20,12)
+	const PROGRESS_STEPS := 32
 	var label := ""
 	var number := 1
 	var show_caption := true
+	var _progress_step := 0
 	func _ready() -> void:
 		Localize.language_changed.connect(func(_locale): queue_redraw())
+	func set_progress(seconds: float, duration: float) -> void:
+		var step := ceili(clampf(seconds / duration, 0.0, 1.0) * PROGRESS_STEPS)
+		if step != _progress_step:
+			_progress_step = step
+			queue_redraw()
 	func _draw() -> void:
 		draw_arc(Vector2.ZERO, RING_RADIUS, 0, TAU, 28, Color(0.98,0.79,0.34,0.86), 2.0)
+		if _progress_step > 0:
+			var start := -PI * 0.5
+			var end := start + TAU * float(_progress_step) / PROGRESS_STEPS
+			var points := maxi(3, _progress_step + 1)
+			draw_arc(Vector2.ZERO, RING_RADIUS, start, end, points, Color(0.10,0.13,0.09,0.92), 7.0, true)
+			draw_arc(Vector2.ZERO, RING_RADIUS, start, end, points, Color(0.80,1.0,0.76), 4.0, true)
 		draw_set_transform_matrix(GameMap.ISO_INV)
 		draw_line(Vector2(0,-8),Vector2(0,-30),Color(0.98,0.79,0.34),2.0)
 		draw_colored_polygon(PackedVector2Array(PENNANT_POINTS),Color(0.98,0.79,0.34))

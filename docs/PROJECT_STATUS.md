@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 战役旗圈办理进度
+
+Windows 候选已加入战役旗圈办理进度。江州实测两处解缚可独立推进，玩家可在收起任务栏时看进度和撤人结果。交互与渲染 19 项通过，任务存档组件两进程合计 144 项通过。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_flag_progress_20261211.json)
+
 ## 2026-12-11 Windows 战役旗标右键下令
 
 Windows 候选支持选人后右键点任务旗面。《江州劫法场》实测晁盖能前往戴宗旗标并完成解缚。旗旁攻击、Shift 排队和正式版经典驻守旧档续玩已通过复验。Steam 公开分支当前为 Build 27290244。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_pennant_orders_20261211.json)

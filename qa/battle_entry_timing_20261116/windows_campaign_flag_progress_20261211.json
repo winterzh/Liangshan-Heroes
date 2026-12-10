@@ -1,0 +1,278 @@
+{
+  "date_local": "2026-12-11",
+  "base_source": "d58e2efb87f50ff1d6e0fa9296c93b597c8f55d5",
+  "scope": "World-space task progress arcs on Windows, exercised in the Jiangzhou campaign rescue",
+  "method": {
+    "render": "Frozen native Windows EXE/PCK, 1280×720 Vulkan Forward+, isolated offline profile and Win32 desktop. The mission details panel stays collapsed.",
+    "encounter": "Launched Jiangzhou from the campaign menu. Triggered the authored uprising and executioner outcomes, then used controlled real mission ticks with two rescuers positioned inside only their own task radii.",
+    "comparison": "Counted native rendered fill pixels within each marker's isometric 21–29 logic-pixel annulus, using the inverse camera and isometric transforms to exclude the neighbouring arc. The original package is expected to show none of the fill.",
+    "serial_case": "Under the fixture, temporarily set the Dai action to serial. Routed a right mouse click through the native viewport to start it, advanced its real timer, then issued a replacement order and checked the reset before the next tick.",
+    "save_case": "Private headless MissionState component and fresh-process JSON restore. Checks the existing wire recapture, restoration of the flag arc from a serialized 50% timer, and exactly one completion callback. Covers the mission component; no Steam Cloud or full-world save round trip."
+  },
+  "source_hashes": {
+    "scripts/campaign_mission.gd": "0408ca614ab150d225147b82f1d768b9b9e666e593511953fb11318ea9d8e80e",
+    "tools/campaign_mission_state_qa.gd": "7930baa0e671c4681483db46aba88577a6ec569d2ed573ec1de52220cfcf7488"
+  },
+  "package_hashes": {
+    "baseline": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "7c7dd532486c223138df021e6d12d31f1b1e11961e89fd0bc8e2d093b951470e"
+    },
+    "candidate": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "a52300503a71fd7fe1e7f188761791ece0ed75bb037135a0d733d5902fca3780"
+    }
+  },
+  "candidate_import_and_export": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 9.86
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 27.456
+    }
+  ],
+  "native": {
+    "baseline": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Jiangzhou selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "real Jiangzhou offers both rescues",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "isolated east and west approaches within one radius each",
+          "detail": {
+            "east": "(1104.0, 624.0)",
+            "west": "(848.0, 624.0)"
+          },
+          "passed": true
+        },
+        {
+          "check": "Dai advances while Song is waiting",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "one working marker gains a rendered arc",
+          "detail": [
+            0,
+            0
+          ],
+          "passed": true
+        },
+        {
+          "check": "waiting marker has no progress arc",
+          "detail": [
+            0,
+            0
+          ],
+          "passed": true
+        },
+        {
+          "check": "parallel rescues have independent timers",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "earlier rescue has a longer rendered arc",
+          "detail": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "passed": true
+        },
+        {
+          "check": "withdrawal resets only that rescue's progress and arc",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "serial right-click task publishes progress",
+          "detail": 0.33,
+          "passed": true
+        },
+        {
+          "check": "new manual order clears the serial arc immediately",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "completed Dai rescue removes its flag while Song remains",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "baseline_progress_final",
+      "passed": true
+    },
+    "candidate": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Jiangzhou selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "real Jiangzhou offers both rescues",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "isolated east and west approaches within one radius each",
+          "detail": {
+            "east": "(1104.0, 624.0)",
+            "west": "(848.0, 624.0)"
+          },
+          "passed": true
+        },
+        {
+          "check": "Dai advances while Song is waiting",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "one working marker gains a rendered arc",
+          "detail": [
+            0,
+            319
+          ],
+          "passed": true
+        },
+        {
+          "check": "waiting marker has no progress arc",
+          "detail": [
+            0,
+            0
+          ],
+          "passed": true
+        },
+        {
+          "check": "parallel rescues have independent timers",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "earlier rescue has a longer rendered arc",
+          "detail": [
+            319,
+            542,
+            0,
+            217
+          ],
+          "passed": true
+        },
+        {
+          "check": "fresh marker visuals have no painted progress",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "mission recheck repaints retained timers before the next tick",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "withdrawal resets only that rescue's progress and arc",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "serial right-click task publishes progress",
+          "detail": 0.33,
+          "passed": true
+        },
+        {
+          "check": "new manual order clears the serial arc immediately",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "completed Dai rescue removes its flag while Song remains",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "packaged_progress_final",
+      "passed": true
+    }
+  },
+  "mission_state": {
+    "component": {
+      "passed": 121,
+      "report_sha256": "fa2ecf0d47d57a36895aa668d8cb3d925c7a5e46a0e67ccd5f9b969d6151674e",
+      "restored_flag_assertion": "same process redraw restores the half-finished flag from the saved timer"
+    },
+    "restart": {
+      "passed": 23,
+      "report_sha256": "4a0269ec4e1f084d56395daaba34beeedff7abdce0c3fbca3bff21c5b9d7a44c",
+      "restored_flag_assertion": "fresh process redraw restores the half-finished flag from the saved timer"
+    }
+  },
+  "rendered_evidence_sha256": {
+    "baseline/parallel-rescues.png": "a57dd971cf6a4720bb0c81158bbe39eed738e0665bc4d2a1453dbc3f0d84f027",
+    "candidate/parallel-rescues.png": "f4f15aabd802b19c0b40ac4b3174dee1acd54847184642f75eec3642b303954e"
+  }
+}
