@@ -1,5 +1,14 @@
 # 开发日志
 
+## 2026-12-10 第 5 幕《三打祝家庄》重塑与真 Vulkan 全套验收（C3-5）
+
+结合 ChatGPT Batch 2 协同评审完成战役重塑主线 **C3-5**（未动 `main`、未上传 Steam）：
+- **第 5 幕《三打祝家庄》非对称攻城与真实守军调度重塑**（[level3_zhujiazhuang_rts.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level3_zhujiazhuang_rts.gd)、[run_official_restore_profile.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_official_restore_profile.gd)、[run_campaign_legacy_data.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_legacy_data.gd)、[run_campaign_level_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_level_state.gd)、[run_unit_graph.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_graph.gd)、[run_unit_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_state.gd)）：
+  - **真实守军调度（零人造钥匙）**：采纳 ChatGPT 建议取消机械前置任务，偏门开局由栾廷玉与庄客弓手重兵镇守（侧门守军 HP `1010`）；正门持续施压 6 秒真实调走栾廷玉与大部偏门守军南下协防（偏门守军 HP 骤降至 `155`），创造可重复触发的 25 秒空虚窗，令孙立内应开偏门耗时减半（`5.0s → 2.5s`）。
+  - **三名差异化原著大将与提速开局**：启用 `defs.gd` 祝龙（正门坚守 `580/24/92`）、祝彪（南营 65s 领队奇袭 `460/22/94`）、栾廷玉（偏门与内院机动预备队 `680/28/84`）配合扈三娘；压紧 `train_clock 90→35s`、`raid_clock 150→65s`，开局即备 6 兵先遣小队与宋江/林冲 1 级武技（`hero_start_rank=1`），直进战斗与瘦身任务栏。
+  - **破营救人双序直结（零长途护送）**：牢院近身清敌即自动解救全部七位好汉，摧毁祝家庄大营且七人脱困（无论先后顺序）立即凯旋结算，彻底消除 1440px 伤员空跑与宋江打卡。升 `ZHU_ID = "campaign_level3_v4"`（`level3_unit_graph_v2`/`level3_unit_state_v2`），将 `campaign_level3_v3` 登记入 `RETIRED_CAMPAIGN_PROFILES` 与 `HISTORICAL`。
+- **全套实机验收全绿**：7 门外语补齐 108 条，**5,884/5,884（100.0%，`missing=0 extra=0 ph_mismatch=0 esc_nl=0`）**；`LevelState("level3")`（53 字段）与 `MissionState` PASS；4 路径与佯攻调兵对照 **22/22 PASS**；`campaign_controls` **32/32 PASS**；`1280×720` 真 Vulkan `v4` 两进程存读档（含佯攻窗/三将/擒扈三娘恢复与 3/3 演义印落盘）**9/9 + 11/11 PASS（0 报错）**、Build `27252273` `v3` 方案 A 拦截与一键重开 **6/6 + 8/8 PASS（0 报错）**、8 语 UI 几何巡检 **13/13 PASS（0 报错）**。
+
 ## 2026-12-10 第 4 幕《江州劫法场》重塑与真 Vulkan 全套验收（C3-4）
 
 结合 ChatGPT 协同评审完成战役重塑主线 **C3-4**（未动 `main`、未上传 Steam）：

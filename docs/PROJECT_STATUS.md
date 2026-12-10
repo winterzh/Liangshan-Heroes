@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-10 战役重塑第 5 幕《三打祝家庄》完成全绿（C3-5，推进 C3-6《大破连环马》）
+
+已完成战役重塑队列 **C3-5**（结合 ChatGPT Batch 2 评审定稿，未动 `main`、未上传 Steam）：重塑 [level3_zhujiazhuang_rts.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level3_zhujiazhuang_rts.gd)（`ZHU_ID = "campaign_level3_v4"`，`campaign_level3_v3` 入 `RETIRED_CAMPAIGN_PROFILES`），实装真实正门佯攻守军调度（6 秒牵动栾廷玉与偏门主力南调，侧门守军 HP `1010→155`，创 25 秒空虚窗令孙立 2.5 秒速开偏门、零人造钥匙）、启用祝龙/祝彪/栾廷玉三名差异化原著大将、压紧 `train_clock 35s`/`raid_clock 65s` 与开局 6 兵先遣小队、破主庄且牢院近身自动救七人即直接凯旋。7 门外语 **5,884/5,884（100.0%）**；4 路径与佯攻调兵对照 **22/22 PASS**、`campaign_controls` **32/32 PASS**、`1280×720` 真 Vulkan `v4` 两进程存读档与 3/3 印落盘 **9/9 + 11/11 PASS**、Build `27252273` `v3` 方案 A 拦截与一键重开 **6/6 + 8/8 PASS**、8 语 UI 巡检 **13/13 PASS**（全部 0 报错）。下一步立即推进 **C3-6（第 6 幕《大破连环马》重塑）**。
+
 ## 2026-12-10 战役重塑第 4 幕《江州劫法场》完成全绿（C3-4，已完成 Batch 2 评审进入 C3-5《三打祝家庄》）
 
 已完成战役重塑队列 **C3-4**（结合 ChatGPT 协同评审定稿，未动 `main`、未上传 Steam）：重塑 [level2_jiangzhou_rts.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level2_jiangzhou_rts.gd)（`JIANG_ID = "campaign_level2_v3"`，`campaign_level2_v2` 入 `RETIRED_CAMPAIGN_PROFILES`），剥离魔幻召唤/分身/时停并全员 1 级朴实武技、修复西补给棚/南巷箭台/围观蜡像人墙、实装北门三波有限骑步追兵（西巷 2 倍压力迫使断后 vs 南巷破阻避锋）、宋戴移速 `64`+自动跟随+共享单码头自动登船与收齐自动凯旋。7 门外语 **5,776/5,776（100.0%）**；4 路径与双路线/技能策略对照 **33/33 PASS**（技能 `1013 HP/9 杀` vs 站撸 `823 HP/4 杀`）、`campaign_controls` **32/32 PASS**、`1280×720` 真 Vulkan `v3` 两进程存读档 **8/8 + 11/11 PASS**、Build `27252273` `v2` 方案 A 拦截与一键重开 **6/6 + 8/8 PASS**、8 语 UI 巡检 **13/13 PASS**（全部 0 报错）。同时已完成 ChatGPT Batch 2（第 5~8 幕 RTS）协同评审与后四幕存档契约审计，下一步立即推进 **C3-5（第 5 幕《三打祝家庄》重塑）**。

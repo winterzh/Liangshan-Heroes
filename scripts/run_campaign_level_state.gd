@@ -34,9 +34,9 @@ const FIELDS := {
 		"named_units": "named_units", "external": "depart_button"},
 	"level3": {
 		"int": "ai_trained ai_spent_gold ai_spent_wood raids_sent raid_strength",
-		"bool": "expansion_secured supply_cut inside_open prisoners_freed manor_fallen sent_sun main_breached raid_announced raid_warned outpost_scouted expansion_spotted defense_announced",
-		"float": "elapsed train_clock raid_clock strategic_clock raid_elapsed raid_think defense_elapsed", "text": "stage raid_state defense_state", "vec": "raid_home defense_target",
-		"unit": "hall song gate side_gate enemy_base outpost hu sun",
+		"bool": "expansion_secured supply_cut inside_open prisoners_freed manor_fallen sent_sun main_breached raid_announced raid_warned outpost_scouted expansion_spotted defense_announced victory",
+		"float": "elapsed train_clock raid_clock strategic_clock raid_elapsed raid_think defense_elapsed feint_window", "text": "stage raid_state defense_state", "vec": "raid_home defense_target",
+		"unit": "hall song gate side_gate enemy_base outpost hu sun zhu_long zhu_biao luan_tingyu",
 		"groups": "ram_escorts",
 		"units": "prisoners workers enemy_workers enemy_nodes reserve trained resource_guards raiders gate_defenders"},
 	"level4": {
