@@ -1,5 +1,14 @@
 # 开发日志
 
+## 2026-12-10 第 4 幕《江州劫法场》重塑与真 Vulkan 全套验收（C3-4）
+
+结合 ChatGPT 协同评审完成战役重塑主线 **C3-4**（未动 `main`、未上传 Steam）：
+- **第 4 幕《江州劫法场》玩法重塑**（[level2_jiangzhou_rts.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level2_jiangzhou_rts.gd)、[run_official_restore_profile.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_official_restore_profile.gd)、[run_campaign_legacy_data.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_legacy_data.gd)、[run_campaign_level_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_level_state.gd)、[run_unit_graph.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_graph.gd)、[run_unit_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_state.gd)、[campaign_environment.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_environment.gd)、[run_map_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_map_state.gd)、[menu.gd](file:///d:/AI项目/水浒/开发工程/scripts/menu.gd)）：
+  - **朴实 1 级武技与地图硬伤修复**：`hero_start_rank=1` 全员开局可用 1 级主动技（解放晁盖 `chao_rally`），彻底剥离燕顺双虎/变身、张顺暗影、张横水镜分身与时停，改为朴实刀枪/战吼/渔网武技；西补给棚左移至 `(10,22)` 脱离 170px 禁领圈开局即取，南巷箭台移至 `(31,35)` 距燕顺出生 `244px`，广场 8 处围观人群外移至屋檐外缘消除穿蜡像人墙。
+  - **双路真抉择与北门三波有限骑步追兵**：李逵与燕顺并行就位 `3.95s`（李逵排头起事触发双斧战意爆发）+ 平行解缚宋戴；北门改为三波有限预警追兵（每波 2 骑 2 刀 2 弓、严封 3 波/18 人上限，拦报信官差 `+12s`），其中西巷承受 2 倍追击压力（每波 4 人含全部骑兵直扑西巷）迫使精锐断后，南巷虽有马军与箭台但可避开北门主力并夺取南补给棚。
+  - **抗软锁自动跟随与单码头自动凯旋**：宋江、戴宗移速由 `50→64` 且待令时自动跟随就近护卫（玩家手控优先）；白龙庙会合半径放宽至 `165px` 且张顺、张横就近待令时主动迎候；取消双人分点登船与收队审批流，改为共享宽口径江边码头安全区（`160px`）自动登船，在世具名好汉收齐即自动凯旋（同时保留 `jiang_depart` 允许随时开船）。升 `JIANG_ID = "campaign_level2_v3"` 并将 `campaign_level2_v2` 登记入 `RETIRED_CAMPAIGN_PROFILES` 与 `HISTORICAL`；同步放宽 `menu.gd` 非 `standalone` 源码模式载入超时避免开发态 6,646 文件哈希误杀。
+- **全套实机验收全绿**：7 门外语补齐 100 条，**5,776/5,776（100.0%，`missing=0 extra=0 ph_mismatch=0 esc_nl=0`）**；`LevelState("level2")`（42 字段）与 `MissionState` PASS；4 路径与双路线/技能策略对照 **33/33 PASS**（技能流 `1013 HP / 9 杀` vs 站撸 `823 HP / 4 杀`，4/4 演义印全通）；`campaign_controls` **32/32 PASS**；`1280×720` 真 Vulkan `v3` 两进程存读档（含 Wave 2 12 追兵恢复与 4/4 印落盘）**8/8 + 11/11 PASS（0 报错）**、Build `27252273` `v2` 方案 A 拦截与一键重开 **6/6 + 8/8 PASS（0 报错）**、8 语 UI 几何巡检 **13/13 PASS（0 报错）**。
+
 ## 2026-12-10 第 3 幕《醉打蒋门神》重塑与真 Vulkan 全套验收（C3-3）
 
 结合 ChatGPT 协同评审完成战役重塑主线 **C3-3**（未动 `main`、未上传 Steam）：

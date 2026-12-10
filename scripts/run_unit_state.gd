@@ -11,7 +11,7 @@ const SCHEMA := "defense_unit_state_v2"
 const LEVEL3_SCHEMA := "level3_unit_state_v1"
 const LEVEL1_SCHEMA := "level1_unit_state_v3"
 const LEVEL6_SCHEMA := "level6_unit_state_v2"
-const LEVEL2_SCHEMA := "level2_unit_state_v1"
+const LEVEL2_SCHEMA := "level2_unit_state_v2"
 const LEVEL5_SCHEMA := "level5_unit_state_v1"
 const LEVEL8_SCHEMA := "level8_unit_state_v1"
 var _gao_contract: RefCounted
@@ -30,7 +30,7 @@ const PINE_ROLE_FIELDS := ["lu", "lin_prisoner", "lin_bound", "lin_hero", "lu_qi
 const JIANG_NAMED := ["chao_gai", "li_kui", "hua_rong", "yan_shun", "zhang_shun", "zhang_heng"]
 const JIANG_TROOPS := ["liang_dao", "liang_qiang", "liang_gong", "liang_ma"]
 const JIANG_INITIAL_TROOPS := ["liang_dao", "liang_dao", "liang_gong", "liang_qiang", "liang_dao", "liang_gong"]
-const JIANG_ROLE_FIELDS := ["post", "scaffold", "temple", "song_bound", "dai_bound", "song_freed", "dai_freed", "camps", "caches", "executioners", "city_guards", "pursuit", "blockers", "towers", "reinforcements", "named_units", "cache_taken", "alarm", "execution_halted", "first_rescued", "pursuit_sent", "meeting", "rally", "enemy_produced", "enemy_spent_gold", "enemy_spent_wood", "depart_ready"]
+const JIANG_ROLE_FIELDS := ["post", "scaffold", "temple", "song_bound", "dai_bound", "song_freed", "dai_freed", "camps", "caches", "executioners", "city_guards", "pursuit", "blockers", "towers", "reinforcements", "named_units", "cache_taken", "alarm", "execution_halted", "first_rescued", "pursuit_sent", "meeting", "rally", "enemy_produced", "enemy_spent_gold", "enemy_spent_wood", "pursuit_wave", "depart_ready"]
 
 var _unit_schema := SCHEMA
 var _scope_error := ""
@@ -1059,16 +1059,18 @@ func _configure_level2_roles(roles: Dictionary) -> void:
 	if not _fields(roles, JIANG_ROLE_FIELDS): _scope_error = "LEVEL2_ROLES"; return
 	for field: String in ["alarm", "execution_halted", "first_rescued", "pursuit_sent", "meeting", "rally", "depart_ready"]:
 		if typeof(roles[field]) != TYPE_BOOL: _scope_error = "LEVEL2_ROLE_FLAGS"; return
-	for field: String in ["enemy_produced", "enemy_spent_gold", "enemy_spent_wood"]:
+	for field: String in ["enemy_produced", "enemy_spent_gold", "enemy_spent_wood", "pursuit_wave"]:
 		if typeof(roles[field]) != TYPE_INT or roles[field] < 0: _scope_error = "LEVEL2_PRODUCTION_COUNTER"; return
 	if roles.enemy_produced > 8 or (roles.enemy_produced > 0 and not roles.alarm): _scope_error = "LEVEL2_PRODUCTION_COUNTER"; return
+	if roles.pursuit_wave > 3 or (roles.pursuit_wave > 0 and not roles.pursuit_sent): _scope_error = "LEVEL2_PRODUCTION_COUNTER"; return
 	if typeof(roles.cache_taken) != TYPE_ARRAY or roles.cache_taken.size() != 2:
 		_scope_error = "LEVEL2_CACHE_FLAGS"; return
 	for taken: Variant in roles.cache_taken:
 		if typeof(taken) != TYPE_BOOL: _scope_error = "LEVEL2_CACHE_FLAGS"; return
 	if typeof(roles.named_units) != TYPE_DICTIONARY or not _fields(roles.named_units, JIANG_NAMED):
 		_scope_error = "LEVEL2_NAMED_ROLES"; return
-	var shapes := {"camps": 2, "caches": 2, "executioners": 2, "city_guards": 13, "pursuit": 6, "blockers": 9, "towers": 2, "reinforcements": roles.enemy_produced}
+	var expected_pursuit: int = 6 + maxi(0, roles.pursuit_wave - 1) * 6
+	var shapes := {"camps": 2, "caches": 2, "executioners": 2, "city_guards": 13, "pursuit": expected_pursuit, "blockers": 9, "towers": 2, "reinforcements": roles.enemy_produced}
 	for field: String in shapes:
 		if typeof(roles[field]) != TYPE_ARRAY or roles[field].size() != shapes[field]: _scope_error = "LEVEL2_ROLE_ARRAY"; return
 	var rescued := 0
@@ -1103,7 +1105,10 @@ func _configure_level2_roles(roles: Dictionary) -> void:
 				"city_guards":
 					key = "guan_laozi" if index < 8 else ("guan_dao" if index < 10 else ("guan_gong" if index < 12 else "cai_jiu"))
 					offset = 9 + index if index < 8 else (21 + index if index < 12 else 48)
-				"pursuit": key = "guan_dao" if index < 4 else "guan_gong"; offset = 42 + index
+				"pursuit":
+					var slot := index % 6
+					key = "guan_qi" if slot < 2 else ("guan_dao" if slot < 4 else "guan_gong")
+					offset = 42 + index if index < 6 else -1
 				"blockers":
 					key = "guan_qi" if index < 2 else ("guan_gong" if index < 5 or index == 8 else "guan_dao")
 					offset = 33 + index
@@ -1440,14 +1445,7 @@ func _check_level2_values(v: Dictionary) -> Dictionary:
 		if v.faction != 0 or v.is_building or v.is_hero or v.is_captive or v.is_noncombat or v.story_outcome != "" or v.art_variant != "":
 			return _failure("LEVEL2_UNREGISTERED_UNIT")
 		if v.is_summon:
-			# Zhang Heng's ordinary Q instantiates his own key, then turns the
-			# fresh hero into a nonhero illusion. Its Inventory is retained.
-			var tiger: bool = v.key == "tiger_summon" and v.summon_kind == "tiger" and v.stat_owner_key == "yan_shun" and v.stat_ability_id == "yan_shun_q"
-			var copy: bool = v.key == "zhang_heng" and v.summon_kind == "copy" and v.stat_owner_key == "zhang_heng" and v.stat_ability_id == "zhang_heng_q"
-			if not tiger and not copy: return _failure("LEVEL2_SUMMON_IDENTITY")
-			if v.ability != "" or not v.ability_slots.is_empty(): return _failure("LEVEL2_SUMMON_ABILITY")
-			if v._summon_ttl < 0.0 or v._summon_ttl > (40.0 if tiger else 30.0) or (not v._dying and v._summon_ttl <= 0.0):
-				return _failure("LEVEL2_SUMMON_LIFETIME")
+			return _failure("LEVEL2_SUMMON_IDENTITY")
 		elif v.key not in JIANG_TROOPS or v.summon_kind != "" or v.stat_owner_key != "" or v.stat_ability_id != "":
 			return _failure("LEVEL2_TROOP_IDENTITY")
 		var first_id: int = _jiang_roles.initial_first_id
@@ -1472,7 +1470,7 @@ func _check_level2_values(v: Dictionary) -> Dictionary:
 	if is_prisoner:
 		if v.hp <= 0.0 or v._dying or v.garrisoned or v.atk != 0.0 or v.ability != "" or not v.ability_slots.is_empty() or v.aura != "":
 			return _failure("LEVEL2_PRISONER_STATE")
-		if v.base_speed != (50.0 if is_freed else 70.0) or v.max_hp != (200.0 if role.role.begins_with("song_") else 150.0):
+		if v.base_speed != (64.0 if is_freed else 70.0) or v.max_hp != (200.0 if role.role.begins_with("song_") else 150.0):
 			return _failure("LEVEL2_PRISONER_STATS")
 	if v.story_outcome != "":
 		if v.story_outcome != "embarked" or (not is_freed and role.role != "named"):
@@ -1497,8 +1495,8 @@ func _check_level2_parts(v: Dictionary, refs: Dictionary, meta: Dictionary, node
 		var cell := Vector2i(44, 25)
 		match role.role:
 			"camps": cell = Vector2i(8, 26) if role.index == 0 else Vector2i(10, 46)
-			"caches": cell = Vector2i(13, 23) if role.index == 0 else Vector2i(28, 41)
-			"towers": cell = Vector2i(34, 23) if role.index == 0 else Vector2i(25, 39)
+			"caches": cell = Vector2i(10, 22) if role.index == 0 else Vector2i(28, 41)
+			"towers": cell = Vector2i(34, 23) if role.index == 0 else Vector2i(31, 35)
 		if typeof(meta.get("fcell")) != TYPE_VECTOR2I or meta.fcell != cell or typeof(meta.get("fhalf")) != TYPE_INT or meta.fhalf != 1 or typeof(meta.get("footprint_blocked")) != TYPE_BOOL:
 			return _failure("LEVEL2_BUILDING_FOOTPRINT")
 		if meta.footprint_blocked != (not v._dying): return _failure("LEVEL2_BUILDING_BLOCKING_STATE")

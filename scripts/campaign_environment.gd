@@ -240,9 +240,9 @@ static func decorate(map: GameMap,id: String) -> void:
 	if id=="level2":
 		result.append(["town_house",Vector2i(17,19),146.0])
 		result.append(["town_house",Vector2i(7,37),146.0])
-		# 市曹行刑的围观人群只做视觉层，刑台、刽子手与撤退路径仍由关卡逻辑控制。
-		for c in [Vector2i(24,17),Vector2i(25,21),Vector2i(26,14),Vector2i(33,14),
-			Vector2i(36,18),Vector2i(35,23),Vector2i(24,24),Vector2i(38,22)]:
+		# 市曹行刑的围观人群只做视觉层，移至广场屋檐外缘，避免部队与主路穿过人墙。
+		for c in [Vector2i(22,16),Vector2i(21,19),Vector2i(25,13),Vector2i(35,13),
+			Vector2i(38,16),Vector2i(38,20),Vector2i(38,27),Vector2i(21,32)]:
 			result.append(["crowd",c,0.0,c.x+c.y])
 	if id=="level3":
 		# 独龙冈三村以小庄落和门牌可读化；不写进石秀安全路与任何伏兵/守军出生格。

@@ -14,6 +14,7 @@ const HISTORICAL := {
 	"campaign_level1_v1":{"level":"level1","version":2,"ids":["merchant_cover","wine_scheme","no_bloodshed","all_safe"]},
 	"campaign_level1_v2":{"level":"level1","version":3,"ids":["merchant_cover","wine_scheme","no_bloodshed","all_safe"]},
 	"campaign_level2_v1":{"level":"level2","version":2,"ids":["li_kui_first","free_both","bailong_meeting","named_survive"]},
+	"campaign_level2_v2":{"level":"level2","version":2,"ids":["li_kui_first","free_both","bailong_meeting","named_survive"]},
 	"campaign_level3_v1":{"level":"level3","version":2,"ids":["zhu_capture","zhu_inside","zhu_seven"]},
 	"campaign_level4_v1":{"level":"level4","version":2,"ids":["lhm_training","lhm_hooks","lhm_han","lhm_hu"]},
 	"campaign_level5_v1":{"level":"level5","version":3,"ids":["gao_lure","gao_fire","gao_land","gao_capture"]},

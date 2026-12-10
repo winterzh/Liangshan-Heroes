@@ -9,7 +9,7 @@ const SCHEMA := "defense_unit_graph_v2"
 const LEVEL3_SCHEMA := "level3_unit_graph_v1"
 const LEVEL1_SCHEMA := "level1_unit_graph_v3"
 const LEVEL6_SCHEMA := "level6_unit_graph_v2"
-const LEVEL2_SCHEMA := "level2_unit_graph_v1"
+const LEVEL2_SCHEMA := "level2_unit_graph_v2"
 const LEVEL5_SCHEMA := "level5_unit_graph_v1"
 const LEVEL8_SCHEMA := "level8_unit_graph_v1"
 const GAO_CONTEXT := {"mode":"campaign","level_id":"level5","waves":0}
@@ -168,7 +168,7 @@ func _select_factory(level_record: Variant, content_version: String, known: Dict
 		if external_tokens.size() != (0 if typeof(button) == TYPE_NIL else 1) or (typeof(button) != TYPE_NIL and not external_tokens.has("level2:depart")):
 			return _bad("LEVEL2_DEPART_EXTERNAL_SET")
 		var jiang_roles: Dictionary = refs.duplicate(true)
-		for field: String in ["cache_taken", "alarm", "execution_halted", "first_rescued", "pursuit_sent", "meeting", "rally", "enemy_produced", "enemy_spent_gold", "enemy_spent_wood"]:
+		for field: String in ["cache_taken", "alarm", "execution_halted", "first_rescued", "pursuit_sent", "meeting", "rally", "enemy_produced", "enemy_spent_gold", "enemy_spent_wood", "pursuit_wave"]:
 			jiang_roles[field] = values[field]
 		jiang_roles["depart_ready"] = typeof(button) != TYPE_NIL
 		_factory = _unit_state_script.new(_codec_script, _unit_script, _inventory_script, JIANG_CONTEXT, jiang_roles)

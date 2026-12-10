@@ -91,7 +91,8 @@ func _launch(campaign_level_id := "") -> void:
 	_entry_attempt += 1
 	var attempt := _entry_attempt
 	if _entry_back != null:
-		_watch_battle_loading.call_deferred(attempt, Time.get_ticks_msec() + BATTLE_LOADING_TIMEOUT_MSEC)
+		var load_timeout := BATTLE_LOADING_TIMEOUT_MSEC if OS.has_feature("standalone") else 90_000
+		_watch_battle_loading.call_deferred(attempt, Time.get_ticks_msec() + load_timeout)
 	if OS.get_name() == "Windows" and (not campaign_level_id.is_empty() or Campaign.skirmish \
 			or Campaign.custom_defense or Campaign.skirmish_ai):
 		# Resource workers can begin decoding as soon as requests are submitted.

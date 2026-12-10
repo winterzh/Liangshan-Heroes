@@ -12,8 +12,8 @@ const SceneryState := preload("res://scripts/run_scenery_state.gd")
 const MAX_SIDE := 512
 const MAX_CELLS := 8192
 const MAX_DECOR := 2048
-const JIANG_CROWD_CELLS := [Vector2i(24,17), Vector2i(25,21), Vector2i(26,14), Vector2i(33,14),
-	Vector2i(36,18), Vector2i(35,23), Vector2i(24,24), Vector2i(38,22)]
+const JIANG_CROWD_CELLS := [Vector2i(22,16), Vector2i(21,19), Vector2i(25,13), Vector2i(35,13),
+	Vector2i(38,16), Vector2i(38,20), Vector2i(38,27), Vector2i(21,32)]
 const NAV_NAMES := ["astar", "astar_guan", "astar_water", "astar_static", "astar_static_guan"]
 const SECTION_NAMES := ["header", "grid", "base_solid", "block_count", "height", "metadata", "display",
 	"astar", "astar_guan", "astar_water", "astar_static", "astar_static_guan"]
