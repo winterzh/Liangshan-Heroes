@@ -6592,7 +6592,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if event.alt_pressed and event.device != InputEvent.DEVICE_ID_EMULATION \
 					and level.has_method("begin_hook_line") and level.begin_hook_line(self, p):
 				return
-			_issue_order(p, event.shift_pressed)
+			_issue_order(p, event.shift_pressed, event.device != InputEvent.DEVICE_ID_EMULATION)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		var kc: int = event.keycode
 		var item_slot := _item_slot_for_event_compat(event)
@@ -11113,8 +11113,19 @@ func _stamp_mission_move(arr: Array, target: Vector2) -> void:
 			u.stamp_mission_order_intent(target, _mission_order_token_seq)
 
 
-func _issue_order(p: Vector2, queued := false) -> void:
+func _issue_order(p: Vector2, queued := false, allow_pennant := false) -> void:
 	if not _gameplay_rng_issue.is_empty(): return
+	if allow_pennant and not queued and not _touch_mode and mission != null and OS.has_feature("windows"):
+		var selected := _selected_movers()
+		var task_target: Vector2 = mission.clicked_pennant_target(selected, p)
+		if task_target != Vector2.INF:
+			_click_fx_pos = to_screen(task_target)
+			_click_fx_t = 0.5
+			_click_fx_attack = false
+			Sfx.play("order")
+			_stamp_manual(selected, false)
+			_issue_ground_order(selected, task_target, false, null, null)
+			return
 	# 右键点击「建造中」的己方建筑 → 取消建造、退还资源（经典RTS式）。
 	# 仅当没有可移动单位被选中时才取消——否则这一下右键是给部队下移动令，
 	# 不能因为点到了工地附近就把在建建筑拆了（这正是「建筑莫名消失」的元凶）。
@@ -11209,7 +11220,10 @@ func _issue_order(p: Vector2, queued := false) -> void:
 		for u in movers:
 			u.order_attack(enemy, queued, true)
 		return
-	var lp := to_logic(p)
+	_issue_ground_order(movers, to_logic(p), queued, node, rep)
+
+
+func _issue_ground_order(movers: Array, lp: Vector2, queued: bool, node: Unit, rep: Unit) -> void:
 	var targets := _formation_targets(movers, lp, 30.0, _formation_origin(movers, queued))
 	if not queued and mission != null:
 		var task_movers: Array = movers.filter(func(u): return not u.is_worker or (node == null and rep == null))

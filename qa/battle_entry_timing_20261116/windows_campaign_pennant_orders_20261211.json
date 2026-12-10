@@ -1,0 +1,315 @@
+{
+  "date_local": "2026-12-11",
+  "base_source": "ab7a600ac1ead8d7bd31600bc38f5a8a42b40e3b",
+  "scope": "Windows mouse orders over raised mission pennants, reproduced in Jiangzhou rescue (level2)",
+  "method": {
+    "render": "Native Windows EXE/PCK, Vulkan Forward+, 1280×720, 90 FPS limit, isolated Win32 desktop and offline profile",
+    "interaction": "Opened the campaign map and launched Jiangzhou through the menu. Routed right mouse button events through the real game viewport using its camera transform.",
+    "encounter": "Used the level's uprising and executioner events to expose the authored paired rescue markers. For the final walk, parked other eligible units away from the overlapping parallel-action radii and started Chao Gai east of both radii.",
+    "input_scope": "An unqueued Windows mouse click over a visible, available, explored pennant maps to the existing task cell when the selection contains an eligible actor. The original task receipt and same-cell priority are reused.",
+    "old_save": "Classic 30-wave save made with Steam Build 27290244, resumed via the menu using two isolated copies. Source saves and Steam Cloud were outside this fixture."
+  },
+  "source_hashes": {
+    "scripts/battle.gd": "8ca334c19b9299da20b7da8c3b5713e070b8a4fae7b8c4c6dedc1cd080450b05",
+    "scripts/campaign_mission.gd": "4ff37ba74fad71e012e89d1856522b281d2fc018fdcd69fe115173d9b053eaf4"
+  },
+  "package_hashes": {
+    "baseline": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "bf8e727df89d3b0910cfc1b924a9b98c38b4ae16ab8817453912ac9a14abd12d"
+    },
+    "candidate": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "7c7dd532486c223138df021e6d12d31f1b1e11961e89fd0bc8e2d093b951470e"
+    }
+  },
+  "candidate_import_and_export": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 9.079
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 24.996
+    }
+  ],
+  "original_dai_zong_click_radius_logic_px": 24,
+  "baseline_expected_miss": {
+    "checks": [
+      {
+        "check": "startup",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "campaign view opens",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "Jiangzhou selects",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "launches",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "Battle arrived",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "normal combat starts",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "real Jiangzhou offers both rescues",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "small marker pennant lies outside original logic hit radius",
+        "detail": 37.2020645141602,
+        "passed": true
+      },
+      {
+        "check": "task location was explored by the player squad",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "real click behavior matches build expectation",
+        "detail": {
+          "actual_target": "(986.0001, 594.0001)",
+          "clicked": "(986.0001, 594.0001)",
+          "expected_target": "(1008.0, 624.0)",
+          "hit": false
+        },
+        "passed": true
+      }
+    ],
+    "mode": "baseline_pennant",
+    "passed": true
+  },
+  "candidate": {
+    "checks": [
+      {
+        "check": "startup",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "campaign view opens",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "Jiangzhou selects",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "launches",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "Battle arrived",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "normal combat starts",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "real Jiangzhou offers both rescues",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "small marker pennant lies outside original logic hit radius",
+        "detail": 37.2020645141602,
+        "passed": true
+      },
+      {
+        "check": "task location was explored by the player squad",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "real click behavior matches build expectation",
+        "detail": {
+          "actual_target": "(1008.0, 624.0)",
+          "clicked": "(986.0001, 594.0001)",
+          "expected_target": "(1008.0, 624.0)",
+          "hit": true
+        },
+        "passed": true
+      },
+      {
+        "check": "Dai Zong banner is visible",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "right click resolves pennant through camera at 0.8 zoom",
+        "detail": "(1008.0, 624.0)",
+        "passed": true
+      },
+      {
+        "check": "right click resolves pennant through camera at 1.2 zoom",
+        "detail": "(1008.0, 624.0)",
+        "passed": true
+      },
+      {
+        "check": "right click resolves pennant through camera at 1.6 zoom",
+        "detail": "(1008.0, 624.0)",
+        "passed": true
+      },
+      {
+        "check": "original ground center still resolves",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "Shift right click uses the queued order flow",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "hidden pennant remains a ground click",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "selected worker cannot claim the rescue pennant",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "visible enemy overlaps the pennant and adjacent point",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "right click beside the pennant still attacks",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "explicit pennant click selects the rescue beside an enemy",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "separate eastern approach starts beyond both rescue radii",
+        "detail": "(1168.0, 624.0)",
+        "passed": true
+      },
+      {
+        "check": "hero walks from range and actually unties Dai Zong",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "Song Jiang remains a separate rescue",
+        "detail": "(1143.8, 624.0)",
+        "passed": true
+      }
+    ],
+    "mode": "packaged_pennant_v2",
+    "passed": true
+  },
+  "steam_27290244_save_restore": {
+    "unchanged_copy_sha256": [
+      "23cfff057e08f9c57fa1fcc9f9ae0e48be62e58ae09f57443f6263db98511384",
+      "5f78311f0d9528faae45ecb2c3f53399bb60034bae019d7567be4e403508cafa"
+    ],
+    "checks": [
+      {
+        "check": "startup",
+        "detail": {
+          "ok": true,
+          "progress_recovered": 0,
+          "settlement_authorized": false,
+          "startup_checked": true
+        },
+        "passed": true
+      },
+      {
+        "check": "continued real stock save from menu",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "battle reached",
+        "detail": {
+          "generation": 1,
+          "ok": true,
+          "paused": true,
+          "steam_credit": false
+        },
+        "passed": true
+      },
+      {
+        "check": "classic 30 identity",
+        "detail": {
+          "level_id": "",
+          "mode": "defense",
+          "waves": 30
+        },
+        "passed": true
+      },
+      {
+        "check": "normal combat phase",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "old timer and wave retained",
+        "detail": 22.0,
+        "passed": true
+      },
+      {
+        "check": "restored battle keeps simulating after resume",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "old save immediately forecasts wave 12",
+        "detail": {
+          "panel": true,
+          "paused": false,
+          "shown": true
+        },
+        "passed": true
+      },
+      {
+        "check": "real click centers lane 1 without orders or fog change",
+        "detail": {
+          "actual": "(0.0, 1040.0)",
+          "expected": "(0.0, 1040.0)",
+          "target": "(0.0, 1040.0)"
+        },
+        "passed": true
+      },
+      {
+        "check": "restored battle schedules the restored upcoming wave without a restart",
+        "detail": null,
+        "passed": true
+      }
+    ],
+    "mode": "restore_final",
+    "passed": true
+  }
+}

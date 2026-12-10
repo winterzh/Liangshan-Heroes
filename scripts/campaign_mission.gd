@@ -668,6 +668,34 @@ func _nearest_clicked_action(target: Vector2) -> String:
 			best = distance
 	return nearest
 
+## The upright flag is drawn in screen-aligned world coordinates, above its
+## isometric ground ring. Resolve that visible handle to the existing task cell.
+func clicked_pennant_target(movers: Array, screen_point: Vector2) -> Vector2:
+	if battle.phase != battle.Phase.FIGHT or movers.is_empty():
+		return Vector2.INF
+	var best := INF
+	var destination := Vector2.INF
+	for action_id in actions:
+		var action: Dictionary = actions[action_id]
+		var marker = action.get("marker")
+		if action.done or not String(action.get("blocked_reason", "")).is_empty() \
+				or not is_instance_valid(marker) or not marker.is_visible_in_tree():
+			continue
+		var relative: Vector2 = screen_point - battle.to_screen(marker.position)
+		if not MissionMarker.PENNANT_HIT_RECT.has_point(relative):
+			continue
+		var distance := relative.distance_squared_to(MissionMarker.PENNANT_HIT_RECT.get_center())
+		if distance >= best or not movers.any(func(unit): return _valid_action_actor(unit, action)):
+			continue
+		var target: Vector2 = battle.map.cell_to_world(action.cell)
+		# Keep the existing task receipt and its same-cell tie-breaking.
+		if not battle.is_explored_world(target) or _nearest_clicked_action(target) != action_id:
+			continue
+		best = distance
+		destination = target
+	return destination
+
+
 func can_tap_action(movers: Array, target: Vector2, require_flag_ring := false) -> bool:
 	var action_id := _nearest_clicked_action(target)
 	if action_id.is_empty():
@@ -1042,6 +1070,8 @@ func _close_stage_metrics(reason: String) -> void:
 
 class MissionMarker extends Node2D:
 	const RING_RADIUS := 25.0
+	const PENNANT_POINTS := [Vector2(0,-30), Vector2(16,-26), Vector2(0,-22)]
+	const PENNANT_HIT_RECT := Rect2(-2,-32,20,12)
 	var label := ""
 	var number := 1
 	var show_caption := true
@@ -1051,7 +1081,7 @@ class MissionMarker extends Node2D:
 		draw_arc(Vector2.ZERO, RING_RADIUS, 0, TAU, 28, Color(0.98,0.79,0.34,0.86), 2.0)
 		draw_set_transform_matrix(GameMap.ISO_INV)
 		draw_line(Vector2(0,-8),Vector2(0,-30),Color(0.98,0.79,0.34),2.0)
-		draw_colored_polygon(PackedVector2Array([Vector2(0,-30),Vector2(16,-26),Vector2(0,-22)]),Color(0.98,0.79,0.34))
+		draw_colored_polygon(PackedVector2Array(PENNANT_POINTS),Color(0.98,0.79,0.34))
 		draw_string(ThemeDB.fallback_font,Vector2(1,-15),str(number),HORIZONTAL_ALIGNMENT_CENTER,18,12,Color(1.0,0.90,0.66))
 		if show_caption:
 			draw_string(ThemeDB.fallback_font,Vector2(-100,-40),Localize.text(label),HORIZONTAL_ALIGNMENT_CENTER,200,12,Color(1.0,0.90,0.66))
