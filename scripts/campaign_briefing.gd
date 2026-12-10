@@ -46,7 +46,7 @@ func _ready() -> void:
 	name = "CampaignBriefing"
 	theme = UITheme.shared()
 	color = Color(0.035, 0.028, 0.022, 0.94)
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build()
 
