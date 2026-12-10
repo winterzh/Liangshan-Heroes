@@ -1,5 +1,11 @@
 # 当前项目总览
 
+## 2026-12-10 战役重塑全队列 C0–C5 收官全绿（待用户验收与发版授权）
+
+战役重塑主线 **C0 → C5 全部 12 项条目已 100% 绿灯收官**（全部改动位于 `codex/sync-20260905-stable`，未动 `main`、未上传 Steam）：
+- **玩法与外层全量落地**：完成基础底座 P0 修复 + 三档战役难度/幂等任务栏/战败降难重试/方案 A 旧槽升级（`C1-A/B`）、极简一屏战前简报与全部 8 幕战役重塑（`C2` + `C3-2`–`C3-8`，第 2–8 幕融入 ChatGPT Batch 1/2 协同评审）、北宋水墨八幕路线舆图 + 只读展示型「梁山聚义录」+ 升级版章末战报（`C4`）。
+- **C5 最终技术发版门槛全绿**：8 语词典 7/7 **6,250/6,250（100.0%，`missing=0 extra=0 ph_mismatch=0 esc_nl=0`）**；`combat_controls` 95/95、`campaign_controls` 32/32；`1280×720` 真 Vulkan 8×8 全矩阵（64 屏简报 + 8 语舆图/聚义录）+ 全 8 幕 Build `27252273` 退役槽方案 A 拦截（29/29 演义印完好）+ `classic30` 跨版本双进程续玩 **62/62 PASS（0 报错）**；冻结 `Windows Steam Split` 导出（`content_version` `source-v1:996942b9...`、`SPLIT_ID` `eaeb0fab...`）+ `steam_package_probe.gd` **1,748/1,748 PASS**（175 脚本）+ 3 DLL `exe_smoke` + `1280×720` Vulkan 离线冒烟全 `0` 报错；独占 **600 秒六入口 Vulkan Forward+ 长测**实跑 `611.675` 秒、35 次进出、**281/281 PASS**、P95/P99 **`14.279 / 14.649 ms`**、退出码 `0`、0 警告、0 孤儿节点（`D:\CodexTemp\shuihu_c5_soak_20261210\out\campaign_mode_soak.json`）。现等待用户试玩验味并下达是否合并 `main` / 上传 Steam 的明确指令。
+
 ## 2026-12-10 战役重塑阶段 4 外层舆图、聚义录与结算页完成全绿（C4，进入 C5 全版本验收与 600 秒长测）
 
 已完成战役重塑队列 **C4**（未动 `main`、未上传 Steam）：新增 [campaign_chronicle.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_chronicle.gd)（只读派生自 `Campaign.records` 的纯展示型「梁山聚义录」，0 新增存档字段、0 数值被动）与 [campaign_map_view.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_map_view.gd)（北宋水墨八幕路线舆图 + 固定头像徽章节点 + 宽幅底部章回卷宗栏），更新 [menu.gd](file:///d:/AI项目/水浒/开发工程/scripts/menu.gd) 与 [hud.gd](file:///d:/AI项目/水浒/开发工程/scripts/hud.gd)（0 新增 `HUD` 字段，落地 8 幕独立胜利章回主标题、跨幕叙事衔接及战后直达舆图）。7 门外语 **6,250/6,250（100.0%）**；`campaign_controls` **32/32 PASS**；`1280×720` 真 Vulkan 8 语舆图/聚义录/升级结算页几何审计 **20/20 PASS（0 警告、0 报错）**。下一步立即执行最终阶段 **C5（全 8 幕 × 8 语全检、Build `27252273` `classic30` 与八幕方案 A 复验、冻结拆包导出探针及独占 600 秒 Vulkan 长测）**。

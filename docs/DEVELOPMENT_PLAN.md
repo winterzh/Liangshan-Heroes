@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-10 战役重塑大版本 C5 验收全绿（C0–C5 全队列收官，待用户授权发版）
+
+已完成收官阶段 **C5**，至此 [CAMPAIGN_REWORK_PLAN_20261210.md](CAMPAIGN_REWORK_PLAN_20261210.md) 与 [NIGHTLY_QUEUE.md](NIGHTLY_QUEUE.md) 全部 `C0 → C5` 队列条目 100% 闭环通过（未动 `main`、未上传 Steam）：7/7 外部语种 6,250/6,250（100.0%）、`combat_controls` 95/95、`campaign_controls` 32/32、`1280×720` 真 Vulkan 8×8 全矩阵（64 屏简报 + 8 语舆图/聚义录）与 Build `27252273` 八幕方案 A 拦截（29/29 演义印完好）+ `classic30` 跨版本续玩 62/62 PASS（0 报错）、冻结 `Windows Steam Split` 候选导出与 `steam_package_probe.gd` 1,748/1,748 PASS（175 脚本）+ 3 DLL `exe_smoke` + `1280×720` Vulkan 离线冒烟全 0 报错、独占 600 秒六入口 Vulkan Forward+ 长测 611.675s / 35 次切换 / 281/281 PASS / P95 `14.279 ms` / P99 `14.649 ms` / 0 警告 / 0 孤儿节点。当前技术发布门槛全部达成，等待用户个人试玩体验反馈或明确授权后再执行 `main` 合并与 Steam 发版。
+
 ## 2026-12-10 战役重塑阶段 4 完成全绿（C4 外层舆图/聚义录/结算页，进入最终阶段 C5）
 
 完成 **C4**（新增 `scripts/campaign_chronicle.gd` 与 `scripts/campaign_map_view.gd`，更新 `scripts/menu.gd` 与 `scripts/hud.gd`）：落地 8 幕水墨山河舆图（固定头像节点 + 底部宽幅卷宗栏，8 语零重叠，支持一键切回传统 8 卡总览）、只读展示型「梁山聚义录」（0 新增存档字段、0 数值被动）及 8 幕专属胜利主标题与跨幕叙事衔接文案。7 门外语同步至 6,250/6,250（100.0%），`campaign_controls` 32/32 PASS，`1280×720` 真 Vulkan 8 语几何审计 20/20 PASS（0 警告、0 报错）。下一步立即推进收官阶段 **C5（全 8 幕 × 8 语全检、全核心回归、Build `27252273` 兼容复验、冻结拆包导出探针及独占 600 秒 Vulkan 长测）**。
