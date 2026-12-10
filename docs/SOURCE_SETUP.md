@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 高太尉火船目标预览与点火
+
+`level5_gao_rts.gd` 先按当前可见性筛选瞬爆目标，再按原有舰队顺序取目标。船底圈用于预览瞬爆的直接目标，持续地火和后续延迟蔓延沿用原逻辑。正式版备火档可继续使用现有船只、乘员和点火状态。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_gao_fireboat_targets_20261211.json)
+
 ## 2026-12-11 Windows 连环马钩镰布阵预览
 
 `level4_lianhuanma_rts.gd` 的钩镰阵线预览与下令共用站位取样。松手后先做直线路径检查，必要时才走地图寻路。预览坐标归入 `run_campaign_level_state.gd` 的界面临时字段，行军路径沿用现有单位存档。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_lianhuanma_hook_line_preview_20261211.json)

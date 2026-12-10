@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 高太尉火船目标预览与点火
+
+高太尉水战已复验备火、预览、点火、瞬爆与延迟蔓延。可据圈出的瞬爆目标决定点火时机，正式版备火档可打开并继续原有任务。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_gao_fireboat_targets_20261211.json)
+
 ## 2026-12-11 Windows 连环马钩镰布阵预览
 
 连环马战役钩镰布阵已经过实测。普通阵线的预览与松手后的站位一致，遇到隔断时提示可达结果，原有行军旧档能继续到位。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_lianhuanma_hook_line_preview_20261211.json)

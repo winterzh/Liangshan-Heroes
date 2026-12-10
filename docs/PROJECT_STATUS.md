@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 高太尉火船目标预览与点火
+
+Windows 候选的高太尉火船已显示直接命中目标，并在点火时核对视野和接应船。选择普通官船、优先连船、延迟蔓延和正式版备火档续玩均已实测。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_gao_fireboat_targets_20261211.json)
+
 ## 2026-12-11 Windows 连环马钩镰布阵预览
 
 Windows 候选支持钩镰布阵站位预览和下令时的路径验证。普通布阵、部分可达、全线不可达和正式版行军档续玩均已实测。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_lianhuanma_hook_line_preview_20261211.json)

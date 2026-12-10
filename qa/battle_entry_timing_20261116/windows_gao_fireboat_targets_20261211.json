@@ -1,0 +1,472 @@
+{
+  "date_local": "2026-12-11",
+  "base_source": "91cd9fa653987775fa95f956549e34cc103b195f",
+  "scope": "Gao Taiwei fireboat direct blast targeting, target markers, and safe early ignition in level5",
+  "method": {
+    "render": "Frozen native Windows package, 1280×720 Vulkan Forward+, private Win32 desktop and offline profile",
+    "preparation": "Used the campaign menu to launch the naval chapter. Completed the authored wind and fireboat actions by moving the required characters to their flags and ticking the actual mission when they were in range; preparation charged the normal 60 wood.",
+    "visibility": "Placed the fireboat, friendly escorts and authored enemy hulls on actual water cells. Controlled the current sight mask and rendered texture for repeatable hidden linked, visible linked and visible fallback cases. A hidden linked hull used to preempt the visible fallback and take instant damage while the readiness panel showed zero targets.",
+    "ignition": "Used the actual ignition button for no visibility, a missing escort and a visible fallback, while enemy positions were controlled. Read direct hit points, seed membership, Liu Tang's escort transfer, and the delayed spread to a ship outside the direct fire circle. The marker indicates direct instant damage. Existing later area fire and spread can affect other ships.",
+    "locale": "The in-game readiness text and both numeric values formatted in all eight locales. Seven external catalogs pass 6272/6272 with zero missing, extra, placeholder or newline mismatches.",
+    "checkpoint": "Saved an actual prepared fireboat, with its passenger aboard, through the pause menu of downloaded Steam Build 27290244. The new candidate resumed through the game menu and an early click waited for contact without spending the boat. Checkpoint bytes were rechecked and no live Steam accounts were used."
+  },
+  "source_hashes": {
+    "scripts/levels/level5_gao_rts.gd": "917bb8c3ed907eaa5694c7f89ae7a3814c7f381cded867a326d4636968d64f22",
+    "assets/localization/de.json": "ecf8e2639fc04b0f91675ec549d069f190040b59dda216b50ee9c73df1942760",
+    "assets/localization/en.json": "69ae4daf819c4f1de10e7b7771c34a17030dfa0ee6928e9603df24e85fc07c13",
+    "assets/localization/es.json": "bfd10b69dda67bf8917c275316ac69afe3a159799e23f59dbb8a116fca799761",
+    "assets/localization/ja.json": "216972355e3e1c6c7112301aadcd923e28dd0c71ed2f419b5a2d9669f196d532",
+    "assets/localization/ko.json": "7f7f335432ddb27796c452f336f03b37f78a623303a990552ba1d6476145b5e4",
+    "assets/localization/ru.json": "a4363d6a80633f661f51c868a5a20456f01d56ba21657af9f628e26248cd0096",
+    "assets/localization/zh_TW.json": "78dc10add1e111a3cde7de802ab4450f658c13e900e5d5779b50139ed02a6896"
+  },
+  "package_hashes": {
+    "baseline": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "032e645fa015d1be566e2f3cd94724723bc10c68a78d33c850d87103ee18839e"
+    },
+    "candidate": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "ab9d9515713e5b0f3d64aaabc8e833f1b6f3c509dfa499ce5e17666f2f895bc3"
+    },
+    "steam_27290244": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "fc6868b2eb99065de4088cd4376d0dc2833592304174f61d04a5acaada79379c"
+    }
+  },
+  "candidate_import_and_export": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 9.107
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 27.62
+    }
+  ],
+  "unchanged_stock_checkpoint_sha256": [
+    "c02cbe58a4eb191689a8c40f6fca2cd3a7ef4238987a22a1a5bdef191b71d803",
+    "cb2df3a9190797a90abccc3fc3d9fffa91c918167e7d78e100c0d5260d328a65"
+  ],
+  "rendered_evidence_sha256": {
+    "baseline_fireboat_view": "bef238f95d54fa4f6c28733529e661e74cda4c2985705da9a1aa339e4b0b0c04",
+    "packaged_fireboat_view": "35395e3bf671a149fc31ad72693fd95e9b654c93eb9cfb134153e783f5c1abd3"
+  },
+  "runs": {
+    "baseline": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Gao Taiwei selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "real Gao Taiwei battle is running",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "completed the authored wind ritual by its normal order",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "completed Liu Tang's actual boat preparation",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "all arena positions are authored water cells",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "two escorts are ready and the actual ignition button is present",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "without a visible in-range ship the panel reports zero",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "hidden linked ships cannot hide a visible fallback target on candidate",
+          "detail": "火船附近可见官船0；接应船到位2/2。\n将火船驶入连环官船230射程火区内，即可一键点燃连锁大火。",
+          "passed": true
+        },
+        {
+          "check": "visible fallback hull carries the rendered impact mark only in candidate",
+          "detail": 0,
+          "passed": true
+        },
+        {
+          "check": "fogged linked ship never receives a visible mark",
+          "detail": 0,
+          "passed": true
+        },
+        {
+          "check": "clicked the real ignition button with a visible fallback target",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "actual fire starts, and only the indicated seed hull takes the direct hit on candidate",
+          "detail": {
+            "hidden_hp": 516.0,
+            "seeds": [
+              44
+            ],
+            "visible_hp": 600.0
+          },
+          "passed": true
+        }
+      ],
+      "mode": "baseline_fireboat_view",
+      "passed": true
+    },
+    "candidate": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Gao Taiwei selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "real Gao Taiwei battle is running",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "completed the authored wind ritual by its normal order",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "completed Liu Tang's actual boat preparation",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "all arena positions are authored water cells",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "two escorts are ready and the actual ignition button is present",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "without a visible in-range ship the panel reports zero",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "clicked the real ignition action with fogged targets",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "a blind click preserves the prepared fireboat and its crew",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "hidden linked ships cannot hide a visible fallback target on candidate",
+          "detail": "瞬爆目标1艘 · 接应船到位2/2。\n火攻就绪！点击「立即点燃火船」攻击已标记的官船。",
+          "passed": true
+        },
+        {
+          "check": "a visible linked ship still has priority",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "cloaked linked ship also stops suppressing the visible fallback",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "candidate uses the very same visible fallback for its direct targets",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "with one escort missing the real ignition button still gives feedback",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "a visible target alone does not consume the fireboat",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "direct-hit count and ready hint localize to zh_CN",
+          "detail": "瞬爆目标1艘 · 接应船到位2/2。\n火攻就绪！点击「立即点燃火船」攻击已标记的官船。",
+          "passed": true
+        },
+        {
+          "check": "direct-hit count and ready hint localize to zh_TW",
+          "detail": "瞬爆目標1艘 · 接應船到位2/2。\n火攻就緒！點擊「立即點燃火船」攻擊已標記的官船。",
+          "passed": true
+        },
+        {
+          "check": "direct-hit count and ready hint localize to en",
+          "detail": "Instant-hit targets 1 · Escorts ready 2/2.\nFire attack ready! Click ‘Ignite Fireboat Now’ to strike the marked ships.",
+          "passed": true
+        },
+        {
+          "check": "direct-hit count and ready hint localize to ja",
+          "detail": "爆発の直撃対象 1隻・援護船 2/2。\n火攻準備完了！「今すぐ火船を着火」で印の付いた官艦を攻撃できます。",
+          "passed": true
+        },
+        {
+          "check": "direct-hit count and ready hint localize to ko",
+          "detail": "폭발 직격 대상 1척 · 지원선 도착 2/2.\n화공 준비 완료! 「지금 화선 점화」를 눌러 표시된 관군 함선을 공격하세요.",
+          "passed": true
+        },
+        {
+          "check": "direct-hit count and ready hint localize to ru",
+          "detail": "Цели прямого взрыва 1 · Лодки прикрытия 2/2.\nОгненная атака готова! Нажмите «Поджечь брандер», чтобы поразить отмеченные корабли.",
+          "passed": true
+        },
+        {
+          "check": "direct-hit count and ready hint localize to de",
+          "detail": "Direkte Explosionsziele 1 · Begleitboote bereit 2/2.\nFeuerangriff bereit! Klicke auf „Feuerschiff jetzt zünden“, um die markierten Schiffe zu treffen.",
+          "passed": true
+        },
+        {
+          "check": "direct-hit count and ready hint localize to es",
+          "detail": "Blancos directos 1 · Escoltas listos 2/2.\n¡Ataque de fuego listo! Pulsa «Prender brulote ahora» para alcanzar los barcos marcados.",
+          "passed": true
+        },
+        {
+          "check": "visible fallback hull carries the rendered impact mark only in candidate",
+          "detail": 354,
+          "passed": true
+        },
+        {
+          "check": "fogged linked ship never receives a visible mark",
+          "detail": 0,
+          "passed": true
+        },
+        {
+          "check": "clicked the real ignition button with a visible fallback target",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "actual fire starts, and only the indicated seed hull takes the direct hit on candidate",
+          "detail": {
+            "hidden_hp": 600.0,
+            "seeds": [
+              37
+            ],
+            "visible_hp": 516.0
+          },
+          "passed": true
+        },
+        {
+          "check": "ignition switches the passenger to the same designated escort",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "nearby outer ship is unlit before the spread delay",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "delayed spread still reaches the nearby outer ship",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "packaged_fireboat_view",
+      "passed": true
+    },
+    "steam_27290244_seed": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Gao Taiwei selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "completed the authored wind ritual by its normal order",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "completed Liu Tang's actual boat preparation",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock checkpoint starts with a prepared boat and a living embarked passenger",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "clicked Save and Exit on stock Windows",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock pause menu wrote the prepared boat to disk",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "stock checkpoint parses",
+          "detail": "cb2df3a9190797a90abccc3fc3d9fffa91c918167e7d78e100c0d5260d328a65",
+          "passed": true
+        }
+      ],
+      "mode": "stock_fireboat_seed",
+      "passed": true
+    },
+    "steam_27290244_continue": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock fireboat checkpoint exists",
+          "detail": "cb2df3a9190797a90abccc3fc3d9fffa91c918167e7d78e100c0d5260d328a65",
+          "passed": true
+        },
+        {
+          "check": "candidate Continue entry is visible",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "clicked candidate Continue entry",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "candidate restored the stock checkpoint",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "restored the authored Gao Taiwei battle",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "old boat, passenger and original return point remain intact",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "resume leaves checkpoint bytes intact",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "prepared boat can still wait in harbor after resuming",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "clicked restored fireboat's ignition shortcut",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "early restored ignition waits for contact and keeps the passenger aboard",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "packaged_fireboat_restore",
+      "passed": true
+    }
+  }
+}

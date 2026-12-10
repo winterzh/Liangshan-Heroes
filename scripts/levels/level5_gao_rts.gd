@@ -482,17 +482,25 @@ func _all_enemy_warships(b) -> Array:
 			ships.append(u)
 	return ships
 
-func _fire_targets(actor) -> Array:
+func _fire_target_in_range(actor: Unit, ship, b: Node) -> bool:
+	return alive(ship) and ship.faction == Unit.FACTION_GUAN and ship.movement_profile == "water" \
+		and not ship.is_building and not ship.garrisoned \
+		and ship.position.distance_squared_to(actor.position) <= FIRE_ZONE_RADIUS * FIRE_ZONE_RADIUS \
+		and (b == null or (ship._invis_t <= 0.0 and b.is_visible_world(ship.position)))
+
+# Apply current sight before picking the preferred wave, so a hidden linked hull
+# cannot suppress an exposed fallback target.
+func _fire_targets(actor, b: Node = null) -> Array:
 	if not alive(actor): return []
-	var hits: Array = water_groups[1].filter(func(u): return alive(u) and u.position.distance_to(actor.position) <= FIRE_ZONE_RADIUS)
+	var hits: Array = water_groups[1].filter(func(u): return _fire_target_in_range(actor, u, b))
 	if not hits.is_empty():
 		return hits
 	# 若二批连船已清或混合接战，亦允许点燃火区内的其他敌舰（永不卡死一键举火）
 	for g in [water_groups[0], water_groups[2], support]:
 		for u in g:
-			if alive(u) and u.movement_profile == "water" and u.position.distance_to(actor.position) <= FIRE_ZONE_RADIUS:
+			if not hits.has(u) and _fire_target_in_range(actor, u, b):
 				hits.append(u)
-	if alive(flagship) and not flagship_disabled and flagship.position.distance_to(actor.position) <= FIRE_ZONE_RADIUS:
+	if not flagship_disabled and not hits.has(flagship) and _fire_target_in_range(actor, flagship, b):
 		hits.append(flagship)
 	return hits
 
@@ -501,16 +509,16 @@ func _fire_escorts(b, actor) -> Array:
 	return [b.find_unit("ruan_xiaoer_boat"), b.find_unit("ruan_xiaowu_boat")].filter(func(u): return alive(u) and u.position.distance_to(actor.position) <= 240.0)
 
 func _visible_fire_target_count(b) -> int:
-	return _fire_targets(fireboat).filter(func(u): return u._invis_t <= 0.0 and b.is_visible_world(u.position)).size()
+	return _fire_targets(fireboat, b).size()
 
 func _fire_next_step(b, visible_targets: int, escorts: int) -> String:
 	if visible_targets == 0 and not waves[1].sent:
 		return "第二批连船尚未出发。可留火船在安全水域，等连船驶近后一键举火。"
 	if visible_targets == 0:
-		return "将火船驶入连环官船230射程火区内，即可一键点燃连锁大火。"
+		return "火区内没有可见官船。先侦察或驶近目标，再点燃火船。"
 	if escorts < 2:
 		return "让阮小二、阮小五两艘接应船靠近火船，即可一键点燃连锁大火。"
-	return "火攻就绪！点击「立即点燃火船」即可瞬间引爆连环官船！"
+	return "火攻就绪！点击「立即点燃火船」攻击已标记的官船。"
 
 func draw_tactical_overlay(b, overlay: Node2D) -> void:
 	if b.phase != b.Phase.FIGHT:
@@ -524,7 +532,8 @@ func draw_tactical_overlay(b, overlay: Node2D) -> void:
 		overlay.draw_polyline(drum_ring, Color(0.95, 0.35, 0.25, 0.45), 2.0, true)
 	# 火船燃烧范围圈
 	if fireboat in b.selection and _can_select_fireboat(b):
-		var ready := _visible_fire_target_count(b) > 0 and _fire_escorts(b, fireboat).size() == 2
+		var targets := _fire_targets(fireboat, b)
+		var ready := not targets.is_empty() and _fire_escorts(b, fireboat).size() == 2
 		var ring := PackedVector2Array()
 		ring.resize(33)
 		for index in range(ring.size()):
@@ -532,11 +541,16 @@ func draw_tactical_overlay(b, overlay: Node2D) -> void:
 			ring[index] = b.to_screen(fireboat.position + offset)
 		var color := Color(1.0, 0.76, 0.24, 0.96) if ready else Color(0.98, 0.54, 0.29, 0.60)
 		overlay.draw_polyline(ring, color, 3.0 if ready else 2.0, true)
+		for ship: Unit in targets:
+			var center: Vector2 = b.to_screen(ship.position)
+			var radius := maxf(16.0, ship.radius + 6.0)
+			overlay.draw_arc(center, radius, 0.0, TAU, 24, Color(0.16, 0.10, 0.06, 0.92), 5.0, true)
+			overlay.draw_arc(center, radius, 0.0, TAU, 24, color, 3.0, true)
 
 func _fire_hint(b) -> String:
 	var visible_targets := _visible_fire_target_count(b)
 	var escorts := _fire_escorts(b, fireboat).size()
-	var count := Localize.format_text("火船附近可见官船%d；接应船到位%d/2。", [visible_targets, escorts])
+	var count := Localize.format_text("瞬爆目标%d艘 · 接应船到位%d/2。", [visible_targets, escorts])
 	if not alive(fireboat):
 		return count
 	return count + "\n" + Localize.text(_fire_next_step(b, visible_targets, escorts))
@@ -760,24 +774,16 @@ func _disembark_liu(b, actor) -> void:
 func _execute_fire_ignite(b, actor: Unit, action_key := "") -> void:
 	if fire_lit or not fire_prepared or fire_abandoned or actor != fireboat or not alive(actor):
 		return
-	var near: Array = _fire_targets(actor)
-	var two = b.find_unit("ruan_xiaoer_boat")
-	if near.is_empty():
-		var message := "连船还没进入火船230火区！先贴近官船再点燃。"
-		if not waves[1].sent:
-			message = "第二批连船尚未出发。先留火船在安全水域，等连船驶近再一键举火。"
+	var near := _fire_targets(actor, b)
+	var escorts := _fire_escorts(b, actor)
+	if near.is_empty() or escorts.size() != 2:
+		var message := _fire_next_step(b, near.size(), escorts.size())
 		if not action_key.is_empty():
 			_retry(b, action_key, message)
 		else:
 			b.mission.set_feedback(message)
 		return
-	if _fire_escorts(b, actor).size() != 2 or not alive(two):
-		var emsg := "等阮小二、阮小五两艘接应船靠近火船，即可一键举火！"
-		if not action_key.is_empty():
-			_retry(b, action_key, emsg)
-		else:
-			b.mission.set_feedback(emsg)
-		return
+	var two: Unit = escorts[0]
 	fire_lit = true
 	burn_left = FIRE_BURN_DURATION
 	burn_spread_t = FIRE_SPREAD_DELAY
