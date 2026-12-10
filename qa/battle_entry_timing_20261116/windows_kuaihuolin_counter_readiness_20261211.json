@@ -1,0 +1,489 @@
+{
+  "date_local": "2026-12-11",
+  "base_commit": "2e403f4d39947fa914b4a5a98da4875c50aae69b",
+  "scope": "Kuaihuolin counter instructions and matching base/bonus strike reach",
+  "method": {
+    "environment": "Frozen Windows native EXE/PCK, 1280×720 Vulkan Forward+, isolated Win32 desktop and offline profile.",
+    "scenario": "All builds entered the chapter through campaign map and briefing. A deterministic shop-plaza fixture invokes the authored heavy warning and lets it miss. Skills are then requested through battle's keyboard handling and naturally settle with standard running combat ticks.",
+    "range": "At 94 ground units, Q normally reaches 88. The baseline reported one landed counter with zero damage. At 102 units, E normally reaches 96. The baseline awarded 55 bonus damage and one counter. Candidate has no boss damage or count for either out-of-reach cast and verified a real in-range punch and the Jade Ring Step kick.",
+    "readability": "Compared cooldown, no ready action, approach, Jade Ring Step and counter guidance. Checked actual HUD text, all enabled languages, remapped J skill guidance and input, combat feed, and native viewport pixels at the projected 88-unit circle.",
+    "continuation": "Public Steam Build 27290244 used the ordinary pause action to persist the 2.4-second opening with 5 seconds of kick cooldown. Restored that same checkpoint from the candidate menu and landed the indicated punch."
+  },
+  "production_source_hashes": {
+    "scripts/levels/level7_kuaihuolin_short.gd": "56a578a4f510e06275fe3d8c735faf4da67a9c9d3f677cb32d1b850fa0edbd1e"
+  },
+  "package_hashes": {
+    "baseline": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "199026b28048eaf00960e004b00c4fb39f20d4e9f2dea0f984c18ebacaecd54f"
+    },
+    "candidate": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "d18b79c57e8496d7a71f7eee297b8f6b6dd230c5ffbdf5b39bca81829d0be5c8"
+    },
+    "steam_27290244": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "fc6868b2eb99065de4088cd4376d0dc2833592304174f61d04a5acaada79379c"
+    }
+  },
+  "candidate_import_and_export": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 11.245
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 27.207
+    }
+  ],
+  "checkpoint_sha256": "64146c9d155fd50f6c08f334a20c21e851eebf1f7cc7598b1c0e5e99611efc2a",
+  "native_render_sha256": "f3ad7c13eec1b0d7d229503c569f84e5cda8a84b055ef644f93c37c65c2f0e6e",
+  "runs": {
+    "baseline": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Kuaihuolin selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "real heavy punch miss produced a 2.4 second opening",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "on cooldown swapped to available Straight Punch only on candidate",
+          "detail": "破绽 2.4秒 · 先 W 玉环步换位，再 E 鸳鸯脚重创！",
+          "passed": true
+        },
+        {
+          "check": "top battle band displays the selected action",
+          "detail": "破绽 2.4秒 · 先 W 玉环步换位，再 E 鸳鸯脚重创！",
+          "passed": true
+        },
+        {
+          "check": "both unavailable no longer advertise a ready action",
+          "detail": "破绽 2.4秒 · 先 W 玉环步换位，再 E 鸳鸯脚重创！",
+          "passed": true
+        },
+        {
+          "check": "right outside real punch range still casts ordinary Q",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "punch does no damage 6 units outside the skill radius",
+          "detail": 0.0,
+          "passed": true
+        },
+        {
+          "check": "false counter score only occurs in baseline",
+          "detail": 1,
+          "passed": true
+        },
+        {
+          "check": "kick at 102 needs approach only in candidate",
+          "detail": "破绽 2.4秒 · 先 W 玉环步换位，再 E 鸳鸯脚重创！",
+          "passed": true
+        },
+        {
+          "check": "kick input executes with the boss just outside reach",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "kick no longer grants bonus damage and counter score from outside reach",
+          "detail": {
+            "damage": 55.0,
+            "score": 1
+          },
+          "passed": true
+        }
+      ],
+      "mode": "baseline_counter_v3",
+      "passed": true
+    },
+    "candidate": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Kuaihuolin selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "real heavy punch miss produced a 2.4 second opening",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "on cooldown swapped to available Straight Punch only on candidate",
+          "detail": "破绽 2.4秒 · Q 迎面直拳反击",
+          "passed": true
+        },
+        {
+          "check": "top battle band displays the selected action",
+          "detail": "破绽 2.4秒 · Q 迎面直拳反击",
+          "passed": true
+        },
+        {
+          "check": "combat feed does not suggest an unavailable kick",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "fallback ring is based on the scaled punch radius",
+          "detail": {
+            "counter_in_range": true,
+            "counter_radius": 88.0,
+            "counter_slot": 0,
+            "footwork": false,
+            "fraction": 1.0,
+            "in_range": true,
+            "kick_cooldown": 5.0,
+            "position": "(1616.0, 656.0)",
+            "remaining": 2.4
+          },
+          "passed": true
+        },
+        {
+          "check": "actual native viewport draws the outer reach border",
+          "detail": 44,
+          "passed": true
+        },
+        {
+          "check": "both unavailable no longer advertise a ready action",
+          "detail": "破绽 2.4秒 · 拳脚暂不可用",
+          "passed": true
+        },
+        {
+          "check": "hover matches the top-band instruction",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "localized fallback and unavailable hint zh_CN",
+          "detail": {
+            "fallback": "破绽 2.4秒 · Q 迎面直拳反击",
+            "unavailable": "破绽 2.4秒 · 拳脚暂不可用"
+          },
+          "passed": true
+        },
+        {
+          "check": "localized fallback and unavailable hint zh_TW",
+          "detail": {
+            "fallback": "破綻 2.4秒 · Q 迎面直拳反擊",
+            "unavailable": "破綻 2.4秒 · 拳腳暫不可用"
+          },
+          "passed": true
+        },
+        {
+          "check": "localized fallback and unavailable hint en",
+          "detail": {
+            "fallback": "Opening 2.4s · Counter with Q Straight Punch",
+            "unavailable": "Opening 2.4s · Skills unavailable"
+          },
+          "passed": true
+        },
+        {
+          "check": "localized fallback and unavailable hint ja",
+          "detail": {
+            "fallback": "隙 2.4秒 · Q 正面突きで反撃",
+            "unavailable": "隙 2.4秒 · 拳脚は使用不可"
+          },
+          "passed": true
+        },
+        {
+          "check": "localized fallback and unavailable hint ko",
+          "detail": {
+            "fallback": "빈틈 2.4초 · Q 정면 직권 반격",
+            "unavailable": "빈틈 2.4초 · 권각 기술 사용 불가"
+          },
+          "passed": true
+        },
+        {
+          "check": "localized fallback and unavailable hint ru",
+          "detail": {
+            "fallback": "Уязвимость 2.4 с · Контратака: Q Прямой удар",
+            "unavailable": "Уязвимость 2.4 с · Приёмы пока недоступны"
+          },
+          "passed": true
+        },
+        {
+          "check": "localized fallback and unavailable hint de",
+          "detail": {
+            "fallback": "Blöße 2.4 s · Konter mit Q Gerader Fauststoß",
+            "unavailable": "Blöße 2.4 s · Techniken nicht bereit"
+          },
+          "passed": true
+        },
+        {
+          "check": "localized fallback and unavailable hint es",
+          "detail": {
+            "fallback": "Brecha 2.4 s · Contraataca con Q Puñetazo Frontal",
+            "unavailable": "Brecha 2.4 s · Habilidades no disponibles"
+          },
+          "passed": true
+        },
+        {
+          "check": "right outside real punch range still casts ordinary Q",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "punch does no damage 6 units outside the skill radius",
+          "detail": 0.0,
+          "passed": true
+        },
+        {
+          "check": "false counter score only occurs in baseline",
+          "detail": 0,
+          "passed": true
+        },
+        {
+          "check": "kick at 102 needs approach only in candidate",
+          "detail": "破绽 2.4秒 · 靠近后用E 鸳鸯脚",
+          "passed": true
+        },
+        {
+          "check": "kick input executes with the boss just outside reach",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "kick no longer grants bonus damage and counter score from outside reach",
+          "detail": {
+            "damage": 0.0,
+            "score": 0
+          },
+          "passed": true
+        },
+        {
+          "check": "remapped punch key appears in active counter guidance",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "ready punch fallback actually hits in range with remapped key",
+          "detail": "破绽 2.4秒 · J 迎面直拳反击",
+          "passed": true
+        },
+        {
+          "check": "when both moves are ready the original signature option remains visible",
+          "detail": "破绽 2.4秒 · 先 W 玉环步换位，再 E 鸳鸯脚重创！",
+          "passed": true
+        },
+        {
+          "check": "the actual Jade Ring Step key starts cooldown",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "live Jade Ring Step displacement qualifies the current opening",
+          "detail": 46.0,
+          "passed": true
+        },
+        {
+          "check": "ordinary kick input lands and scores one real counter",
+          "detail": {
+            "damage": 147.8,
+            "score": 1
+          },
+          "passed": true
+        },
+        {
+          "check": "Jade Ring Step plus kick still grants the signature objective",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "expired opening clears reach and restores original brace",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "packaged_counter_v4",
+      "passed": true
+    },
+    "steam_27290244_seed": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Kuaihuolin selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock fixture opens authentic counter window",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "clicked Save and Exit on public package",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "real pause Save and Exit wrote stock opening checkpoint",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "stock checkpoint parses",
+          "detail": "64146c9d155fd50f6c08f334a20c21e851eebf1f7cc7598b1c0e5e99611efc2a",
+          "passed": true
+        }
+      ],
+      "mode": "stock_counter_v4_seed",
+      "passed": true
+    },
+    "steam_27290244_continue": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock counter checkpoint exists",
+          "detail": "64146c9d155fd50f6c08f334a20c21e851eebf1f7cc7598b1c0e5e99611efc2a",
+          "passed": true
+        },
+        {
+          "check": "candidate Continue is visible",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "clicked Continue",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "candidate continued stock checkpoint",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "continued stock Kuaihuolin battle",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "original opening time and kick cooldown restored",
+          "detail": {
+            "counter_in_range": true,
+            "counter_radius": 88.0,
+            "counter_slot": 0,
+            "footwork": false,
+            "fraction": 1.0,
+            "in_range": true,
+            "kick_cooldown": 5.0,
+            "position": "(1616.0, 656.0)",
+            "remaining": 2.4
+          },
+          "passed": true
+        },
+        {
+          "check": "restored battle now directs player to usable punch",
+          "detail": "破绽 2.4秒 · Q 迎面直拳反击",
+          "passed": true
+        },
+        {
+          "check": "candidate kept existing stock checkpoint bytes",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "player can execute the advertised counter after resume",
+          "detail": {
+            "casting": true,
+            "counter_delta": 1,
+            "damage": 47.6,
+            "paused": false
+          },
+          "passed": true
+        }
+      ],
+      "mode": "packaged_counter_v5_restore",
+      "passed": true
+    }
+  }
+}

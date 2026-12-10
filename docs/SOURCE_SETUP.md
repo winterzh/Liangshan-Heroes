@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 快活林反击提示与命中范围
+
+《醉打蒋门神》的可用反击来自武松当前技能槽，破招范围读取技能定义经英雄倍率修正后的半径。战场范围圈与提示复用当前可用技能。存档继续读取原有破绽与技能冷却。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_kuaihuolin_counter_readiness_20261211.json)
+
 ## 2026-12-11 Windows 野猪林警戒、拦棍和撤离范围
 
 `level6_yezhulin.gd` 复用关卡原有的警戒、拦棍和撤离数值描绘地图上的实际范围。大松树定位入口在拦棍阶段按状态创建，存档继续保存原有倒计时和人物状态。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_yezhulin_tactical_ranges_20261211.json)

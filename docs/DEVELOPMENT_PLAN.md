@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 快活林反击提示与命中范围
+
+快活林决斗已复验破绽期的冷却、距离、改键和连招。出圈攻击不会误记破招，正式版破绽档可继续当前反击。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_kuaihuolin_counter_readiness_20261211.json)
+
 ## 2026-12-11 Windows 野猪林警戒、拦棍和撤离范围
 
 野猪林已有可按实际边界判断的警戒、拦棍和撤离圈。已验证侧面暴露边界、倒计时中定位林冲、双人到位和中途档继续救援。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_yezhulin_tactical_ranges_20261211.json)

@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 快活林反击提示与命中范围
+
+Windows 候选《醉打蒋门神》根据当前可用招式显示反击提示和命中距离，已复验常规反击及演义连招。正式版破绽档可接着当前倒计时并用直拳反击。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_kuaihuolin_counter_readiness_20261211.json)
+
 ## 2026-12-11 Windows 野猪林警戒、拦棍和撤离范围
 
 Windows 候选已对齐《大闹野猪林》的三种战场范围，顶栏可见当前救援时限和西林口人数。正式版林冲绑树档已实测续玩。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_yezhulin_tactical_ranges_20261211.json)

@@ -377,9 +377,8 @@ func on_ability(b, caster, ability_id: String, _lp: Vector2) -> bool:
 		b.mission.mark("mengzhou_step_used", "武松踏玉环步旋身换位。")
 		return false
 	if ability_id in ["mengzhou_punch", "mengzhou_kick"]:
-		var spec: Dictionary = b._scaled_ability(b._abilities[ability_id], b._hero_rb(wu), b._hero_db(wu))
-		if st == SHOWDOWN and is_instance_valid(menshen) and menshen.story_outcome == "":
-			var in_range: bool = wu.position.distance_to(menshen.position) <= float(spec.radius) + 12.0
+		if st == SHOWDOWN and is_instance_valid(menshen) and menshen.hp > 0.0 and menshen.story_outcome.is_empty():
+			var in_range := wu.position.distance_to(menshen.position) <= _strike_radius(b, ability_id)
 			if in_range:
 				var is_counter: bool = exposed_left > 0.0
 				var signature: bool = ability_id == "mengzhou_kick" and _signature_footwork_ready()
@@ -418,29 +417,50 @@ func _signature_footwork_ready() -> bool:
 	return exposed_left > 0.0 and step_serial == opening_serial and (step_travel >= 24.0 or wu.position.distance_to(step_origin) >= 24.0)
 
 
+func _strike_radius(b, ability_id: String) -> float:
+	var spec: Dictionary = b._scaled_ability(b._abilities[ability_id], b._hero_rb(wu), b._hero_db(wu))
+	return float(spec.radius)
+
+
 func counter_window_state(b) -> Dictionary:
 	if st != SHOWDOWN or exposed_left <= 0.0 or not is_instance_valid(wu) or wu.hp <= 0.0 or not is_instance_valid(menshen) or menshen.hp <= 0.0 or menshen.story_outcome != "":
 		return {}
-	var spec: Dictionary = b._scaled_ability(b._abilities["mengzhou_kick"], b._hero_rb(wu), b._hero_db(wu))
-	var kick_remaining := maxf(0.0, float(wu.ability_slots[2].get("cd_t", 0.0))) if wu.slot_count() > 2 else 0.0
+	var kick_radius := _strike_radius(b, "mengzhou_kick")
+	var distance := wu.position.distance_to(menshen.position)
+	var counter_slot := 2 if wu.slot_ready(2) else (0 if wu.slot_ready(0) else -1)
+	var counter_radius := 0.0
+	if counter_slot == 2:
+		counter_radius = kick_radius
+	elif counter_slot == 0:
+		counter_radius = _strike_radius(b, "mengzhou_punch")
 	return {
 		"remaining": exposed_left,
 		"fraction": clampf(exposed_left / 2.4, 0.0, 1.0),
 		"footwork": _signature_footwork_ready(),
-		"in_range": wu.position.distance_to(menshen.position) <= float(spec.radius) + 12.0,
-		"kick_cooldown": kick_remaining,
+		"in_range": distance <= kick_radius,
+		"kick_cooldown": maxf(0.0, float(wu.ability_slots[2].get("cd_t", 0.0))) if wu.slot_count() > 2 else 0.0,
 		"position": menshen.position,
+		"counter_slot": counter_slot,
+		"counter_radius": counter_radius,
+		"counter_in_range": counter_slot >= 0 and distance <= counter_radius,
 	}
 
 
 func _counter_status(b) -> String:
-	if not is_instance_valid(wu) or not is_instance_valid(menshen) or not b.is_visible_world(menshen.position):
+	var state := counter_window_state(b)
+	if state.is_empty() or not b.is_visible_world(state.position):
 		return Localize.format_text("破绽 %.1f秒 · 破招命中 %d 次", [exposed_left, counter_hits])
-	var kick_key := "" if b.hud.touch_ui else Settings.key_label("command_2") + " "
-	var step_key := "" if b.hud.touch_ui else Settings.key_label("command_1") + " "
-	if not _signature_footwork_ready() and not b.mission.has_event("mengzhou_signature"):
-		return Localize.format_text("破绽 %.1f秒 · 先 %s玉环步换位，再 %s鸳鸯脚重创！", [exposed_left, step_key, kick_key])
-	return Localize.format_text("破绽 %.1f秒 · 立刻 %s鸳鸯脚打出破招重创！", [exposed_left, kick_key])
+	var slot: int = state.counter_slot
+	if slot < 0:
+		return Localize.format_text("破绽 %.1f秒 · 拳脚暂不可用", exposed_left)
+	var skill := Localize.text("鸳鸯脚" if slot == 2 else "迎面直拳")
+	var key := "" if b.hud.touch_ui else Settings.key_label("command_%d" % slot) + " "
+	if not state.counter_in_range:
+		return Localize.format_text("破绽 %.1f秒 · 靠近后用%s%s", [exposed_left, key, skill])
+	if slot == 2 and not state.footwork and wu.slot_ready(1) and not b.mission.has_event("mengzhou_signature"):
+		var step_key := "" if b.hud.touch_ui else Settings.key_label("command_1") + " "
+		return Localize.format_text("破绽 %.1f秒 · 先 %s玉环步换位，再 %s鸳鸯脚重创！", [exposed_left, step_key, key])
+	return Localize.format_text("破绽 %.1f秒 · %s%s反击", [exposed_left, key, skill])
 
 
 func _wine_hint() -> String:
@@ -458,9 +478,7 @@ func unit_tactical_hint(b, actor) -> String:
 	var state := counter_window_state(b)
 	if state.is_empty() or not b.is_visible_world(menshen.position):
 		return _wine_hint() if actor == wu else ""
-	var next_step := "先踏玉环步换位" if not state.footwork else "换位就绪，出脚破招"
-	var reach := "已在脚程内" if state.in_range else "贴近蒋门神"
-	return Localize.text(next_step) + " · " + Localize.text(reach)
+	return _counter_status(b)
 
 
 func draw_tactical_overlay(b, canvas: Node2D) -> void:
@@ -471,6 +489,13 @@ func draw_tactical_overlay(b, canvas: Node2D) -> void:
 		return
 	var point: Vector2 = b.to_screen(state.position)
 	var color := Color("90efb0")
+	if state.counter_slot >= 0:
+		var reach := PackedVector2Array()
+		for step in range(49):
+			var offset := Vector2.from_angle(TAU * step / 48.0) * float(state.counter_radius)
+			reach.append(b.to_screen(state.position + offset))
+		var reach_color := color if state.counter_in_range else Color("edc683")
+		canvas.draw_polyline(reach, Color(reach_color, 0.7), 2.0, true)
 	canvas.draw_arc(point, 32, 0, TAU, 40, Color(0.04, 0.12, 0.08, 0.9), 5)
 	canvas.draw_arc(point, 32, -PI / 2, -PI / 2 + TAU * state.fraction, 40, color, 3)
 	for angle in [0.0, PI / 2, PI, PI * 1.5]:
@@ -482,23 +507,6 @@ func draw_tactical_overlay(b, canvas: Node2D) -> void:
 	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	canvas.draw_rect(Rect2(point + Vector2(-width / 2 - 6, -94), Vector2(width + 12, 23)), Color(0.025, 0.06, 0.035, 0.94))
 	canvas.draw_string(font, point + Vector2(-width / 2, -77), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, color)
-
-
-func _verify_hit(b, target, before: float, signature: bool, counter: bool, ability_id: String) -> void:
-	if not is_instance_valid(b) or not b.is_inside_tree() or b.level != self or not is_instance_valid(target):
-		return
-	if target.hp + target._shield >= before and target.story_outcome != "subdued" and not counter:
-		return
-	if counter:
-		counter_hits += 1
-		b.mission.mark("counter_hit", "武松抓住破绽重创蒋门神。")
-		b.msg("破招重击命中！", 2.0)
-	if signature:
-		step_serial = -1
-		b.mission.mark("mengzhou_signature", "趁蒋门神失势，武松玉环步旋身换位，鸳鸯脚狠踢面门与小腹！")
-		b.msg("玉环步接鸳鸯脚！蒋门神踉跄失势！", 3.2)
-	elif ability_id == "mengzhou_kick" and counter and target.story_outcome.is_empty() and not b.mission.has_event("mengzhou_signature"):
-		b.msg("鸳鸯脚破招命中！下次先踏玉环步换位再出脚，可完成演义绝招。", 2.8)
 
 
 func process(b, delta: float) -> void:
@@ -680,8 +688,9 @@ func _finish_special(b, missed: bool, record_dodge := true) -> void:
 				heavy_dodges += 1
 			else:
 				rush_dodges += 1
-			b.mission.mark("dodge_" + special_kind, Localize.text("蒋门神招式落空，护架大开！"))
-			b.msg("避招成功！护架大开 2.4 秒，快接鸳鸯脚重创！", 2.2)
+			var notice := Localize.text("蒋门神招式落空，护架大开！")
+			if not b.mission.mark("dodge_" + special_kind, notice):
+				b.msg(notice, 2.2)
 		else:
 			b.msg("冲撞受阻，趁机反击！", 2.0)
 	else:
