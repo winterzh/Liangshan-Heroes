@@ -1,16 +1,16 @@
 extends RefCounted
-## Daming captive/disguise and mining references are checked in the installed graph.
+## Daming captive/disguise, patrol, Wen Da and mining references checked in installed graph.
 var roles: Dictionary = {}
 var actors: Dictionary = {}
 var pools: Dictionary = {}
-const NAMED := {"hall":"hall","strategist":"wu_yong","scout":"shi_qian","chai":"chai_jin","yue":"yue_he","gate":"zhu_gate","lu":"lu_junyi","shi":"shi_xiu","enemy_hq":"hall"}
+const NAMED := {"hall":"hall","strategist":"wu_yong","scout":"shi_qian","chai":"chai_jin","yue":"yue_he","gate":"zhu_gate","lu":"lu_junyi","shi":"shi_xiu","enemy_hq":"hall","wen_da":"wen_da"}
 const SPY_ART := {"scout":"shi_qian_lantern","chai":"chai_jin_officer","yue":"yue_he_officer"}
 func bad(code: String) -> Dictionary:return {"ok":false,"code":"LEVEL8_"+code}
 func _fields(v: Variant,n: Array) -> bool:return typeof(v)==TYPE_DICTIONARY and v.size()==n.size() and v.has_all(n)
 func configure(value: Dictionary) -> Dictionary:
 	if not _fields(value,["values","references","external"]):return bad("ROLES")
 	var refs: Variant=value.references
-	if not _fields(refs,["hall","strategist","scout","chai","yue","gate","lu","shi","enemy_hq","posts","towers","spies","workers","enemy_workers","reserve","pursuit","escorts"]):return bad("REFERENCE_FIELDS")
+	if not _fields(refs,["hall","strategist","scout","chai","yue","gate","lu","shi","enemy_hq","wen_da","posts","towers","spies","workers","enemy_workers","reserve","pursuit","escorts","patrols"]):return bad("REFERENCE_FIELDS")
 	if typeof(value.values)!=TYPE_DICTIONARY or typeof(value.values.get("rescued"))!=TYPE_BOOL or not value.external.is_empty():return bad("STAGE_FIELDS")
 	actors.clear();pools.clear();roles=value.duplicate(true)
 	for field in NAMED:
@@ -20,7 +20,7 @@ func configure(value: Dictionary) -> Dictionary:
 		actors[id]={"role":field,"key":NAMED[field]}
 	if typeof(refs.spies)!=TYPE_ARRAY or refs.spies!=[refs.scout,refs.chai,refs.yue]:return bad("SPY_MEMBERSHIP")
 	if typeof(refs.posts)!=TYPE_ARRAY or refs.posts.size()!=2:return bad("POST_COUNT")
-	for field in ["posts","towers","workers","enemy_workers","reserve","pursuit","escorts"]:
+	for field in ["posts","towers","workers","enemy_workers","reserve","pursuit","escorts","patrols"]:
 		if typeof(refs[field])!=TYPE_ARRAY:return bad("POOL_TYPE")
 		for id in refs[field]:
 			if id==null:continue
@@ -46,14 +46,14 @@ func values(v: Dictionary) -> Dictionary:
 	else:
 		if v.is_captive or v.faction not in [0,1]:return bad("UNREGISTERED_CAPTIVE_OR_FACTION")
 		if name in ["hall","strategist","scout","chai","yue"] and v.faction!=0:return bad("FRIENDLY_ROLE")
-		if name in ["gate","enemy_hq"] and v.faction!=1:return bad("ENEMY_ROLE")
+		if name in ["gate","enemy_hq","wen_da"] and v.faction!=1:return bad("ENEMY_ROLE")
 	if SPY_ART.has(name) and (v.art_variant!=SPY_ART[name] or not v.is_hero or v.is_building or v.is_summon):return bad("DISGUISE_IDENTITY")
 	if name=="gate" and (not v.is_building or v.art_variant!="daming_south_gate"):return bad("GATE_IDENTITY")
 	var pool: String=pools.get(str(v.entity_id),"")
 	if pool in ["workers","enemy_workers"] and (v.key!="lou_luo" or not v.is_worker or v.faction!=(0 if pool=="workers" else 1)):return bad("WORKER_IDENTITY")
 	if pool=="posts" and (v.key!="barracks" or v.faction!=1 or not v.is_building):return bad("POST_IDENTITY")
 	if pool=="towers" and (v.key!="arrow_tower" or v.faction!=1 or not v.is_building):return bad("TOWER_IDENTITY")
-	if pool in ["reserve","pursuit","escorts"] and (v.faction!=1 or v.is_building or v.is_worker or v.is_noncombat):return bad("GUARD_IDENTITY")
+	if pool in ["reserve","pursuit","escorts","patrols"] and (v.faction!=1 or v.is_building or v.is_worker or v.is_noncombat):return bad("GUARD_IDENTITY")
 	return {"ok":true}
 
 func parts(v: Dictionary,refs: Dictionary,meta: Dictionary,node: Dictionary) -> Dictionary:
@@ -65,15 +65,14 @@ func parts(v: Dictionary,refs: Dictionary,meta: Dictionary,node: Dictionary) -> 
 	if SPY_ART.has(role):
 		if typeof(meta.get("daming_covered"))!=TYPE_BOOL:return bad("COVER_TYPE")
 		for field in ["daming_suspicion","daming_recover"]:
-			if typeof(meta.get(field))!=TYPE_FLOAT or not is_finite(meta[field]) or meta[field]<0.0 or meta[field]>(2.5 if field=="daming_suspicion" else 3.0):return bad("DISGUISE_TIMER")
+			if typeof(meta.get(field))!=TYPE_FLOAT or not is_finite(meta[field]) or meta[field]<0.0 or meta[field]>(1.6 if field=="daming_suspicion" else 3.0):return bad("DISGUISE_TIMER")
 	elif meta.has("daming_covered") or meta.has("daming_suspicion") or meta.has("daming_recover"):return bad("FOREIGN_DISGUISE_METADATA")
 	if pools.get(str(v.entity_id))=="enemy_workers":
 		if typeof(meta.get("daming_mine"))!=TYPE_DICTIONARY or not meta.daming_mine.has("state"):return bad("MINE_REFERENCE")
 	elif meta.has("daming_mine"):return bad("FOREIGN_MINE_REFERENCE")
 	if meta.has("source_lane"):
 		if typeof(meta.source_lane)!=TYPE_INT or meta.source_lane not in [0,1]:return bad("SUPPORT_LANE")
-		# The authored support dispatcher filters dead escorts, while dying Unit children remain.
-		if pools.get(str(v.entity_id))!="escorts" and not (v._dying and v.faction==1 and v.key in ["guan_dao","guan_gong"]):return bad("UNREGISTERED_SUPPORT_LANE")
+		if pools.get(str(v.entity_id))!="escorts" and not (v._dying and v.faction==1 and v.key in ["guan_dao","guan_gong","guan_qi"]):return bad("UNREGISTERED_SUPPORT_LANE")
 	return {"ok":true}
 
 func membership(states: Dictionary,active: Array) -> Dictionary:

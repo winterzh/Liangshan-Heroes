@@ -1,5 +1,14 @@
 # 开发日志
 
+## 2026-12-10 第 7 幕《智取大名府》重塑与真 Vulkan 全套验收（C3-7）
+
+结合 ChatGPT Batch 2 协同评审完成战役重塑主线 **C3-7**（未动 `main`、未上传 Steam）：
+- **第 7 幕《智取大名府》双线时间协同与翠云举火破防重塑**（[level8_daming_rts.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level8_daming_rts.gd)、[run_official_restore_profile.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_official_restore_profile.gd)、[run_campaign_level_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_level_state.gd)、[run_level8_unit_contract.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_level8_unit_contract.gd)、[run_unit_graph.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_graph.gd)、[run_unit_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_state.gd)）：
+  - **城外稳守与西外营两波有限袭扰**：开局 6 兵与吴用/鲁智深/武松默认稳守（`hero_start_rank=1`、直进战斗与瘦身任务栏），给足 15–25s 城内潜入微操窗；西外营仅在 `45s`/`100s` 发动两波有限袭扰（严封 2 波），主动拔营即彻底断绝西路袭扰并独占富金矿。
+  - **元宵 3 组灯巡与蔡福家重整乔装**：补回 3 组共 6 名元宵灯巡沿街巡防（`96px` 盘查 + `1.6s` 零帧率漂移疑心宽限），暴露后退回蔡福家安全屋停留 `3s` 即可重整乔装且不重置已完成阶段；外军亦可全程破门劫牢（零软锁）。
+  - **翠云楼永久破防 + 9 秒预警大刀闻达主街截杀**：时迁火烧翠云楼永久瘫痪南门设防（`fortification_damage_mult 0.25→1.0`、血量降至 `700`）+ 城内箭楼熄火 `60s` + 调离巡防与预备队 `30s`；开枷即提前 9 秒预警大刀闻达（`defs.gd` `wen_da`，`620/26/96`）率 6 名骑步沿主街截杀，卢俊义与石秀自动跟随护卫冲出南门即刻凯旋。升 `DAMING_ID = "campaign_level8_v2"`（`level8_unit_graph_v2`/`level8_unit_state_v2`），将 `campaign_level8_v1` 登记入 `RETIRED_CAMPAIGN_PROFILES`。
+- **全套实机验收全绿**：7 门外语补齐 121 条，**6,092/6,092（100.0%，`missing=0 extra=0 ph_mismatch=0 esc_nl=0`）**；`LevelState("level8")`（39 字段）与 `MissionState` PASS；4 路径与举火永久破防对照 **25/25 PASS**；`campaign_controls` **32/32 PASS**；`1280×720` 真 Vulkan `v2` 两进程存读档（含箭楼熄火/闻达预警/6 灯巡恢复与 3/3 印落盘）**8/8 + 10/10 PASS（0 报错）**、Build `27252273` `v1` 方案 A 拦截与一键重开 **6/6 + 8/8 PASS（0 报错）**、8 语 UI 巡检 **13/13 PASS（0 报错）**。
+
 ## 2026-12-10 第 6 幕《大破连环马》重塑与真 Vulkan 全套验收（C3-6）
 
 结合 ChatGPT Batch 2 协同评审完成战役重塑主线 **C3-6**（未动 `main`、未上传 Steam）：

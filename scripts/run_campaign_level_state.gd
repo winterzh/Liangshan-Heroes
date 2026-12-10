@@ -66,11 +66,11 @@ const FIELDS := {
 		"vec": "fist_at drill_origin rush_from rush_end step_origin last_wu_pos",
 		"unit": "wu shi sign menshen", "units": "thugs", "taverns": "taverns", "external": "fist_marker drill_marker"},
 	"level8": {
-		"int": "ai_trained ai_spent_gold ai_spent_wood",
-		"bool": "gate_open prison_open rescued signaled reserve_returned pursuit_warned pursuit_sent",
-		"float": "signal_left elapsed strategy_t train_t pursuit_t", "text": "phase_title",
-		"unit": "hall strategist scout chai yue gate lu shi enemy_hq",
-		"units": "posts towers spies workers enemy_workers reserve pursuit escorts"}}
+		"int": "ai_trained ai_spent_gold ai_spent_wood west_raids_sent",
+		"bool": "gate_open prison_open rescued signaled reserve_returned pursuit_warned pursuit_sent victory",
+		"float": "signal_left tower_silence_left elapsed strategy_t train_t pursuit_t west_raid_t", "text": "phase_title",
+		"unit": "hall strategist scout chai yue gate lu shi enemy_hq wen_da",
+		"units": "posts towers spies workers enemy_workers reserve pursuit escorts patrols"}}
 const MAX_REFERENCES := 4096
 # Presentation-only fields are audited but never copied into the saved world.
 const TRANSIENT_FIELDS := {"level2": ["_shore_select_button"], "level3": ["_evacuation_in_danger"], "level4": ["_hook_line_start", "_hook_line_end", "_hook_line_mouse_button"], "level6": ["_first_move_cue"]}
