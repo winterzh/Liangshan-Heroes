@@ -1,0 +1,54 @@
+{
+  "verified_at_utc": "2026-12-10T16:13:26.582114+00:00",
+  "scope": "Native Windows Vulkan 1280x720 with isolated profiles. Patrol proximity, rescue and enemy status are controlled fixtures. Actual game pointer events, character movement, cover timers and pursuit dispatch are exercised.",
+  "baseline": {
+    "source_commit": "a1fb001ed0cb4cee1b8e9f1c6ff43dc746606dd9",
+    "pck_sha256": "798d23aa00d50993563ec531fb27b4e44ed6f1fd09aec2f14923e1aeb1b6e44d",
+    "checks": 9,
+    "reproduced": {
+      "Baseline portrait did not retreat": null,
+      "Baseline claimed an unused fire signal": "二人已脱枷！外军立即打开南门（火号已永久削弱城门），护送卢俊义、石秀撤出南门即胜。",
+      "Baseline claimed the pursuers were already attacking": "已撤出0/2！大刀闻达正沿主街截杀，卢俊义与石秀会自动跟随护卫（可随时手控），二人出南门即刻凯旋！"
+    },
+    "report_sha256": "17bbdfb1b2e9b36fafe9a6e295bcb0b94d7f7780034a3d6d4b1b7a02aa740fc2"
+  },
+  "candidate": {
+    "pck_sha256": "e514d61d542ed4372f67b968f2b6bba2dd2457a0d53b80d18af16c661a0c2b00",
+    "runtime_sources_sha256": {
+      "scripts/hud.gd": "86a45008e0dcfedd6b33ff8e769615ac5b28621b662881c73e59a0e1a0f15a3c",
+      "scripts/levels/level8_daming_rts.gd": "cbbe60f3044fb003dac1e8eecfbbdbea656639a84c617d5b3a6534bcd982a6cb",
+      "assets/localization/zh_TW.json": "e1112bbe9162de79dc8111e1f60ca9a18b18d324ba6ff1e80301dbc560c943ee",
+      "assets/localization/en.json": "8d645858458e12d028f671083b9c1a6566dbf3dc12053fc39f6c90748781c7a7",
+      "assets/localization/ja.json": "b9bcc9ea3294ef52d06838c9d4e87c0791bbdd4a5a465c92b2701bc1eb22788a",
+      "assets/localization/ko.json": "02a00f42f74171074796c2b0c5b67abdc58bc92b6c71751cc7330227a539fa83",
+      "assets/localization/ru.json": "aed30ea27cb3dc8464d66129553bc562ed1ab8bb1dd867fed7bd1e6c3dd86936",
+      "assets/localization/de.json": "00a35175636d6712a0e3836f83b76c6d8bb635bb31e4ef087f7cee7ccc187085",
+      "assets/localization/es.json": "84a67c0dd482caf1ab5c47e9c834d86ab402ad8a2a1f7f7373dcce3e46cdeca8"
+    },
+    "steps": [
+      {
+        "name": "import",
+        "exit_code": 0,
+        "errors": [],
+        "seconds": 14.337
+      },
+      {
+        "name": "export",
+        "exit_code": 0,
+        "errors": [],
+        "seconds": 39.829
+      }
+    ],
+    "checks": 32,
+    "captured_states_sha256": {
+      "exposed.png": "cfeb40053ac2abbfd3ed4bcb28de2c146712ae386bf958e88668cd1dac071284",
+      "inspection.png": "f98c28a2a550e4d58905e29db0716d679927970adfe19d2d133897382498170e",
+      "recovering.png": "06c9e3bdaa56d10b2a84b8b0ee8d5384fa2ade88243a8b9672b8897b12df511a"
+    },
+    "report_sha256": "7b81d1325935d264293af90966392143c1524879ea6067069b45b3107b765c3a",
+    "physical_route_checks": {
+      "The suspect physically reached Cai Fu's house": "(722.5759, 850.5759)",
+      "The exposed agent physically reached the safehouse": "(722.5759, 850.5759)"
+    }
+  }
+}

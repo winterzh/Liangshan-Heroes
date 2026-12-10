@@ -442,9 +442,35 @@ func _gate_response_advice(b, state: Dictionary) -> String:
 		return "接应人手已齐，清开南门前可见守军后即可夺门。"
 	return "接应已齐！选鲁智深或武松夺门（或趁南门设防已破直接攻入）。"
 
-func _spy_cover_hint(b, spy: Unit) -> String:
+func spy_cover_state(spy: Unit) -> StringName:
+	if signaled or gate_open or rescued or not _effective(spy) or not spies.has(spy) or spy.faction != 0:
+		return &""
+	if spy._invis_t <= 0.0:
+		return &"recovering" if float(spy.get_meta("daming_recover", 0.0)) > 0.0 else &"exposed"
+	return &"suspicious" if float(spy.get_meta("daming_suspicion", 0.0)) > 0.0 else &""
+
+
+func retreat_spy_to_safehouse(b, spy: Unit) -> bool:
+	if b.phase != b.Phase.FIGHT or b.get_tree().paused or b._run_capture_input_closed() \
+			or not b.gameplay_rng_fault().is_empty():
+		return false
+	if not spy_cover_state(spy) in [&"suspicious", &"exposed"]:
+		return false
+	var destination: Vector2 = b.map.cell_to_world(SAFEHOUSE)
+	var path: PackedVector2Array = b.map.find_path(spy.position, destination, spy.faction, spy.movement_profile)
+	if path.is_empty() or path[-1].distance_to(destination) > SAFEHOUSE_RADIUS:
+		b.msg("暂时走不到旗标。请清开道路或手动改道。")
+		return true
+	b._stamp_manual([spy])
+	spy.order_move(path[-1])
+	Sfx.play("order")
+	b.msg(Localize.format_text("已令%s退回蔡福家。", spy.setup_def.name))
+	return true
+
+
+func spy_cover_hint(b, spy: Unit) -> String:
 	if spy._invis_t > 0:
-		if float(spy.get_meta("daming_suspicion", 0.0)) >= 0.5:
+		if float(spy.get_meta("daming_suspicion", 0.0)) > 0.0:
 			return Localize.text("灯巡生疑！速退开巡逻圈，切勿久留")
 		return ""
 	var recovering := float(spy.get_meta("daming_recover", 0.0))
@@ -460,7 +486,7 @@ func unit_tactical_hint(b, unit) -> String:
 		return Localize.text("脱枷伤员 · 待令会自动跟随就近护卫撤向南门（也可手控优先）")
 	if unit not in spies and unit.key not in ["wu_yong", "lu_zhishen", "wu_song"]: return ""
 	if not b.hud.touch_ui and not signaled and not gate_open and not rescued and unit in spies:
-		var cover := _spy_cover_hint(b, unit)
+		var cover := spy_cover_hint(b, unit)
 		if not cover.is_empty():
 			return cover
 	if gate_open:
@@ -484,9 +510,12 @@ func unit_tactical_hint(b, unit) -> String:
 func _briefing(b) -> Dictionary:
 	var s := coordination_state(b)
 	if rescued:
-		if not gate_open:
-			return {"title": "突围 · 速破南门接应", "text": "二人已脱枷！外军立即打开南门（火号已永久削弱城门），护送卢俊义、石秀撤出南门即胜。"}
-		return {"title": "决战闻达 · 护二将冲出南门", "text": Localize.format_text("已撤出%d/2！大刀闻达正沿主街截杀，卢俊义与石秀会自动跟随护卫（可随时手控），二人出南门即刻凯旋！", s.safe)}
+		var text := Localize.format_text("已撤出%d/2。", s.safe)
+		text += "\n" + Localize.text("先打开南门，再护送二人撤到城外。" if not gate_open else "南门已通。让护卫带二人出城，也可直接下令撤离。")
+		var pursuit_status := _pursuit_status()
+		if not pursuit_status.is_empty():
+			text += "\n" + pursuit_status
+		return {"title": "突围 · 速破南门接应" if not gate_open else "突围 · 护二将冲出南门", "text": text}
 	if gate_open:
 		if prison_open:
 			return {"title": "劫牢 · 入内开枷救二将", "text": "南门和牢院均已洞开！清开牢内守军后点「派人开枷」救出卢俊义、石秀，做好迎战闻达截杀准备。"}
@@ -998,8 +1027,11 @@ func on_unit_died(b, u) -> void:
 	elif u == gate:
 		_open_gate(b, true)
 	elif u == wen_da:
-		b.mission.mark("daming_wenda_defeated", "大刀闻达被击退，南门退路彻底畅通！")
-		b.msg("大刀闻达已被击退！速护卢俊义、石秀冲出南门！", 5.0)
+		var notice := "大刀闻达被击退，南门退路彻底畅通！"
+		if pursuit.any(alive):
+			notice = "大刀闻达已退，北街留守骑步仍在。"
+		b.mission.mark("daming_wenda_defeated", notice)
+		b.msg(notice, 5.0)
 	elif u in posts:
 		var index: int = posts.find(u)
 		b.mission.mark("daming_post_%d" % index, SUPPLY_LOST_NOTICE[index])
@@ -1042,16 +1074,24 @@ func _evacuation_result(wounded: Unit, safe: bool) -> String:
 	if not is_instance_valid(wounded) or wounded.hp <= 0.0: return "阵亡"
 	return "突围中" if rescued else "未解枷"
 
+func _pursuit_status() -> String:
+	if not alive(wen_da) and not pursuit.any(alive):
+		return Localize.text("大刀闻达已退")
+	if pursuit_sent:
+		return Localize.text("闻达正沿主街截杀" if alive(wen_da) else "北街追兵仍在截杀")
+	if pursuit_warned:
+		var seconds := ceili(pursuit_t)
+		if alive(wen_da):
+			return Localize.format_text("闻达%d秒后截杀", seconds)
+		return Localize.format_text("北街追兵%d秒后截杀", seconds)
+	return ""
+
+
 func top_status(b) -> String:
 	var s := coordination_state(b)
 	if rescued:
 		var status := Localize.format_text("大名府 · 撤出%d/2 · %s", [s.safe, Localize.text("南门已通" if gate_open else "须开南门")])
-		if not alive(wen_da) and not pursuit.any(alive):
-			return status + "\n" + Localize.text("大刀闻达已退")
-		if pursuit_sent:
-			return status + "\n" + Localize.text("闻达正沿主街截杀")
-		if pursuit_warned:
-			return status + "\n" + Localize.format_text("闻达%d秒后截杀", ceili(pursuit_t))
-		return status
+		var pursuit_status := _pursuit_status()
+		return status if pursuit_status.is_empty() else status + "\n" + pursuit_status
 	var fire_s := Localize.format_text("箭楼熄火%d秒", ceili(tower_silence_left)) if tower_silence_left > 0.0 else Localize.text("设防已破" if signaled else "火号待起")
 	return Localize.format_text("大名府 · 牢内%d/2 · 门外%d/3 · %s", [s.inside, s.crew, fire_s])

@@ -4732,6 +4732,11 @@ class HeroChip extends Control:
 			queue_redraw()
 
 	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+			var cover := _spy_cover_state()
+			if cover in [&"suspicious", &"exposed"] and hud.battle.level.retreat_spy_to_safehouse(hud.battle, hero):
+				accept_event()
+			return
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 			if hud != null and hud.battle != null and is_instance_valid(hero):
 				if hero.garrisoned:
@@ -4766,6 +4771,11 @@ class HeroChip extends Control:
 			elif hero.auto_micro:
 				body += "\n" + Localize.text("状态：AI 托管中")
 				accent = Color(0.42, 0.85, 0.48)
+			var cover := _spy_cover_state()
+			if cover != &"":
+				body += "\n" + String(hud.battle.level.spy_cover_hint(hud.battle, hero))
+				if cover != &"recovering":
+					foot = Localize.text("左键选中 · 右键退回蔡福家")
 			hud.show_skill_tip(self, get_global_rect(), title, body, foot, accent)
 		else:
 			var name_src := String(hud.battle._defs.get(roster_key, {}).get("name", roster_key))
@@ -4784,6 +4794,30 @@ class HeroChip extends Control:
 
 	func _awaiting_rescue() -> bool:
 		return hud != null and hud.battle != null and hud.battle.hero_awaiting_rescue(roster_key)
+
+	func _spy_cover_state() -> StringName:
+		if OS.get_name() != "Windows" or hud == null or hud.touch_ui or not is_instance_valid(hero) or not hero.has_meta(&"daming_covered") \
+				or hud.battle == null or hud.battle.level == null or not hud.battle.level.has_method("spy_cover_state"):
+			return &""
+		return hud.battle.level.spy_cover_state(hero)
+
+	func _draw_spy_cover(avatar_w: float) -> void:
+		var cover := _spy_cover_state()
+		if cover == &"": return
+		var label := ""
+		var background := Color("76521d")
+		match cover:
+			&"suspicious":
+				label = Localize.text("盘查")
+			&"exposed":
+				label = Localize.text("暴露")
+				background = Color("8d3228")
+			&"recovering":
+				label = Localize.text("复装")
+				background = Color("2e6050")
+		draw_rect(Rect2(3, size.y - 27, avatar_w - 6, 15), background)
+		draw_string(ThemeDB.fallback_font, Vector2(3, size.y - 15), label, HORIZONTAL_ALIGNMENT_CENTER,
+			avatar_w - 6, 11, Color("fff1d5"))
 
 	func _draw() -> void:
 		if not is_instance_valid(hero):
@@ -4836,6 +4870,7 @@ class HeroChip extends Control:
 		var frac := clampf(hero.hp / hero.max_hp, 0.0, 1.0)
 		draw_rect(Rect2(3, size.y - 10, avatar_w - 6, 7), Color(0, 0, 0, 0.7))
 		draw_rect(Rect2(3, size.y - 10, (avatar_w - 6) * frac, 7), Color(0.3, 0.85, 0.3).lerp(Color(0.85, 0.2, 0.15), 1.0 - frac))
+		_draw_spy_cover(avatar_w)
 		if roster_hotkey != "" and hud != null and not hud.touch_ui:
 			draw_rect(Rect2(3, 3, 25, 16), Color(0, 0, 0, 0.76))
 			draw_string(f, Vector2(5, 16), roster_hotkey, HORIZONTAL_ALIGNMENT_LEFT, 25, 11, UITheme.PAPER)
