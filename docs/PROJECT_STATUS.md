@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 连环马钩镰布阵预览
+
+Windows 候选支持钩镰布阵站位预览和下令时的路径验证。普通布阵、部分可达、全线不可达和正式版行军档续玩均已实测。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_lianhuanma_hook_line_preview_20261211.json)
+
 ## 2026-12-11 Windows 祝家庄佯攻与偏门时机
 
 Windows 候选已对齐祝家庄的佯攻进度、偏门剩余时间与实际回防。实测能在窗口内快速开门，过期后可让孙立继续原指令。正式版佯攻中途档已通过复验。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_zhujiazhuang_feint_timing_20261211.json)

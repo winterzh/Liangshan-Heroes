@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 连环马钩镰布阵预览
+
+`level4_lianhuanma_rts.gd` 的钩镰阵线预览与下令共用站位取样。松手后先做直线路径检查，必要时才走地图寻路。预览坐标归入 `run_campaign_level_state.gd` 的界面临时字段，行军路径沿用现有单位存档。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_lianhuanma_hook_line_preview_20261211.json)
+
 ## 2026-12-11 Windows 祝家庄佯攻与偏门时机
 
 祝家庄的顶栏、任务提示、孙立开门加速和守军回防使用同一有效窗口。窗口取原有 25 秒计时与解除正门压力后的回防时限。旧档继续读取原有的两个计时字段。七份外语包各增加一条局内施压进度文案。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_zhujiazhuang_feint_timing_20261211.json)

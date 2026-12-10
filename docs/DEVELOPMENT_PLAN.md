@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 连环马钩镰布阵预览
+
+连环马战役钩镰布阵已经过实测。普通阵线的预览与松手后的站位一致，遇到隔断时提示可达结果，原有行军旧档能继续到位。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_lianhuanma_hook_line_preview_20261211.json)
+
 ## 2026-12-11 Windows 祝家庄佯攻与偏门时机
 
 祝家庄佯攻玩法已复验完整一轮。从正门施压、守军被调走到回防，顶栏与任务提示均可用于判断偏门机会。及时开门和错过窗口后续办均已验证。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_zhujiazhuang_feint_timing_20261211.json)

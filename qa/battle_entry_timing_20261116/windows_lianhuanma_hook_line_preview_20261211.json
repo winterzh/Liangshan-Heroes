@@ -1,0 +1,492 @@
+{
+  "date_local": "2026-12-11",
+  "base_source": "4c29b11324f3d3e0c90fa97ad43e9e189d314aac",
+  "scope": "Windows Hook Lancer formation preview and reachable station orders in the level4 campaign",
+  "method": {
+    "render": "Frozen native Windows EXE/PCK, 1280×720 Vulkan Forward+, offline profile and isolated Win32 desktop",
+    "input": "Launched the real chapter from the campaign menu. Used the existing left-drag action and Alt + right drag through the native viewport. Compared an undisturbed open-ground line's actual preview pixels, regular movement goal and defend stance. Escape and pause both cleared the visual preview without touching the outstanding unit orders.",
+    "blocked_route": "Used the game's navigation grid to add a temporary closed ring in the isolated battle. The centers inside remain open while no assigned soldier can path to them. The old build announced 2/2 even though both paths were empty. The new build preserved the old orders and reported the unreachable line. On a three-slot line straddling the ring, two units were actually dispatched and arrived; the other unit's order serial was unchanged. No production terrain was changed.",
+    "candidate_cost": "Preview slot sampling occurs on pointer motion. The motion code does no path searches; release uses a direct-line check first and runs a path query when needed.",
+    "continuation": "Used the downloaded Steam Build 27290244, on the real level4 map, to save two marching hook lancers through the pause menu. Clicked Continue in the candidate, verified both old stations and defend stances, then resumed the two movements to arrival. The two stock checkpoint files were hashed again; no live Steam account or player profile was used.",
+    "locale": "All seven external flat catalogs pass 6269/6269 with zero missing, extra, placeholder or escaped newline mismatches. Native gesture, visual and movement checks rendered in Simplified Chinese."
+  },
+  "source_hashes": {
+    "scripts/levels/level4_lianhuanma_rts.gd": "1acbe8906b04ea68d2b5c59aa8631e323d77fd1c4458bae340871ccc7ad0773c",
+    "scripts/run_campaign_level_state.gd": "d83c06672768b1138f4d5efa55455905c00d98ae00fb7571cc2ff5ac46917d0e",
+    "assets/localization/de.json": "7d304d880f52e85a73ce1b719db17de7a7e04dc48e014ddbaa80035af165224e",
+    "assets/localization/en.json": "2df0b66373552798523723d9788913e7936102ad2e4080cb61ef89973b3e3c65",
+    "assets/localization/es.json": "93274f93e255e29d7a644c358e84549a5d40443adc01c65ea118ce0ea2807bd2",
+    "assets/localization/ja.json": "abbcadf7d607912ed9e3328b0f8bbf4047ebab971f87b9c4a905e4ff59641bcd",
+    "assets/localization/ko.json": "23931e1163f40b757cd6c761b9f9fecfebc9dc4556b70c8e7c03a915ac5db782",
+    "assets/localization/ru.json": "7276464dae791ca7244a00fc239a1a563ce57f18069c527eb34ca18cf34e0706",
+    "assets/localization/zh_TW.json": "a1fb915bfeb30cd783eda89a17256221ca0ecf843d79cbade16a2189173c4c53"
+  },
+  "package_hashes": {
+    "baseline": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "26644de95d03c833ec9fb069e150a09e37c3ea086c4d4024a8fd6d2f491449cb"
+    },
+    "candidate": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "032e645fa015d1be566e2f3cd94724723bc10c68a78d33c850d87103ee18839e"
+    },
+    "steam_27290244": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "fc6868b2eb99065de4088cd4376d0dc2833592304174f61d04a5acaada79379c"
+    }
+  },
+  "candidate_import_and_export": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 9.875
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 26.838
+    }
+  ],
+  "unchanged_stock_checkpoint_sha256": [
+    "d1d0aff1dda9dd2200610ed69010670600ecc1ab958c12a9eef5eef832ca4b03",
+    "d64d8abe26c222a1bd7ae3f9b1841c5ce1f1efe9b250d3fd2acdaef3e7ae9616"
+  ],
+  "rendered_evidence_sha256": {
+    "baseline_hookline": "e2ebb8c0fdba4522a4fa1bbba8ab1804ced56e9d3d99e2de6d47e7090f8d0858",
+    "packaged_hookline_final": "c7b5542f98479b8139c953a4cc63698473a8acbc294666d4ff3e0354d9d76c66"
+  },
+  "runs": {
+    "baseline": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Lianhuanma selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "real Linked Cavalry battle is running",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "two authored starting hook lancers can form a line",
+          "detail": 2,
+          "passed": true
+        },
+        {
+          "check": "the ordinary preview line is on open ground",
+          "detail": [
+            "(624.0, 816.0)",
+            "(784.0, 816.0)"
+          ],
+          "passed": true
+        },
+        {
+          "check": "left click arms the real hook line shortcut",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "shortcut selected only the actual hook team",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "dragging does not send units until release",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "two stations are calculated before release in the candidate",
+          "detail": 0,
+          "passed": true
+        },
+        {
+          "check": "rendered slot extends beyond prior straight line",
+          "detail": 0,
+          "passed": true
+        },
+        {
+          "check": "release sends both onto open terrain in defend stance",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "can arm a second line while existing move orders are live",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Escape cancels the drag and preserves existing commands",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "too-short Alt drag preserves the earlier orders",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "short Alt drag gets a useful warning in the candidate",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "blocked-pocket fixture has open spots but no path from the team",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "releasing an unreachable line keeps old orders only on the candidate",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "baseline falsely announces both units while their paths are empty",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "baseline_hookline",
+      "passed": true
+    },
+    "candidate": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Lianhuanma selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "real Linked Cavalry battle is running",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "two authored starting hook lancers can form a line",
+          "detail": 2,
+          "passed": true
+        },
+        {
+          "check": "preview is classified as transient in the real save schema",
+          "detail": {
+            "fields": 40,
+            "ok": true
+          },
+          "passed": true
+        },
+        {
+          "check": "the ordinary preview line is on open ground",
+          "detail": [
+            "(624.0, 816.0)",
+            "(784.0, 816.0)"
+          ],
+          "passed": true
+        },
+        {
+          "check": "left click arms the real hook line shortcut",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "shortcut selected only the actual hook team",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "dragging does not send units until release",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "two stations are calculated before release in the candidate",
+          "detail": 2,
+          "passed": true
+        },
+        {
+          "check": "rendered slot extends beyond prior straight line",
+          "detail": 14,
+          "passed": true
+        },
+        {
+          "check": "release sends both onto open terrain in defend stance",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "released orders match the displayed stations",
+          "detail": [
+            "(624.0001, 816.0001)",
+            "(774.0001, 816.0001)"
+          ],
+          "passed": true
+        },
+        {
+          "check": "preview clears immediately on release",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "can arm a second line while existing move orders are live",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Escape cancels the drag and preserves existing commands",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "cancel also clears candidate preview markers",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "too-short Alt drag preserves the earlier orders",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "short Alt drag gets a useful warning in the candidate",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "blocked-pocket fixture has open spots but no path from the team",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "releasing an unreachable line keeps old orders only on the candidate",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "reachability rejection explains alternate placement",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "a third hook lancer is available for the partial line",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "split formation has three visible candidate stations",
+          "detail": [
+            "(688.0001, 912.0001)",
+            "(836.9656, 912.0001)",
+            "(966.069, 912.0001)"
+          ],
+          "passed": true
+        },
+        {
+          "check": "partial reachability dispatches two and preserves the third player's order",
+          "detail": [
+            "(688.0001, 912.0001)",
+            "(966.069, 912.0001)"
+          ],
+          "passed": true
+        },
+        {
+          "check": "dispatched soldiers reach both valid stations in actual movement",
+          "detail": [
+            "(688.0001, 912.0001)",
+            "(961.7094, 919.761)"
+          ],
+          "passed": true
+        },
+        {
+          "check": "a new preview is present before pause",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "pause clears preview without canceling delivered movement orders",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "packaged_hookline_final",
+      "passed": true
+    },
+    "steam_27290244_seed": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Lianhuanma selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock Build has the authored hook-squad and save entry",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock Build delivered two genuine marching orders",
+          "detail": [
+            "(624.0001, 816.0001)",
+            "(774.0001, 816.0001)"
+          ],
+          "passed": true
+        },
+        {
+          "check": "clicked Save and Exit on stock Windows",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock pause menu wrote the active formation to disk",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "stock checkpoint parses",
+          "detail": "d1d0aff1dda9dd2200610ed69010670600ecc1ab958c12a9eef5eef832ca4b03",
+          "passed": true
+        }
+      ],
+      "mode": "stock_hook_seed",
+      "passed": true
+    },
+    "steam_27290244_continue": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock checkpoint exists",
+          "detail": "d1d0aff1dda9dd2200610ed69010670600ecc1ab958c12a9eef5eef832ca4b03",
+          "passed": true
+        },
+        {
+          "check": "candidate Continue entry is visible",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "clicked candidate Continue entry",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "candidate restored the stock checkpoint",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "restored the authored Linked Cavalry chapter",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "restored two original marching orders and their defend stance",
+          "detail": [
+            "(624.0001, 816.0001)",
+            "(774.0001, 816.0001)"
+          ],
+          "passed": true
+        },
+        {
+          "check": "restored battle starts without a pending hook drag",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "resume leaves checkpoint bytes intact",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "both restored orders play through to their original positions",
+          "detail": [
+            "(624.0001, 816.0001)",
+            "(766.079, 819.7502)"
+          ],
+          "passed": true
+        }
+      ],
+      "mode": "packaged_final_restore",
+      "passed": true
+    }
+  }
+}

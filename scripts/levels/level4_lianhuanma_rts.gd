@@ -70,6 +70,7 @@ var escort_t := 42.0
 var _hook_line_start := Vector2.INF
 var _hook_line_end := Vector2.INF
 var _hook_line_mouse_button := MOUSE_BUTTON_NONE
+var _hook_line_preview := PackedVector2Array()
 var ai_trained := 0
 var ai_spent_gold := 0
 var ai_spent_wood := 0
@@ -457,6 +458,7 @@ func begin_hook_line(b, point: Vector2, mouse_button := MOUSE_BUTTON_RIGHT) -> b
 	_hook_line_mouse_button = mouse_button
 	_hook_line_start = point
 	_hook_line_end = point
+	_hook_line_preview.clear()
 	return true
 
 func begin_armed_hook_line(b, point: Vector2) -> bool:
@@ -471,6 +473,7 @@ func cancel_hook_line() -> void:
 	_hook_line_start = Vector2.INF
 	_hook_line_end = Vector2.INF
 	_hook_line_mouse_button = MOUSE_BUTTON_NONE
+	_hook_line_preview.clear()
 
 func continue_hook_line(b, event: InputEvent) -> bool:
 	if _hook_line_mouse_button == MOUSE_BUTTON_NONE:
@@ -486,6 +489,7 @@ func continue_hook_line(b, event: InputEvent) -> bool:
 		return false
 	if event is InputEventMouseMotion:
 		_hook_line_end = b.get_canvas_transform().affine_inverse() * event.position
+		_hook_line_preview = _hook_line_slots(b, b.to_logic(_hook_line_start), b.to_logic(_hook_line_end), _line_hooks(b))
 		return true
 	if event is not InputEventMouseButton or event.button_index != _hook_line_mouse_button or event.pressed:
 		return false
@@ -497,25 +501,45 @@ func continue_hook_line(b, event: InputEvent) -> bool:
 		_order_hook_line(b, from, b.to_logic(world))
 	return true
 
-func draw_tactical_overlay(_b, overlay: Node2D) -> void:
-	if _hook_line_start != Vector2.INF:
-		overlay.draw_line(_hook_line_start, _hook_line_end, Color(0.98, 0.78, 0.32, 0.9), 3.0, true)
-
-func _order_hook_line(b, from: Vector2, to: Vector2) -> void:
-	var hooks := _line_hooks(b)
-	if hooks.size() < 2 or from.distance_to(to) < 26.0:
+func draw_tactical_overlay(b, overlay: Node2D) -> void:
+	if _hook_line_start == Vector2.INF:
 		return
+	var gold := Color(0.98, 0.78, 0.32, 0.96)
+	var line_color := Color(0.76, 0.37, 0.31, 0.88) if _hook_line_preview.is_empty() else gold
+	overlay.draw_line(_hook_line_start, _hook_line_end, line_color, 3.0, true)
+	for point in _hook_line_preview:
+		var spot: Vector2 = b.to_screen(point)
+		overlay.draw_circle(spot, 8.0, Color(0.16, 0.12, 0.08, 0.92), true, -1.0, true)
+		overlay.draw_circle(spot, 6.0, gold, true, -1.0, true)
+
+func _hook_line_slots(b, from: Vector2, to: Vector2, hooks: Array) -> PackedVector2Array:
+	var length := from.distance_to(to)
+	if hooks.size() < 2 or length < 26.0:
+		return PackedVector2Array()
 	var spacing := 26.0
 	for hook: Unit in hooks:
 		spacing = maxf(spacing, hook.radius * 2.0 + 4.0)
-	var samples := clampi(ceili(from.distance_to(to) / 10.0), 2, 300)
-	var valid: Array[Vector2] = []
+	var samples := clampi(ceili(length / 10.0), 2, 300)
+	var valid := PackedVector2Array()
 	for index in range(samples + 1):
 		var point := from.lerp(to, float(index) / samples)
-		if b.map.is_open_world(point, "land") and (valid.is_empty() or point.distance_to(valid.back()) >= spacing):
+		if b.map.is_open_world(point, "land") and (valid.is_empty() or point.distance_to(valid[-1]) >= spacing):
 			valid.append(point)
 	var count := mini(valid.size(), hooks.size())
 	if count < 2:
+		return PackedVector2Array()
+	var slots := PackedVector2Array()
+	for index in range(count):
+		var slot := roundi(float(index) * (valid.size() - 1) / (count - 1))
+		slots.append(valid[slot])
+	return slots
+
+func _order_hook_line(b, from: Vector2, to: Vector2) -> void:
+	var hooks := _line_hooks(b)
+	if hooks.size() < 2:
+		return
+	var slots := _hook_line_slots(b, from, to, hooks)
+	if slots.is_empty():
 		b.msg("沿可通行地面拖长一点，至少为两名钩镰手留出位置。", 3.0)
 		return
 	var axis := (to - from).normalized()
@@ -523,14 +547,27 @@ func _order_hook_line(b, from: Vector2, to: Vector2) -> void:
 		var pa: float = a.position.dot(axis)
 		var pc: float = c.position.dot(axis)
 		return a.entity_id < c.entity_id if is_equal_approx(pa, pc) else pa < pc)
-	var assigned := hooks.slice(0, count)
+	var assigned: Array[Unit] = []
+	var destinations := PackedVector2Array()
+	# 只在松手后核对路径，避免拖动每一帧重复寻路。
+	for index in range(slots.size()):
+		var soldier: Unit = hooks[index]
+		var target := slots[index]
+		if not b.map._segment_open(soldier.position, target, soldier.movement_profile):
+			var path: PackedVector2Array = b.map.find_path(soldier.position, target, soldier.faction, soldier.movement_profile)
+			if path.is_empty() or not path[-1].is_equal_approx(target):
+				continue
+		assigned.append(soldier)
+		destinations.append(target)
+	if assigned.size() < 2:
+		b.msg("钩镰队可到达的站位不足两处。请在可通行处另画阵线。", 3.0)
+		return
 	b._stamp_manual(assigned)
-	for index in range(count):
+	for index in range(assigned.size()):
 		var soldier: Unit = assigned[index]
 		soldier.set_stance(Unit.STANCE_DEFEND)
-		var slot := roundi(float(index) * (valid.size() - 1) / (count - 1))
-		soldier.order_move(valid[slot])
-	b.msg(Localize.format_text("钩镰布阵 · %d/%d 人前往站位", [count, hooks.size()]), 3.0)
+		soldier.order_move(destinations[index])
+	b.msg(Localize.format_text("钩镰布阵 · %d/%d 人前往站位", [assigned.size(), hooks.size()]), 3.0)
 
 func unit_tactical_hint(b, unit) -> String:
 	if not alive(unit):
