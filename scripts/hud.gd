@@ -2959,7 +2959,10 @@ func _ensure_end_controls() -> void:
 	var mbtn := Button.new()
 	Localize.bind_render(mbtn, func() -> String: return Localize.text("战役地图"))
 	mbtn.add_theme_font_size_override("font_size", 20)
-	mbtn.pressed.connect(func() -> void: to_menu.emit())
+	mbtn.pressed.connect(func() -> void:
+		if battle != null and battle._official_context.get("mode") == "campaign":
+			Campaign.set_meta(&"open_story_map_on_menu", true)
+		to_menu.emit())
 	row.add_child(mbtn)
 	_refresh_pc_feedback_entries()
 
@@ -3212,11 +3215,20 @@ func _end_campaign_text(victory: bool, campaign_result: Dictionary) -> String:
 func show_end(victory: bool, line: String, kills: int, has_next := false, hero_tally := "", campaign_result: Dictionary = {}, report_renderer: Callable = Callable()) -> void:
 	_ensure_end_controls()
 	var saved_result: Dictionary = campaign_result.duplicate(true)
-	Localize.bind_render(_end_title, func() -> String: return Localize.text("旗开得胜！") if victory else Localize.text("功败垂成……"))
+	var is_campaign: bool = battle != null and battle.level != null and battle._official_context.get("mode") == "campaign"
+	var level_id: String = String(battle.level.id()) if is_campaign else ""
+	var chronicle_script = load("res://scripts/campaign_chronicle.gd") if is_campaign else null
+	var title_source: String = chronicle_script.chapter_victory_title(level_id) if (victory and chronicle_script != null) else ("旗开得胜！" if victory else "功败垂成……")
+	var bridge_source: String = chronicle_script.chapter_bridge_text(level_id) if (victory and chronicle_script != null) else ""
+	_end_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_end_title.add_theme_font_size_override("font_size", (32 if Localize.is_wide_locale() else 40) if (victory and is_campaign) else (44 if Localize.is_wide_locale() else 52))
+	_end_sub.add_theme_font_size_override("font_size", 15 if Localize.is_wide_locale() else 18)
+	Localize.bind_render(_end_title, func() -> String: return Localize.text(title_source))
 	_end_title.add_theme_color_override("font_color", UITheme.PAPER_DARK if victory else UITheme.DANGER)
 	Localize.bind_render(_end_sub, func() -> String:
+		var bridge_line := ("\n" + Localize.text(bridge_source)) if not bridge_source.is_empty() else ""
 		return Localize.format_text("%s\n此役歼灭敌军 %d 人。%s",
-			[Localize.current_text(line), kills, _end_campaign_text(victory, saved_result)], false))
+			[Localize.current_text(line), kills, _end_campaign_text(victory, saved_result)], false) + bridge_line)
 	Localize.bind_render(_end_tally, func() -> String:
 		var body: String = report_renderer.call() if report_renderer.is_valid() else hero_tally
 		return (Localize.text("⚔ 各路好汉战绩 ⚔\n") + body) if body != "" else "")

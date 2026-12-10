@@ -36,6 +36,9 @@ func _ready() -> void:
 	var presence := get_node_or_null("/root/SteamPresence")
 	if presence != null:
 		presence.set_presence({"mode": "menu"})
+	if bool(Campaign.get_meta(&"open_story_map_on_menu", false)):
+		Campaign.remove_meta(&"open_story_map_on_menu")
+		call_deferred("_show_story")
 	if OS.get_name() == "Windows" and not OS.has_feature("editor") \
 			and DisplayServer.get_name() != "headless" and not AndroidUpdater.enabled:
 		_prewarm_battle_identity.call_deferred()
@@ -838,6 +841,24 @@ func _open_campaign_briefing(i: int) -> void:
 
 
 func _show_story() -> void:
+	var prev_map := get_node_or_null("CampaignMapView")
+	if prev_map != null and is_instance_valid(prev_map):
+		prev_map.queue_free()
+	var map_view = load("res://scripts/campaign_map_view.gd").new()
+	map_view.setup(self, _recommended_story_index())
+	var prev_focus := get_viewport().gui_get_focus_owner()
+	add_child(map_view)
+	if OS.get_name() == "Windows":
+		_watch_picker_focus(map_view, prev_focus)
+	map_view.chapter_selected.connect(_open_campaign_briefing)
+	map_view.card_grid_requested.connect(func() -> void:
+		if is_instance_valid(map_view):
+			map_view.queue_free()
+		_show_story_cards())
+	_prefetch_picker_surfaces(map_view, Campaign.STORY_ORDER)
+
+
+func _show_story_cards() -> void:
 	var ov := _mk_overlay("剧情模式 · 八幕战役", null, 1080.0)
 	var overlay: ColorRect = ov[0]
 	var box: VBoxContainer = ov[1]
@@ -845,18 +866,29 @@ func _show_story() -> void:
 	if flow != null:
 		flow.add_campaign_continue_entry(box, self)
 	var rec_idx := _recommended_story_index()
+	var top_actions := HBoxContainer.new()
+	top_actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	top_actions.add_theme_constant_override("separation", 14)
+	box.add_child(top_actions)
 	if rec_idx >= 0 and rec_idx < Campaign.LEVELS.size():
 		var rec_info: Dictionary = Campaign.LEVELS[rec_idx]
-		var rec_wrap := CenterContainer.new()
-		box.add_child(rec_wrap)
 		var rec_btn := Button.new()
 		rec_btn.name = "RecommendedChapterBtn"
-		rec_btn.custom_minimum_size = Vector2(460, 40)
+		rec_btn.custom_minimum_size = Vector2(420, 40)
 		rec_btn.add_theme_font_size_override("font_size", 17)
 		rec_btn.add_theme_color_override("font_color", UITheme.COMPLETE)
 		Localize.bind_format(rec_btn, "▶ 推荐下一幕 · 第 %d 幕 %s", [Campaign.story_number(rec_idx), rec_info["title"]])
 		rec_btn.pressed.connect(_open_campaign_briefing.bind(rec_idx))
-		rec_wrap.add_child(rec_btn)
+		top_actions.add_child(rec_btn)
+	var to_map := Button.new()
+	to_map.name = "OpenStoryMapBtn"
+	to_map.custom_minimum_size = Vector2(200, 40)
+	to_map.add_theme_font_size_override("font_size", 16)
+	Localize.bind_text(to_map, "🗺 切换战役舆图")
+	to_map.pressed.connect(func() -> void:
+		overlay.queue_free()
+		_show_story())
+	top_actions.add_child(to_map)
 
 	var rule := Label.new()
 	rule.text = "完成核心目标即可通关；依原著完成可选目标，可收录「演义印」"

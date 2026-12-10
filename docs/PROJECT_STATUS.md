@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-10 战役重塑阶段 4 外层舆图、聚义录与结算页完成全绿（C4，进入 C5 全版本验收与 600 秒长测）
+
+已完成战役重塑队列 **C4**（未动 `main`、未上传 Steam）：新增 [campaign_chronicle.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_chronicle.gd)（只读派生自 `Campaign.records` 的纯展示型「梁山聚义录」，0 新增存档字段、0 数值被动）与 [campaign_map_view.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_map_view.gd)（北宋水墨八幕路线舆图 + 固定头像徽章节点 + 宽幅底部章回卷宗栏），更新 [menu.gd](file:///d:/AI项目/水浒/开发工程/scripts/menu.gd) 与 [hud.gd](file:///d:/AI项目/水浒/开发工程/scripts/hud.gd)（0 新增 `HUD` 字段，落地 8 幕独立胜利章回主标题、跨幕叙事衔接及战后直达舆图）。7 门外语 **6,250/6,250（100.0%）**；`campaign_controls` **32/32 PASS**；`1280×720` 真 Vulkan 8 语舆图/聚义录/升级结算页几何审计 **20/20 PASS（0 警告、0 报错）**。下一步立即执行最终阶段 **C5（全 8 幕 × 8 语全检、Build `27252273` `classic30` 与八幕方案 A 复验、冻结拆包导出探针及独占 600 秒 Vulkan 长测）**。
+
 ## 2026-12-10 战役重塑终幕第 8 幕《三败高太尉》全绿（C3-8，全部 8 幕重塑完成，进入 C4 外层舆图与聚义录）
 
 已完成战役重塑队列 **C3-8**（结合 ChatGPT Batch 2 评审定稿，未动 `main`、未上传 Steam，全部 8 幕战役重塑收官）：重塑 [level5_gao_rts.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level5_gao_rts.gd)（保留原生梁山实景，`GAO_ID = "campaign_level5_v3"`，`campaign_level5_v2` 入 `RETIRED_CAMPAIGN_PROFILES` 与 `HISTORICAL`），实装 `55s/145s/250s` 波次 + 清波提前 10s、官军战船 240 射程、我方 `hero_cap=6`、5 名十节度使名将、毁东岸船坞减半第三批护航舰队（`6→3`）、海鳅座船 `+15%` 督战鼓光环、火船一键点燃 + 1.0s 延迟非叠层连锁焚舰 7s、座船 `<=25%` 血搁浅与贴近自动封港→3.5s 自动凿船→自动上岸→64 速押堂终幕大捷。7 门外语 **6,195/6,195（100.0%）**；4 路径与策略对照 **22/22 PASS**、`campaign_controls` **32/32 PASS**、`1280×720` 真 Vulkan `v3` 两进程存读档与 4/4 印落盘 **8/8 + 10/10 PASS**、Build `27252273` `v2` 方案 A 拦截与一键重开 **6/6 + 8/8 PASS**、8 语 UI 巡检 **13/13 PASS**（全部 0 报错）。下一步立即推进 **C4（章回路线舆图、展示型梁山聚义录与结算页升级）**。
