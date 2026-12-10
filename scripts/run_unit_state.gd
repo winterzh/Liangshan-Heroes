@@ -10,7 +10,7 @@ extends RefCounted
 const SCHEMA := "defense_unit_state_v2"
 const LEVEL3_SCHEMA := "level3_unit_state_v1"
 const LEVEL1_SCHEMA := "level1_unit_state_v2"
-const LEVEL6_SCHEMA := "level6_unit_state_v1"
+const LEVEL6_SCHEMA := "level6_unit_state_v2"
 const LEVEL2_SCHEMA := "level2_unit_state_v1"
 const LEVEL5_SCHEMA := "level5_unit_state_v1"
 const LEVEL8_SCHEMA := "level8_unit_state_v1"
@@ -26,7 +26,7 @@ const Transport := preload("res://scripts/huangnigang_transport.gd")
 const HG_BUNDLE_COUNT := Transport.LOAD_COUNT
 const HG_ACTOR_KEYS := ["chao_gai", "wu_yong", "gongsun_sheng", "liu_tang", "ruan_xiaoer", "ruan_xiaowu", "ruan_xiaoqi", "bai_sheng"]
 const PINE_ESCORT_KEYS := ["dong_chao", "xue_ba"]
-const PINE_ROLE_FIELDS := ["lin_bound", "lin_freed", "lu", "escorts", "stage", "rescued", "treated", "escort_orders", "escort_player_token", "escort_player_target"]
+const PINE_ROLE_FIELDS := ["lu", "lin_prisoner", "lin_bound", "lin_hero", "lu_qian", "escorts", "scouts", "ambush_squad", "checkpoint_guards", "bypass_patrol", "stage", "rescued", "escort_subdued"]
 const JIANG_NAMED := ["chao_gai", "li_kui", "hua_rong", "yan_shun", "zhang_shun", "zhang_heng"]
 const JIANG_TROOPS := ["liang_dao", "liang_qiang", "liang_gong", "liang_ma"]
 const JIANG_INITIAL_TROOPS := ["liang_dao", "liang_dao", "liang_gong", "liang_qiang", "liang_dao", "liang_gong"]
@@ -1142,51 +1142,41 @@ func _configure_level6_roles(roles: Dictionary) -> void:
 	# complete record. Never infer a role from a Unit's self-reported key.
 	if not _fields(roles, PINE_ROLE_FIELDS) or not _id(roles.lu) or typeof(roles.escorts) != TYPE_ARRAY or roles.escorts.size() != PINE_ESCORT_KEYS.size():
 		_scope_error = "LEVEL6_ROLES"; return
-	if typeof(roles.stage) != TYPE_INT or roles.stage < 0 or roles.stage > 3 or typeof(roles.rescued) != TYPE_BOOL or typeof(roles.treated) != TYPE_BOOL:
+	if typeof(roles.stage) != TYPE_INT or roles.stage < 0 or roles.stage > 3 or typeof(roles.rescued) != TYPE_BOOL:
 		_scope_error = "LEVEL6_ROLE_STAGE"; return
-	if typeof(roles.escort_orders) != TYPE_DICTIONARY or roles.escort_orders.size() > 4 or typeof(roles.escort_player_token) != TYPE_INT or roles.escort_player_token < 0 or typeof(roles.escort_player_target) != TYPE_VECTOR2:
-		_scope_error = "LEVEL6_ESCORT_ORDER_STATE"; return
-	if not roles.escort_player_target.is_finite() and roles.escort_player_target != Vector2.INF:
-		_scope_error = "LEVEL6_ESCORT_ORDER_STATE"; return
-	var bound: bool = typeof(roles.lin_bound) != TYPE_NIL
-	var freed: bool = typeof(roles.lin_freed) != TYPE_NIL
-	if bound == freed or (roles.stage == 0 and not freed) or (roles.stage == 1 and not bound) or (roles.stage == 3 and not freed):
+	if typeof(roles.escort_subdued) != TYPE_ARRAY or roles.escort_subdued.size() != PINE_ESCORT_KEYS.size():
+		_scope_error = "LEVEL6_ROLE_STAGE"; return
+	var has_prisoner: bool = typeof(roles.lin_prisoner) != TYPE_NIL
+	var has_bound: bool = typeof(roles.lin_bound) != TYPE_NIL
+	var has_hero: bool = typeof(roles.lin_hero) != TYPE_NIL
+	var lin_count := int(has_prisoner) + int(has_bound) + int(has_hero)
+	if lin_count != 1 or (roles.rescued and not has_hero) or (not roles.rescued and has_hero):
 		_scope_error = "LEVEL6_PATIENT_STAGE"; return
-	if roles.treated != (roles.stage == 3) or (roles.stage < 2 and roles.rescued):
-		_scope_error = "LEVEL6_ROLE_STAGE"; return
 	var pending: Dictionary = {}
-	for field: String in ["lu", "lin_bound", "lin_freed"]:
+	var single_keys := {"lu": "lu_zhishen", "lin_prisoner": "lin_chong", "lin_bound": "lin_chong_bound", "lin_hero": "lin_chong", "lu_qian": "lu_qian"}
+	for field: String in single_keys:
 		var id: Variant = roles[field]
 		if typeof(id) == TYPE_NIL: continue
 		if not _id(id) or pending.has(id): _scope_error = "LEVEL6_ROLE_ID"; return
-		pending[id] = {"role": field, "key": {"lu": "lu_zhishen", "lin_bound": "lin_chong_bound", "lin_freed": "lin_chong"}[field]}
+		pending[id] = {"role": field, "key": single_keys[field]}
 	for index: int in range(PINE_ESCORT_KEYS.size()):
 		var id: Variant = roles.escorts[index]
-		if typeof(id) == TYPE_NIL:
-			if roles.stage < 2: _scope_error = "LEVEL6_ESCORT_LIFETIME"; return
-			continue
+		if typeof(id) == TYPE_NIL: continue
 		if not _id(id) or pending.has(id): _scope_error = "LEVEL6_ROLE_ID"; return
 		pending[id] = {"role": "escort", "key": PINE_ESCORT_KEYS[index]}
-	# The installed deploy allocates Lin, Dong, Xue, Lu consecutively; the only
-	# later spawns are bound Lin, then freed Lin. Use relative stable IDs, never
-	# native instance IDs or a hardcoded starting counter. This also identifies
-	# retired escorts after their Level references have become null.
-	var lu_id: int = String(roles.lu).to_int()
-	var patient_id: int = String(roles.lin_bound if bound else roles.lin_freed).to_int()
-	var patient_offset: int = -3 if roles.stage == 0 else (1 if bound else 2)
-	if lu_id < 4 or patient_id - lu_id != patient_offset: _scope_error = "LEVEL6_PATIENT_REPLACEMENT_ID"; return
-	for index: int in range(PINE_ESCORT_KEYS.size()):
-		var id: Variant = roles.escorts[index]
-		if typeof(id) != TYPE_NIL and String(id).to_int() - lu_id != index - 2: _scope_error = "LEVEL6_ESCORT_ID_ORDER"; return
-	for id: Variant in roles.escort_orders:
-		if typeof(id) != TYPE_INT or id <= 0 or typeof(roles.escort_orders[id]) != TYPE_INT or roles.escort_orders[id] < 0:
-			_scope_error = "LEVEL6_ESCORT_ORDER_ENTRY"; return
-	if roles.stage < 3 and (roles.escort_player_token != 0 or roles.escort_player_target != Vector2.INF or not roles.escort_orders.is_empty()):
-		_scope_error = "LEVEL6_ESCORT_ORDER_STAGE"; return
-	if roles.escort_player_target == Vector2.INF:
-		if not roles.escort_orders.is_empty(): _scope_error = "LEVEL6_ESCORT_ORDER_TARGET"; return
-	elif roles.escort_player_token == 0 or not roles.escort_orders.has(lu_id) or not roles.escort_orders.has(patient_id):
-		_scope_error = "LEVEL6_ESCORT_ORDER_TARGET"; return
+	var pool_specs := {
+		"scouts": {"role": "scout", "keys": ["gong_ren"]},
+		"ambush_squad": {"role": "ambush", "keys": ["guan_zhanzi", "guan_dao", "guan_gong"]},
+		"checkpoint_guards": {"role": "checkpoint", "keys": ["guan_dao", "guan_gong"]},
+		"bypass_patrol": {"role": "bypass", "keys": ["gong_ren"]},
+	}
+	for pool_name: String in pool_specs:
+		var arr: Variant = roles[pool_name]
+		if typeof(arr) != TYPE_ARRAY or arr.size() > 32: _scope_error = "LEVEL6_POOL"; return
+		for id: Variant in arr:
+			if typeof(id) == TYPE_NIL: continue
+			if not _id(id) or pending.has(id): _scope_error = "LEVEL6_ROLE_ID"; return
+			pending[id] = {"role": pool_specs[pool_name].role, "keys": pool_specs[pool_name].keys}
 	_pine_roles = roles.duplicate(true)
 	_chapter_roles = pending
 	_unit_schema = LEVEL6_SCHEMA
@@ -1561,55 +1551,44 @@ func validate_level2_membership(states: Dictionary, active_ids: Array) -> Dictio
 
 func _check_level6_values(v: Dictionary) -> Dictionary:
 	var role: Dictionary = _chapter_roles.get(str(v.entity_id), {})
-	if role.is_empty(): return _failure("LEVEL6_UNREGISTERED_UNIT")
-	if v.key != role.key: return _failure("LEVEL6_ROLE_KEY", role.role)
-	if v.is_worker or v.is_summon or v.is_resource or v.garrisoned or v.ability != "" or not v.ability_slots.is_empty():
+	if role.is_empty():
+		# Dying combat foes are removed from level pools immediately in on_unit_died()
+		# while their short death animation node still resides in units_root.
+		if v._dying and v.hp <= 0.0 and v.faction == 1 and v.key in ["dong_chao", "xue_ba", "gong_ren", "guan_dao", "guan_gong", "guan_zhanzi", "lu_qian"]:
+			return {"ok": true}
+		return _failure("LEVEL6_UNREGISTERED_UNIT")
+	if role.has("key") and v.key != role.key: return _failure("LEVEL6_ROLE_KEY", role.role)
+	if role.has("keys") and v.key not in role.keys: return _failure("LEVEL6_ROLE_KEY", role.role)
+	if v.is_worker or v.is_summon or v.is_resource or v.garrisoned:
 		return _failure("LEVEL6_ROLE_IDENTITY", role.role)
 	if role.role != "lu" and (v._story_pose_t != 0.0 or v._pose_previous_variant != ""):
 		return _failure("LEVEL6_STORY_POSE_UNSUPPORTED", role.role)
-	if role.role != "escort":
-		if v.faction != 0 or v.hp <= 0.0 or v._dying or v.defeat_outcome != "" or v.story_outcome != "":
-			return _failure("LEVEL6_ESSENTIAL_LIFETIME", role.role)
 	match role.role:
 		"lu":
-			if not v.is_hero or v.is_building or v.is_captive or v.is_noncombat or v.art_variant != "lu_zhishen_rescue":
+			if v.faction != 0 or v.hp <= 0.0 or v._dying or not v.is_hero or v.is_building or v.is_captive or v.is_noncombat or v.art_variant != "lu_zhishen_rescue":
 				return _failure("LEVEL6_LU_IDENTITY")
 			if v._pose_previous_variant not in ["", "lu_zhishen_rescue"] or v._story_pose_t > 2.0:
 				return _failure("LEVEL6_STORY_POSE_UNSUPPORTED")
-			if (v._story_pose_t != 0.0 or v._pose_previous_variant != "") and (not _pine_roles.rescued or _pine_roles.stage < 2 or v._pose_previous_variant != "lu_zhishen_rescue"):
-				return _failure("LEVEL6_STORY_POSE_STAGE")
-		"lin_bound":
-			# spawn_unit, unlike spawn_at, installs no building footprint. The
-			# bound definition retains its ordinary default speed/noncombat flag.
-			if not v.is_building or not v.is_captive or v.is_hero or v.is_noncombat or v.atk != 0.0 or v.base_speed != 70.0 or v.art_variant != "lin_chong_bound":
-				return _failure("LEVEL6_BOUND_PATIENT")
-		"lin_freed":
-			if v.is_building or v.is_captive or v.is_hero or not v.is_noncombat or v.atk != 0.0 or v.base_speed != 60.0 or v.aura != "":
+		"lin_prisoner":
+			if v.faction != 0 or v.hp <= 0.0 or v._dying or v.is_building or v.is_captive or v.is_hero or not v.is_noncombat or v.art_variant != "lin_chong_prisoner":
 				return _failure("LEVEL6_FREED_PATIENT")
-			if v.art_variant != ("lin_chong_prisoner" if _pine_roles.stage == 0 else "lin_chong_escort"):
-				return _failure("LEVEL6_PATIENT_ART_STAGE")
+		"lin_bound":
+			if v.faction != 0 or v.hp <= 0.0 or v._dying or not v.is_building or not v.is_captive or v.is_hero or v.art_variant != "lin_chong_bound":
+				return _failure("LEVEL6_BOUND_PATIENT")
+		"lin_hero":
+			if v.faction != 0 or v.hp <= 0.0 or v._dying or not v.is_hero or v.is_building or v.is_captive or v.is_noncombat:
+				return _failure("LEVEL6_LIN_HERO_IDENTITY")
 		"escort":
 			if v.is_building or v.is_captive or v.is_hero or v.faction not in [0, 1] or v.art_variant != v.key + "_escort":
 				return _failure("LEVEL6_ESCORT_IDENTITY")
-			if (v.hp <= 0.0) != v._dying or v.story_outcome not in ["", "subdued"]:
+			if (v.hp <= 0.0) != v._dying:
 				return _failure("LEVEL6_ESCORT_LIFETIME")
-			# Normal lethal hits subdue. The existing explicit death fixture clears
-			# this policy before take_damage; only its resulting death may be held.
-			if v.defeat_outcome != "subdued" and not (v.defeat_outcome == "" and v._dying):
-				return _failure("LEVEL6_ESCORT_DEFEAT_POLICY")
-			if v._dying:
-				if v.story_outcome != "" or _pine_roles.stage < 2: return _failure("LEVEL6_ESCORT_LIFETIME")
-			elif _pine_roles.stage == 3:
-				if v.faction != 0 or not v.is_noncombat or v.story_outcome != "": return _failure("LEVEL6_TENDED_ESCORT")
-			elif v.faction != (0 if _pine_roles.rescued else 1) or v.is_noncombat != _pine_roles.rescued:
-				return _failure("LEVEL6_ESCORT_ALLEGIANCE")
-			if v.story_outcome == "subdued":
-				if v.hp < 1.0 or v._dying or not v.passive or v.stance != 3 or v.selected or _pine_roles.stage != 2:
-					return _failure("LEVEL6_SUBDUED_LIFETIME")
-				if not v._pending_done or v._lunge != 0.0 or v._cast_t != 0.0 or v._stepped or v._move_blend != 0.0:
-					return _failure("LEVEL6_SUBDUED_PENDING")
-				if v._state != 0 or not v._path.is_empty() or v._patrolling or v._resume_amove or v._hold_order_active or v.mission_order_active or v.mission_order_token != 0 or v.mission_order_arrival_t != 0.0 or v.mission_order_target != Vector2.INF:
-					return _failure("LEVEL6_SUBDUED_ORDER")
+		"lu_qian":
+			if v.faction != 1 or not v.is_hero or v.is_building or v.is_captive:
+				return _failure("LEVEL6_LU_QIAN_IDENTITY")
+		"scout", "ambush", "checkpoint", "bypass":
+			if v.faction != 1 or v.is_hero or v.is_building or v.is_captive:
+				return _failure("LEVEL6_FOE_IDENTITY", role.role)
 	return {"ok": true}
 
 func _check_level6_parts(v: Dictionary, refs: Dictionary, meta: Dictionary) -> Dictionary:
@@ -1619,18 +1598,13 @@ func _check_level6_parts(v: Dictionary, refs: Dictionary, meta: Dictionary) -> D
 		return _failure("LEVEL6_ACTOR_FOOTPRINT")
 	for field: String in ["carrying_tribute", "pushing_empty_tribute", "tribute_process_mode"]:
 		if meta.has(field): return _failure("LEVEL6_FOREIGN_CHAPTER_METADATA", field)
-	var role: Dictionary = _chapter_roles[str(v.entity_id)]
+	var role: Dictionary = _chapter_roles.get(str(v.entity_id), {})
 	if meta.has("story_pose"):
 		if typeof(meta.story_pose) != TYPE_STRING: return _failure("LEVEL6_STORY_POSE_TYPE")
-		if role.role == "lu":
-			if meta.story_pose != "intercept" or v._story_pose_t <= 0.0: return _failure("LEVEL6_STORY_POSE_STATE")
-		elif role.role != "lin_freed" or meta.story_pose != "" or not _pine_roles.treated:
-			return _failure("LEVEL6_STORY_POSE_UNSUPPORTED")
-	elif role.role == "lu" and v._story_pose_t > 0.0:
+		if role.get("role", "") != "lu" or meta.story_pose != "intercept" or v._story_pose_t <= 0.0:
+			return _failure("LEVEL6_STORY_POSE_STATE")
+	elif role.get("role", "") == "lu" and v._story_pose_t > 0.0:
 		return _failure("LEVEL6_STORY_POSE_MISSING")
-	if v.story_outcome == "subdued":
-		if refs._pending_target.state != "none" or refs._target.state != "none" or refs._hua_lock_target.state != "none" or not refs._queue.is_empty():
-			return _failure("LEVEL6_SUBDUED_TARGET_OR_QUEUE")
 	return {"ok": true}
 
 func validate_level6_membership(states: Dictionary, active_ids: Array) -> Dictionary:
@@ -1642,34 +1616,13 @@ func validate_level6_membership(states: Dictionary, active_ids: Array) -> Dictio
 		known[id] = true
 	var checked: Dictionary = _chapter_registry(known)
 	if not checked.ok: return checked
-	if known.size() != _chapter_roles.size(): return _failure("LEVEL6_ROLE_GRAPH_SET")
 	var active: Dictionary = {}
 	for id: Variant in active_ids:
 		if not _id(id) or not known.has(id) or active.has(id): return _failure("LEVEL6_ACTIVE_REGISTRY")
 		active[id] = true
-	for id: String in _chapter_roles:
+	for id: String in states:
 		var value: Dictionary = states[id].values
-		# resolve_story leaves subdued escorts alive in Battle.units. Only true
-		# deaths leave active membership, then disappear from their fixed slot.
 		if active.has(id) != (value.hp > 0.0 and not value._dying): return _failure("LEVEL6_ROLE_ACTIVE_MEMBERSHIP", id)
-	var retired_orders := 0
-	var absent_escorts := 0
-	for id: Variant in _pine_roles.escorts:
-		if typeof(id) == TYPE_NIL: absent_escorts += 1
-	for entity_id: int in _pine_roles.escort_orders:
-		var id: String = str(entity_id)
-		var serial: int = _pine_roles.escort_orders[entity_id]
-		if states.has(id):
-			# A later player/mission command can legitimately advance the serial.
-			# Equality would erase the guard's ability to detect an obsolete route.
-			if serial > states[id].values._order_serial: return _failure("LEVEL6_ESCORT_ORDER_SERIAL", id)
-		else:
-			# Dead escorts are not removed from this history. Only the exact two
-			# original slots account for missing keys; retired Lin never escorted.
-			var offset: int = entity_id - String(_pine_roles.lu).to_int()
-			if offset not in [-2, -1] or typeof(_pine_roles.escorts[offset + 2]) != TYPE_NIL: return _failure("LEVEL6_ESCORT_ORDER_RETIRED_ID", id)
-			retired_orders += 1
-	if retired_orders > absent_escorts: return _failure("LEVEL6_ESCORT_ORDER_RETIRED_COUNT")
 	return {"ok": true, "complete_world": false, "root_and_effect_validation_required": true}
 
 func validate_level5_membership(states: Dictionary, active_ids: Array) -> Dictionary:

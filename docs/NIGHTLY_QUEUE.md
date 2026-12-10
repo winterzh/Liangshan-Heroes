@@ -47,10 +47,11 @@
   - 验收：`manage_locales.py status` 7/7 100%；专项验证三档难度持久化与缩放、战败降难重开、幂等任务重检、方案 A 旧槽拦截与「重新出征本幕」启动、`classic30` 旧档仍正常恢复。
   - 完成记录（2026-12-10）：完成 `campaign.gd`/`level_base.gd`/`battle.gd` 三档战役难度（`easy`/`normal`/`hard`，`campaign.cfg` `[pref]` 持久化且不污染 `Store.OPTIONS` 与据守战）、`campaign_mission.gd` + `run_campaign_mission_state.gd` 0 新增字段落地 `recheck_state()` 幂等重检 + `set_action_parallel()` 并发交互 + 精简任务栏钩子、`hud.gd` 战败「降低难度重试」按钮、`run_official_restore_profile.gd`/`run_slot_store.gd`/`continue_flow.gd`/`menu.gd` 方案 A 退休槽拦截与「重新出征本幕」入口；7 门外语补齐新增 7 条文案（`manage_locales.py status` 7/7 5,388/5,388 100.0%，`missing=0 extra=0 ph_mismatch=0 esc_nl=0`）；`MissionState` 与全 8 关 `LevelState.audit_declarations()`、专项 36/36 验收及 `campaign_controls_regression_qa` 32/32 全绿。
 
-- [~] **C2｜阶段 2：极简战前简报 + 第 1 幕《大闹野猪林》样板重塑**
+- [x] **C2｜阶段 2：极简战前简报 + 第 1 幕《大闹野猪林》样板重塑**
   - 前置依赖：C1-B
   - 范围：`menu.gd` 区分「继续当前战局」与「推荐下一幕」（保留 8 幕自由点选）；新增 `scripts/campaign_briefing.gd` 一屏纯信息战前简报（主角/核心目标/威胁/败因/演义挑战/技能速览/三档难度/出征）；重塑 `scripts/levels/level6_yezhulin.gd`（升 `YEZHU_ID = "campaign_level6_v2"` 并更新 `run_campaign_level_state.gd`）：开局直进战斗、修复首步引导与真潜行、恢复鲁智深完整技能组 1 分钟内拦棍逼降并修复两解差留命真选择、林冲转可操作英雄双人技能破陆谦伏兵、双脱离路线到西林口直接结算（删除空走与强制歇脚）。
   - 验收：`manage_locales.py status` 7/7 100%；`LevelState.audit_declarations("level6")` 全过；第 1 幕 4 路径防软锁（正常通 / 提前强救或越序 / 两进程真 Vulkan 存读档 / 战败重开与降难）+ Build `27252273` `level6` 旧槽方案 A 拦截与一键重开 + 策略差异对照 + `1280×720` 简报与战内 UI 8 语无干涉。
+  - 完成记录（2026-12-10）：新增 `scripts/campaign_briefing.gd` 一屏战前简报与 `menu.gd`「推荐下一幕」入口（保留 8 幕自由点选）；重塑 `scripts/levels/level6_yezhulin.gd`（升 `YEZHU_ID = "campaign_level6_v2"`、同步 `run_campaign_level_state.gd`/`run_campaign_progress_intent.gd`/`run_unit_graph.gd`/`run_unit_state.gd`/`campaign_mission.gd`，并将 `campaign_level6_v1` 登记入 `RETIRED_CAMPAIGN_PROFILES`），同时修复 `campaign_mission.gd` `_recheck_active` 元数据泄漏与 `run_slot_store.gd` `_validate_json_document()` 方案 A 提前路由；7 门外语补齐 95 条文案（`manage_locales.py status` 7/7 5,483/5,483 100.0%，`missing=0 extra=0 ph_mismatch=0 esc_nl=0`）；全套验收全绿：`LevelState.audit_declarations("level6")` & `MissionState.audit_declarations()` PASS、第 1 幕 4 路径与策略对照 28/28 PASS（7.5s 触战，双雄技能 vs 站撸留血 `860 vs 624`）、`campaign_controls_regression_qa` 32/32 PASS、`campaign_level6_v2` 两进程真 Vulkan 存读档 8/8 + 13/13 PASS（0 报错，含真实结算与 3/3 演义印落盘）、Build `27252273` `campaign_level6_v1` 旧槽方案 A 拦截与一键重开 8/8 + 10/10 PASS（0 报错，保留通关/演义印且 `classic30` 正常恢复）、`1280×720` 真 Vulkan 8 语简报/选关/战斗 HUD 几何巡检 66/66 PASS（0 报错）。
 
 - [ ] **C3-2｜阶段 3：第 2 幕《智取生辰纲》重塑**
   - 前置依赖：C2

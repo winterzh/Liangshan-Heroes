@@ -1,5 +1,12 @@
 # 当前项目总览
 
+## 2026-12-10 战役重塑阶段 2 样板闭环完成（C2：极简战前简报 + 第 1 幕《大闹野猪林》重塑全绿）
+
+已完成战役重塑队列 **C2**（未动 `main`、未上传 Steam），第 1 幕样板已就绪可供个人 5 分钟冷跑体验：
+- **选关与一屏简报**：新增 [campaign_briefing.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_briefing.gd)（主角/搭档/核心技能速览/目标/威胁/败因/演义印/三档难度/出征）及 [menu.gd](file:///d:/AI项目/水浒/开发工程/scripts/menu.gd)「推荐下一幕」快捷引导（保留 8 幕自由点选）。
+- **第 1 幕《大闹野猪林》重塑**（[level6_yezhulin.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level6_yezhulin.gd)，`YEZHU_ID = "campaign_level6_v2"`，`campaign_level6_v1` 已入 `RETIRED_CAMPAIGN_PROFILES`）：直进战斗 7.5–12s 触战、松林/芦丛真潜行 + 回头警戒圈、恢复鲁智深与林冲完整四技能、董超/薛霸逼降留命真抉择、中段林道伏兵 + 西口「正路斩陆谦 / 南林小道绕行」双路线突围直结；同步修复 `campaign_mission.gd` 元数据拦存与 `run_slot_store.gd` 方案 A 提前路由。
+- **全套实机验收全绿**：7 门外语 **5,483/5,483（100.0%）**；4 路径防软锁与策略对照 **28/28 PASS**（双雄技能 vs 站撸留血 `860 vs 624`）；`campaign_controls_regression_qa` **32/32 PASS**；`1280×720` 真 Vulkan `campaign_level6_v2` 两进程存读档 **8/8 + 13/13 PASS（0 报错）**、Build `27252273` `campaign_level6_v1` 方案 A 拦截与一键重开 **8/8 + 10/10 PASS（0 报错）**、`classic30` 兼容全绿、8 语选关/简报/战斗 HUD 巡检 **66/66 PASS（0 报错）**。下一步可按个人试玩反馈微调或按队列顺序推进 **C3-2（第 2 幕《智取生辰纲》重塑）**。
+
 ## 2026-12-10 战役重塑阶段 1 全部完成（C1-A + C1-B，进入阶段 2 第 1 幕样板重塑）
 
 已完成战役重塑队列 **C1-A** 与 **C1-B**（未动 `main`、未上传 Steam）：修复单技能英雄 6 级锁技（解放晁盖 1 级学技）、根除经济关农民跨迷雾/敌区自动采金送死（大名府 6/6 与高太尉 4/4 安全采矿）、清理无意义 Windows 玩法门控；落地战役三档难度（`easy`/`normal`/`hard`，持久化于 `campaign.cfg` `[pref]` 且 0 污染据守战）、`CampaignMission` 0 新增字段幂等 `recheck_state()` + 并发交互 + 精简任务栏钩子、战败「降低难度重试」按钮与**方案 A** 旧中途档拦截 + 「重新出征本幕」直达入口。7 门外语同步至 **5,388/5,388（100.0%）**，`MissionState`/全 8 关 `LevelState` 审计、阶段 1 专项 36/36、`campaign_controls_regression_qa` 32/32、`combat_controls_regression_qa` 95/95、`rts_hud_snapshot_qa` 38/38、`rts_foundation_regression_qa` 47/47、`rts_economy_rules_qa` 66/66 与 `input_controls_regression_qa` 122/122 全绿。现立即推进 **C2**（极简战前简报 + 第 1 幕《大闹野猪林》样板重塑）。

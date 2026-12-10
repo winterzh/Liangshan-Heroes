@@ -8,7 +8,7 @@ extends RefCounted
 const SCHEMA := "defense_unit_graph_v2"
 const LEVEL3_SCHEMA := "level3_unit_graph_v1"
 const LEVEL1_SCHEMA := "level1_unit_graph_v2"
-const LEVEL6_SCHEMA := "level6_unit_graph_v1"
+const LEVEL6_SCHEMA := "level6_unit_graph_v2"
 const LEVEL2_SCHEMA := "level2_unit_graph_v1"
 const LEVEL5_SCHEMA := "level5_unit_graph_v1"
 const LEVEL8_SCHEMA := "level8_unit_graph_v1"
@@ -152,11 +152,13 @@ func _select_factory(level_record: Variant, content_version: String, known: Dict
 		_factory = _unit_state_script.new(_codec_script, _unit_script, _inventory_script, ZHU_CONTEXT, roles)
 	elif _graph_schema == LEVEL6_SCHEMA:
 		var values: Dictionary = checked.value.values
-		var pine_roles := {"lin_bound": refs.lin_bound, "lin_freed": refs.lin_freed,
-			"lu": refs.lu, "escorts": refs.escorts, "stage": values.st,
-			"rescued": values.rescued, "treated": values.treated,
-			"escort_orders": values.escort_orders, "escort_player_token": values.escort_player_token,
-			"escort_player_target": values.escort_player_target}
+		var pine_roles := {"lu": refs.lu, "lin_prisoner": refs.lin_prisoner,
+			"lin_bound": refs.lin_bound, "lin_hero": refs.lin_hero,
+			"lu_qian": refs.lu_qian, "escorts": refs.escorts,
+			"scouts": refs.scouts, "ambush_squad": refs.ambush_squad,
+			"checkpoint_guards": refs.checkpoint_guards, "bypass_patrol": refs.bypass_patrol,
+			"stage": values.st, "rescued": values.rescued,
+			"escort_subdued": values.escort_subdued}
 		_factory = _unit_state_script.new(_codec_script, _unit_script, _inventory_script, PINE_CONTEXT, pine_roles)
 	elif _graph_schema == LEVEL2_SCHEMA:
 		var values: Dictionary = checked.value.values

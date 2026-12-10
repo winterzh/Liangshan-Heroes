@@ -1,5 +1,21 @@
 # 开发日志
 
+## 2026-12-10 极简战前简报 + 第 1 幕《大闹野猪林》样板重塑与真 Vulkan 全套验收（C2）
+
+完成战役重塑主线 **C2**（阶段 2 样板闭环，未动 `main`、未上传 Steam）：
+- **极简一屏战前简报与「推荐下一幕」入口**（新增 [campaign_briefing.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_briefing.gd)、[menu.gd](file:///d:/AI项目/水浒/开发工程/scripts/menu.gd)）：
+  - 选关页新增「推荐下一幕」快捷入口与推荐幕卡片高亮（与 `ContinueFlow`「继续上次战斗」区分，保留 8 幕自由点选），移除选关文案中无意义的 Windows 分支。
+  - 点击章节或推荐按钮弹出纯信息一屏战前简报：展示主角与搭档头像、核心技能速览（自动读取 `Defs.ABILITIES`）、核心目标、主要威胁与战机、战败条件、可选演义印完成状态，以及三档战役难度即时切换（持久化至 `campaign.cfg` `[pref]`）与 `Esc`/`Enter` 快捷键。未重塑章节自动由 `LevelBase` 字段兜底渲染。
+- **第 1 幕《大闹野猪林》样板重塑**（[level6_yezhulin.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level6_yezhulin.gd)、[run_official_restore_profile.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_official_restore_profile.gd)、[run_campaign_level_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_level_state.gd)、[run_campaign_progress_intent.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_progress_intent.gd)、[run_unit_graph.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_graph.gd)、[run_unit_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_state.gd)、[campaign_mission.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_mission.gd)）：
+  - **快节奏开局与真地形潜行**：`auto_start_after_intro()` 直进战斗、精简 2 句开场与瘦身任务栏；押送队由 `(37,20)` 直赴大松树 `(27,20)`（约 7.5–12s 触战），松林/芦丛真实缩减侦测半径至 `82px`（空地 `155px`），配中途董超回头警戒圈。
+  - **恢复双雄完整四技能与留命真抉择**：恢复鲁智深完整 `Q/W/E/R` 技能组，拦棍触发 2 名陆谦眼线与董超/薛霸混战；董超、薛霸移除不可击杀锁，打至 `≤45%` 血量即弃械求饶并自动令鲁智深停手（留命获「留董超薛霸性命」演义印，刻意追斩则真死失印且零软锁）；清场后自动解缚，林冲转为完整四技能可操作英雄加入作战。
+  - **林道破伏 + 双路突围直结**：中段伏兵（刀盾/弓手/伏兵队长）清场奖励双雄 `+25%` 气血；西口提供「正路破陆谦暗卡（可由林冲 R 点将单挑并获演义印）」与「南林小道绕行（仅 2 名巡哨）」双路线，双雄抵达西林口 `(4,20)` 立即胜利结算，彻底砍除瘸腿护送空走与强制歇脚。
+  - **方案 A 存档升级与实测顺带修复**：升 `YEZHU_ID = "campaign_level6_v2"`（`level6_unit_graph_v2`/`level6_unit_state_v2`、演义契约 v3），将 `campaign_level6_v1` 注册进 `RETIRED_CAMPAIGN_PROFILES`；真 Vulkan 存读档实测顺带发现并修复两处隐藏缺陷——`campaign_mission.gd` 将 `_recheck_active` 移出 `_panel` 元数据（消除 `PRESENTATION_UNKNOWN_METADATA` 拦存）及 `run_slot_store.gd` `_validate_json_document()` 在 `SceneryJSON.normalize_json()` 前为已登记退休章节路由完整校验与 `CAMPAIGN_REWORK_SLOT_OBSOLETE` 返回。
+- **8 语词典与全套真 Vulkan 验收全绿**：
+  - 7 门外语补齐 95 条新增文案，`manage_locales.py status` 7/7 **5,483/5,483（100.0%，`missing=0 extra=0 ph_mismatch=0 esc_nl=0`）**。
+  - `LevelState.audit_declarations("level6")`（29 字段）与 `MissionState.audit_declarations()`（45 字段）全过；第 1 幕 4 路径防软锁与策略对照 **28/28 PASS**（双雄开技能 vs 站撸留血 `860 vs 624`）；`campaign_controls_regression_qa` **32/32 PASS**。
+  - `1280×720` 真 Vulkan Forward+：`campaign_level6_v2` 两进程存读档（Act 2 恢复、+24 tick、通关并落盘 3/3 演义印）**8/8 + 13/13 PASS（0 报错）**；Build `27252273` `campaign_level6_v1` 旧槽方案 A 拦截、保留 `campaign.cfg` 通关与演义印及「重新出征本幕」直达新版第 1 幕 **8/8 + 10/10 PASS（0 报错）**，`classic30` 两进程存读档与 Build `27252273` `SaveVersion.resolve()` 全绿；8 语选关/简报/第 1 幕战斗 HUD 几何巡检 **66/66 PASS（0 报错、0 越界、0 字面 `\n`）**。
+
 ## 2026-12-10 战役重塑阶段 1 底座止血、三档难度、幂等任务栏与方案 A 落地（C1-A + C1-B）
 
 完成战役重塑主线 **C1-A** 与 **C1-B**（0 新增 `CampaignMission`/`HUD`/`Store.OPTIONS` 存档破坏性字段，未动 `main`、未上传 Steam）：

@@ -23,7 +23,7 @@ const ZHU_ID := "campaign_level3_v3"
 # Eleven distinct loads cannot be inferred from the old three-load profile.
 # The old profile is rejected by the existing slot/core gates, never migrated.
 const HG_ID := "campaign_level1_v2"
-const YEZHU_ID := "campaign_level6_v1"
+const YEZHU_ID := "campaign_level6_v2"
 const JIANG_ID := "campaign_level2_v2"
 const LIAN_ID := "campaign_level4_v1"
 const LIAN_CONTEXT := {"mode": "campaign", "level_id": "level4", "waves": 0}
@@ -39,7 +39,9 @@ const KUAI_CONTEXT := {"mode": "campaign", "level_id": "level7", "waves": 0}
 const PLAYER_CAMPAIGN_CONTEXTS := [ZHU_CONTEXT, LIAN_CONTEXT, DAMING_CONTEXT, GAO_CONTEXT, JIANG_CONTEXT, HG_CONTEXT, YEZHU_CONTEXT, KUAI_CONTEXT]
 # 方案 A：重塑后的关卡递增 profile_id，并将旧版中途槽 profile_id 登记于此，
 # 以便明确告知玩家已保留通关进度与演义印，并提供「重新出征本幕」直达入口。
-const RETIRED_CAMPAIGN_PROFILES := {}
+const RETIRED_CAMPAIGN_PROFILES := {
+	"campaign_level6_v1": "level6",
+}
 
 
 static func is_retired_campaign_profile(profile_id: String, level_id: String) -> bool:

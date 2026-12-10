@@ -120,6 +120,12 @@ func _validate_json_document(value: Variant) -> Dictionary:
 		return _validate_document(value)
 	var selected: Dictionary = Profiles.normalize_context(value.context)
 	if not selected.ok: return bad("SLOT_CONTEXT")
+	# 方案 A：若已命中重塑章节的退休 profile_id，直接走 _validate_document 完成完整签名/绑定/结构校验并返回 CAMPAIGN_REWORK_SLOT_OBSOLETE，
+	# 避免旧版地图/布景结构在 SceneryJSON.normalize_json 提前报错而吞掉友好的「重新出征本幕」提示。
+	if value.schema == CAMPAIGN_SCHEMA and typeof(value.world.get("profile")) == TYPE_DICTIONARY \
+			and value.world.profile.get("schema") == Profiles.SCHEMA \
+			and Profiles.is_retired_campaign_profile(String(value.world.profile.get("id", "")), String(selected.context.level_id)):
+		return _validate_document(value)
 	var map_boundary: Dictionary = SceneryJSON.normalize_json(value.world.sections.map,
 		value.world.content_version, selected.context)
 	if not map_boundary.ok: return map_boundary

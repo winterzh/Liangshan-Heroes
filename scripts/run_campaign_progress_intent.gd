@@ -12,7 +12,7 @@ const CONTRACTS := {
 	"level3":{"version":2, "ids":["zhu_capture", "zhu_inside", "zhu_seven"]},
 	"level4":{"version":2, "ids":["lhm_training", "lhm_hooks", "lhm_han", "lhm_hu"]},
 	"level5":{"version":3, "ids":["gao_lure", "gao_fire", "gao_land", "gao_capture"]},
-	"level6":{"version":2, "ids":["hidden_intercept", "spare_escorts", "care_and_escort"]},
+	"level6":{"version":3, "ids":["stealth_rescue", "spare_escorts", "break_checkpoint"]},
 	"level7":{"version":2, "ids":["three_bowls", "drunken_provocation", "signature_fists", "spare_and_restore"]},
 	"level8":{"version":2, "ids":["daming_infiltration", "daming_signal", "daming_response"]},
 }

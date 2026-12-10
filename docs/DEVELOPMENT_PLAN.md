@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-10 战役重塑阶段 2 完成（C2 战前简报 + 第 1 幕样板重塑全绿，待个人冷跑验味后推进 C3-2）
+
+已完成 **C2**（新增 `scripts/campaign_briefing.gd` 一屏战前简报与 `menu.gd`「推荐下一幕」入口，完成第 1 幕《大闹野猪林》`level6_yezhulin.gd` 样板重塑、`YEZHU_ID = "campaign_level6_v2"` 升版与方案 A 旧槽拦截，同步修复 `campaign_mission.gd` `_recheck_active` 元数据与 `run_slot_store.gd` 方案 A 路由）。7 门外语补齐至 5,483/5,483（100.0%），4 路径防软锁与策略对照 28/28、`campaign_controls_regression_qa` 32/32、`1280×720` 真 Vulkan `campaign_level6_v2` 两进程存读档 8/8 + 13/13、Build `27252273` `v1` 方案 A 拦截与一键重开 8/8 + 10/10、`classic30` 兼容与 8 语 UI 巡检 66/66 全部 0 报错通过。下一步待用户完成 5 分钟个人冷跑自检确认样板手感后，按 [NIGHTLY_QUEUE.md](NIGHTLY_QUEUE.md) 顺次推进 **C3-2 → C3-8**（第 2–8 幕逐关重塑）。
+
 ## 2026-12-10 战役重塑阶段 1 完成（C1-A + C1-B，进入 C2 第 1 幕样板重塑）
 
 已完成 **C1-A**（单技能英雄 1 级学技、农民自动避险采矿/伐木、清理无意义 Windows 玩法门控）与 **C1-B**（战役三档难度及缩放、`CampaignMission` 幂等 `recheck_state()`/并发交互/精简任务栏、战败降难重试、方案 A 退休槽拦截与「重新出征本幕」直达、必败检查点保护），7 门外语同步至 5,388/5,388（100.0%），阶段 1 专项与核心 RTS/战役回归全绿。下一步立即实施 **C2**：新增一屏极简战前简报（`scripts/campaign_briefing.gd`）与选关页「推荐下一幕」引导，并完成第 1 幕《大闹野猪林》（`level6_yezhulin.gd`、`YEZHU_ID = "campaign_level6_v2"`）样板重塑及 4 路径防软锁 / 两进程真 Vulkan 存读档 / Build `27252273` 方案 A 旧槽闭环验收。

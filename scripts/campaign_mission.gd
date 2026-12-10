@@ -7,9 +7,9 @@ const PRESENTATION_META := &"campaign_presentation_v1"
 const LEVEL_BUTTON_IDS := {
 	"level1": ["hg_chao_gai", "hg_liu_tang", "hg_bai_sheng", "hg_wu_yong", "hg_empty_hands", "hg_transport_next", "hg_empty_carts", "hg_loaded_carts", "hg_send_empty_carts", "hg_send_loaded_carts", "hg_send_north_carts", "hg_view_north_carts", "hg_waiting", "hg_rally_waiting"],
 	"level2": ["jiang_select_ambush", "jiang_depart", "jiang_find_rearguard", "jiang_bailong_meeting", "jiang_send_bailong", "jiang_select_rearguard", "jiang_return_rearguard", "jiang_board_rescued", "jiang_rescue_song", "jiang_rescue_dai"], "level3": ["zhu_select_shi_qian", "zhu_select_rescued", "zhu_find_camp_gold", "zhu_select_outside_camp", "zhu_return_wounded", "zhu_send_sun_li", "zhu_view_side_gate", "zhu_view_manor", "zhu_view_evacuation_danger"],
-	"level4": ["lhm_locate_remaining", "lhm_flank_artillery", "lhm_select_east_artillery", "lhm_select_hook_team", "lhm_place_hook_line"], "level5": ["gao_end", "gao_escort", "gao_withdraw_escort_ships", "gao_return_liu_tang", "gao_recruit_liu_tang", "gao_select_fireboat"], "level6": ["pine_lu", "pine_group", "pine_waiting", "pine_order_rest", "pine_order_exit"],
+	"level4": ["lhm_locate_remaining", "lhm_flank_artillery", "lhm_select_east_artillery", "lhm_select_hook_team", "lhm_place_hook_line"], "level5": ["gao_end", "gao_escort", "gao_withdraw_escort_ships", "gao_return_liu_tang", "gao_recruit_liu_tang", "gao_select_fireboat"], "level6": ["pine_lu", "pine_heroes", "pine_route_gate", "pine_route_woods"],
 	"level7": ["forest_wu", "forest_shi", "forest_order_terms", "forest_order_shop", "forest_road_drink", "forest_road_provoke"], "level8": ["daming_select_insiders", "daming_select_wounded", "daming_evac_wounded", "daming_send_scout_fire", "daming_send_rescuer"]}
-const PRIMARY_LEVEL_BUTTON_IDS := ["gao_escort", "gao_withdraw_escort_ships", "gao_return_liu_tang", "gao_recruit_liu_tang", "gao_select_fireboat", "zhu_view_evacuation_danger", "zhu_return_wounded", "zhu_view_manor", "zhu_send_sun_li", "zhu_view_side_gate", "jiang_return_rearguard", "jiang_board_rescued", "jiang_send_bailong", "jiang_rescue_dai", "jiang_rescue_song", "daming_evac_wounded", "daming_send_rescuer", "daming_send_scout_fire", "hg_rally_waiting", "hg_send_loaded_carts", "hg_send_empty_carts", "pine_order_exit", "forest_order_shop", "forest_road_provoke", "forest_road_drink", "lhm_select_east_artillery", "lhm_flank_artillery", "lhm_place_hook_line", "lhm_select_hook_team"]
+const PRIMARY_LEVEL_BUTTON_IDS := ["gao_escort", "gao_withdraw_escort_ships", "gao_return_liu_tang", "gao_recruit_liu_tang", "gao_select_fireboat", "zhu_view_evacuation_danger", "zhu_return_wounded", "zhu_view_manor", "zhu_send_sun_li", "zhu_view_side_gate", "jiang_return_rearguard", "jiang_board_rescued", "jiang_send_bailong", "jiang_rescue_dai", "jiang_rescue_song", "daming_evac_wounded", "daming_send_rescuer", "daming_send_scout_fire", "hg_rally_waiting", "hg_send_loaded_carts", "hg_send_empty_carts", "pine_heroes", "pine_route_gate", "pine_route_woods", "forest_order_shop", "forest_road_provoke", "forest_road_drink", "lhm_select_east_artillery", "lhm_flank_artillery", "lhm_place_hook_line", "lhm_select_hook_team"]
 
 var battle
 var stage_id := ""
@@ -429,9 +429,9 @@ func begin(new_id: String, title: String, text: String) -> void:
 func recheck_state() -> void:
 	if _result_frozen or not is_instance_valid(_panel):
 		return
-	if bool(_panel.get_meta(&"_recheck_active", false)):
+	if has_meta(&"_recheck_active"):
 		return
-	_panel.set_meta(&"_recheck_active", true)
+	set_meta(&"_recheck_active", true)
 	_evaluate_all_story_goals(false)
 	for action in actions.values():
 		if bool(action.get("done", false)):
@@ -444,7 +444,7 @@ func recheck_state() -> void:
 	if battle != null and battle.phase == battle.Phase.FIGHT and battle.level != null and battle.level.has_method("recheck_mission_state"):
 		battle.level.recheck_mission_state(battle)
 	_refresh_campaign_text()
-	_panel.set_meta(&"_recheck_active", false)
+	remove_meta(&"_recheck_active")
 
 
 ## 允许指定任务由多个单位并发推进，不受全局单槽 active_action_id 串行排队阻塞。

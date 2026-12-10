@@ -795,6 +795,47 @@ func _prefetch_campaign_card(button: Button, level_id: String) -> void:
 		button.remove_meta(&"opening_preview")
 
 
+func _recommended_story_index() -> int:
+	var order: Array = Campaign.story_indices()
+	for idx in order:
+		if Campaign.is_unlocked(idx) and Campaign.implemented(idx):
+			var rec: Dictionary = Campaign.level_record(String(Campaign.LEVELS[idx]["id"]))
+			if not bool(rec.get("cleared", false)):
+				return idx
+	for idx in order:
+		if Campaign.is_unlocked(idx) and Campaign.implemented(idx):
+			var rec: Dictionary = Campaign.level_record(String(Campaign.LEVELS[idx]["id"]))
+			if not bool(rec.get("story_complete", false)):
+				return idx
+	return order[0] if not order.is_empty() else 0
+
+
+func _open_campaign_briefing(i: int) -> void:
+	if i < 0 or i >= Campaign.LEVELS.size():
+		return
+	Campaign.current = i
+	Campaign.arena = false
+	Campaign.skirmish = false
+	Campaign.skirmish_ai = false
+	Campaign.custom_defense = false
+	Campaign.scenario = false
+	Campaign.ai_friendly = false
+	var flow := get_node_or_null("/root/ContinueFlow")
+	if _entry_overlay != null or AppLifecycle.quit_started() or (flow != null and flow.busy()):
+		return
+	var prev_briefing := get_node_or_null("CampaignBriefing")
+	if prev_briefing != null and is_instance_valid(prev_briefing):
+		prev_briefing.queue_free()
+	var briefing = load("res://scripts/campaign_briefing.gd").new()
+	briefing.setup(i)
+	var prev_focus := get_viewport().gui_get_focus_owner()
+	add_child(briefing)
+	if OS.get_name() == "Windows":
+		_watch_picker_focus(briefing, prev_focus)
+	briefing.launch_requested.connect(func(level_id: String) -> void:
+		_launch(level_id))
+
+
 func _show_story() -> void:
 	var ov := _mk_overlay("剧情模式 · 八幕战役", null, 1080.0)
 	var overlay: ColorRect = ov[0]
@@ -802,6 +843,19 @@ func _show_story() -> void:
 	var flow := get_node_or_null("/root/ContinueFlow")
 	if flow != null:
 		flow.add_campaign_continue_entry(box, self)
+	var rec_idx := _recommended_story_index()
+	if rec_idx >= 0 and rec_idx < Campaign.LEVELS.size():
+		var rec_info: Dictionary = Campaign.LEVELS[rec_idx]
+		var rec_wrap := CenterContainer.new()
+		box.add_child(rec_wrap)
+		var rec_btn := Button.new()
+		rec_btn.name = "RecommendedChapterBtn"
+		rec_btn.custom_minimum_size = Vector2(460, 40)
+		rec_btn.add_theme_font_size_override("font_size", 17)
+		rec_btn.add_theme_color_override("font_color", UITheme.COMPLETE)
+		Localize.bind_format(rec_btn, "▶ 推荐下一幕 · 第 %d 幕 %s", [Campaign.story_number(rec_idx), rec_info["title"]])
+		rec_btn.pressed.connect(_open_campaign_briefing.bind(rec_idx))
+		rec_wrap.add_child(rec_btn)
 
 	var rule := Label.new()
 	rule.text = "完成核心目标即可通关；依原著完成可选目标，可收录「演义印」"
@@ -842,7 +896,7 @@ func _show_story() -> void:
 		for _k in range(per_row):
 			if i >= n:
 				break
-			row.add_child(_make_card(Campaign.story_indices()[i]))
+			row.add_child(_make_card(Campaign.story_indices()[i], rec_idx))
 			i += 1
 
 	_add_back(box, overlay)
@@ -1279,16 +1333,17 @@ func _show_custom_picker() -> void:
 # ======================================================================
 # 剧情模式的关卡卡片
 # ======================================================================
-func _make_card(i: int) -> Control:
+func _make_card(i: int, recommended_idx := -1) -> Control:
 	var info: Dictionary = Campaign.LEVELS[i]
 	var unlocked := Campaign.is_unlocked(i)
+	var is_rec := unlocked and i == recommended_idx
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(248, 236)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(UITheme.INK_SOFT, 0.97) if unlocked else UITheme.PANEL_DISABLED
-	sb.border_color = UITheme.COPPER if unlocked else Color(0.25, 0.22, 0.18, 0.72)
-	sb.set_border_width_all(1)
+	sb.border_color = UITheme.COMPLETE if is_rec else (UITheme.COPPER if unlocked else Color(0.25, 0.22, 0.18, 0.72))
+	sb.set_border_width_all(2 if is_rec else 1)
 	sb.set_corner_radius_all(3)
 	sb.content_margin_left = 14
 	sb.content_margin_right = 14
@@ -1301,10 +1356,13 @@ func _make_card(i: int) -> Control:
 	panel.add_child(vb)
 
 	var num := Label.new()
-	Localize.bind_format(num, "第 %d 幕", Campaign.story_number(i))
+	if is_rec:
+		Localize.bind_format(num, "★ 推荐 · 第 %d 幕", Campaign.story_number(i))
+	else:
+		Localize.bind_format(num, "第 %d 幕", Campaign.story_number(i))
 	num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	num.add_theme_font_size_override("font_size", 16)
-	num.add_theme_color_override("font_color", UITheme.COPPER_LIGHT if unlocked else Color(0.38, 0.34, 0.29))
+	num.add_theme_font_size_override("font_size", 15 if is_rec else 16)
+	num.add_theme_color_override("font_color", UITheme.COMPLETE if is_rec else (UITheme.COPPER_LIGHT if unlocked else Color(0.38, 0.34, 0.29)))
 	vb.add_child(num)
 
 	var nm := Label.new()
@@ -1317,10 +1375,9 @@ func _make_card(i: int) -> Control:
 
 	var ds := Label.new()
 	var caption: String = info["sub"]
-	if OS.get_name() == "Windows":
-		match info["id"]:
-			"level6": caption = "故事入门 · 跟随押送队，找机会救林冲"
-			"level3": caption = "经典即时战略 · 扎营扩军，断援攻城"
+	match info["id"]:
+		"level6": caption = "潜伏拦棍 · 鲁林双雄破伏突围"
+		"level3": caption = "经典即时战略 · 扎营扩军，断援攻城"
 	Localize.bind_text(ds, caption)
 	ds.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1369,14 +1426,7 @@ func _make_card(i: int) -> Control:
 			btn.mouse_entered.connect(prefetch)
 			btn.focus_entered.connect(prefetch)
 		btn.pressed.connect(func() -> void:
-			Campaign.current = i
-			Campaign.arena = false
-			Campaign.skirmish = false       # 清掉自由模式残留（Campaign 是常驻 autoload，
-			Campaign.skirmish_ai = false    # 上次点过「据守/AI」的旗标会留着 → 否则战役关也进据守）
-			Campaign.custom_defense = false
-			Campaign.scenario = false
-			Campaign.ai_friendly = false   # AI友好模式仅限驻守战
-			_launch(Campaign.LEVELS[i]["id"]))
+			_open_campaign_briefing(i))
 	btn.add_theme_font_size_override("font_size", 18)
 	vb.add_child(btn)
 

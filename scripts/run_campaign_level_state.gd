@@ -52,9 +52,12 @@ const FIELDS := {
 		"unit": "hall song flagship fireboat embarked_liu liu_carrier prisoner carrier",
 		"units": "workers posts support", "groups": "water_groups land_groups", "external": "end_button"},
 	"level6": {
-		"int": "st wave_n escort_player_token", "bool": "rescued alarm tracking_done treated shadow_cautioned shadow_warning rest_reached player_control_guard_fired victory",
-		"float": "exec_timer wave_t smoke_t shadow_attention care_t help_t", "text": "shadow_route",
-		"target": "escort_player_target", "orders": "escort_orders", "unit": "lin_bound lin_freed lu", "units": "escorts"},
+		"int": "st",
+		"bool": "rescued shadow_exposed early_engaged escort_killed escorts_spared_done ambush_cleared lu_qian_defeated checkpoint_alerted lookback_active lookback_done victory",
+		"float": "exec_timer lookback_t untie_t patrol_t smoke_t",
+		"bools": "escort_subdued",
+		"unit": "lu lin_prisoner lin_bound lin_hero lu_qian",
+		"units": "escorts scouts ambush_squad checkpoint_guards bypass_patrol"},
 	"level7": {
 		"int": "drunk st special_index heavy_dodges rush_dodges controls_generation opening_serial step_serial counter_hits",
 		"bool": "boss_on dodged story_step_primed charge_running victory",
@@ -203,6 +206,7 @@ func _value(v: Variant, kind: String, field: String, next_id: int) -> bool:
 func _checks(level_id: String, values: Dictionary) -> bool:
 	if values.has("victory") and values.victory: return false
 	if level_id in ["level1", "level6", "level7"] and (values.st < 0 or values.st > (7 if level_id == "level1" else 3)): return false
+	if level_id == "level6" and values.escort_subdued.size() != 2: return false
 	if level_id == "level2" and values.cache_taken.size() != 2: return false
 	if level_id == "level2":
 		if values.pursuit_steps.size() != 2 or values.pursuit_contacts.size() != 2: return false
