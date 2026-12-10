@@ -1,0 +1,106 @@
+{
+  "verified_at_utc": "2026-12-10T16:02:20.342087+00:00",
+  "scope": "Windows native Vulkan functional checks at 1280x720. The selected wave fixture jumps to its approach timer. It exercises the actual wave generator and real pointer-driven camera interaction, not a complete thirty-wave playthrough.",
+  "packaged_window": {
+    "checks": 77,
+    "all_standard_wave_groups_and_attached_catapults": 30,
+    "locale_wave_geometry_and_text": 32,
+    "actual_spawn_counts": {
+      "wave 12 forecast matches units actually spawned": {
+        "guan_bomber": 4,
+        "guan_dao": 12,
+        "guan_gong": 8,
+        "guan_zhanzi": 6,
+        "siege_cata": 2
+      },
+      "wave 24 forecast matches units actually spawned": {
+        "guan_gong": 12,
+        "guan_jingqi": 10,
+        "guan_qi": 6,
+        "guan_zhanzi": 10,
+        "siege_cata": 2
+      }
+    },
+    "camera_pointer_checks": {
+      "real click centers lane 1 without orders or fog change": {
+        "actual": "(0.0, 1040.0)",
+        "expected": "(0.0, 1040.0)",
+        "target": "(0.0, 1040.0)"
+      },
+      "real click centers lane 2 without orders or fog change": {
+        "actual": "(-1024.0, 1104.0)",
+        "expected": "(-1024.0, 1104.0)",
+        "target": "(-1024.0, 1104.0)"
+      }
+    },
+    "renderer_sample_sha256": {
+      "de_wave12.png": "0aee27383c595c2daf9cf049c9e0a5052c08b899712ff0df39be2228c59b9546",
+      "de_wave24.png": "df12af0446d2d2539e79080f3f4fcc1701407bff68fff5d399ff99bd75acbe04",
+      "zh_CN_wave12.png": "bd213e3d21971cfd8db84d1ef68d94f28aa41376b3cded99c423c66029d720ae",
+      "zh_CN_wave24.png": "9aaeef52f18fbea46db938f18dd76c319bd64b46f6e143b656b060f34fc5c0c9"
+    }
+  },
+  "candidate": {
+    "source_base": "095645f04efeca82d16eb7cfaf9c3e83b8113d52",
+    "changed_source_sha256": {
+      "scripts/hud.gd": "3091c69ec0ebcf1dcc33b0326d2b1fa2e055deed42081d1728088dde52851f3a",
+      "scripts/levels/skirmish.gd": "592fae8c6441379ac189a0d4f86117aebe9389c224e9bc4644304a6ec416f44d",
+      "scripts/run_campaign_save_version.gd": "8ac5f9c83d2f825c40dd69fc4be6119a2f312d003396ace795119321ec2c3d82",
+      "scripts/defense_wave_forecast.gd": "302dd8307513468e7b40eb1302245dcffd23065acb367559ca3c671e1c1c0416",
+      "assets/localization/zh_TW.json": "30aa7edb3af5eebe82bb6ee2a6fccc002c3de825a29308efcbcd7430c4c82802",
+      "assets/localization/en.json": "bc3d2eb713a392d46b91c40c394fa88916397a7329eed2051bdf82805a2aebec",
+      "assets/localization/ja.json": "b378ad934ade2c18d552cd49e0ced5512f2ca3a795a9bf9c26173067bc5865c9",
+      "assets/localization/ko.json": "398ace1d04c4b47f1810c4a4f45aa94abfb0bd9f189b5de2f2d3c89bb5ebd8a7",
+      "assets/localization/ru.json": "0602aa83e2b2cde5ce6634808b0b5aea0b9796e76d7047fd15b47149cf659f3a",
+      "assets/localization/de.json": "5665097a1b65e49fd7d648f621dffdced477f4d92f0c7c7f3c0bfac660d4af0e",
+      "assets/localization/es.json": "ebdd60fe2a5fac7dca37761957a055a84566c3075651a4cb2c364054f299e0cc"
+    },
+    "content_manifest_changes": [
+      "assets/localization/de.json",
+      "assets/localization/en.json",
+      "assets/localization/es.json",
+      "assets/localization/ja.json",
+      "assets/localization/ko.json",
+      "assets/localization/ru.json",
+      "assets/localization/zh_TW.json",
+      "scripts/defense_wave_forecast.gd",
+      "scripts/defense_wave_forecast.gd.uid",
+      "scripts/hud.gd",
+      "scripts/levels/skirmish.gd",
+      "scripts/run_campaign_save_version.gd"
+    ],
+    "windows_pck_sha256": "798d23aa00d50993563ec531fb27b4e44ed6f1fd09aec2f14923e1aeb1b6e44d",
+    "package_steps": [
+      {
+        "name": "import",
+        "exit_code": 0,
+        "errors": [],
+        "seconds": 10.959
+      },
+      {
+        "name": "export",
+        "exit_code": 0,
+        "errors": [],
+        "seconds": 26.191
+      }
+    ]
+  },
+  "old_save": {
+    "stock_build": 27290244,
+    "stock_content_identity": {
+      "content_version": "source-v1:a1bd96abf1eb533106ff13c98d548dab96c8a442c10ff183e970d5c18e90a43c",
+      "split_engine_sha256": "4d6a2126fdf0604ceafc35a583a746a64d75084f1ce5c73f6b42b33df44c4453"
+    },
+    "old_slot_record_sha256": "23cfff057e08f9c57fa1fcc9f9ae0e48be62e58ae09f57443f6263db98511384",
+    "opened_original_slot_unchanged": true,
+    "stock_saved_through_pause": true,
+    "resumed_wave": 12,
+    "remaining_seconds": 22.0,
+    "forecast_visible_and_clickable": true
+  },
+  "report_sha256": {
+    "candidate_package_forecast": "51c0443ffaa7b71f279296932fb871dbf2891ab2978ce2d1109915294ce2b73b",
+    "old_package_save": "a2af63e2e573fd5b4e9c5369f14bae8652c38d78d620a0250667dd5a0d767ef5",
+    "candidate_package_restore": "790f87739cbf9c9ae70390c557585a5531989970f9ba24487f1dd762dea44c7c"
+  }
+}

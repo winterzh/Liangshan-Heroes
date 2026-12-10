@@ -16,6 +16,7 @@ const SPEAKER_COLORS := {
 }
 
 var top_label: Label
+var _defense_forecast: PanelContainer
 var _fps_label: Label       # 右上角 FPS 显示（绿≥50 / 黄≥30 / 红<30）
 var msg_box: VBoxContainer
 var start_btn: Button
@@ -589,6 +590,15 @@ func _layout_top_status() -> void:
 		top_label.offset_right = -128.0
 		top_label.offset_top = 8.0
 		top_label.offset_bottom = 68.0 if Localize.is_wide_locale() else 48.0
+	# The restored HUD receives the installed mode after its initial setup.
+	if _defense_forecast == null and OS.get_name() == "Windows" and is_instance_valid(battle) \
+			and not has_meta("_run_hud_prepared") \
+			and battle._official_context.get("mode") == "defense" \
+			and battle._official_context.get("waves") == 30:
+		_defense_forecast = preload("res://scripts/defense_wave_forecast.gd").new()
+		add_child(_defense_forecast)
+	if is_instance_valid(_defense_forecast):
+		_defense_forecast.refresh(battle, top_label.get_rect(), shows_defense_forecast())
 
 
 func _fit_touch_resource_fonts(safe: Vector4) -> void:
@@ -3101,6 +3111,10 @@ func _on_start_pressed() -> void:
 
 func show_message(text: String, _dur := 3.5, quiet_in_full_auto := false) -> void:
 	_append_info_message(text, quiet_in_full_auto)
+
+
+func shows_defense_forecast() -> bool:
+	return is_instance_valid(_defense_forecast) and not touch_ui
 
 
 func set_top(text: String) -> void:

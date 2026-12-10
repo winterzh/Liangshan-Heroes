@@ -23,6 +23,7 @@ const GATE_A := Vector2i(18, 1)    # 山前大路：经林中山道进入寨侧
 const GATE_B := Vector2i(32, 32)   # 鸭嘴滩：东港登陆，经东山关入寨
 const GATE_C := Vector2i(18, 50)   # 金沙滩：主码头登陆，经山前关入寨
 const GATES := [GATE_A, GATE_B, GATE_C]
+const LANE_NAMES := ["山前大路", "鸭嘴滩", "金沙滩"]
 
 # 官军围剿波次（30 波·步步紧逼）：t=距上一波秒数，groups=[key, 数量, 门(0=东/1=北/2=西)]
 # 定时来袭、不等清场 → 波次叠加；里程碑波出「地方英雄」boss（自动学满技能、会放招）。
@@ -488,10 +489,7 @@ func _spawn_wave(b, i: int) -> bool:
 	var required_ids: int = maxi(0, _cata_for(i))
 	var capacity_scale: float = b.enemy_count_mult()
 	for group in wave["groups"]:
-		var group_count: int = int(group[1])
-		if capacity_scale > 1.0 and not _is_hero_key(String(group[0])):
-			group_count = maxi(1, int(floor(group_count * capacity_scale)))
-		group_count = maxi(0, group_count)
+		var group_count := maxi(0, _wave_group_count(String(group[0]), int(group[1]), capacity_scale))
 		if group_count > 9223372036854775807 - required_ids:
 			b._gameplay_rng_stop("ENTITY_WAVE_COUNT")
 			return false
@@ -506,9 +504,7 @@ func _spawn_wave(b, i: int) -> bool:
 	for g in wave["groups"]:
 		var gate: Vector2i = GATES[clampi(int(g[2]), 0, GATES.size() - 1)]
 		var key := String(g[0])
-		var cnt := int(g[1])
-		if ecnt > 1.0 and not _is_hero_key(key):
-			cnt = maxi(1, int(floor(cnt * ecnt)))
+		var cnt := _wave_group_count(key, int(g[1]), ecnt)
 		var spawned: Array = b.spawn_group(key, cnt, Unit.FACTION_GUAN, gate, hall_pos)
 		if not b.gameplay_rng_fault().is_empty(): return false
 		_arm_boss(spawned, _group_rank(g))
@@ -544,6 +540,10 @@ func _group_rank(_g) -> int:
 
 
 ## 该兵种是否为英雄/敌将（AI友好模式下不×3）。
+func _wave_group_count(key: String, count: int, scale: float) -> int:
+	return maxi(1, int(floor(count * scale))) if scale > 1.0 and not _is_hero_key(key) else count
+
+
 func _is_hero_key(key: String) -> bool:
 	var d: Variant = Defs.UNITS.get(key, {})
 	return d is Dictionary and bool((d as Dictionary).get("hero", false))
@@ -553,7 +553,9 @@ func top_status(b) -> String:
 	var total := _waves().size()
 	var phase := "整军备战"
 	if _started and _wave < total:
-		phase = Localize.format_text("%d秒·%s", [int(ceil(maxf(_wave_t, 0.0))), _next_attack_lanes()])
+		var seconds := int(ceil(maxf(_wave_t, 0.0)))
+		phase = Localize.format_text("%d秒", seconds) if b.hud.shows_defense_forecast() else \
+			Localize.format_text("%d秒·%s", [seconds, _next_attack_lanes()])
 	elif _started:
 		phase = "清剿残敌"
 	return Localize.format_text("忠义堂防线 ｜ %d/%d波 ｜ %s ｜ 堂%d%% ｜ 敌%d", [
@@ -565,11 +567,36 @@ func top_status(b) -> String:
 func _next_attack_lanes() -> String:
 	var ws := _waves()
 	if _wave < 0 or _wave >= ws.size():
-		return "三路"
-	var lane_names := ["山前大路", "鸭嘴滩", "金沙滩"]
+		return Localize.text("三路")
 	var lanes: Array[String] = []
-	for g in ws[_wave].get("groups", []):
-		var lane: String = lane_names[clampi(int(g[2]), 0, lane_names.size() - 1)]
+	for group in ws[_wave].get("groups", []):
+		var lane := Localize.text(LANE_NAMES[clampi(int(group[2]), 0, GATES.size() - 1)])
 		if lane not in lanes:
 			lanes.append(lane)
+	if _cata_for(_wave) > 0:
+		var siege_lane := Localize.text(LANE_NAMES[_wave % GATES.size()])
+		if siege_lane not in lanes:
+			lanes.append(siege_lane)
 	return "/".join(lanes)
+
+
+func next_wave_forecast(scale: float) -> Array[Dictionary]:
+	# This view is derived from the already initialized plan, including on restore.
+	# Never call _waves() from presentation code.
+	var lanes: Array[Dictionary] = []
+	if not _started or _wave < 0 or _wave >= _wavelist_cache.size():
+		return lanes
+	for lane in GATES.size():
+		lanes.append({"name": LANE_NAMES[lane], "cell": GATES[lane], "groups": {}})
+	for group in _wavelist_cache[_wave].groups:
+		var lane := clampi(int(group[2]), 0, GATES.size() - 1)
+		var unit_key := String(group[0])
+		var count := _wave_group_count(unit_key, int(group[1]), scale)
+		var groups: Dictionary = lanes[lane].groups
+		if count > 0:
+			groups[unit_key] = int(groups.get(unit_key, 0)) + count
+	var siege_count := _cata_for(_wave)
+	if siege_count > 0:
+		var groups: Dictionary = lanes[_wave % GATES.size()].groups
+		groups["siege_cata"] = int(groups.get("siege_cata", 0)) + siege_count
+	return lanes
