@@ -1,0 +1,702 @@
+{
+  "date_local": "2026-12-11",
+  "base_source": "408a47873d3f1f2c71546964592f038156094094",
+  "chapter_id_labels": {
+    "level1": "智取生辰纲",
+    "level6": "大闹野猪林"
+  },
+  "scope": "First-time Windows campaign entry and cross-locale transport notices",
+  "method": {
+    "render": "Native Windows EXE/PCK, 1280×720 Vulkan Forward+, isolated offline profile, 90fps maximum",
+    "click": "Normal campaign menu, chapter map node, story briefing and sortie button. Each process is fresh; old/new/new/old for level1.",
+    "timing": "Monotonic clock. Samples the rendered interval from the sortie click to the first post-draw callback after the HUD is attached. Other jobs on the host are uncontrolled.",
+    "locale": "English-rendered transport notice re-read after switching into each of eight locales using the same existing alias registry.",
+    "cancel": "The visible return button was activated while the current attempt has only just started preparing previously unloaded locale catalogs; verify the attempt stops and a pending or live Battle is absent."
+  },
+  "candidate_source_sums": {
+    "scripts/menu.gd": "4d526d6661a9f6356b114354fadc99947f66af409bca8ce3636dc3e6de17e662",
+    "scripts/localization.gd": "bd2aab61fd33414556bab8a2cb0c017769482fa2c6b1115551a2691df440db40",
+    "scripts/levels/level1_huangnigang_short.gd": "c8d92dd132ab3808a34c7b30fed490c1e017817d4cbdcc70cb62861bbf618e1b"
+  },
+  "package_hashes": {
+    "baseline": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "3d14ebb3956dcaba4caa764fdac853a02689c7ae056ec15a8f350aaa40dba89f"
+    },
+    "candidate": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "bf8e727df89d3b0910cfc1b924a9b98c38b4ae16ab8817453912ac9a14abd12d"
+    }
+  },
+  "diagnosis": {
+    "prior_long_run_frame_gap_ms": 333.777,
+    "previous_report_named_wrong_chapter_id": "The engine trace said level1, which is 智取生辰纲. 大闹野猪林 is level6.",
+    "staging_source_cold_overrides_ms": 234.406,
+    "unchanged_package_cold_catalog_load_us": {
+      "de": 30457,
+      "en": 31976,
+      "es": 28761,
+      "ja": 20870,
+      "ko": 22449,
+      "ru": 26071,
+      "zh_CN": 10,
+      "zh_TW": 20439
+    },
+    "unchanged_package_timing_if_catalogs_warm_before_click": {
+      "map_ms": 113.892,
+      "hud_ms": 201.695,
+      "battle_attached_ms": 113.871,
+      "first_draw_ms": 298.195,
+      "map_to_hud_ms": 87.803,
+      "maximum_frame_interval_ms": 187.26,
+      "over_50_ms_intervals": 1,
+      "frames_during_entry": 9
+    }
+  },
+  "level1_median": {
+    "baseline": {
+      "maximum_frame_interval_ms": 333.20899999999995,
+      "first_draw_ms": 468.186,
+      "map_to_hud_ms": 239.014,
+      "over_50_ms_intervals": 1.0
+    },
+    "candidate": {
+      "maximum_frame_interval_ms": 106.634,
+      "first_draw_ms": 489.87850000000003,
+      "map_to_hud_ms": 12.775500000000001,
+      "over_50_ms_intervals": 1.5
+    }
+  },
+  "entry_samples": [
+    {
+      "name": "baseline_final1",
+      "kind": "baseline",
+      "level_id": "level1",
+      "timing": {
+        "map_ms": 142.638,
+        "hud_ms": 400.921,
+        "battle_attached_ms": 142.615,
+        "first_draw_ms": 499.472,
+        "map_to_hud_ms": 258.283,
+        "maximum_frame_interval_ms": 359.643,
+        "over_50_ms_intervals": 1,
+        "frames_during_entry": 10
+      },
+      "checks": [
+        {
+          "check": "normal offline startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "first story node opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "sortie button launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "starts fight",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected story identity",
+          "detail": "level1",
+          "passed": true
+        },
+        {
+          "check": "a player hero is available",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "hero accepts an ordinary movement command",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "gameplay RNG remains valid after entering",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "English text from a previous session resolves to a real transport alias",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to zh_CN",
+          "detail": "晁盖倒下；幸存七星仍可接力推车。",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to zh_TW",
+          "detail": "晁蓋倒下；倖存七星仍可接力推車。",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to en",
+          "detail": "Chao Gai fell; surviving Stars can take over the carts.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to ja",
+          "detail": "晁蓋が倒れた。生き残った七星は車を引き継げる。",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to ko",
+          "detail": "조개: 쓰러짐. 생존한 칠성이 여전히 수레를 이어받아 밀 수 있습니다.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to ru",
+          "detail": "Чао Гай пал; выжившие из Семи Звёзд всё ещё могут перехватить тележки.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to de",
+          "detail": "Chao Gai ist gefallen; überlebende Sterne können den Karren noch übernehmen.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to es",
+          "detail": "Chao Gai ha caído; las Estrellas supervivientes aún pueden relevarse con las carretas.",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "packaged_final1",
+      "kind": "candidate",
+      "level_id": "level1",
+      "timing": {
+        "map_ms": 398.97,
+        "hud_ms": 411.036,
+        "battle_attached_ms": 398.953,
+        "first_draw_ms": 499.113,
+        "map_to_hud_ms": 12.066,
+        "maximum_frame_interval_ms": 102.457,
+        "over_50_ms_intervals": 2,
+        "frames_during_entry": 20
+      },
+      "checks": [
+        {
+          "check": "normal offline startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "first story node opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "sortie button launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "starts fight",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected story identity",
+          "detail": "level1",
+          "passed": true
+        },
+        {
+          "check": "a player hero is available",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "hero accepts an ordinary movement command",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "gameplay RNG remains valid after entering",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "English text from a previous session resolves to a real transport alias",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to zh_CN",
+          "detail": "晁盖倒下；幸存七星仍可接力推车。",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to zh_TW",
+          "detail": "晁蓋倒下；倖存七星仍可接力推車。",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to en",
+          "detail": "Chao Gai fell; surviving Stars can take over the carts.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to ja",
+          "detail": "晁蓋が倒れた。生き残った七星は車を引き継げる。",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to ko",
+          "detail": "조개: 쓰러짐. 생존한 칠성이 여전히 수레를 이어받아 밀 수 있습니다.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to ru",
+          "detail": "Чао Гай пал; выжившие из Семи Звёзд всё ещё могут перехватить тележки.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to de",
+          "detail": "Chao Gai ist gefallen; überlebende Sterne können den Karren noch übernehmen.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to es",
+          "detail": "Chao Gai ha caído; las Estrellas supervivientes aún pueden relevarse con las carretas.",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "packaged_final2",
+      "kind": "candidate",
+      "level_id": "level1",
+      "timing": {
+        "map_ms": 372.095,
+        "hud_ms": 385.58,
+        "battle_attached_ms": 372.077,
+        "first_draw_ms": 480.644,
+        "map_to_hud_ms": 13.485,
+        "maximum_frame_interval_ms": 110.811,
+        "over_50_ms_intervals": 1,
+        "frames_during_entry": 20
+      },
+      "checks": [
+        {
+          "check": "normal offline startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "first story node opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "sortie button launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "starts fight",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected story identity",
+          "detail": "level1",
+          "passed": true
+        },
+        {
+          "check": "a player hero is available",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "hero accepts an ordinary movement command",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "gameplay RNG remains valid after entering",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "English text from a previous session resolves to a real transport alias",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to zh_CN",
+          "detail": "晁盖倒下；幸存七星仍可接力推车。",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to zh_TW",
+          "detail": "晁蓋倒下；倖存七星仍可接力推車。",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to en",
+          "detail": "Chao Gai fell; surviving Stars can take over the carts.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to ja",
+          "detail": "晁蓋が倒れた。生き残った七星は車を引き継げる。",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to ko",
+          "detail": "조개: 쓰러짐. 생존한 칠성이 여전히 수레를 이어받아 밀 수 있습니다.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to ru",
+          "detail": "Чао Гай пал; выжившие из Семи Звёзд всё ещё могут перехватить тележки.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to de",
+          "detail": "Chao Gai ist gefallen; überlebende Sterne können den Karren noch übernehmen.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to es",
+          "detail": "Chao Gai ha caído; las Estrellas supervivientes aún pueden relevarse con las carretas.",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "baseline_final2",
+      "kind": "baseline",
+      "level_id": "level1",
+      "timing": {
+        "map_ms": 132.27,
+        "hud_ms": 352.015,
+        "battle_attached_ms": 132.249,
+        "first_draw_ms": 436.9,
+        "map_to_hud_ms": 219.745,
+        "maximum_frame_interval_ms": 306.775,
+        "over_50_ms_intervals": 1,
+        "frames_during_entry": 10
+      },
+      "checks": [
+        {
+          "check": "normal offline startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "first story node opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "sortie button launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "starts fight",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected story identity",
+          "detail": "level1",
+          "passed": true
+        },
+        {
+          "check": "a player hero is available",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "hero accepts an ordinary movement command",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "gameplay RNG remains valid after entering",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "English text from a previous session resolves to a real transport alias",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to zh_CN",
+          "detail": "晁盖倒下；幸存七星仍可接力推车。",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to zh_TW",
+          "detail": "晁蓋倒下；倖存七星仍可接力推車。",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to en",
+          "detail": "Chao Gai fell; surviving Stars can take over the carts.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to ja",
+          "detail": "晁蓋が倒れた。生き残った七星は車を引き継げる。",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to ko",
+          "detail": "조개: 쓰러짐. 생존한 칠성이 여전히 수레를 이어받아 밀 수 있습니다.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to ru",
+          "detail": "Чао Гай пал; выжившие из Семи Звёзд всё ещё могут перехватить тележки.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to de",
+          "detail": "Chao Gai ist gefallen; überlebende Sterne können den Karren noch übernehmen.",
+          "passed": true
+        },
+        {
+          "check": "old delivered transport text remains readable after switching to es",
+          "detail": "Chao Gai ha caído; las Estrellas supervivientes aún pueden relevarse con las carretas.",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "baseline_level6",
+      "kind": "baseline",
+      "level_id": "level6",
+      "timing": {
+        "map_ms": 70.419,
+        "hud_ms": 112.394,
+        "battle_attached_ms": 55.939,
+        "first_draw_ms": 200.616,
+        "map_to_hud_ms": 41.975,
+        "maximum_frame_interval_ms": 147.114,
+        "over_50_ms_intervals": 1,
+        "frames_during_entry": 5
+      },
+      "checks": [
+        {
+          "check": "normal offline startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "first story node opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "sortie button launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "starts fight",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected story identity",
+          "detail": "level6",
+          "passed": true
+        },
+        {
+          "check": "a player hero is available",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "hero accepts an ordinary movement command",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "gameplay RNG remains valid after entering",
+          "detail": null,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "name": "packaged_level6",
+      "kind": "candidate",
+      "level_id": "level6",
+      "timing": {
+        "map_ms": 69.62,
+        "hud_ms": 110.286,
+        "battle_attached_ms": 59.922,
+        "first_draw_ms": 197.474,
+        "map_to_hud_ms": 40.666,
+        "maximum_frame_interval_ms": 140.148,
+        "over_50_ms_intervals": 1,
+        "frames_during_entry": 5
+      },
+      "checks": [
+        {
+          "check": "normal offline startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "first story node opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "sortie button launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "starts fight",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected story identity",
+          "detail": "level6",
+          "passed": true
+        },
+        {
+          "check": "a player hero is available",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "hero accepts an ordinary movement command",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "gameplay RNG remains valid after entering",
+          "detail": null,
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "cancel_checks": [
+    {
+      "check": "normal offline startup",
+      "detail": null,
+      "passed": true
+    },
+    {
+      "check": "campaign view opens",
+      "detail": null,
+      "passed": true
+    },
+    {
+      "check": "first story node opens",
+      "detail": null,
+      "passed": true
+    },
+    {
+      "check": "sortie button launches",
+      "detail": null,
+      "passed": true
+    },
+    {
+      "check": "at least one catalog loaded while the return button was available",
+      "detail": null,
+      "passed": true
+    },
+    {
+      "check": "cancel never attaches the battle or leaves a detached prepared battle",
+      "detail": null,
+      "passed": true
+    },
+    {
+      "check": "canceled task stops further locale preparation",
+      "detail": null,
+      "passed": true
+    }
+  ],
+  "transport_notice_locales": [
+    "zh_CN",
+    "zh_TW",
+    "en",
+    "ja",
+    "ko",
+    "ru",
+    "de",
+    "es"
+  ],
+  "transport_notice_matches_in_all_four_level1_runs": true
+}

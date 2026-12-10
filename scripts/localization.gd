@@ -256,6 +256,18 @@ func current_text(display: String) -> String:
 	return text(_display_sources.get(display, display))
 
 
+## Warm the existing locale tables a frame at a time during a cancellable load.
+func prepare_fixed_phrase_languages(launch_active: Callable) -> bool:
+	for code in supported_locales():
+		if _translations_by_locale.has(code):
+			continue
+		await RenderingServer.frame_post_draw
+		if not launch_active.call():
+			return false
+		_ensure_locale_loaded(code)
+	return launch_active.call()
+
+
 ## Installed, finite phrase families only; never pass player text or save data.
 ## Register every rendered language as a lookup key in every language table.
 ## This survives process-local format-history eviction and needs no save fields.

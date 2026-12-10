@@ -40,7 +40,7 @@ const EARLY_WITHDRAW := GATE_W + Vector2i(-3, 0)
 const WITHDRAW_RADIUS := 215.0
 const WITHDRAW_OBJECTIVE := "七车十一担已经运出！让幸存同伴到西冈口集合即可全身凯旋；若要先行收队，可右键西冈口西侧收队旗标。"
 
-static var _transport_phrase_names: Array[String] = []
+static var _transport_phrase_names: Dictionary[String, String] = {}
 static var _transport_phrase_catalog := 0
 
 var team_t := 0.0
@@ -196,28 +196,80 @@ func apply_overrides(defs: Dictionary, abilities: Dictionary) -> void:
 	for key in merchants:
 		defs[key]["campaign_tribute_object"] = TRIBUTE_ART
 
-	var reuse_phrases := true
-	var catalog := Localize.get_instance_id()
-	var names: Array[String] = []
-	if reuse_phrases:
-		for key in merchants:
-			names.append(String(defs[key].name))
-		if catalog == _transport_phrase_catalog and names == _transport_phrase_names:
-			return
+	_register_transport_phrases(_transport_names(defs))
+
+
+## The loading view can prepare the same canonical phrases before attaching
+## the battle. Runtime overrides still use the resolved unit names.
+static func prepare_entry_transport_phrases(launch_active: Callable) -> bool:
+	var defs := Defs.UNITS.duplicate(true)
+	Defs.apply_content_pack(defs, {})
+	var names := _transport_names(defs)
+	if _transport_phrases_ready(names):
+		return launch_active.call()
+	if not await Localize.prepare_fixed_phrase_languages(launch_active):
+		return false
+	var registered := true
+	for group in _transport_phrase_groups(names):
+		await RenderingServer.frame_post_draw
+		if not launch_active.call():
+			return false
+		if not _register_transport_phrase_group(group):
+			registered = false
+	if registered:
+		_remember_transport_phrases(names)
+	return launch_active.call()
+
+
+static func _transport_names(defs: Dictionary) -> Dictionary[String, String]:
+	var names: Dictionary[String, String] = {}
+	for key: String in SEVEN + ["bai_sheng"]:
+		names[key] = "阮小二" if key == "ruan_xiaoer" and not defs.has(key) else String(defs[key].name)
+	return names
+
+
+static func _transport_phrases_ready(names: Dictionary[String, String]) -> bool:
+	return _transport_phrase_catalog == Localize.get_instance_id() and _transport_phrase_names == names
+
+
+static func _remember_transport_phrases(names: Dictionary[String, String]) -> void:
+	_transport_phrase_catalog = Localize.get_instance_id()
+	_transport_phrase_names = names
+
+
+static func _register_transport_phrases(names: Dictionary[String, String]) -> void:
+	if _transport_phrases_ready(names):
+		return
+	var registered := true
+	for group in _transport_phrase_groups(names):
+		if not _register_transport_phrase_group(group):
+			registered = false
+	if registered:
+		_remember_transport_phrases(names)
+
+
+static func _register_transport_phrase_group(group: Dictionary) -> bool:
+	var result := Localize.register_fixed_phrases(group.rows)
+	if not result.ok:
+		push_error(String(group.error_prefix) + String(result.code))
+	return result.ok
+
+
+static func _transport_phrase_groups(names: Dictionary[String, String]) -> Array[Dictionary]:
 	var phrases: Array = []
 	var report_phrases: Array = []
 	var relay_reports: Array = []
-	for key: String in merchants:
-		relay_reports.append({"source": "%s倒下；幸存七星仍可接力推车。", "args": [String(defs[key].name)]})
+	for key: String in names:
+		relay_reports.append({"source": "%s倒下；幸存七星仍可接力推车。", "args": [names[key]]})
 	for key: String in ["chao_gai", "liu_tang", "wu_yong", "bai_sheng"]:
-		phrases.append({"source": "选中 · %s", "args": [String(defs[key].name)]})
+		phrases.append({"source": "选中 · %s", "args": [names[key]]})
 	for index in range(Transport.CART_COUNT):
 		report_phrases.append({"source": "第%d车弃枣，装入%d担财物并遮盖。", "args": [index + 1, Transport.weight(index)]})
-		for name: String in [String(defs[Transport.owner(index)].name), "幸存七星"]:
+		for name: String in [names[Transport.owner(index)], "幸存七星"]:
 			for verb: String in ["取车", "接手"]:
 				phrases.append({"source": "%s · 第%d车（%d担）%s", "args": [name, index + 1, Transport.weight(index), verb]})
 		for key: String in SEVEN:
-			var actor_name: String = String(defs[key].name)
+			var actor_name: String = names[key]
 			var args: Array = [actor_name, index + 1, Transport.weight(index)]
 			phrases.append({"source": "%s · 推第%d车装入%d担", "args": args})
 			phrases.append({"source": "%s · 推第%d车（%d担）出冈", "args": args})
@@ -226,18 +278,11 @@ func apply_overrides(defs: Dictionary, abilities: Dictionary) -> void:
 			report_phrases.append({"source": "第%d车由%s推出黄泥冈，共载%d担。", "args": [index + 1, actor_name, Transport.weight(index)]})
 			relay_reports.append({"source": "%s倒下，第%d辆枣车留在原地，可由幸存七星接手。", "args": [actor_name, index + 1]})
 			relay_reports.append({"source": "%s倒下，第%d车（%d担）留在原地，可由幸存七星接力。", "args": args})
-	var registered: Dictionary = Localize.register_fixed_phrases(phrases)
-	if not registered.ok:
-		push_error("HG_TRANSPORT_TRANSLATION_" + String(registered.code))
-	var report_registered: Dictionary = Localize.register_fixed_phrases(report_phrases)
-	if not report_registered.ok:
-		push_error("HG_TRANSPORT_REPORT_TRANSLATION_" + String(report_registered.code))
-	var relay_registered: Dictionary = Localize.register_fixed_phrases(relay_reports)
-	if not relay_registered.ok:
-		push_error("HG_TRANSPORT_RELAY_TRANSLATION_" + String(relay_registered.code))
-	if reuse_phrases and registered.ok and report_registered.ok and relay_registered.ok:
-		_transport_phrase_catalog = catalog
-		_transport_phrase_names = names
+	return [
+		{"rows": phrases, "error_prefix": "HG_TRANSPORT_TRANSLATION_"},
+		{"rows": report_phrases, "error_prefix": "HG_TRANSPORT_REPORT_TRANSLATION_"},
+		{"rows": relay_reports, "error_prefix": "HG_TRANSPORT_RELAY_TRANSLATION_"},
+	]
 
 
 func deploy(b) -> void:

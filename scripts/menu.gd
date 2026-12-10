@@ -355,6 +355,10 @@ func _finish_battle_launch(campaign_level_id: String, attempt: int) -> void:
 			return
 		_entry_opening_portrait_requests.erase(path)
 		Art.cache_prepared_opening_texture(path, texture)
+	if OS.get_name() == "Windows" and DisplayServer.get_name() != "headless" and campaign_level_id == "level1":
+		var huangnigang := load("res://scripts/levels/level1_huangnigang_short.gd")
+		if not await huangnigang.prepare_entry_transport_phrases(_battle_launch_active.bind(attempt)):
+			return
 	# These maps are ready to prepare while the last loading frame is still visible.
 	var prepared_level_id := ""
 	if OS.get_name() == "Windows":
