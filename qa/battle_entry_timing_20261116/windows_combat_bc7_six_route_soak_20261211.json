@@ -1,0 +1,1127 @@
+{
+  "date_local": "2026-12-11",
+  "tested_checkout_commit": "8f3e6ee842ea5f94ba47b5407741dd140a96dbf1",
+  "build_inputs": {
+    "runtime_source_base": "52a30239c0cf28464104f60764b60466d7eb954f",
+    "windows_builder_sha256": "52dcc35e0cfc9cca590f7f047dae1a51e51479b9df428c22b181d7969a0f48d1",
+    "reimported_bc7_textures": 26,
+    "exact_files": {
+      "GODOTSTEAM_LICENSE.txt": {
+        "bytes": 1110,
+        "sha256": "4b72012dba000de1e0b4c0183e5ed99f4fe8e949f50e570442f692ce3995bae2"
+      },
+      "LiangshanHeroes.exe": {
+        "bytes": 104886784,
+        "sha256": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4"
+      },
+      "LiangshanHeroes.pck": {
+        "bytes": 1381266396,
+        "sha256": "3d14ebb3956dcaba4caa764fdac853a02689c7ae056ec15a8f350aaa40dba89f"
+      },
+      "libgodotsteam.windows.template_release.x86_64.dll": {
+        "bytes": 3961344,
+        "sha256": "b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26"
+      },
+      "steam_api64.dll": {
+        "bytes": 319128,
+        "sha256": "8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c"
+      },
+      "steam_stats_reader.dll": {
+        "bytes": 393728,
+        "sha256": "5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517"
+      },
+      "STEAM_STATS_READER_GODOT_CPP_LICENSE.txt": {
+        "bytes": 1093,
+        "sha256": "26a5b210d90760156ce886267ce9df235787dcc6cebfd7ecd95ef5b6fdcc95bf"
+      }
+    }
+  },
+  "method": {
+    "mode": "Native 1280×720 Windows Vulkan Forward+ with the real EXE/PCK, a separate Windows desktop, an isolated offline profile and the existing six-route driver. The driver enters normal battle and runs at least 6 seconds of simulation for each completed visit.",
+    "timing": "Vsync disabled, FPS cap removed as in the existing soak. Host process snapshots every 3 seconds. This is lifecycle and frame evidence on this PC.",
+    "profile": "Steam disabled. The isolation uses separate AppData and Temp paths. Real player profile was not used by the launcher.",
+    "art_cleanup": "Supplemental four normal Classic 30 entries through the actual mode cards, returning twice immediately after prefetch scheduling and twice after staged textures are present.",
+    "release_scope": "Measures the tested routes and lifecycle. Human playtesting, balance and live Steam authorization are separate."
+  },
+  "long_run": {
+    "engine_exit": 0,
+    "harness_passed": true,
+    "isolated_for_entire_sample": false,
+    "observed_contended_samples": 55,
+    "host_samples": 199,
+    "first_contended_sample_s": 151.05,
+    "last_contended_sample_s": 609.68,
+    "other_engine_names": [
+      "Godot_v4.6.3-stable_win64.exe"
+    ],
+    "actual_seconds": 603.821423,
+    "dwell_seconds": 6.0,
+    "renderer": {
+      "adapter": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "api": "1.4.357",
+      "display": "Windows",
+      "driver": "vulkan",
+      "godot": {
+        "build": "official",
+        "hash": "7d41c59c457bd5a245092b4e7eb2d833e3b3f8c3",
+        "hex": 263683,
+        "major": 4,
+        "minor": 6,
+        "patch": 3,
+        "status": "stable",
+        "string": "4.6.3-stable (official)",
+        "timestamp": 0
+      },
+      "method": "forward_plus",
+      "vendor": "NVIDIA",
+      "vsync": 0
+    },
+    "performance": {
+      "complete_minute_buckets": 10,
+      "max_minute_p95_ms": 9.912,
+      "max_minute_p99_ms": 13.111,
+      "p95_limit_ms": 16.7,
+      "p99_limit_ms": 33.3,
+      "peak_draw_calls": 1365.0,
+      "worst_frame_ms": 333.777
+    },
+    "completed_route_visits": {
+      "campaign/level1": {
+        "visits": 17,
+        "build_and_start_median_ms": 82.72,
+        "build_and_start_max_ms": 528.485,
+        "minimum_physics_steps": 360,
+        "entry_with_longest_start": 1
+      },
+      "arena/arena": {
+        "visits": 17,
+        "build_and_start_median_ms": 78.405,
+        "build_and_start_max_ms": 104.361,
+        "minimum_physics_steps": 360,
+        "entry_with_longest_start": 38
+      },
+      "skirmish/skirmish": {
+        "visits": 16,
+        "build_and_start_median_ms": 109.113,
+        "build_and_start_max_ms": 197.607,
+        "minimum_physics_steps": 360,
+        "entry_with_longest_start": 3
+      },
+      "skirmish_ai/skirmish_ai": {
+        "visits": 16,
+        "build_and_start_median_ms": 82.78450000000001,
+        "build_and_start_max_ms": 130.012,
+        "minimum_physics_steps": 361,
+        "entry_with_longest_start": 34
+      },
+      "custom_defense/custom_defense": {
+        "visits": 16,
+        "build_and_start_median_ms": 100.28800000000001,
+        "build_and_start_max_ms": 146.382,
+        "minimum_physics_steps": 359,
+        "entry_with_longest_start": 41
+      },
+      "campaign/level5": {
+        "visits": 16,
+        "build_and_start_median_ms": 123.451,
+        "build_and_start_max_ms": 290.104,
+        "minimum_physics_steps": 361,
+        "entry_with_longest_start": 6
+      }
+    },
+    "longest_traced_entry_gap": {
+      "visit": 1,
+      "frame_gap_ms": 333.77,
+      "map_to_hud_attachment_ms": 233.501,
+      "trace": {
+        "battle_attached_us": 98808,
+        "entry_signal_us": {
+          "physics": [
+            1961,
+            4748,
+            7967,
+            29945,
+            43824,
+            57732,
+            71602,
+            98027
+          ],
+          "post_draw": [
+            5178,
+            29745,
+            31448,
+            34423,
+            45931,
+            58939,
+            97425,
+            431191
+          ],
+          "pre_draw": [
+            4847,
+            29074,
+            30632,
+            31847,
+            45102,
+            58193,
+            96345,
+            422115
+          ],
+          "process": [
+            4756,
+            28706,
+            29968,
+            31562,
+            43843,
+            57760,
+            71622,
+            98059
+          ]
+        },
+        "first_battle_frame_us": 431196,
+        "first_overlay_us": 5179,
+        "first_unit_us": 378537,
+        "gap_end_us": 431196,
+        "gap_start_us": 97426,
+        "hud_attached_us": 332322,
+        "level_id": "level1",
+        "map_attached_us": 98821,
+        "mode": "campaign",
+        "scene_ready_us": 384086,
+        "unix_origin_us": 1796922199618000
+      }
+    },
+    "transition_count": 98,
+    "checks_passed": 722,
+    "checks_total": 722,
+    "failures": [],
+    "campaign_save": {
+      "after": {
+        "exists": false,
+        "sha256": "absent",
+        "size_bytes": 0
+      },
+      "before": {
+        "exists": false,
+        "sha256": "absent",
+        "size_bytes": 0
+      },
+      "unchanged": true
+    },
+    "resource_recovery": {
+      "godot_static_bytes": {
+        "end": 0.0,
+        "end_delta_from_warm": 0.0,
+        "monotonic_growth_detected": false,
+        "peak": 0.0,
+        "recovered_from_peak": 0.0,
+        "recovery_passed": true,
+        "tolerance": 67108864.0,
+        "trend": {
+          "decreases": 0,
+          "first": 0.0,
+          "flat": 91,
+          "increases": 0,
+          "last": 0.0,
+          "near_monotonic": false,
+          "net": 0.0,
+          "samples": 92
+        },
+        "warm_baseline": 0.0
+      },
+      "node_count": {
+        "end": 74.0,
+        "end_delta_from_warm": 0.0,
+        "monotonic_growth_detected": false,
+        "peak": 74.0,
+        "recovered_from_peak": 0.0,
+        "recovery_passed": true,
+        "tolerance": 32.0,
+        "trend": {
+          "decreases": 0,
+          "first": 74.0,
+          "flat": 91,
+          "increases": 0,
+          "last": 74.0,
+          "near_monotonic": false,
+          "net": 0.0,
+          "samples": 92
+        },
+        "warm_baseline": 74.0
+      },
+      "object_count": {
+        "end": 3358.0,
+        "end_delta_from_warm": -9.0,
+        "monotonic_growth_detected": false,
+        "peak": 3371.0,
+        "recovered_from_peak": 13.0,
+        "recovery_passed": true,
+        "tolerance": 512.0,
+        "trend": {
+          "decreases": 1,
+          "first": 3371.0,
+          "flat": 88,
+          "increases": 2,
+          "last": 3370.0,
+          "near_monotonic": false,
+          "net": -1.0,
+          "samples": 92
+        },
+        "warm_baseline": 3367.0
+      },
+      "orphan_node_count": {
+        "end": 0.0,
+        "end_delta_from_warm": 0.0,
+        "monotonic_growth_detected": false,
+        "peak": 0.0,
+        "recovered_from_peak": 0.0,
+        "recovery_passed": true,
+        "tolerance": 2.0,
+        "trend": {
+          "decreases": 0,
+          "first": 0.0,
+          "flat": 91,
+          "increases": 0,
+          "last": 0.0,
+          "near_monotonic": false,
+          "net": 0.0,
+          "samples": 92
+        },
+        "warm_baseline": 0.0
+      },
+      "private_bytes": {
+        "end": 2200064000.0,
+        "end_delta_from_warm": 39075840.0,
+        "monotonic_growth_detected": false,
+        "peak": 2460999680.0,
+        "recovered_from_peak": 260935680.0,
+        "recovery_passed": true,
+        "tolerance": 134217728.0,
+        "trend": {
+          "decreases": 2,
+          "first": 2160988160.0,
+          "flat": 2,
+          "increases": 7,
+          "last": 2200064000.0,
+          "near_monotonic": false,
+          "net": 39075840.0,
+          "samples": 12
+        },
+        "warm_baseline": 2160988160.0
+      },
+      "render_buffer_bytes": {
+        "end": 11161460.0,
+        "end_delta_from_warm": -1361504.0,
+        "monotonic_growth_detected": false,
+        "peak": 12754764.0,
+        "recovered_from_peak": 1593304.0,
+        "recovery_passed": true,
+        "tolerance": 67108864.0,
+        "trend": {
+          "decreases": 15,
+          "first": 11571580.0,
+          "flat": 46,
+          "increases": 30,
+          "last": 11367588.0,
+          "near_monotonic": false,
+          "net": -203992.0,
+          "samples": 92
+        },
+        "warm_baseline": 12522964.0
+      },
+      "render_texture_bytes": {
+        "end": 696673792.0,
+        "end_delta_from_warm": -756224.0,
+        "monotonic_growth_detected": false,
+        "peak": 801827840.0,
+        "recovered_from_peak": 105154048.0,
+        "recovery_passed": true,
+        "tolerance": 33554432.0,
+        "trend": {
+          "decreases": 31,
+          "first": 710350336.0,
+          "flat": 30,
+          "increases": 30,
+          "last": 696706560.0,
+          "near_monotonic": false,
+          "net": -13643776.0,
+          "samples": 92
+        },
+        "warm_baseline": 697430016.0
+      },
+      "render_video_bytes": {
+        "end": 878234544.0,
+        "end_delta_from_warm": 48212528.0,
+        "monotonic_growth_detected": false,
+        "peak": 984983184.0,
+        "recovered_from_peak": 106748640.0,
+        "recovery_passed": true,
+        "tolerance": 67108864.0,
+        "trend": {
+          "decreases": 31,
+          "first": 841989792.0,
+          "flat": 15,
+          "increases": 45,
+          "last": 878473552.0,
+          "near_monotonic": false,
+          "net": 36483760.0,
+          "samples": 92
+        },
+        "warm_baseline": 830022016.0
+      },
+      "resource_count": {
+        "end": 377.0,
+        "end_delta_from_warm": 2.0,
+        "monotonic_growth_detected": false,
+        "peak": 377.0,
+        "recovered_from_peak": 0.0,
+        "recovery_passed": true,
+        "tolerance": 128.0,
+        "trend": {
+          "decreases": 0,
+          "first": 377.0,
+          "flat": 91,
+          "increases": 0,
+          "last": 377.0,
+          "near_monotonic": false,
+          "net": 0.0,
+          "samples": 92
+        },
+        "warm_baseline": 375.0
+      },
+      "working_set_bytes": {
+        "end": 1198923776.0,
+        "end_delta_from_warm": 38252544.0,
+        "monotonic_growth_detected": false,
+        "peak": 1251172352.0,
+        "recovered_from_peak": 52248576.0,
+        "recovery_passed": true,
+        "tolerance": 134217728.0,
+        "trend": {
+          "decreases": 1,
+          "first": 1160671232.0,
+          "flat": 2,
+          "increases": 8,
+          "last": 1198923776.0,
+          "near_monotonic": true,
+          "net": 38252544.0,
+          "samples": 12
+        },
+        "warm_baseline": 1160671232.0
+      }
+    },
+    "log_diagnostics": {
+      "errors": [],
+      "warnings": []
+    },
+    "minute_samples": [
+      {
+        "average_draw_calls": 596.81493970979,
+        "average_frame_ms": 1.53250112405477,
+        "bucket_seconds": 60.001671,
+        "cycle": 2,
+        "elapsed_seconds": 60.001673,
+        "level_id": "skirmish_ai",
+        "minute": 1,
+        "mode": "skirmish_ai",
+        "p95_frame_ms": 3.577,
+        "p99_frame_ms": 4.996,
+        "partial": false,
+        "peak_draw_calls": 1295.0,
+        "phase": 2,
+        "process_memory": {
+          "peak_working_set_bytes": 1217589248.0,
+          "pid": 26744.0,
+          "private_bytes": 2165248000.0,
+          "query_ok": true,
+          "source": "external K32GetProcessMemoryInfo",
+          "unix_us": 1796922259599493.0,
+          "working_set_bytes": 1164591104.0
+        },
+        "rendered_frames": 39144,
+        "resources": {
+          "draw_calls": 370.0,
+          "godot_static_bytes": 0.0,
+          "godot_static_peak_bytes": 0.0,
+          "node_count": 194.0,
+          "object_count": 3572.0,
+          "orphan_node_count": 0.0,
+          "render_buffer_bytes": 11532780.0,
+          "render_objects": 4806.0,
+          "render_primitives": 14412.0,
+          "render_texture_bytes": 689841152.0,
+          "render_video_bytes": 838220352.0,
+          "resource_count": 376.0
+        },
+        "root_child_count": 16,
+        "scene_count": 1,
+        "units": {
+          "alive_units": 40,
+          "buildings": 26,
+          "guan": 8,
+          "liang": 32,
+          "mobile_units": 14,
+          "resources": 0,
+          "scene_units": 40,
+          "visible": 32
+        },
+        "worst_frame_ms": 333.777
+      },
+      {
+        "average_draw_calls": 691.171446365551,
+        "average_frame_ms": 1.77886515021204,
+        "bucket_seconds": 60.002691,
+        "cycle": 4,
+        "elapsed_seconds": 120.004366,
+        "level_id": "arena",
+        "minute": 2,
+        "mode": "arena",
+        "p95_frame_ms": 4.073,
+        "p99_frame_ms": 5.44,
+        "partial": false,
+        "peak_draw_calls": 1365.0,
+        "phase": 2,
+        "process_memory": {
+          "peak_working_set_bytes": 1220505600.0,
+          "pid": 26744.0,
+          "private_bytes": 2170941440.0,
+          "query_ok": true,
+          "source": "external K32GetProcessMemoryInfo",
+          "unix_us": 1796922319513846.0,
+          "working_set_bytes": 1168297984.0
+        },
+        "rendered_frames": 33719,
+        "resources": {
+          "draw_calls": 343.0,
+          "godot_static_bytes": 0.0,
+          "godot_static_peak_bytes": 0.0,
+          "node_count": 217.0,
+          "object_count": 3621.0,
+          "orphan_node_count": 0.0,
+          "render_buffer_bytes": 11352756.0,
+          "render_objects": 3861.0,
+          "render_primitives": 12240.0,
+          "render_texture_bytes": 689824768.0,
+          "render_video_bytes": 838022448.0,
+          "resource_count": 376.0
+        },
+        "root_child_count": 16,
+        "scene_count": 1,
+        "units": {
+          "alive_units": 58,
+          "buildings": 5,
+          "guan": 50,
+          "liang": 8,
+          "mobile_units": 53,
+          "resources": 0,
+          "scene_units": 58,
+          "visible": 58
+        },
+        "worst_frame_ms": 53.528
+      },
+      {
+        "average_draw_calls": 660.585323626032,
+        "average_frame_ms": 2.66228265115865,
+        "bucket_seconds": 59.998313,
+        "cycle": 5,
+        "elapsed_seconds": 180.002679,
+        "level_id": "level5",
+        "minute": 3,
+        "mode": "campaign",
+        "p95_frame_ms": 6.819,
+        "p99_frame_ms": 10.814,
+        "partial": false,
+        "peak_draw_calls": 1325.0,
+        "phase": 2,
+        "process_memory": {
+          "peak_working_set_bytes": 1232506880.0,
+          "pid": 26744.0,
+          "private_bytes": 2184572928.0,
+          "query_ok": true,
+          "source": "external K32GetProcessMemoryInfo",
+          "unix_us": 1796922379603317.0,
+          "working_set_bytes": 1181114368.0
+        },
+        "rendered_frames": 22526,
+        "resources": {
+          "draw_calls": 1284.0,
+          "godot_static_bytes": 0.0,
+          "godot_static_peak_bytes": 0.0,
+          "node_count": 423.0,
+          "object_count": 4068.0,
+          "orphan_node_count": 0.0,
+          "render_buffer_bytes": 12380200.0,
+          "render_objects": 3201.0,
+          "render_primitives": 87442.0,
+          "render_texture_bytes": 690548224.0,
+          "render_video_bytes": 839774448.0,
+          "resource_count": 376.0
+        },
+        "root_child_count": 16,
+        "scene_count": 1,
+        "units": {
+          "alive_units": 74,
+          "buildings": 15,
+          "guan": 42,
+          "liang": 32,
+          "mobile_units": 59,
+          "resources": 0,
+          "scene_units": 74,
+          "visible": 35
+        },
+        "worst_frame_ms": 97.853
+      },
+      {
+        "average_draw_calls": 636.361563255439,
+        "average_frame_ms": 4.8326425463336,
+        "bucket_seconds": 59.999196,
+        "cycle": 7,
+        "elapsed_seconds": 240.001877,
+        "level_id": "skirmish",
+        "minute": 4,
+        "mode": "skirmish",
+        "p95_frame_ms": 9.912,
+        "p99_frame_ms": 13.111,
+        "partial": false,
+        "peak_draw_calls": 1325.0,
+        "phase": 2,
+        "process_memory": {
+          "peak_working_set_bytes": 1239724032.0,
+          "pid": 26744.0,
+          "private_bytes": 2460999680.0,
+          "query_ok": true,
+          "source": "external K32GetProcessMemoryInfo",
+          "unix_us": 1796922439247876.0,
+          "working_set_bytes": 1188302848.0
+        },
+        "rendered_frames": 12410,
+        "resources": {
+          "draw_calls": 936.0,
+          "godot_static_bytes": 0.0,
+          "godot_static_peak_bytes": 0.0,
+          "node_count": 365.0,
+          "object_count": 4015.0,
+          "orphan_node_count": 0.0,
+          "render_buffer_bytes": 12706644.0,
+          "render_objects": 2139.0,
+          "render_primitives": 92751.0,
+          "render_texture_bytes": 794946048.0,
+          "render_video_bytes": 978053200.0,
+          "resource_count": 444.0
+        },
+        "root_child_count": 16,
+        "scene_count": 1,
+        "units": {
+          "alive_units": 37,
+          "buildings": 20,
+          "guan": 10,
+          "liang": 27,
+          "mobile_units": 17,
+          "resources": 0,
+          "scene_units": 37,
+          "visible": 27
+        },
+        "worst_frame_ms": 118.781
+      },
+      {
+        "average_draw_calls": 691.560544217687,
+        "average_frame_ms": 2.55015106292516,
+        "bucket_seconds": 59.99941,
+        "cycle": 9,
+        "elapsed_seconds": 300.001284,
+        "level_id": "level1",
+        "minute": 5,
+        "mode": "campaign",
+        "p95_frame_ms": 6.082,
+        "p99_frame_ms": 8.805,
+        "partial": false,
+        "peak_draw_calls": 1365.0,
+        "phase": 2,
+        "process_memory": {
+          "peak_working_set_bytes": 1241317376.0,
+          "pid": 26744.0,
+          "private_bytes": 2192441344.0,
+          "query_ok": true,
+          "source": "external K32GetProcessMemoryInfo",
+          "unix_us": 1796922499345038.0,
+          "working_set_bytes": 1190051840.0
+        },
+        "rendered_frames": 23520,
+        "resources": {
+          "draw_calls": 285.0,
+          "godot_static_bytes": 0.0,
+          "godot_static_peak_bytes": 0.0,
+          "node_count": 243.0,
+          "object_count": 3705.0,
+          "orphan_node_count": 0.0,
+          "render_buffer_bytes": 11658484.0,
+          "render_objects": 848.0,
+          "render_primitives": 23556.0,
+          "render_texture_bytes": 703468544.0,
+          "render_video_bytes": 885526544.0,
+          "resource_count": 396.0
+        },
+        "root_child_count": 16,
+        "scene_count": 1,
+        "units": {
+          "alive_units": 33,
+          "buildings": 11,
+          "guan": 26,
+          "liang": 7,
+          "mobile_units": 22,
+          "resources": 0,
+          "scene_units": 33,
+          "visible": 33
+        },
+        "worst_frame_ms": 72.464
+      },
+      {
+        "average_draw_calls": 617.322085084034,
+        "average_frame_ms": 2.6253024772409,
+        "bucket_seconds": 60.002637,
+        "cycle": 10,
+        "elapsed_seconds": 360.00392,
+        "level_id": "custom_defense",
+        "minute": 6,
+        "mode": "custom_defense",
+        "p95_frame_ms": 6.17,
+        "p99_frame_ms": 8.597,
+        "partial": false,
+        "peak_draw_calls": 1365.0,
+        "phase": 2,
+        "process_memory": {
+          "peak_working_set_bytes": 1244471296.0,
+          "pid": 26744.0,
+          "private_bytes": 2193727488.0,
+          "query_ok": true,
+          "source": "external K32GetProcessMemoryInfo",
+          "unix_us": 1796922559444494.0,
+          "working_set_bytes": 1191534592.0
+        },
+        "rendered_frames": 22848,
+        "resources": {
+          "draw_calls": 1061.0,
+          "godot_static_bytes": 0.0,
+          "godot_static_peak_bytes": 0.0,
+          "node_count": 363.0,
+          "object_count": 3960.0,
+          "orphan_node_count": 0.0,
+          "render_buffer_bytes": 12719412.0,
+          "render_objects": 2440.0,
+          "render_primitives": 93609.0,
+          "render_texture_bytes": 690548224.0,
+          "render_video_bytes": 873668144.0,
+          "resource_count": 376.0
+        },
+        "root_child_count": 16,
+        "scene_count": 1,
+        "units": {
+          "alive_units": 37,
+          "buildings": 20,
+          "guan": 10,
+          "liang": 27,
+          "mobile_units": 17,
+          "resources": 0,
+          "scene_units": 37,
+          "visible": 27
+        },
+        "worst_frame_ms": 67.076
+      },
+      {
+        "average_draw_calls": 658.392918679685,
+        "average_frame_ms": 2.0264052839623,
+        "bucket_seconds": 59.997351,
+        "cycle": 12,
+        "elapsed_seconds": 420.001271,
+        "level_id": "skirmish",
+        "minute": 7,
+        "mode": "skirmish",
+        "p95_frame_ms": 4.445,
+        "p99_frame_ms": 6.063,
+        "partial": false,
+        "peak_draw_calls": 1365.0,
+        "phase": 2,
+        "process_memory": {
+          "peak_working_set_bytes": 1245118464.0,
+          "pid": 26744.0,
+          "private_bytes": 2218377216.0,
+          "query_ok": true,
+          "source": "external K32GetProcessMemoryInfo",
+          "unix_us": 1796922619318560.0,
+          "working_set_bytes": 1217052672.0
+        },
+        "rendered_frames": 29599,
+        "resources": {
+          "draw_calls": 1049.0,
+          "godot_static_bytes": 0.0,
+          "godot_static_peak_bytes": 0.0,
+          "node_count": 371.0,
+          "object_count": 4043.0,
+          "orphan_node_count": 0.0,
+          "render_buffer_bytes": 12739932.0,
+          "render_objects": 2423.0,
+          "render_primitives": 94031.0,
+          "render_texture_bytes": 786120704.0,
+          "render_video_bytes": 969261168.0,
+          "resource_count": 424.0
+        },
+        "root_child_count": 16,
+        "scene_count": 1,
+        "units": {
+          "alive_units": 37,
+          "buildings": 20,
+          "guan": 10,
+          "liang": 27,
+          "mobile_units": 17,
+          "resources": 0,
+          "scene_units": 37,
+          "visible": 27
+        },
+        "worst_frame_ms": 49.379
+      },
+      {
+        "average_draw_calls": 735.539332998157,
+        "average_frame_ms": 2.01033876319758,
+        "bucket_seconds": 59.999479,
+        "cycle": 13,
+        "elapsed_seconds": 480.000751,
+        "level_id": "level5",
+        "minute": 8,
+        "mode": "campaign",
+        "p95_frame_ms": 4.517,
+        "p99_frame_ms": 6.126,
+        "partial": false,
+        "peak_draw_calls": 1365.0,
+        "phase": 2,
+        "process_memory": {
+          "peak_working_set_bytes": 1247657984.0,
+          "pid": 26744.0,
+          "private_bytes": 2196516864.0,
+          "query_ok": true,
+          "source": "external K32GetProcessMemoryInfo",
+          "unix_us": 1796922679184609.0,
+          "working_set_bytes": 1195208704.0
+        },
+        "rendered_frames": 29835,
+        "resources": {
+          "draw_calls": 1142.0,
+          "godot_static_bytes": 0.0,
+          "godot_static_peak_bytes": 0.0,
+          "node_count": 419.0,
+          "object_count": 4046.0,
+          "orphan_node_count": 0.0,
+          "render_buffer_bytes": 12420616.0,
+          "render_objects": 3063.0,
+          "render_primitives": 88706.0,
+          "render_texture_bytes": 690548224.0,
+          "render_video_bytes": 873369488.0,
+          "resource_count": 376.0
+        },
+        "root_child_count": 16,
+        "scene_count": 1,
+        "units": {
+          "alive_units": 74,
+          "buildings": 15,
+          "guan": 42,
+          "liang": 32,
+          "mobile_units": 59,
+          "resources": 0,
+          "scene_units": 74,
+          "visible": 35
+        },
+        "worst_frame_ms": 75.894
+      },
+      {
+        "average_draw_calls": 606.932212564078,
+        "average_frame_ms": 1.90981545515331,
+        "bucket_seconds": 59.999322,
+        "cycle": 15,
+        "elapsed_seconds": 540.000073,
+        "level_id": "skirmish_ai",
+        "minute": 9,
+        "mode": "skirmish_ai",
+        "p95_frame_ms": 4.264,
+        "p99_frame_ms": 5.848,
+        "partial": false,
+        "peak_draw_calls": 1365.0,
+        "phase": 2,
+        "process_memory": {
+          "peak_working_set_bytes": 1248677888.0,
+          "pid": 26744.0,
+          "private_bytes": 2196525056.0,
+          "query_ok": true,
+          "source": "external K32GetProcessMemoryInfo",
+          "unix_us": 1796922739148961.0,
+          "working_set_bytes": 1195450368.0
+        },
+        "rendered_frames": 31407,
+        "resources": {
+          "draw_calls": 368.0,
+          "godot_static_bytes": 0.0,
+          "godot_static_peak_bytes": 0.0,
+          "node_count": 194.0,
+          "object_count": 3571.0,
+          "orphan_node_count": 0.0,
+          "render_buffer_bytes": 11528076.0,
+          "render_objects": 4804.0,
+          "render_primitives": 14284.0,
+          "render_texture_bytes": 689841152.0,
+          "render_video_bytes": 871770080.0,
+          "resource_count": 376.0
+        },
+        "root_child_count": 16,
+        "scene_count": 1,
+        "units": {
+          "alive_units": 40,
+          "buildings": 26,
+          "guan": 8,
+          "liang": 32,
+          "mobile_units": 14,
+          "resources": 0,
+          "scene_units": 40,
+          "visible": 32
+        },
+        "worst_frame_ms": 57.183
+      },
+      {
+        "average_draw_calls": 699.401746061871,
+        "average_frame_ms": 2.27655426077055,
+        "bucket_seconds": 60.00182,
+        "cycle": 17,
+        "elapsed_seconds": 600.001893,
+        "level_id": "arena",
+        "minute": 10,
+        "mode": "arena",
+        "p95_frame_ms": 5.204,
+        "p99_frame_ms": 7.419,
+        "partial": false,
+        "peak_draw_calls": 1365.0,
+        "phase": 2,
+        "process_memory": {
+          "peak_working_set_bytes": 1251172352.0,
+          "pid": 26744.0,
+          "private_bytes": 2200064000.0,
+          "query_ok": true,
+          "source": "external K32GetProcessMemoryInfo",
+          "unix_us": 1796922799156304.0,
+          "working_set_bytes": 1198923776.0
+        },
+        "rendered_frames": 26345,
+        "resources": {
+          "draw_calls": 337.0,
+          "godot_static_bytes": 0.0,
+          "godot_static_peak_bytes": 0.0,
+          "node_count": 217.0,
+          "object_count": 3621.0,
+          "orphan_node_count": 0.0,
+          "render_buffer_bytes": 11352756.0,
+          "render_objects": 3840.0,
+          "render_primitives": 12198.0,
+          "render_texture_bytes": 689824768.0,
+          "render_video_bytes": 871576880.0,
+          "resource_count": 376.0
+        },
+        "root_child_count": 16,
+        "scene_count": 1,
+        "units": {
+          "alive_units": 58,
+          "buildings": 5,
+          "guan": 50,
+          "liang": 8,
+          "mobile_units": 53,
+          "resources": 0,
+          "scene_units": 58,
+          "visible": 58
+        },
+        "worst_frame_ms": 56.426
+      }
+    ]
+  },
+  "classic_art_exit_qa": {
+    "checks": [
+      {
+        "check": "ready to enter normal menu",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "defense mode picker accepted each entry",
+        "detail": 0,
+        "passed": true
+      },
+      {
+        "check": "classic 30 card opens each battle",
+        "detail": 0,
+        "passed": true
+      },
+      {
+        "check": "real battle scene arrives",
+        "detail": 0,
+        "passed": true
+      },
+      {
+        "check": "normal intro and deploy flow starts combat",
+        "detail": 0,
+        "passed": true
+      },
+      {
+        "check": "the next art plan binds to the distinct current battle",
+        "detail": 0,
+        "passed": true
+      },
+      {
+        "check": "immediate return during queued requests reaches the menu",
+        "detail": 0,
+        "passed": true
+      },
+      {
+        "check": "battle-owned queued paths and staged art release on return",
+        "detail": 0,
+        "passed": true
+      },
+      {
+        "check": "defense mode picker accepted each entry",
+        "detail": 1,
+        "passed": true
+      },
+      {
+        "check": "classic 30 card opens each battle",
+        "detail": 1,
+        "passed": true
+      },
+      {
+        "check": "real battle scene arrives",
+        "detail": 1,
+        "passed": true
+      },
+      {
+        "check": "normal intro and deploy flow starts combat",
+        "detail": 1,
+        "passed": true
+      },
+      {
+        "check": "the next art plan binds to the distinct current battle",
+        "detail": 1,
+        "passed": true
+      },
+      {
+        "check": "entry did not keep the previous battle alive",
+        "detail": 1,
+        "passed": true
+      },
+      {
+        "check": "staged textures are present before the return",
+        "detail": 1,
+        "passed": true
+      },
+      {
+        "check": "immediate return during queued requests reaches the menu",
+        "detail": 1,
+        "passed": true
+      },
+      {
+        "check": "battle-owned queued paths and staged art release on return",
+        "detail": 1,
+        "passed": true
+      },
+      {
+        "check": "defense mode picker accepted each entry",
+        "detail": 2,
+        "passed": true
+      },
+      {
+        "check": "classic 30 card opens each battle",
+        "detail": 2,
+        "passed": true
+      },
+      {
+        "check": "real battle scene arrives",
+        "detail": 2,
+        "passed": true
+      },
+      {
+        "check": "normal intro and deploy flow starts combat",
+        "detail": 2,
+        "passed": true
+      },
+      {
+        "check": "the next art plan binds to the distinct current battle",
+        "detail": 2,
+        "passed": true
+      },
+      {
+        "check": "entry did not keep the previous battle alive",
+        "detail": 2,
+        "passed": true
+      },
+      {
+        "check": "immediate return during queued requests reaches the menu",
+        "detail": 2,
+        "passed": true
+      },
+      {
+        "check": "battle-owned queued paths and staged art release on return",
+        "detail": 2,
+        "passed": true
+      },
+      {
+        "check": "defense mode picker accepted each entry",
+        "detail": 3,
+        "passed": true
+      },
+      {
+        "check": "classic 30 card opens each battle",
+        "detail": 3,
+        "passed": true
+      },
+      {
+        "check": "real battle scene arrives",
+        "detail": 3,
+        "passed": true
+      },
+      {
+        "check": "normal intro and deploy flow starts combat",
+        "detail": 3,
+        "passed": true
+      },
+      {
+        "check": "the next art plan binds to the distinct current battle",
+        "detail": 3,
+        "passed": true
+      },
+      {
+        "check": "entry did not keep the previous battle alive",
+        "detail": 3,
+        "passed": true
+      },
+      {
+        "check": "staged textures are present before the return",
+        "detail": 3,
+        "passed": true
+      },
+      {
+        "check": "immediate return during queued requests reaches the menu",
+        "detail": 3,
+        "passed": true
+      },
+      {
+        "check": "battle-owned queued paths and staged art release on return",
+        "detail": 3,
+        "passed": true
+      },
+      {
+        "check": "four distinct battle owners visited",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "background worker has drained after the last return",
+        "detail": null,
+        "passed": true
+      }
+    ],
+    "log_diagnostics": {
+      "errors": [],
+      "warnings": []
+    }
+  }
+}
