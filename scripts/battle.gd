@@ -924,6 +924,16 @@ func spawn_unit(key: String, faction: int, world_pos: Vector2) -> Unit:
 	if economy and tech_hp != 1.0 and faction == Unit.FACTION_LIANG and not u.is_building and not u.is_hero:
 		u.max_hp *= tech_hp
 		u.hp = u.max_hp
+	if _official_context.get("mode") == "campaign" and level.uses_campaign_difficulty() \
+			and faction == Unit.FACTION_GUAN and not u.is_resource and not u.is_noncombat:
+		var cdiff := Campaign.normalize_campaign_difficulty(Campaign.campaign_difficulty)
+		var hp_m: float = level.campaign_enemy_hp_mult(cdiff)
+		var atk_m: float = level.campaign_enemy_atk_mult(cdiff)
+		if not is_equal_approx(hp_m, 1.0):
+			u.max_hp = maxf(1.0, roundf(u.max_hp * hp_m))
+			u.hp = u.max_hp
+		if not is_equal_approx(atk_m, 1.0) and u.atk > 0.0:
+			u.atk = maxf(1.0, roundf(u.atk * atk_m))
 	u.position = world_pos
 	# 迷雾中新刷出的官军按「此刻真实视野」初始化，不能借用上一拍缓存先闪现一帧。
 	if fog and faction == Unit.FACTION_GUAN:
@@ -1402,12 +1412,33 @@ func used_pop() -> int:
 
 
 ## 最近的资源点（kind 限定金/木；空=不限）
-func nearest_resource(p: Vector2, kind := "") -> Unit:
+func _resource_safe_for_auto(node: Unit, w: Unit) -> bool:
+	if node == null or not is_instance_valid(node):
+		return false
+	if w == null or not is_instance_valid(w):
+		return true
+	if fog and w.faction == Unit.FACTION_LIANG and not is_explored_world(node.position):
+		return false
+	var np := node.position
+	for e: Unit in units:
+		if not is_instance_valid(e) or e.hp <= 0.0 or e.faction == w.faction:
+			continue
+		if e.is_resource or e.is_noncombat or e.is_captive or e.story_outcome != "":
+			continue
+		if e.is_building and e.atk <= 0.0:
+			continue
+		var danger_r := maxf(220.0, e.atk_range + 24.0)
+		if np.distance_squared_to(e.position) <= danger_r * danger_r:
+			return false
+	return true
+
+
+func nearest_resource(p: Vector2, kind := "", w: Unit = null) -> Unit:
 	var best: Unit = null
 	var bd := INF
 	for u in units:
 		if is_instance_valid(u) and u.is_resource and u.res_left > 0.0 and (kind == "" or u.res_kind == kind) \
-				and not _resource_blocked(u):
+				and not _resource_blocked(u) and _resource_safe_for_auto(u, w):
 			var d: float = p.distance_to(u.position)
 			if d < bd:
 				bd = d
@@ -1421,7 +1452,7 @@ func nearest_free_gold(p: Vector2, exclude: Unit, w: Unit) -> Unit:
 	var bd := INF
 	for u in units:
 		if not is_instance_valid(u) or not u.is_resource or u.res_kind != "gold" or u.res_left <= 0.0 \
-				or _resource_blocked(u):
+				or _resource_blocked(u) or not _resource_safe_for_auto(u, w):
 			continue
 		if u == exclude or u.gold_busy(w):
 			continue
@@ -2442,7 +2473,8 @@ func _on_intro_done() -> void:
 		hud.show_message(level.deploy_hint(), 6.0)
 	if level.auto_start_after_intro():
 		hud.hide_deploy()
-		hud.set_top(Localize.text("备战开始 — 120 秒后首波来袭"))
+		if mission == null:
+			hud.set_top(Localize.text("备战开始 — 120 秒后首波来袭"))
 		_on_start_battle()
 		if not _gameplay_rng_issue.is_empty(): return
 	else:
@@ -2577,6 +2609,8 @@ func _on_unit_died(u: Unit) -> void:
 					h.gain_xp(xpg)
 	if phase == Phase.FIGHT:
 		level.on_unit_died(self, u)
+		if mission != null and phase == Phase.FIGHT:
+			mission.recheck_state()
 
 
 func _unit_leaves_death_remains(u: Unit) -> bool:
@@ -3449,9 +3483,9 @@ func _eco_workers() -> void:
 		var ref := _eco_base_pos()   # 以基地为参照：先采离基地最近的资源，别让工人跑去远处那棵树
 		var node: Unit = nearest_free_gold(ref, null, w) if want_gold else null
 		if node == null:
-			node = nearest_resource(ref, "wood")
+			node = nearest_resource(ref, "wood", w)
 		if node == null:
-			node = nearest_resource(ref, "")
+			node = nearest_resource(ref, "", w)
 		if node != null:
 			w.order_gather(node)
 			if node.res_kind == "gold":
@@ -18231,6 +18265,8 @@ func _on_unit_story_resolved(unit: Unit, outcome: String) -> void:
 			other._clear_hua_lock()
 	if phase == Phase.FIGHT:
 		level.on_unit_resolved(self, unit, outcome)
+		if mission != null and phase == Phase.FIGHT:
+			mission.recheck_state()
 	if hud != null:
 		hud.update_selection_panel(selection)
 

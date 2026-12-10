@@ -1,5 +1,19 @@
 # 开发日志
 
+## 2026-12-10 战役重塑阶段 1 底座止血、三档难度、幂等任务栏与方案 A 落地（C1-A + C1-B）
+
+完成战役重塑主线 **C1-A** 与 **C1-B**（0 新增 `CampaignMission`/`HUD`/`Store.OPTIONS` 存档破坏性字段，未动 `main`、未上传 Steam）：
+- **P0 跨关硬伤止血（C1-A）**：
+  - [unit.gd](file:///d:/AI项目/水浒/开发工程/scripts/unit.gd)：修复 `can_learn()` 将单技能英雄唯一技能误判为 6 级大招的缺陷（解放晁盖等 1 级学技，同时保留 4 技能英雄 6 级解锁大招）；资源枯竭重寻传入自身引用以避险。
+  - [battle.gd](file:///d:/AI项目/水浒/开发工程/scripts/battle.gd) & `level3/4/5/8`：新增 `_resource_safe_for_auto()` 过滤未探索迷雾与敌军火力圈内资源点，接入 `nearest_free_gold()`、`nearest_resource()` 与 `_eco_workers()`，并补齐经济关开局伐木安全兜底（大名府 6/6 与高太尉 4/4 开局农民 0 送死）。
+  - `level1`–`level6` & [campaign.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign.gd)：清理非触摸交互的 `OS.get_name() == "Windows"` 玩法门控，使各平台战役行为一致。
+- **战役基础设施与方案 A 落地（C1-B）**：
+  - [campaign.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign.gd)、[level_base.gd](file:///d:/AI项目/水浒/开发工程/scripts/level_base.gd)、[battle.gd](file:///d:/AI项目/水浒/开发工程/scripts/battle.gd)：新增 `campaign_difficulty`（`easy` 0.78× 血/0.80× 攻、`normal` 1.0×、`hard` 1.25× 血/1.20× 攻），持久化于 `campaign.cfg` `[pref]` 且绝不污染 `Store.OPTIONS` 与据守战/1v1；修复 `_on_intro_done()` 中 `auto_start_after_intro()` 误覆盖战役任务栏的问题，并于单位阵亡/剧情结算后触发 `mission.recheck_state()`。
+  - [campaign_mission.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_mission.gd) & [run_campaign_mission_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_mission_state.gd)：0 新增实例字段落地 `recheck_state()` 幂等防软锁重检、`set_action_parallel()` 多单位并发交互与 `compact_mission_panel()` 精简任务栏模式。
+  - [hud.gd](file:///d:/AI项目/水浒/开发工程/scripts/hud.gd)：战败结算页新增「降低难度重试」按钮（困难→普通→简单，简单/胜利/据守战自动隐藏）。
+  - [run_official_restore_profile.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_official_restore_profile.gd)、[run_slot_store.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_slot_store.gd)、[continue_flow.gd](file:///d:/AI项目/水浒/开发工程/scripts/continue_flow.gd)、[menu.gd](file:///d:/AI项目/水浒/开发工程/scripts/menu.gd)：落地**方案 A** `RETIRED_CAMPAIGN_PROFILES` 注册表、`CAMPAIGN_REWORK_SLOT_OBSOLETE` 清晰提示与「重新出征本幕」直达按钮，并补齐 `allows_checkpoint_save()` 必败检查点保护。
+- **8 语词典与回归全绿**：7 门外语补齐 7 条新增文案，`tools/manage_locales.py status` 7/7 **5,388/5,388（100.0%，`missing=0 extra=0 ph_mismatch=0 esc_nl=0`）**；`MissionState` 与全 8 关 `LevelState.audit_declarations()`、阶段 1 专项 36/36、`campaign_controls_regression_qa` 32/32、`combat_controls_regression_qa` 95/95、`rts_hud_snapshot_qa` 38/38、`rts_foundation_regression_qa` 47/47、`rts_economy_rules_qa` 66/66、`input_controls_regression_qa` 122/122 与 `steam_presence_regression_qa` 115/115 全部通过。
+
 ## 2026-12-10 八幕战役重塑总计划落盘与队列切换（C0）
 
 完成全八幕源码级体验审计并整合用户已拍板蓝图，正式将后续主线写入仓库文档（未动 `main`、未上传 Steam）：

@@ -1976,7 +1976,7 @@ func gold_busy(w: Unit) -> bool:
 
 func _do_gather(delta: float) -> void:
 	if _gather_node == null or not is_instance_valid(_gather_node) or _gather_node.res_left <= 0.0:
-		var n: Unit = battle.nearest_resource(position, _carry_kind)
+		var n: Unit = battle.nearest_resource(position, _carry_kind, self)
 		if n != null:
 			_gather_node = n
 			_repath = 0.0
@@ -2979,7 +2979,8 @@ func can_learn(i: int) -> bool:
 	var r := int(ability_slots[i]["rank"])
 	if r >= 3:
 		return false
-	var gate: Array = [6, 8, 10] if i == ability_slots.size() - 1 else [1, 3, 5]
+	var is_ultimate := ability_slots.size() > 1 and i == ability_slots.size() - 1
+	var gate: Array = [6, 8, 10] if is_ultimate else [1, 3, 5]
 	return hero_level >= int(gate[r])
 
 

@@ -61,6 +61,20 @@ func _notification(what: int) -> void:
 		AppLifecycle.request_quit("menu_back")
 
 
+func launch_campaign_chapter(level_id: String) -> void:
+	var idx := Campaign.index_for_id(level_id)
+	if idx < 0:
+		return
+	Campaign.current = idx
+	Campaign.arena = false
+	Campaign.skirmish = false
+	Campaign.skirmish_ai = false
+	Campaign.custom_defense = false
+	Campaign.scenario = false
+	Campaign.ai_friendly = false
+	_launch(level_id)
+
+
 func _launch(campaign_level_id := "") -> void:
 	if not get_node("/root/ContinueFlow").can_launch():
 		if _waiting_autostart: get_tree().process_frame.connect(_retry_autostart, CONNECT_ONE_SHOT)

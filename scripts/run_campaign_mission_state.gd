@@ -24,7 +24,7 @@ const NODE_FIELDS := ["_panel", "_toggle", "_details", "_detail_scroll", "_title
 const OTHER_FIELDS := ["battle", "story_goals", "events", "report", "actions", "_actor",
 	"_markers", "stage_metrics", "_stage_started_ms", "_result_cache", "_restored_detail_scroll"]
 const ACTION_FIELDS := ["label", "cell", "actors", "duration", "reach", "click_reach", "button", "show_button", "done", "marker"]
-const OPTIONAL_ACTION_FIELDS := ["actor_button", "blocked_reason", "settle_margin", "quiet_complete"]
+const OPTIONAL_ACTION_FIELDS := ["actor_button", "blocked_reason", "settle_margin", "quiet_complete", "parallel", "parallel_progress"]
 var _codec := Codec.new()
 
 func _bad(code: String, field := "") -> Dictionary:
@@ -261,6 +261,8 @@ func validate(record: Variant, context: Dictionary, known_unit_ids: Dictionary, 
 		if not _text(row.id, false) or actions.has(row.id) or not _text(row.label) or typeof(row.cell) != TYPE_VECTOR2I or not _strings(row.actors) or not _number(row.duration, 0.1) or not _number(row.reach, 24.0) or row.reach > 160.0 or not _number(row.click_reach, 24.0) or row.click_reach > 64.0 or typeof(row.show_button) != TYPE_BOOL or typeof(row.done) != TYPE_BOOL: return _bad("ACTION_VALUE")
 		if row.has("blocked_reason") and not _text(row.blocked_reason): return _bad("BLOCKED_REASON")
 		if row.has("settle_margin") and (not _number(row.settle_margin) or row.settle_margin > 16.0): return _bad("SETTLE_MARGIN")
+		if row.has("parallel") and typeof(row.parallel) != TYPE_BOOL: return _bad("ACTION_PARALLEL")
+		if row.has("parallel_progress") and not _number(row.parallel_progress): return _bad("ACTION_PARALLEL")
 		if (row.button != null) != row.show_button: return _bad("ACTION_BUTTON")
 		for field: String in ["button", "marker", "actor_button"]:
 			if not row.has(field): continue

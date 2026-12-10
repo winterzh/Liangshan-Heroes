@@ -98,6 +98,8 @@ func add_continue_entry(parent: Control, menu: Node) -> void:
 	var task := WorkerThreadPool.add_task(func() -> void:
 		var saved := slot.read_slot()
 		var context: Dictionary = saved.document.context if saved.ok else {}
+		if context.is_empty() and String(saved.get("code", "")) == "CAMPAIGN_REWORK_SLOT_OBSOLETE" and not String(saved.get("level_id", "")).is_empty():
+			context = {"mode": "campaign", "level_id": String(saved.get("level_id", "")), "waves": 0}
 		_apply_menu_slot_summary.call_deferred(entry, menu_owner, context, String(saved.get("code", ""))), false, "Continue menu slot summary")
 	_retire_menu_slot_task(task)
 
@@ -253,6 +255,17 @@ func _show(message: String, confirm: String = "") -> void:
 			box.add_child(leave)
 			if retry != null: retry.grab_focus()
 			else: leave.grab_focus()
+		elif last_result.get("code", "") == "CAMPAIGN_REWORK_SLOT_OBSOLETE" \
+				and Campaign.index_for_id(String(last_result.get("level_id", ""))) >= 0 \
+				and is_instance_valid(_source) and _source.get_script() == Session.MenuScript:
+			var restart_level_id := String(last_result.get("level_id", ""))
+			var restart_btn := _button("重新出征本幕", func() -> void: _restart_obsolete_campaign(restart_level_id))
+			restart_btn.name = "RestartReworkedChapter"
+			box.add_child(restart_btn)
+			var close := _button("返回", dismiss_error)
+			close.name = "CloseError"
+			box.add_child(close)
+			restart_btn.grab_focus()
 		else:
 			var close := _button("返回", dismiss_error)
 			close.name = "CloseError"
@@ -282,6 +295,8 @@ func request_save_exit(battle: Node) -> Dictionary:
 		if context.is_empty() or battle._official_context != context:
 			return _bad("CONTINUE_CONTEXT_NOT_RELEASED")
 	if not is_instance_valid(battle._save_barrier): return _bad("RUN_BARRIER_UNAVAILABLE")
+	if battle.level != null and battle.level.has_method("allows_checkpoint_save") and not battle.level.allows_checkpoint_save(battle):
+		return _bad("CHECKPOINT_UNSAFE_STATE")
 	_source = battle
 	_before_paused = get_tree().paused
 	var supported: Dictionary = battle._save_barrier._scope()
@@ -510,6 +525,8 @@ func _error_message(code: String, restoring: bool) -> String:
 	if code == "SLOT_CHANGED": return "存档已变化，请重新操作并确认。"
 	if code in ["OWNER", "ACCOUNT_MISMATCH"]: return "此存档所属的Steam账号与当前账号不一致。"
 	if "TERMINAL" in code or "SETTLED" in code: return "这场战斗已经结束，不能再次继续或领取结算。"
+	if code == "CAMPAIGN_REWORK_SLOT_OBSOLETE": return "本幕战役玩法已升级重塑，旧版中途战斗存档无法继续；你的章节通关记录与演义印已完整保留。"
+	if code == "CHECKPOINT_UNSAFE_STATE": return "当前战局已处于必败或结束阶段，暂不允许覆盖安全检查点。"
 	if "CONTENT" in code or "SCHEMA" in code or "VERSION" in code or "ENGINE" in code: return "存档内容与当前安装版本不一致，暂时无法继续。"
 	if "STEAM" in code or "RECEIPT" in code: return "当前Steam进度无法安全绑定存档，请保留当前战斗。"
 	if "CLASSIC" in code or code in ["CONTINUE_CONTEXT_NOT_RELEASED", "UNSUPPORTED_CAPTURE_ENVIRONMENT"]: return "当前玩法尚不支持中途保存。"
@@ -522,6 +539,31 @@ func dismiss_error() -> void:
 	_source = null
 	_expected.clear()
 	_clear_overlay()
+
+
+func _restart_obsolete_campaign(level_id: String) -> void:
+	if phase != Phase.ERROR or last_result.get("code", "") != "CAMPAIGN_REWORK_SLOT_OBSOLETE":
+		return
+	var idx := Campaign.index_for_id(level_id)
+	if idx < 0 or not is_instance_valid(_source) or _source.get_script() != Session.MenuScript:
+		dismiss_error()
+		return
+	var menu := _source
+	phase = Phase.IDLE
+	_source = null
+	_expected.clear()
+	_clear_overlay()
+	if menu.has_method("launch_campaign_chapter"):
+		menu.launch_campaign_chapter(level_id)
+	else:
+		Campaign.current = idx
+		Campaign.arena = false
+		Campaign.skirmish = false
+		Campaign.skirmish_ai = false
+		Campaign.custom_defense = false
+		Campaign.scenario = false
+		Campaign.ai_friendly = false
+		menu._launch(level_id)
 
 func _held_message() -> String:
 	if last_result.get("terminal_pending", false): return "战斗已结束，但战役进度尚未确认保存，结算暂未发放。请检查存储后重试结算，或退出游戏。"

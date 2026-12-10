@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-10 战役重塑阶段 1 全部完成（C1-A + C1-B，进入阶段 2 第 1 幕样板重塑）
+
+已完成战役重塑队列 **C1-A** 与 **C1-B**（未动 `main`、未上传 Steam）：修复单技能英雄 6 级锁技（解放晁盖 1 级学技）、根除经济关农民跨迷雾/敌区自动采金送死（大名府 6/6 与高太尉 4/4 安全采矿）、清理无意义 Windows 玩法门控；落地战役三档难度（`easy`/`normal`/`hard`，持久化于 `campaign.cfg` `[pref]` 且 0 污染据守战）、`CampaignMission` 0 新增字段幂等 `recheck_state()` + 并发交互 + 精简任务栏钩子、战败「降低难度重试」按钮与**方案 A** 旧中途档拦截 + 「重新出征本幕」直达入口。7 门外语同步至 **5,388/5,388（100.0%）**，`MissionState`/全 8 关 `LevelState` 审计、阶段 1 专项 36/36、`campaign_controls_regression_qa` 32/32、`combat_controls_regression_qa` 95/95、`rts_hud_snapshot_qa` 38/38、`rts_foundation_regression_qa` 47/47、`rts_economy_rules_qa` 66/66 与 `input_controls_regression_qa` 122/122 全绿。现立即推进 **C2**（极简战前简报 + 第 1 幕《大闹野猪林》样板重塑）。
+
 ## 2026-12-10 八幕战役重塑总计划落盘与队列切换（C0 完成，进入阶段 1）
 
 用户已拍板整合版战役重塑计划，跳过 N5/N6/N7 单独热修（保留在 `codex/sync-20260905-stable`，未动 `main`、未上传 Steam），现已将总蓝图正式落盘为 [CAMPAIGN_REWORK_PLAN_20261210.md](CAMPAIGN_REWORK_PLAN_20261210.md) 并将 [NIGHTLY_QUEUE.md](NIGHTLY_QUEUE.md) 切换为 `C0 → C5` 活跃队列（归档 N1–N7 维护批次）。当前即刻启动阶段 1（`C1-A` 基础战斗底座与 P0 硬伤止血 + `C1-B` 三档难度/幂等任务栏/失败降难重试/方案 A 旧中途档处理）与阶段 2（`C2` 极简简报 + 第 1 幕《大闹野猪林》样板重塑）。

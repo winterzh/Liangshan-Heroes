@@ -106,7 +106,7 @@ func intro_lines() -> Array:
 		{"who":"刘唐","key":"liu_tang","text":"也可走火攻：公孙先生祭风，我到主码头备火登船。把两艘阮氏接应船护在旁边，等连船进入火点再举火。"},
 		{"who":"宋江","key":"song_jiang","text":"打停座船即可收兵。若要生擒，先封港，再让张顺凿船接俘，沿水道返航，岸军亲自押他到忠义堂。"},
 	]
-	if OS.get_name() == "Windows" and Campaign.has_jiangzhou_rescue_record(Campaign.level_record("level2")):
+	if Campaign.has_jiangzhou_rescue_record(Campaign.level_record("level2")):
 		lines.insert(1, {"who":"宋江", "key":"song_jiang", "text":"江州那回，大伙在白龙庙会齐，一个也没落下。今日仍照那回分工，护住每艘接应船。"})
 	return lines
 func apply_overrides(defs: Dictionary,abilities: Dictionary) -> void:
@@ -264,7 +264,8 @@ func deploy(b) -> void:
 func on_start(b) -> void:
 	b.faction_res[1]={"gold":560.0,"wood":400.0}
 	for i in range(workers.size()):
-		var node=b.nearest_free_gold(workers[i].position,null,workers[i]) if i<3 else b.nearest_resource(workers[i].position,"wood")
+		var node=b.nearest_free_gold(workers[i].position,null,workers[i]) if i<3 else null
+		if node==null: node=b.nearest_resource(workers[i].position,"wood",workers[i])
 		if node!=null: workers[i].order_gather(node)
 	b.mission.begin("gao_rts","经营水寨 · 分守水陆",OPENING_OBJECTIVE)
 	b.mission.enable_scrolling()
@@ -409,7 +410,7 @@ func _fire_next_step(b, visible_targets: int, escorts: int) -> String:
 
 
 func draw_tactical_overlay(b, overlay: Node2D) -> void:
-	if OS.get_name() != "Windows" or b.phase != b.Phase.FIGHT or not fireboat in b.selection or not _can_select_fireboat(b):
+	if b.phase != b.Phase.FIGHT or not fireboat in b.selection or not _can_select_fireboat(b):
 		return
 	var ready := _fire_marker_in_reach(b) and _visible_fire_target_count(b) > 0 and _fire_escorts(b, fireboat).size() == 2
 	var ring := PackedVector2Array()

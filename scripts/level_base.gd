@@ -47,6 +47,22 @@ func story_contract_version() -> int: return 1
 ## Display-only rows derived from the final battle state. Keep source text and
 ## scalar arguments so the settlement can refresh them in another language.
 func campaign_debrief(_mission) -> Array[Dictionary]: return []
+# 战役三档难度与重塑底座钩子（普通档 1.0× 与既有平衡完全一致，不影响据守战/1v1）
+func uses_campaign_difficulty() -> bool: return true
+func campaign_enemy_hp_mult(diff: String) -> float:
+	match diff:
+		"easy": return 0.82
+		"hard": return 1.18
+		_: return 1.0
+func campaign_enemy_atk_mult(diff: String) -> float:
+	match diff:
+		"easy": return 0.78
+		"hard": return 1.20
+		_: return 1.0
+func compact_mission_panel() -> bool: return false
+func allows_checkpoint_save(_b) -> bool: return true
+func recheck_mission_state(_b) -> void: pass
+func campaign_briefing() -> Dictionary: return {}
 
 # 经济/经营（自由「遭遇战」模式）：默认关闭，战役关卡完全不受影响
 func economy_enabled() -> bool: return false

@@ -360,6 +360,22 @@ func _refresh_campaign_text() -> void:
 		_story.text = ""
 		return
 	var done := 0
+	if battle.level != null and battle.level.has_method("compact_mission_panel") and battle.level.compact_mission_panel():
+		var next_label := ""
+		for goal_id in story_goals:
+			var goal: Dictionary = story_goals[goal_id]
+			var state := String(goal.state)
+			if state == STORY_DONE:
+				done += 1
+			elif state == STORY_PENDING and next_label == "":
+				next_label = Localize.text(String(goal.label))
+		if next_label != "":
+			_story.text = Localize.format_text("演义挑战 %d/%d · %s", [done, story_goals.size(), next_label])
+		elif done == story_goals.size():
+			_story.text = Localize.format_text("演义挑战 %d/%d · 已全部达成", [done, story_goals.size()])
+		else:
+			_story.text = Localize.format_text("演义挑战 %d/%d", [done, story_goals.size()])
+		return
 	var rows: Array[String] = []
 	for goal_id in story_goals:
 		var goal: Dictionary = story_goals[goal_id]
@@ -406,6 +422,38 @@ func begin(new_id: String, title: String, text: String) -> void:
 	set_objective(text)
 	set_status("任务按钮只定位现场；请先选人，再轻点战场上的旗标。" if battle.hud.touch_ui
 		else "任务按钮只定位现场；请自行选人并右键目标标记。")
+	recheck_state()
+
+
+## 状态驱动幂等重检：阶段切换、关键事件、单位结算与读档恢复后重检条件，防隐蔽软锁。
+func recheck_state() -> void:
+	if _result_frozen or not is_instance_valid(_panel):
+		return
+	if bool(_panel.get_meta(&"_recheck_active", false)):
+		return
+	_panel.set_meta(&"_recheck_active", true)
+	_evaluate_all_story_goals(false)
+	for action in actions.values():
+		if bool(action.get("done", false)):
+			if is_instance_valid(action.get("button")):
+				action.button.disabled = true
+			if is_instance_valid(action.get("actor_button")):
+				action.actor_button.disabled = true
+			if is_instance_valid(action.get("marker")):
+				action.marker.hide()
+	if battle != null and battle.phase == battle.Phase.FIGHT and battle.level != null and battle.level.has_method("recheck_mission_state"):
+		battle.level.recheck_mission_state(battle)
+	_refresh_campaign_text()
+	_panel.set_meta(&"_recheck_active", false)
+
+
+## 允许指定任务由多个单位并发推进，不受全局单槽 active_action_id 串行排队阻塞。
+func set_action_parallel(action_id: String, enabled := true) -> void:
+	if not actions.has(action_id):
+		return
+	actions[action_id]["parallel"] = enabled
+	if enabled and not actions[action_id].has("parallel_progress"):
+		actions[action_id]["parallel_progress"] = 0.0
 
 ## Change the heading while ongoing economy, actions and their progress continue.
 func set_title(text: String) -> void:
@@ -848,6 +896,10 @@ func tick(delta: float) -> void:
 	_panel.reset_size()
 	elapsed += delta
 	total_game_seconds += delta
+	if has_meta(&"_run_campaign_mission_restored") and not has_meta(&"_post_restore_rechecked"):
+		set_meta(&"_post_restore_rechecked", true)
+		recheck_state()
+	_tick_parallel_actions(delta)
 	if active_action_id != "":
 		_retain_waiting_manual_arrivals()
 	if active_action_id == "":
@@ -912,6 +964,53 @@ func tick(delta: float) -> void:
 		report.append(String(action.label))
 	battle.level.on_mission_action(battle, finished, actor)
 
+func _tick_parallel_actions(delta: float) -> void:
+	if battle.phase != battle.Phase.FIGHT:
+		return
+	var ids: Array = actions.keys()
+	for action_id in ids:
+		if not actions.has(action_id):
+			continue
+		var action: Dictionary = actions[action_id]
+		if not bool(action.get("parallel", false)) or bool(action.get("done", false)):
+			continue
+		if not String(action.get("blocked_reason", "")).is_empty() or active_action_id == action_id:
+			continue
+		var destination: Vector2 = battle.map.cell_to_world(action.cell)
+		var reach: float = float(action.reach) + clampf(float(action.get("settle_margin", 0.0)), 0.0, 16.0)
+		var actor = null
+		for u in battle.units:
+			if not is_instance_valid(u) or not _valid_action_actor(u, action):
+				continue
+			if u.position.distance_to(destination) <= reach and battle.map._segment_open(u.position, destination, u.movement_profile):
+				actor = u
+				break
+		if actor == null:
+			action["parallel_progress"] = 0.0
+			continue
+		var prog: float = float(action.get("parallel_progress", 0.0)) + delta
+		action["parallel_progress"] = prog
+		if prog < float(action.duration):
+			continue
+		action["done"] = true
+		action["parallel_progress"] = 0.0
+		_clear_manual_action_orders(action_id)
+		if is_instance_valid(action.button):
+			action.button.disabled = true
+		if is_instance_valid(action.get("actor_button")):
+			action.actor_button.disabled = true
+		if is_instance_valid(action.marker):
+			action.marker.hide()
+		_refresh_marker_captions()
+		if not bool(action.get("quiet_complete", false)):
+			mark("action:%s:%s" % [stage_id, action_id], String(action.label))
+		else:
+			events["action:%s:%s" % [stage_id, action_id]] = true
+			report.append(String(action.label))
+		battle.level.on_mission_action(battle, action_id, actor)
+		recheck_state()
+
+
 func mark(event_id: String, text: String) -> bool:
 	if events.has(event_id):
 		return false
@@ -919,6 +1018,7 @@ func mark(event_id: String, text: String) -> bool:
 	report.append(text)
 	battle.msg(text)
 	_evaluate_story_event(event_id)
+	recheck_state()
 	return true
 
 func has_event(event_id: String) -> bool:

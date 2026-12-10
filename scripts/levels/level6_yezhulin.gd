@@ -146,7 +146,7 @@ func deploy(b) -> void:
 
 func on_start(b) -> void:
 	st = STALK
-	_first_move_cue = 6.0 if OS.get_name() == "Windows" and not b._touch_mode else 0.0
+	_first_move_cue = 6.0 if not b._touch_mode else 0.0
 	exec_timer = EXEC_TIME
 	rescued = false
 	tracking_done = false

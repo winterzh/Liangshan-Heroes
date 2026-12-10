@@ -324,13 +324,13 @@ func deploy(b) -> void:
 func on_start(b) -> void:
 	b.faction_res[1] = {"gold":180.0,"wood":100.0}
 	for i in range(workers.size()):
-		var node = b.nearest_free_gold(workers[i].position,null,workers[i]) if i < 3 else b.nearest_resource(workers[i].position,"wood")
+		var node = b.nearest_free_gold(workers[i].position,null,workers[i]) if i < 3 else null
+		if node == null: node = b.nearest_resource(workers[i].position,"wood",workers[i])
 		if node != null: workers[i].order_gather(node)
 	for i in range(enemy_workers.size()): enemy_workers[i].order_gather(enemy_nodes[i])
 	b.mission.begin("zhu_rts", "第一打 · 扎营探路", "北取资源，南拔外营；兵营补兵、作坊造器械。先侦察，再决定主攻方向。")
-	if OS.get_name() == "Windows":
-		b.mission.events[FEINT_RULE] = true
-		b.mission.events[ESCORT_RULE] = true
+	b.mission.events[FEINT_RULE] = true
+	b.mission.events[ESCORT_RULE] = true
 	b.mission.enable_scrolling()
 	b.mission.add_action("zhu_rts_recon","探路：查看外围战场",Vector2i(42,22),FIELD_ACTORS,1.0,64.0)
 	b.mission.add_action("zhu_rts_rescue",Localize.text("救出被囚好汉"),PRISON+Vector2i(4,0),FIELD_ACTORS,3.0,64.0)
@@ -1048,7 +1048,7 @@ func _refresh_stage(b) -> void:
 	if stage == "contest":
 		heading = "第二打 · 争夺外围"
 		objective = "夺北面资源扩军，或拔南面外营断援；也可整备器械直接攻庄。"
-		if OS.get_name() == "Windows" and _alive(sun):
+		if _alive(sun):
 			objective = "正攻可护送撞车打正门，留兵防南营。走偏门可先断援，再用正面小队牵制，派孙立接应。"
 	elif stage == "siege":
 		heading = "第三打 · 攻庄救人"
@@ -1062,7 +1062,7 @@ func _refresh_stage(b) -> void:
 				else "正门已破。留兵守前营，护送器械破营，救时迁回营。缺金可查看前营金矿或在集市卖木，也可先断援。"
 		elif supply_cut:
 			objective = "南营已断援，庄内大营仍可补兵。可带器械攻正门，或接应孙立打开偏门。" if _alive(sun) else "孙立已阵亡，内应路线关闭；请用器械攻破庄门救人。"
-			if OS.get_name() == "Windows" and _alive(sun):
+			if _alive(sun):
 				objective = "南营已断援。可用撞车直攻正门，或用正面小队牵制，派孙立开偏门。庄内仍能补兵。"
 	if not main_breached and not side_open and _alive(sun):
 		var feint := defense_state == "feint" and _has_feint_guards(b.mission)
@@ -1202,12 +1202,11 @@ func campaign_debrief(mission) -> Array[Dictionary]:
 		{"source": "南营 · %s · 共派出 %d 队", "args": ["已断援" if supply_cut else "外营未拆", raids_sent]},
 		{"source": "入口 · %s · %s", "args": ["正门已攻破" if main_breached else "正门未破", side_result]},
 	]
-	if OS.get_name() == "Windows":
-		var seconds := floori(mission.total_game_seconds)
-		var returned := prisoners.filter(_at_forward_camp).size() if _alive(hall) else 0
-		var lost := PRISONERS.size() - prisoners.filter(_alive).size()
-		rows.push_front({"source": "用时 %d:%02d · 伤员归营 %d/%d · 阵亡 %d",
-			"args": [floori(seconds / 60.0), seconds % 60, returned, PRISONERS.size(), lost]})
+	var seconds := floori(mission.total_game_seconds)
+	var returned := prisoners.filter(_at_forward_camp).size() if _alive(hall) else 0
+	var lost := PRISONERS.size() - prisoners.filter(_alive).size()
+	rows.push_front({"source": "用时 %d:%02d · 伤员归营 %d/%d · 阵亡 %d",
+		"args": [floori(seconds / 60.0), seconds % 60, returned, PRISONERS.size(), lost]})
 	if mission.has_event(FEINT_AT_SIDE):
 		rows.append({"source": "重玩建议 · 本局佯攻接应成功。下次可集中兵力，护送撞车直攻正门。"})
 	elif not supply_cut and raids_sent > 0:

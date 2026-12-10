@@ -45,6 +45,8 @@ var custom_config := {}     # 自定义据守的配置（编辑器产出 / 存�
 var scenario := false       # 启动「数据驱动自定义关卡」（用 scenario_data，见 scenario.gd）
 var scenario_data := {}     # 自定义关卡的 JSON 字典（编辑器试玩 / 分享码 / SCENARIO 环境变量）
 var ai_difficulty := "normal"   # AI 对战难度：easy / normal / hard
+const CAMPAIGN_DIFFICULTIES := ["easy", "normal", "hard"]
+var campaign_difficulty := "normal"  # 战役三档难度：easy 简单 / normal 普通 / hard 困难
 var victory_mode := "conquest"  # 1v1 胜利条件：conquest 征服 / regicide 斩首 / koth 占山为王
 var defense_waves := 30         # 驻守战波数：20 速战 / 30 经典 / 60 史诗
 var defense_hero_cap := 4       # 驻守战英雄上限（60 关放宽到 6 员）
@@ -68,6 +70,25 @@ func set_enemy_mult(v: float) -> void:
 		hero_mult = clampf(enemy_mult, 1.0, 3.0)
 
 
+static func normalize_campaign_difficulty(value: String) -> String:
+	var clean := value.strip_edges().to_lower()
+	return clean if clean in CAMPAIGN_DIFFICULTIES else "normal"
+
+
+static func lower_campaign_difficulty(value: String) -> String:
+	match normalize_campaign_difficulty(value):
+		"hard": return "normal"
+		"normal": return "easy"
+		_: return ""
+
+
+static func campaign_difficulty_label(value: String) -> String:
+	match normalize_campaign_difficulty(value):
+		"easy": return "简单"
+		"hard": return "困难"
+		_: return "普通"
+
+
 func set_hero_mult(v: float) -> void:
 	hero_mult = clampf(v, 1.0, 3.0)
 	hero_mult_touched = true
@@ -84,6 +105,9 @@ func _ready() -> void:
 	var ad := OS.get_environment("AI_DIFF")
 	if ad != "":
 		ai_difficulty = ad
+	var cdiff := OS.get_environment("CAMPAIGN_DIFF")
+	if cdiff != "":
+		campaign_difficulty = normalize_campaign_difficulty(cdiff)
 	var vm := OS.get_environment("VICTORY")
 	if vm != "":
 		victory_mode = vm
@@ -204,7 +228,7 @@ func record_level_result(level_id: String, result: Dictionary) -> Dictionary:
 		record.best_done = run_done
 		record.story_total = run_total
 		record.best_goal_ids = run_ids
-	if OS.get_name() == "Windows" and level_id == "level2" and is_jiangzhou_rescue(run_ids):
+	if level_id == "level2" and is_jiangzhou_rescue(run_ids):
 		record["jiangzhou_rescue_memory"] = true
 	records[level_id] = _normalize_record(record, level_id)
 	_save()
@@ -282,7 +306,7 @@ func save_prefs(after_draw := false) -> void:
 		_save()
 		return
 	_prefs_requested.clear()
-	for key in ["ai_difficulty", "victory_mode", "scale_on", "enemy_mult", "hero_mult", "hero_mult_touched", "defense_rand_waves", "defense_interval"]:
+	for key in ["ai_difficulty", "campaign_difficulty", "victory_mode", "scale_on", "enemy_mult", "hero_mult", "hero_mult_touched", "defense_rand_waves", "defense_interval"]:
 		_prefs_requested[key] = get(key)
 	if not _prefs_deferred:
 		_prefs_deferred = true
@@ -336,6 +360,7 @@ func _save_basic_profile() -> bool:
 	cfg.set_value("progress", "records", records)
 	cfg.set_value("progress", "owner", cloud_owner)
 	cfg.set_value("pref", "ai_difficulty", ai_difficulty)
+	cfg.set_value("pref", "campaign_difficulty", normalize_campaign_difficulty(campaign_difficulty))
 	cfg.set_value("pref", "victory_mode", victory_mode)
 	cfg.set_value("pref", "scale_on", scale_on)
 	cfg.set_value("pref", "enemy_mult", enemy_mult)
@@ -373,7 +398,7 @@ func _write_values(operation: String, progress: Dictionary, owner: String) -> Di
 		cfg.set_value("progress", "records", progress.records.duplicate(true))
 		cfg.set_value("progress", "owner", owner)
 	else:
-		for key in ["ai_difficulty", "victory_mode", "scale_on", "enemy_mult", "hero_mult", "hero_mult_touched", "defense_rand_waves", "defense_interval"]:
+		for key in ["ai_difficulty", "campaign_difficulty", "victory_mode", "scale_on", "enemy_mult", "hero_mult", "hero_mult_touched", "defense_rand_waves", "defense_interval"]:
 			cfg.set_value("pref", key, progress.get(key, get(key)))
 	var saved: Dictionary = _cfg_writer.commit_prepared(cfg)
 	if not saved.ok: return _retain_writer_error(saved)
@@ -466,6 +491,7 @@ func _load() -> void:
 		unlocked = maxi(1, int(cfg.get_value("progress", "unlocked", 1)))
 		records = _normalized_records(cfg.get_value("progress", "records", {}))
 		ai_difficulty = String(cfg.get_value("pref", "ai_difficulty", ai_difficulty))
+		campaign_difficulty = normalize_campaign_difficulty(String(cfg.get_value("pref", "campaign_difficulty", campaign_difficulty)))
 		victory_mode = String(cfg.get_value("pref", "victory_mode", victory_mode))
 		scale_on = bool(cfg.get_value("pref", "scale_on", scale_on))
 		enemy_mult = clampf(float(cfg.get_value("pref", "enemy_mult", enemy_mult)), 1.0, 5.0)

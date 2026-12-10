@@ -2944,6 +2944,18 @@ func _ensure_end_controls() -> void:
 	rbtn.pressed.connect(func() -> void: restart.emit())
 	row.add_child(rbtn)
 
+	var lbtn := Button.new()
+	lbtn.name = "LowerDifficultyRetry"
+	lbtn.add_theme_font_size_override("font_size", 20)
+	lbtn.visible = false
+	lbtn.pressed.connect(func() -> void:
+		var lower := Campaign.lower_campaign_difficulty(Campaign.campaign_difficulty)
+		if lower != "":
+			Campaign.campaign_difficulty = lower
+			Campaign.save_prefs()
+			restart.emit())
+	row.add_child(lbtn)
+
 	var mbtn := Button.new()
 	Localize.bind_render(mbtn, func() -> String: return Localize.text("战役地图"))
 	mbtn.add_theme_font_size_override("font_size", 20)
@@ -3211,6 +3223,15 @@ func show_end(victory: bool, line: String, kills: int, has_next := false, hero_t
 	_end_tally.visible = hero_tally != ""
 	_end_tally_scroll.visible = hero_tally != ""
 	_end_next.visible = victory and has_next
+	var lower_btn := _end_root.find_child("LowerDifficultyRetry", true, false) as Button
+	if lower_btn != null:
+		var lower_diff := Campaign.lower_campaign_difficulty(Campaign.campaign_difficulty)
+		var can_lower := (not victory) and battle != null and battle.mission != null and lower_diff != ""
+		lower_btn.visible = can_lower
+		if can_lower:
+			Localize.bind_render(lower_btn, func() -> String:
+				var next_diff := Campaign.lower_campaign_difficulty(Campaign.campaign_difficulty)
+				return Localize.format_text("降低难度重试（%s）", Localize.text(Campaign.campaign_difficulty_label(next_diff))) if next_diff != "" else "")
 	_end_root.visible = true
 
 

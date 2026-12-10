@@ -37,6 +37,17 @@ const YEZHU_CONTEXT := {"mode": "campaign", "level_id": "level6", "waves": 0}
 const JIANG_CONTEXT := {"mode": "campaign", "level_id": "level2", "waves": 0}
 const KUAI_CONTEXT := {"mode": "campaign", "level_id": "level7", "waves": 0}
 const PLAYER_CAMPAIGN_CONTEXTS := [ZHU_CONTEXT, LIAN_CONTEXT, DAMING_CONTEXT, GAO_CONTEXT, JIANG_CONTEXT, HG_CONTEXT, YEZHU_CONTEXT, KUAI_CONTEXT]
+# 方案 A：重塑后的关卡递增 profile_id，并将旧版中途槽 profile_id 登记于此，
+# 以便明确告知玩家已保留通关进度与演义印，并提供「重新出征本幕」直达入口。
+const RETIRED_CAMPAIGN_PROFILES := {}
+
+
+static func is_retired_campaign_profile(profile_id: String, level_id: String) -> bool:
+	return not profile_id.is_empty() and not level_id.is_empty() and String(RETIRED_CAMPAIGN_PROFILES.get(profile_id, "")) == level_id
+
+
+static func retired_level_for_profile(profile_id: String) -> String:
+	return String(RETIRED_CAMPAIGN_PROFILES.get(profile_id, ""))
 const CLASSIC_FLAGS := {"skirmish": true, "skirmish_ai": false, "arena": false,
 	"custom_defense": false, "scenario": false, "defense_waves": 30, "defense_random": false}
 const ZHU_FLAGS := {"current": 2, "skirmish": false, "skirmish_ai": false,

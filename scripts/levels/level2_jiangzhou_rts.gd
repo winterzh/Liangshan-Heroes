@@ -184,7 +184,7 @@ func deploy(b) -> void:
 			b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 			return
 		executioners.append(_created_entity_1)
-	var watch_offset := Vector2i(5, -2) if OS.get_name() == "Windows" else Vector2i(3, 1)
+	var watch_offset := Vector2i(5, -2)
 	for off in [Vector2i(-3,1),watch_offset,Vector2i(-3,3),Vector2i(3,3),Vector2i(-2,4),Vector2i(2,4),Vector2i(0,5),Vector2i(-4,2)]:
 		var _created_entity_2: Unit = _guard(b,"guan_laozi",SCAFFOLD+off)
 		if _created_entity_2 == null:
@@ -259,8 +259,7 @@ func on_start(b) -> void:
 	b.mission.begin("jiangzhou_rts","分路备兵 · 刑期将至","150秒内打倒两名刽子手。接应营补兵与好汉接近法场可同时进行；救人后继续使用现存部队，不重置战场。")
 	# The rule travels in the existing saved mission events. Older rounds
 	# restored without it retain their original pursuit schedule.
-	if OS.get_name() == "Windows":
-		b.mission.events[REPORT_RULE] = true
+	b.mission.events[REPORT_RULE] = true
 	b.mission.enable_scrolling()
 	for cell in [WEST_CAMP,DOCK_CAMP,SCAFFOLD,CITY_POST]: b.lit_cells[cell]=9999.0
 	b.mission.add_map_locator("西街接应营 · 刀枪弓骑",WEST_CAMP)

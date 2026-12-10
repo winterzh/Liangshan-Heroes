@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-10 战役重塑阶段 1 底座与方案 A 提交（C1-A + C1-B）
+
+在 `codex/sync-20260905-stable` 提交战役重塑阶段 1（18 个脚本 + 7 门外部语种词典 + 5 份文档；0 新增 `Store.OPTIONS`/`CampaignMission`/`HUD` 破坏性存档字段，未动 `main`、未导出成品、未上传 Steam）。实机隔离验证：`manage_locales.py status` 7/7 5,388/5,388 100.0%、`MissionState` 与全 8 关 `LevelState.audit_declarations()` PASS、阶段 1 专项 36/36 PASS、`campaign_controls_regression_qa` 32/32、`combat_controls_regression_qa` 95/95、`rts_hud_snapshot_qa` 38/38、`rts_foundation_regression_qa` 47/47、`rts_economy_rules_qa` 66/66、`input_controls_regression_qa` 122/122、`steam_presence_regression_qa` 115/115 全绿；临时测试目录已清理。
+
 ## 2026-12-10 八幕战役重塑总计划落盘与队列切换（C0）
 
 纯文档同步，未改动游戏代码与资产（未动 `main`、未上传 Steam）：在 `codex/sync-20260905-stable` 新增 `docs/CAMPAIGN_REWORK_PLAN_20261210.md`，切换 `docs/NIGHTLY_QUEUE.md` 为 `C0 → C5` 战役重塑队列，并同步入口文档，后续按序列推进 `C1-A` / `C1-B` / `C2` 等条目。

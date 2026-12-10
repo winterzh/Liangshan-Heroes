@@ -40,7 +40,7 @@ func apply_overrides(defs: Dictionary, abilities: Dictionary) -> void:
 		defs[key]["campaign_tribute_object"] = TRIBUTE_ART
 	# Localize registers these aliases in all four tables for its lifetime.
 	# Overrides still apply to this battle even when its names already match.
-	var reuse_phrases := OS.get_name() == "Windows"
+	var reuse_phrases := true
 	var catalog := Localize.get_instance_id()
 	var names: Array[String] = []
 	if reuse_phrases:
@@ -456,9 +456,8 @@ func _sync_controls(b) -> void:
 			"让待令空车各自前往装车点。已经下令的车继续照原指令行动。")
 		_update_transport_button(b, SEND_LOADED_CARTS, not cargo.is_empty(), "送已装货的车出冈",
 			"让已装货的车各自前往交付旗标。途中可随时停下或改道。")
-		if OS.get_name() == "Windows":
-			_update_transport_button(b, SEND_NORTH_CARTS, not cargo.is_empty(), "走北坡 · 待令货车",
-				"让待令货车先绕过北坡，再去各自的交付旗标。用时较长，途中仍可停下或改道。")
+		_update_transport_button(b, SEND_NORTH_CARTS, not cargo.is_empty(), "走北坡 · 待令货车",
+			"让待令货车先绕过北坡，再去各自的交付旗标。用时较长，途中仍可停下或改道。")
 	if st == WITHDRAW and b.phase == b.Phase.FIGHT and not b.hud.touch_ui:
 		_update_transport_button(b, RALLY_WAITING, true, "送待令同伴去西冈口",
 			"让尚未到达的待令同伴去西冈口集合。已下令的同伴继续行动。")
@@ -490,7 +489,7 @@ func _sync_controls(b) -> void:
 	if st in [MARCH,INQUIRY]: b.mission.add_map_locator("另一片松阴 · 七星与枣车",SHADE)
 
 func _add_north_route_locator(b) -> void:
-	if OS.get_name() != "Windows" or b.hud.touch_ui or st == WITHDRAW or b.mission.find_level_button(VIEW_NORTH_CART_TURN) != null:
+	if b.hud.touch_ui or st == WITHDRAW or b.mission.find_level_button(VIEW_NORTH_CART_TURN) != null:
 		return
 	b.mission.add_level_button(VIEW_NORTH_CART_TURN, "查看 · 北坡绕行", "只定位地图；选人和移动仍由玩家指挥。")
 
@@ -637,8 +636,6 @@ func _send_empty_carts(b) -> void:
 		b.mission.set_feedback("当前没有待令空车。")
 
 func _send_loaded_carts(b, north := false) -> void:
-	if north and OS.get_name() != "Windows":
-		return
 	if st not in [CARRY,FORCE] or b.hud.touch_ui or not b._gameplay_rng_issue.is_empty():
 		return
 	var carriers := _transport_group(b, true)

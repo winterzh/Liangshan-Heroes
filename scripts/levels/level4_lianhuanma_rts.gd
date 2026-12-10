@@ -268,7 +268,8 @@ func deploy(b) -> void:
 func on_start(b) -> void:
 	b.faction_res[1]={"gold":160.0,"wood":240.0}
 	for i in range(workers.size()):
-		var node=b.nearest_free_gold(workers[i].position,null,workers[i]) if i<3 else b.nearest_resource(workers[i].position,"wood")
+		var node=b.nearest_free_gold(workers[i].position,null,workers[i]) if i<3 else null
+		if node==null: node=b.nearest_resource(workers[i].position,"wood",workers[i])
 		if node!=null: workers[i].order_gather(node)
 	for i in range(enemy_workers.size()): enemy_workers[i].order_gather(enemy_nodes[i])
 	phase_title = PREPARE_BRIEFING.title
@@ -369,7 +370,7 @@ func _line_hooks(b) -> Array:
 
 
 func _available_hook_line_team(b) -> Array:
-	if OS.get_name() != "Windows" or b.hud.touch_ui or lhm_killed >= 12:
+	if b.hud.touch_ui or lhm_killed >= 12:
 		return []
 	return b.units.filter(_hook_line_actor)
 
@@ -395,7 +396,7 @@ func _update_hook_team_button(b) -> void:
 
 
 func begin_hook_line(b, point: Vector2, mouse_button := MOUSE_BUTTON_RIGHT) -> bool:
-	if OS.get_name() != "Windows" or _line_hooks(b).size() < 2:
+	if b.hud.touch_ui or _line_hooks(b).size() < 2:
 		return false
 	_hook_line_mouse_button = mouse_button
 	_hook_line_start = point

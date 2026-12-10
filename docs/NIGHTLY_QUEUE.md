@@ -35,17 +35,19 @@
   - 范围：将用户已批准的 2026-12-10 整合定稿计划写入 `docs/CAMPAIGN_REWORK_PLAN_20261210.md`，切换 `docs/NIGHTLY_QUEUE.md` 为 `C0 → C5` 战役重塑队列，并同步入口文档（`DEVELOPMENT_PLAN.md`、`PROJECT_STATUS.md`、`WORKLOG.md`、`SOURCE_SETUP.md`、`docs/README.md`）。
   - 完成记录（2026-12-10）：已完成总计划落盘与队列切换，保留 N5/N6/N7 维护改动在 `codex/sync-20260905-stable`，跳过单独热修直接进入阶段 1。
 
-- [ ] **C1-A｜阶段 1A：基础战斗底座体检与 P0 跨关硬伤止血**
+- [x] **C1-A｜阶段 1A：基础战斗底座体检与 P0 跨关硬伤止血**
   - 前置依赖：C0
   - 范围：修复 `scripts/unit.gd:2982` 单技能英雄 6 级锁技 Bug（解放晁盖等）；修复 `scripts/battle.gd` `nearest_free_gold()` 盲派农民跨迷雾/敌区送死；移除无意义的 `OS.get_name() == "Windows"` 玩法门控；排查窄路口寻路/集火/撤退/预警圈可读性并做定点修复。
   - 验收：专项单测覆盖单技能 1 级学技与避险采金；`combat_controls_regression_qa`、`rts_hud_snapshot_qa`、`crowd_buffer_qa` 全绿；不污染据守战/1v1 共享数值。
+  - 完成记录（2026-12-10）：修复 `unit.gd` 单技能大招门控（晁盖 1 级即可学技，4 技能英雄仍保持 6 级大招）；新增 `battle.gd` `_resource_safe_for_auto()` 接入 `nearest_free_gold`/`nearest_resource`/`_eco_workers` 并为 `level3/4/5/8` 补安全伐木兜底（大名府 6/6 与高太尉 4/4 开局农民 0 送死）；清理 `level1`–`level6` 与 `campaign.gd` 无意义 Windows 玩法门控；回归 `combat_controls_regression_qa` 95/95、`rts_hud_snapshot_qa` 38/38、`rts_foundation_regression_qa` 47/47、`rts_economy_rules_qa` 66/66、`input_controls_regression_qa` 122/122、`campaign_controls_regression_qa` 32/32 全绿。
 
-- [ ] **C1-B｜阶段 1B：战役三档难度、幂等任务栏、失败降难重试与方案 A 旧中途档升级**
+- [x] **C1-B｜阶段 1B：战役三档难度、幂等任务栏、失败降难重试与方案 A 旧中途档升级**
   - 前置依赖：C1-A
   - 范围：`campaign.gd` + `level_base.gd` 新增 `campaign_difficulty`（`easy`/`normal`/`hard`，持久化于 `campaign.cfg` 偏好不改 `records`）及战役难度缩放钩子；`campaign_mission.gd` 补 `recheck_state()` 幂等重检防软锁、多单位并发交互支持与任务栏默认瘦身；`hud.gd` 战败结算补「重开本幕 / 降低难度重试」并避免覆盖必败检查点；`run_official_restore_profile.gd` + `run_campaign_save_version.gd` + `continue_flow.gd` 落地**方案 A**（`CAMPAIGN_REWORK_SLOT_OBSOLETE` 清晰提示 + 「重新出征本幕」直达按钮，`classic30` 与 `campaign.cfg` 100% 保留）。
   - 验收：`manage_locales.py status` 7/7 100%；专项验证三档难度持久化与缩放、战败降难重开、幂等任务重检、方案 A 旧槽拦截与「重新出征本幕」启动、`classic30` 旧档仍正常恢复。
+  - 完成记录（2026-12-10）：完成 `campaign.gd`/`level_base.gd`/`battle.gd` 三档战役难度（`easy`/`normal`/`hard`，`campaign.cfg` `[pref]` 持久化且不污染 `Store.OPTIONS` 与据守战）、`campaign_mission.gd` + `run_campaign_mission_state.gd` 0 新增字段落地 `recheck_state()` 幂等重检 + `set_action_parallel()` 并发交互 + 精简任务栏钩子、`hud.gd` 战败「降低难度重试」按钮、`run_official_restore_profile.gd`/`run_slot_store.gd`/`continue_flow.gd`/`menu.gd` 方案 A 退休槽拦截与「重新出征本幕」入口；7 门外语补齐新增 7 条文案（`manage_locales.py status` 7/7 5,388/5,388 100.0%，`missing=0 extra=0 ph_mismatch=0 esc_nl=0`）；`MissionState` 与全 8 关 `LevelState.audit_declarations()`、专项 36/36 验收及 `campaign_controls_regression_qa` 32/32 全绿。
 
-- [ ] **C2｜阶段 2：极简战前简报 + 第 1 幕《大闹野猪林》样板重塑**
+- [~] **C2｜阶段 2：极简战前简报 + 第 1 幕《大闹野猪林》样板重塑**
   - 前置依赖：C1-B
   - 范围：`menu.gd` 区分「继续当前战局」与「推荐下一幕」（保留 8 幕自由点选）；新增 `scripts/campaign_briefing.gd` 一屏纯信息战前简报（主角/核心目标/威胁/败因/演义挑战/技能速览/三档难度/出征）；重塑 `scripts/levels/level6_yezhulin.gd`（升 `YEZHU_ID = "campaign_level6_v2"` 并更新 `run_campaign_level_state.gd`）：开局直进战斗、修复首步引导与真潜行、恢复鲁智深完整技能组 1 分钟内拦棍逼降并修复两解差留命真选择、林冲转可操作英雄双人技能破陆谦伏兵、双脱离路线到西林口直接结算（删除空走与强制歇脚）。
   - 验收：`manage_locales.py status` 7/7 100%；`LevelState.audit_declarations("level6")` 全过；第 1 幕 4 路径防软锁（正常通 / 提前强救或越序 / 两进程真 Vulkan 存读档 / 战败重开与降难）+ Build `27252273` `level6` 旧槽方案 A 拦截与一键重开 + 策略差异对照 + `1280×720` 简报与战内 UI 8 语无干涉。

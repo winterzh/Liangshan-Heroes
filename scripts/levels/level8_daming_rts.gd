@@ -309,7 +309,8 @@ func deploy(b) -> void:
 func on_start(b) -> void:
 	b.faction_res[1]={"gold":160.0,"wood":240.0}
 	for i in range(workers.size()):
-		var node=b.nearest_free_gold(workers[i].position,null,workers[i]) if i<3 else b.nearest_resource(workers[i].position,"wood")
+		var node=b.nearest_free_gold(workers[i].position,null,workers[i]) if i<3 else null
+		if node==null: node=b.nearest_resource(workers[i].position,"wood",workers[i])
 		if node!=null: workers[i].order_gather(node)
 	for u in enemy_workers: u.order_gather(u.get_meta("daming_mine"))
 	b.mission.begin("daming_rts","两线筹备 · 经营与潜入","城外练兵备器械；柴进、乐和同到牢前受验后入内院，时迁择机举火。先拆西外营可保后路。")

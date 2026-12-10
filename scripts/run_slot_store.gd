@@ -70,7 +70,14 @@ func _validate_document(value: Variant) -> Dictionary:
 		if typeof(value.world) != TYPE_DICTIONARY or value.world.size() != 5 or not value.world.has_all(["schema", "profile", "content_version", "engine_sha256", "sections"]): return bad("SLOT_WORLD_FIELDS")
 		if value.world.schema != Core.CAMPAIGN_SCHEMA or typeof(value.world.content_version) != TYPE_STRING or value.world.content_version.is_empty() or typeof(value.world.engine_sha256) != TYPE_STRING or value.world.engine_sha256.length() != 64: return bad("SLOT_WORLD_IDENTITY")
 		if typeof(value.world.profile) != TYPE_DICTIONARY or not value.world.profile.has_all(["schema", "id", "context", "mission_token", "presentation_token"]): return bad("SLOT_WORLD_PROFILE")
-		if value.world.profile.schema != Profiles.SCHEMA or not Profiles.is_official_campaign_profile(String(value.world.profile.id)): return bad("SLOT_WORLD_PROFILE")
+		var world_profile_id := String(value.world.profile.id)
+		var slot_level_id := String(value.context.level_id)
+		if value.world.profile.schema != Profiles.SCHEMA:
+			return bad("SLOT_WORLD_PROFILE")
+		if Profiles.is_retired_campaign_profile(world_profile_id, slot_level_id):
+			return {"ok": false, "code": "CAMPAIGN_REWORK_SLOT_OBSOLETE", "level_id": slot_level_id}
+		if not Profiles.is_official_campaign_profile(world_profile_id):
+			return bad("SLOT_WORLD_PROFILE")
 		if typeof(value.world.sections) != TYPE_DICTIONARY or value.world.sections.size() != Core.CAMPAIGN_SECTIONS.size() or not value.world.sections.has_all(Core.CAMPAIGN_SECTIONS): return bad("SLOT_WORLD_SECTIONS")
 	else:
 		if typeof(value.world) != TYPE_DICTIONARY or value.world.size() != 4 or not value.world.has_all(["schema", "content_version", "engine_sha256", "sections"]): return bad("SLOT_WORLD_FIELDS")
@@ -79,8 +86,12 @@ func _validate_document(value: Variant) -> Dictionary:
 	if is_campaign:
 		var selected_world: Dictionary = Profiles.normalize_context(value.world.profile.context)
 		var selected_slot: Dictionary = Profiles.normalize_context(value.context)
-		if not selected_world.ok or not selected_slot.ok or selected_world.context != selected_slot.context \
-				or value.world.profile.id != selected_world.profile_id: return bad("SLOT_WORLD_PROFILE")
+		if not selected_world.ok or not selected_slot.ok or selected_world.context != selected_slot.context:
+			return bad("SLOT_WORLD_PROFILE")
+		if value.world.profile.id != selected_world.profile_id:
+			if Profiles.is_retired_campaign_profile(String(value.world.profile.id), String(selected_slot.context.level_id)):
+				return {"ok": false, "code": "CAMPAIGN_REWORK_SLOT_OBSOLETE", "level_id": String(selected_slot.context.level_id)}
+			return bad("SLOT_WORLD_PROFILE")
 	var normalized: Dictionary = value.duplicate(true)
 	normalized.generation = int(value.generation)
 	normalized.context = {
