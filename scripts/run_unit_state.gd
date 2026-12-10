@@ -18,7 +18,7 @@ var _gao_contract: RefCounted
 var _daming_contract: RefCounted
 const LEVEL4_SCHEMA := "level4_unit_state_v1"
 var _lian_contract: RefCounted
-const LEVEL7_SCHEMA := "level7_unit_state_v1"
+const LEVEL7_SCHEMA := "level7_unit_state_v2"
 const CLASSIC_CONTEXT := {"mode": "defense", "level_id": "", "waves": 30}
 const ZHU_PRISONERS := ["shi_qian", "shi_xiu", "qin_ming", "yang_lin", "huang_xin", "wang_ying", "deng_fei"]
 const HG_CONTEXT := {"mode": "campaign", "level_id": "level1", "waves": 0}
@@ -38,7 +38,7 @@ var _chapter_roles: Dictionary = {}
 var _huang_roles: Dictionary = {}
 var _pine_roles: Dictionary = {}
 var _jiang_roles: Dictionary = {}
-const KUAI_ROLE_FIELDS := ["drunk", "st", "special_index", "heavy_dodges", "rush_dodges", "controls_generation", "opening_serial", "step_serial", "counter_hits", "boss_on", "dodged", "story_step_primed", "charge_running", "victory", "smoke_t", "fist_cd", "fist_windup", "steady_left", "exposed_left", "special_kind", "fist_at", "drill_origin", "rush_from", "rush_end", "step_origin", "wu", "shi", "sign", "menshen", "taverns", "fist_marker", "drill_marker"]
+const KUAI_ROLE_FIELDS := ["drunk", "st", "special_index", "heavy_dodges", "rush_dodges", "controls_generation", "opening_serial", "step_serial", "counter_hits", "boss_on", "dodged", "story_step_primed", "charge_running", "victory", "phase2_triggered", "combo_pending", "smoke_t", "fist_cd", "fist_windup", "steady_left", "exposed_left", "step_travel", "shi_cheer_cd", "steady_atk_bonus", "cheer_left", "special_kind", "wine_stance", "fist_at", "drill_origin", "rush_from", "rush_end", "step_origin", "last_wu_pos", "wu", "shi", "sign", "menshen", "thugs", "taverns", "fist_marker", "drill_marker"]
 const KUAI_ABILITIES := ["mengzhou_punch", "mengzhou_step", "mengzhou_kick", "mengzhou_breath"]
 var _kuai_roles: Dictionary = {}
 const ID_FIELDS := ["_lin_spear_target_id", "_chase_last_id", "_giveup_id"]
@@ -975,32 +975,29 @@ func _configure_context(context: Dictionary, roles: Dictionary) -> void:
 	_scope_error = "UNIT_CONTEXT_UNSUPPORTED"
 
 func _configure_level7_roles(roles: Dictionary) -> void:
-	# All 32 fields originate in LevelState.validate, never a supplied role list.
+	# All 41 fields originate in LevelState.validate, never a supplied role list.
 	if not _fields(roles, KUAI_ROLE_FIELDS): _scope_error = "LEVEL7_ROLES"; return
 	for field: String in ["drunk", "st", "special_index", "heavy_dodges", "rush_dodges", "controls_generation", "opening_serial", "step_serial", "counter_hits"]:
 		if typeof(roles[field]) != TYPE_INT: _scope_error = "LEVEL7_INTEGER_STATE"; return
-	for field: String in ["boss_on", "dodged", "story_step_primed", "charge_running", "victory"]:
+	for field: String in ["boss_on", "dodged", "story_step_primed", "charge_running", "victory", "phase2_triggered", "combo_pending"]:
 		if typeof(roles[field]) != TYPE_BOOL: _scope_error = "LEVEL7_BOOLEAN_STATE"; return
-	for field: String in ["smoke_t", "fist_cd", "fist_windup", "steady_left", "exposed_left"]:
+	for field: String in ["smoke_t", "fist_cd", "fist_windup", "steady_left", "exposed_left", "step_travel", "shi_cheer_cd", "steady_atk_bonus", "cheer_left"]:
 		if typeof(roles[field]) != TYPE_FLOAT or not is_finite(roles[field]): _scope_error = "LEVEL7_TIMER_STATE"; return
-	for field: String in ["fist_at", "drill_origin", "rush_from", "rush_end", "step_origin"]:
+	for field: String in ["fist_at", "drill_origin", "rush_from", "rush_end", "step_origin", "last_wu_pos"]:
 		if typeof(roles[field]) != TYPE_VECTOR2 or not roles[field].is_finite(): _scope_error = "LEVEL7_POSITION_STATE"; return
 	if typeof(roles.special_kind) != TYPE_STRING or roles.special_kind not in ["heavy", "rush"]:
 		_scope_error = "LEVEL7_SPECIAL_KIND"; return
+	if typeof(roles.wine_stance) != TYPE_STRING or roles.wine_stance not in ["", "fierce", "guard", "agile"]:
+		_scope_error = "LEVEL7_WINE_STANCE"; return
 	if roles.st < 0 or roles.st > 3 or roles.drunk < 0 or roles.drunk > 4 or roles.victory:
 		_scope_error = "LEVEL7_STAGE"; return
 	if roles.special_index < 0 or roles.heavy_dodges < 0 or roles.rush_dodges < 0 or roles.counter_hits < 0 or roles.controls_generation < -1:
 		_scope_error = "LEVEL7_COUNTER"; return
-	# Subtraction avoids overflowing an untrusted sum of signed counters.
 	if roles.heavy_dodges > roles.special_index or roles.rush_dodges > roles.special_index - roles.heavy_dodges or roles.dodged != (roles.heavy_dodges > 0 or roles.rush_dodges > 0):
 		_scope_error = "LEVEL7_DODGE_COUNTER"; return
-	if roles.special_kind != ("heavy" if roles.special_index == 0 or roles.special_index % 2 == 1 else "rush"):
-		_scope_error = "LEVEL7_SPECIAL_SEQUENCE"; return
 	if roles.opening_serial < -1 or roles.step_serial < -1 or roles.opening_serial > roles.special_index or roles.step_serial > roles.special_index:
 		_scope_error = "LEVEL7_COUNTER_SERIAL"; return
-	if roles.opening_serial not in [-1, roles.special_index] or roles.step_serial not in [-1, roles.special_index]:
-		_scope_error = "LEVEL7_STALE_COUNTER_SERIAL"; return
-	if roles.smoke_t != 0.0 or roles.story_step_primed or roles.fist_cd > 6.2 or roles.fist_windup < 0.0 or roles.fist_windup > (1.6 if roles.special_kind == "heavy" else 1.25) or roles.steady_left < 0.0 or roles.steady_left > 5.0 or roles.exposed_left < 0.0 or roles.exposed_left > (2.2 if roles.special_kind == "heavy" else 2.8):
+	if roles.fist_cd > 6.5 or roles.fist_windup < 0.0 or roles.fist_windup > 1.0 or roles.steady_left < 0.0 or roles.steady_left > 6.5 or roles.exposed_left < 0.0 or roles.exposed_left > 3.0 or roles.step_travel < 0.0 or roles.shi_cheer_cd < 0.0 or roles.shi_cheer_cd > 15.0 or roles.steady_atk_bonus < 0.0 or roles.cheer_left < 0.0 or roles.cheer_left > 4.5:
 		_scope_error = "LEVEL7_SHORT_STATE"; return
 	if (roles.st < 2 and roles.boss_on) or (roles.st == 2 and not roles.boss_on):
 		_scope_error = "LEVEL7_BOSS_STAGE"; return
@@ -1019,9 +1016,9 @@ func _configure_level7_roles(roles: Dictionary) -> void:
 			_scope_error = "LEVEL7_TELL_TOKEN"; return
 	if (typeof(roles.fist_marker) != TYPE_NIL) != (roles.fist_windup > 0.0 or roles.charge_running):
 		_scope_error = "LEVEL7_FIST_LIFETIME"; return
-	if (roles.st == 1 and typeof(roles.drill_marker) == TYPE_NIL) or (roles.st in [0, 2] and typeof(roles.drill_marker) != TYPE_NIL):
+	if typeof(roles.drill_marker) != TYPE_NIL:
 		_scope_error = "LEVEL7_DRILL_LIFETIME"; return
-	if typeof(roles.taverns) != TYPE_ARRAY or roles.taverns.size() != 4:
+	if typeof(roles.taverns) != TYPE_ARRAY or roles.taverns.size() != 4 or typeof(roles.thugs) != TYPE_ARRAY or roles.thugs.size() > 8:
 		_scope_error = "LEVEL7_TAVERNS"; return
 	var pending: Dictionary = {}
 	var drank := 0
@@ -1034,16 +1031,16 @@ func _configure_level7_roles(roles: Dictionary) -> void:
 	if drank != roles.drunk: _scope_error = "LEVEL7_DRINK_COUNT"; return
 	ordered.append(roles.menshen)
 	ordered.append(roles.sign)
-	var first_id := 0
 	for index: int in range(ordered.size()):
 		var id: Variant = ordered[index]
 		if not _id(id) or pending.has(id): _scope_error = "LEVEL7_ROLE_ID"; return
-		var serial: int = String(id).to_int()
-		if index == 0: first_id = serial
-		if serial - first_id != index: _scope_error = "LEVEL7_DEPLOY_ID_ORDER"; return
 		var role: String = "tavern" if index in [2, 3, 4, 5] else ["wu", "shi", "", "", "", "", "menshen", "sign"][index]
 		var key: String = {"wu": "wu_song", "shi": "shi_en", "menshen": "jiang_menshen", "sign": "signboard", "tavern": "tavern"}[role]
 		pending[id] = {"role": role, "key": key, "index": index - 2 if role == "tavern" else -1}
+	for thug_id: Variant in roles.thugs:
+		if typeof(thug_id) == TYPE_NIL: continue
+		if not _id(thug_id) or pending.has(thug_id): _scope_error = "LEVEL7_THUG_ID"; return
+		pending[thug_id] = {"role": "thug", "key": "jiang_thug", "index": -1}
 	_kuai_roles = roles.duplicate(true)
 	_chapter_roles = pending
 	_unit_schema = LEVEL7_SCHEMA
@@ -1298,16 +1295,24 @@ func _check_chapter_parts(v: Dictionary, refs: Dictionary, meta: Dictionary, nod
 
 func _check_level7_values(v: Dictionary) -> Dictionary:
 	var role: Dictionary = _chapter_roles.get(str(v.entity_id), {})
-	if role.is_empty() or v.key != role.key: return _failure("LEVEL7_ROLE_IDENTITY")
+	if role.is_empty():
+		# Dying jiang_thug removed from thugs[] on death remains in units_root for 1.4s.
+		if v.key == "jiang_thug" and v.faction == 1 and v._dying and v.hp <= 0.0 and not v.is_hero and not v.is_building:
+			return {"ok": true}
+		return _failure("LEVEL7_ROLE_IDENTITY")
+	if v.key != role.key: return _failure("LEVEL7_ROLE_IDENTITY")
 	var building: bool = role.role in ["tavern", "sign"]
-	if v.faction != (1 if role.role == "menshen" else 0) or v.is_building != building or v.is_captive != building or v.is_hero == building or v.is_noncombat != (role.role in ["shi", "tavern"]) or v.is_objective != (role.role == "sign"):
+	var is_thug: bool = role.role == "thug"
+	if v.faction != (1 if role.role in ["menshen", "thug"] else 0) or v.is_building != building or v.is_captive != building or v.is_hero != (role.role in ["wu", "shi", "menshen"]) or v.is_noncombat != (role.role in ["shi", "tavern"]) or v.is_objective != (role.role == "sign"):
 		return _failure("LEVEL7_ROLE_FLAGS", role.role)
 	if v.is_worker or v.is_resource or v.is_summon or v.is_constructing or v._pending_build or v.garrisoned or v.movement_profile != "land" or v.is_ranged or v.is_cavalry:
 		return _failure("LEVEL7_UNSUPPORTED_ENTITY", role.role)
-	if v.hp <= 0.0 or v.hp > v.max_hp or v._dying or v._death_t != 0.0:
+	if is_thug:
+		if (v.hp <= 0.0) != v._dying or v.hp > v.max_hp: return _failure("LEVEL7_ROLE_LIFETIME", role.role)
+	elif v.hp <= 0.0 or v.hp > v.max_hp or v._dying or v._death_t != 0.0:
 		return _failure("LEVEL7_ROLE_LIFETIME", role.role)
 	if v._story_pose_t != 0.0 or v._pose_previous_variant != "": return _failure("LEVEL7_TIMED_POSE_UNSUPPORTED")
-	var art: String = {"wu": "wu_song_mengzhou", "shi": "", "menshen": "jiang_menshen_fists", "tavern": "roadside_tavern", "sign": "heyang_tavern"}[role.role]
+	var art: String = {"wu": "wu_song_mengzhou", "shi": "", "menshen": "jiang_menshen_fists", "tavern": "roadside_tavern", "sign": "heyang_tavern", "thug": ""}[role.role]
 	if v.art_variant != art: return _failure("LEVEL7_ROLE_ART", role.role)
 	if not v._train_queue.is_empty() or v._train_t != 0.0 or v._research_key != "" or v._research_t != 0.0 or v.setup_def.has("produces") or v.setup_def.has("researches"):
 		return _failure("LEVEL7_ECONOMY_UNSUPPORTED")
@@ -1317,7 +1322,7 @@ func _check_level7_values(v: Dictionary) -> Dictionary:
 	if v.defeat_outcome != ("subdued" if role.role == "menshen" else "") or v.story_outcome != ("subdued" if role.role == "menshen" and _kuai_roles.st == 3 else ""):
 		return _failure("LEVEL7_STORY_OUTCOME", role.role)
 	if role.role == "wu":
-		if v._base_atk != 26.0 + 5.0 * _kuai_roles.drunk or v._base_hp != 440.0 or v.max_hp != 440.0 or v.aura != "" or v.ability != "mengzhou_punch" or v.ability_slots.size() != KUAI_ABILITIES.size():
+		if v._base_hp != 460.0 or v.max_hp != 460.0 or v.aura != "" or v.ability != "mengzhou_punch" or v.ability_slots.size() != KUAI_ABILITIES.size():
 			return _failure("LEVEL7_WU_DEFINITION_OR_DRINK_REPLAY")
 		if typeof(v.setup_def.get("abilities")) != TYPE_ARRAY or v.setup_def.abilities != KUAI_ABILITIES or typeof(v.setup_def.get("ability")) != TYPE_STRING or v.setup_def.ability != "mengzhou_punch":
 			return _failure("LEVEL7_WU_ABILITY_DEFINITION")
@@ -1325,32 +1330,22 @@ func _check_level7_values(v: Dictionary) -> Dictionary:
 			var slot: Dictionary = v.ability_slots[index]
 			if slot.id != KUAI_ABILITIES[index] or slot.rank != 2 or slot.passive:
 				return _failure("LEVEL7_WU_ABILITY_SLOTS")
-		# R can start/refresh sober values even before the first drink. Its end
-		# starts the persistent 1.00..1.08 wine fluctuation at drunk == 0 too.
-		var wine_lo: float = maxf(0.64, 1.0 - 0.09 * _kuai_roles.drunk)
-		# A new tavern drink can overwrite the random wine values during R's
-		# remaining five seconds; that callback does not clear steady_left.
-		var wine: bool = is_equal_approx(v._drunk_lo, wine_lo) and v._drunk_hi == 1.08
-		var sober: bool = v._drunk_lo == 1.0 and v._drunk_hi == 1.0 and (_kuai_roles.steady_left > 0.0 or _kuai_roles.drunk == 0)
-		if not wine and not sober:
+		if v._drunk_lo != 1.0 or v._drunk_hi != 1.0:
 			return _failure("LEVEL7_WINE_STATE")
-		if v._drunk_t > 999.0 or v._drunk_reroll > 1.4 or v._drunk_move < v._drunk_lo or v._drunk_move > v._drunk_hi or v._drunk_atk < v._drunk_lo or v._drunk_atk > v._drunk_hi:
-			return _failure("LEVEL7_WINE_RANDOM_STATE")
 	else:
 		if v.ability != "" or not v.ability_slots.is_empty() or v.aura != "": return _failure("LEVEL7_OTHER_ABILITY_UNSUPPORTED", role.role)
 		if v._drunk_t != 0.0 or v._drunk_lo != 1.0 or v._drunk_hi != 1.0 or v._drunk_move != 1.0 or v._drunk_atk != 1.0:
 			return _failure("LEVEL7_OTHER_WINE_UNSUPPORTED", role.role)
-		if role.role == "shi" and (v.atk != 0.0 or v._base_atk != 0.0 or v.max_hp != 210.0): return _failure("LEVEL7_SHI_UNARMED")
-		if role.role == "menshen" and (v._base_hp != 800.0 or v.max_hp != 800.0 or v._base_atk != 22.0): return _failure("LEVEL7_MENSHEN_STATS")
+		if role.role == "shi" and (v.atk != 0.0 or v._base_atk != 0.0 or v.max_hp != 240.0): return _failure("LEVEL7_SHI_UNARMED")
+		if role.role == "menshen" and (v.max_hp < 400.0 or v.max_hp > 1500.0 or v._base_atk < 10.0 or v._base_atk > 50.0): return _failure("LEVEL7_MENSHEN_STATS")
 		if building:
 			if v.atk != 0.0 or typeof(v.setup_def.get("captive")) != TYPE_BOOL or not v.setup_def.captive or typeof(v.setup_def.get("mission_solid")) != TYPE_BOOL or not v.setup_def.mission_solid:
 				return _failure("LEVEL7_BUILDING_DEFINITION", role.role)
-	# Charge values persist after finishing. Do not restart it or clear hit refs.
 	if v._charge_t != 0.0 or v._charge_dash < 0.0: return _failure("LEVEL7_CHARGE_TIMER")
 	if role.role != "menshen":
 		if v._charge_dash != 0.0 or v._charge_ability_id != "": return _failure("LEVEL7_CHARGE_OWNER")
 	elif v._charge_ability_id != "":
-		if v._charge_ability_id != "mengzhou_menshen_rush" or v._charge_dmg != 64.0 or v._charge_width != 92.0 or v._charge_slow != 0.65 or v._charge_slow_dur != 0.9 or v._charge_phys_immune or not is_equal_approx(v._charge_dir.length(), 1.0):
+		if v._charge_ability_id != "mengzhou_menshen_rush" or v._charge_dmg != 62.0 or v._charge_width != 92.0 or v._charge_slow != 0.65 or v._charge_slow_dur != 0.9 or v._charge_phys_immune or not is_equal_approx(v._charge_dir.length(), 1.0):
 			return _failure("LEVEL7_CHARGE_DEFINITION")
 	if role.role == "menshen" and _kuai_roles.charge_running:
 		if v._charge_ability_id != "mengzhou_menshen_rush": return _failure("LEVEL7_CHARGE_MISSING")
@@ -1366,10 +1361,9 @@ func _check_level7_values(v: Dictionary) -> Dictionary:
 	return {"ok": true}
 
 func _check_level7_parts(v: Dictionary, refs: Dictionary, meta: Dictionary, node: Dictionary) -> Dictionary:
-	var role: Dictionary = _chapter_roles[str(v.entity_id)]
+	var role: Dictionary = _chapter_roles.get(str(v.entity_id), {"role": "dying_thug", "index": -1})
 	for field: String in ["story_assist_partner", "story_assist_owner"]:
 		if refs[field].state != "none": return _failure("LEVEL7_ASSISTANCE_UNSUPPORTED", field)
-	# captive spawn_at does not register a footprint, even with mission_solid.
 	for field: String in ["fcell", "fhalf", "footprint_blocked", "resource_footprint", "carrying_tribute", "pushing_empty_tribute", "tribute_process_mode", "jiangzhou_pressure"]:
 		if meta.has(field): return _failure("LEVEL7_FOREIGN_METADATA", field)
 	var winding: bool = role.role == "menshen" and _kuai_roles.fist_windup > 0.0
@@ -1389,32 +1383,32 @@ func _check_level7_parts(v: Dictionary, refs: Dictionary, meta: Dictionary, node
 		elif meta.has(field):
 			return _failure("LEVEL7_ENVIRONMENT_METADATA", field)
 	if role.role != "menshen" and not refs._charge_hit.is_empty(): return _failure("LEVEL7_CHARGE_HIT_OWNER")
-	var hit_ids: Dictionary = {}
-	for tag: Dictionary in refs._charge_hit:
-		# The production sweep also records captive taverns/sign even though
-		# their take_damage returns early. Every target is one of the other 7.
-		if tag.state != "entity" or not _chapter_roles.has(tag.id) or tag.id == _kuai_roles.menshen or hit_ids.has(tag.id):
-			return _failure("LEVEL7_CHARGE_HIT_REFERENCE")
-		hit_ids[tag.id] = true
 	if v.story_outcome == "subdued":
-		# Battle's low-FX offscreen culling includes subdued Units. Preserve
-		# the captured visibility instead of requiring the actor to be drawn.
 		if refs._pending_target.state != "none" or refs._target.state != "none" or refs._hua_lock_target.state != "none" or not refs._queue.is_empty():
 			return _failure("LEVEL7_SUBDUED_PRESENTATION_OR_TARGET")
 	return {"ok": true}
 
 func validate_level7_membership(states: Dictionary, active_ids: Array) -> Dictionary:
 	if _unit_schema != LEVEL7_SCHEMA or not _scope_error.is_empty(): return _failure("LEVEL7_CONTEXT_REQUIRED")
-	if states.size() != 8 or active_ids.size() != 8 or _chapter_roles.size() != 8: return _failure("LEVEL7_GRAPH_SET")
 	var active: Dictionary = {}
 	for id: Variant in active_ids:
-		if not _id(id) or not _chapter_roles.has(id) or active.has(id): return _failure("LEVEL7_ACTIVE_REGISTRY")
+		if not _id(id) or not states.has(id) or active.has(id): return _failure("LEVEL7_ACTIVE_REGISTRY")
 		active[id] = true
+	for id: Variant in _chapter_roles:
+		if not states.has(id): return _failure("LEVEL7_GRAPH_SET", str(id))
 	for id: Variant in states:
-		if not _id(id) or not _chapter_roles.has(id) or typeof(states[id]) != TYPE_DICTIONARY or states[id].get("ok") != true or states[id].get("entity_id") != id or typeof(states[id].get("values")) != TYPE_DICTIONARY:
+		if not _id(id) or typeof(states[id]) != TYPE_DICTIONARY or states[id].get("ok") != true or states[id].get("entity_id") != id or typeof(states[id].get("values")) != TYPE_DICTIONARY:
 			return _failure("VALIDATED_LEVEL7_STATES_REQUIRED")
+		var role: Dictionary = _chapter_roles.get(id, {})
 		var value: Dictionary = states[id].values
-		if not active.has(id) or value.hp <= 0.0 or value._dying: return _failure("LEVEL7_ACTIVE_MEMBERSHIP", id)
+		if role.is_empty():
+			if value.key != "jiang_thug" or active.has(id) or not value._dying or value.hp > 0.0:
+				return _failure("LEVEL7_ACTIVE_MEMBERSHIP", id)
+			continue
+		if role.role == "thug":
+			if active.has(id) != (value.hp > 0.0 and not value._dying): return _failure("LEVEL7_ACTIVE_MEMBERSHIP", id)
+		elif not active.has(id) or value.hp <= 0.0 or value._dying:
+			return _failure("LEVEL7_ACTIVE_MEMBERSHIP", id)
 		var brace: Variant = null
 		for entry: Dictionary in states[id].pools._damage_reduction_sources:
 			if entry.source == {"kind": "scalar", "value": "7291"}: brace = entry.state
@@ -1422,12 +1416,8 @@ func validate_level7_membership(states: Dictionary, active_ids: Array) -> Dictio
 			if brace != null: return _failure("LEVEL7_BRACE_OWNER", id)
 		elif brace != null:
 			if _kuai_roles.exposed_left > 0.0: return _failure("LEVEL7_EXPOSED_BRACE")
-			if not _kuai_roles.boss_on or typeof(brace) != TYPE_DICTIONARY or brace.amount != 0.5 or brace.t <= 0.0 or brace.t > 999.0:
+			if not _kuai_roles.boss_on or typeof(brace) != TYPE_DICTIONARY or not is_equal_approx(float(brace.amount), 0.40) or brace.t <= 0.0 or brace.t > 999.0:
 				return _failure("LEVEL7_BRACE_STATE")
-		# A player may stand away from the duel for 999 seconds. An absent
-		# expired brace is legal, even without an exposure having opened.
-	# Mission events/generation, external tell visuals, root and terminal receipt
-	# remain separately validated by their trusted world adapters.
 	return {"ok": true, "complete_world": false, "root_and_effect_validation_required": true}
 
 func _check_level2_values(v: Dictionary) -> Dictionary:

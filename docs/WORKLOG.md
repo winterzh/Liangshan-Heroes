@@ -1,5 +1,14 @@
 # 开发日志
 
+## 2026-12-10 第 3 幕《醉打蒋门神》重塑与真 Vulkan 全套验收（C3-3）
+
+结合 ChatGPT 协同评审完成战役重塑主线 **C3-3**（未动 `main`、未上传 Steam）：
+- **第 3 幕《醉打蒋门神》玩法重塑**（[level7_kuaihuolin_short.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level7_kuaihuolin_short.gd)、[run_official_restore_profile.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_official_restore_profile.gd)、[run_campaign_level_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_campaign_level_state.gd)、[run_unit_graph.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_graph.gd)、[run_unit_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_unit_state.gd)、[run_visual_graph.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_visual_graph.gd)、[run_level7_visual_state.gd](file:///d:/AI项目/水浒/开发工程/scripts/run_level7_visual_state.gd)、[campaign_mission.gd](file:///d:/AI项目/水浒/开发工程/scripts/campaign_mission.gd)）：
+  - **紧凑进店与互斥三稳态酒势**：保留 60×38 实景酒肆与支路，将起步前移至 `(14,19)`（4 家饮酒+挑衅 `16.8s`、零喝直冲 `11.0s`）；三家酒望改为互斥稳态增益（烈酒 `+20%` 攻 / 缓酒 `-20%` 受创 / 醒神酒 `-20%` 冷却提速，第四家续碗回血），彻底移除 `0.64` 随机抽风移速并修通 `drunk==0` 全流程。
+  - **「闹酒店」四打手混战 + 施恩外围助威**：启用 `defs.gd` `jiang_thug` 落地 4 名蒋家打手店前清场，新增「施恩 · 递酒助威」（阵外回武松 55 血 + 4s 提速，14s 冷却，绝不抢主角戏份）。
+  - **真走位反击 Boss 战 + 击败即胜**：实装安全落点「玉环步」46px 双侧择优滑步与累计位移判定，兑现「稳住酒势」回血 70 + 6s 真 `+20%` 攻；蒋门神护架 40% 减伤、`4.0s` 节拍与半血一次性二阶段连招（`0.85s`/`0.80s` 预警），躲招破架后「鸳鸯脚」打出 `+55/+75` 破招重创；制服即当场立誓退店还施恩直结（彻底砍除 27s 施恩跑图）。升 `KUAI_ID = "campaign_level7_v2"` 并将 `campaign_level7_v1` 登记入 `RETIRED_CAMPAIGN_PROFILES`。
+- **全套实机验收全绿**：7 门外语补齐 96 条，**5,676/5,676（100.0%，`missing=0 extra=0 ph_mismatch=0 esc_nl=0`）**；`LevelState("level7")`（41 字段）与 `MissionState` PASS；4 路径与策略对照 **20/20 PASS**（躲招反击 **胜·余血 366.5 / 15.9s / 4 破招** vs 纯站撸 **败·0 HP**；4/4 演义印通过 `Intent.validate_result()`）；`campaign_controls` **32/32 PASS**；`1280×720` 真 Vulkan `v2` 两进程存读档（ROAD + SHOWDOWN 恢复、4/4 印落盘）**9/9 + 11/11 PASS（0 报错）**、Build `27252273` `v1` 方案 A 拦截与一键重开 **6/6 + 8/8 PASS（0 报错）**、8 语 UI 巡检 **13/13 PASS（0 报错）**。
+
 ## 2026-12-10 第 2 幕《智取生辰纲》重塑与真 Vulkan 全套验收（C3-2）
 
 结合 ChatGPT 协同评审完成战役重塑主线 **C3-2**（未动 `main`、未上传 Steam）：

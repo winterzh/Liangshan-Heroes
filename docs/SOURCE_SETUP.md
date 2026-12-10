@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-10 战役重塑第 3 幕《醉打蒋门神》提交（C3-3）
+
+在 `codex/sync-20260905-stable` 提交战役重塑 **C3-3**（更新 `scripts/levels/level7_kuaihuolin_short.gd`、`scripts/run_official_restore_profile.gd`、`scripts/run_campaign_level_state.gd`、`scripts/run_unit_graph.gd`、`scripts/run_unit_state.gd`、`scripts/run_visual_graph.gd`、`scripts/run_level7_visual_state.gd`、`scripts/campaign_mission.gd`、7 门外部语种词典与 5 份文档；未动 `main`、未导出成品、未上传 Steam）。实机隔离验证：`manage_locales.py status` 7/7 5,676/5,676 100.0%、`LevelState("level7")` & `MissionState` PASS、4 路径与策略对照 20/20 PASS、`campaign_controls` 32/32 PASS、`1280×720` 真 Vulkan `campaign_level7_v2` 两进程存读档与 4/4 演义印落盘 9/9 + 11/11 PASS（0 报错）、Build `27252273` `campaign_level7_v1` 方案 A 拦截与一键重开 6/6 + 8/8 PASS（0 报错）、8 语 UI 几何巡检 13/13 PASS（0 报错）；临时测试目录已清理。
+
 ## 2026-12-10 战役重塑第 2 幕《智取生辰纲》提交（C3-2）
 
 在 `codex/sync-20260905-stable` 提交战役重塑 **C3-2**（更新 `scripts/levels/level1_huangnigang_short.gd`、`scripts/run_official_restore_profile.gd`、`scripts/run_campaign_level_state.gd`、`scripts/run_unit_graph.gd`、`scripts/run_unit_state.gd`、`scripts/campaign_mission.gd`、7 门外部语种词典与 5 份文档；未动 `main`、未导出成品、未上传 Steam）。实机隔离验证：`manage_locales.py status` 7/7 5,580/5,580 100.0%、`LevelState("level1")` & `MissionState` PASS、4 路径与策略对照 25/25 PASS、`campaign_controls` 32/32 PASS、`1280×720` 真 Vulkan `campaign_level1_v3` 两进程存读档与 4/4 演义印落盘 8/8 + 10/10 PASS（0 报错）、Build `27252273` `campaign_level1_v2` 方案 A 拦截与一键重开 6/6 + 8/8 PASS（0 报错）、8 语 UI 几何巡检 13/13 PASS（0 报错）；临时测试目录已清理。

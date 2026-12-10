@@ -189,7 +189,7 @@ func configure_level7(level_record: Variant, version: String, known: Dictionary,
 	# only state that the short production callbacks change atomically.
 	var level_values: Dictionary = checked.value.values
 	var mission_values: Dictionary = _mission_raw.values
-	var stage_ids := ["road_choice", "road_step_drill", "duel", "return_shop"]
+	var stage_ids := ["road_choice", "tavern_brawl", "duel", "return_shop"]
 	if level_values.controls_generation != mission_values._generation or mission_values.stage_id != stage_ids[level_values.st]: return _failure("KUAI_LEVEL_MISSION_STAGE_PAIR")
 	if level_values.victory or mission_values._result_frozen or _mission_raw.events.has("restore_shop"): return _failure("KUAI_TERMINAL_LEVEL_MISSION")
 	for index: int in checked.value.references.taverns.size():

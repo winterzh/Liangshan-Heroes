@@ -88,7 +88,7 @@ static func check_rows(rows: Array, expected: Dictionary, level_values: Dictiona
 			position = level_values.drill_origin
 		else:
 			if value.kind != level_values.special_kind: return _bad("KUAI_TELL_KIND_PAIR")
-			var progress: float = 1.0 - level_values.fist_windup / (1.6 if value.kind == "heavy" else 1.25)
+			var progress: float = 1.0 - level_values.fist_windup / (0.85 if value.kind == "heavy" else 0.80)
 			if not is_equal_approx(value.progress, progress): return _bad("KUAI_TELL_PROGRESS_PAIR")
 			var distance: float = level_values.rush_from.distance_to(level_values.rush_end)
 			if not is_equal_approx(value.extent, distance): return _bad("KUAI_TELL_EXTENT_PAIR")

@@ -60,10 +60,11 @@ const FIELDS := {
 		"units": "escorts scouts ambush_squad checkpoint_guards bypass_patrol"},
 	"level7": {
 		"int": "drunk st special_index heavy_dodges rush_dodges controls_generation opening_serial step_serial counter_hits",
-		"bool": "boss_on dodged story_step_primed charge_running victory",
-		"float": "smoke_t fist_cd fist_windup steady_left exposed_left", "text": "special_kind",
-		"vec": "fist_at drill_origin rush_from rush_end step_origin",
-		"unit": "wu shi sign menshen", "taverns": "taverns", "external": "fist_marker drill_marker"},
+		"bool": "boss_on dodged story_step_primed charge_running victory phase2_triggered combo_pending",
+		"float": "smoke_t fist_cd fist_windup steady_left exposed_left step_travel shi_cheer_cd steady_atk_bonus cheer_left",
+		"text": "special_kind wine_stance",
+		"vec": "fist_at drill_origin rush_from rush_end step_origin last_wu_pos",
+		"unit": "wu shi sign menshen", "units": "thugs", "taverns": "taverns", "external": "fist_marker drill_marker"},
 	"level8": {
 		"int": "ai_trained ai_spent_gold ai_spent_wood",
 		"bool": "gate_open prison_open rescued signaled reserve_returned pursuit_warned pursuit_sent",

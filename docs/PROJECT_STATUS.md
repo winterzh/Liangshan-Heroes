@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-10 战役重塑第 3 幕《醉打蒋门神》完成全绿（C3-3，推进 C3-4《江州劫法场》）
+
+已完成战役重塑队列 **C3-3**（结合 ChatGPT 协同评审定稿，未动 `main`、未上传 Steam）：重塑 [level7_kuaihuolin_short.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level7_kuaihuolin_short.gd)（`KUAI_ID = "campaign_level7_v2"`，`campaign_level7_v1` 入 `RETIRED_CAMPAIGN_PROFILES`），起步前移缩减空跑（`16.8s` 4 店挑衅 / `11.0s` 零喝直冲）、实装互斥三稳态酒势（零 `0.64` 随机抽风）、启用 `jiang_thug` 补齐「闹酒店」4 打手混战与施恩外围助威、落地玉环步安全滑步 + 稳住酒势真 `+20%` 攻 + 蒋门神 `4.0s` 节拍/半血二阶段连招与破招重创、击败即立誓直结。7 门外语 **5,676/5,676（100.0%）**；4 路径与策略对照 **20/20 PASS**（躲招反击胜余血 `366.5` vs 站撸 `0 HP` 败）、`campaign_controls` **32/32 PASS**、`1280×720` 真 Vulkan `v2` 两进程存读档 **9/9 + 11/11 PASS**、Build `27252273` `v1` 方案 A 拦截与一键重开 **6/6 + 8/8 PASS**、8 语 UI 巡检 **13/13 PASS**（全部 0 报错）。下一步立即推进 **C3-4（第 4 幕《江州劫法场》重塑）**。
+
 ## 2026-12-10 战役重塑第 2 幕《智取生辰纲》完成全绿（C3-2，推进 C3-3《醉打蒋门神》）
 
 已完成战役重塑队列 **C3-2**（结合 ChatGPT 协同评审定稿，未动 `main`、未上传 Steam）：重塑 [level1_huangnigang_short.gd](file:///d:/AI项目/水浒/开发工程/scripts/levels/level1_huangnigang_short.gd)（`HG_ID = "campaign_level1_v3"`，`campaign_level1_v2` 入 `RETIRED_CAMPAIGN_PROFILES`），砍除 40s 开局死等（~8s 盘问 / 6s 白胜落担）、实装三级疑心（40 起疑 / 80 盘查 4.5s 补救窗 + 吴用话术消疑）、并行自动装车不可逆交付（7 车全收拢入西冈口圈）+ 38s 药效渐退杨志挣扎醒转追击，校准阮小五数值并恢复强夺线朴实近战主动技。7 门外语 **5,580/5,580（100.0%）**；4 路径与策略对照 **25/25 PASS**、`campaign_controls` **32/32 PASS**、`1280×720` 真 Vulkan `v3` 两进程存读档与 4/4 印落盘 **8/8 + 10/10 PASS**、Build `27252273` `v2` 方案 A 拦截与一键重开 **6/6 + 8/8 PASS**、8 语 UI 几何巡检 **13/13 PASS**（全部 0 报错）。下一步立即推进 **C3-3（第 3 幕《醉打蒋门神》重塑）**。

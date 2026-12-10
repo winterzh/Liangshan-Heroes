@@ -29,7 +29,7 @@ const LIAN_ID := "campaign_level4_v1"
 const LIAN_CONTEXT := {"mode": "campaign", "level_id": "level4", "waves": 0}
 const LIAN_FLAGS := {"current": 3, "skirmish": false, "skirmish_ai": false, "arena": false, "custom_defense": false, "scenario": false}
 const Lian := preload("res://scripts/levels/level4_lianhuanma_rts.gd")
-const KUAI_ID := "campaign_level7_v1"
+const KUAI_ID := "campaign_level7_v2"
 const CLASSIC_CONTEXT := {"mode": "defense", "level_id": "", "waves": 30}
 const ZHU_CONTEXT := {"mode": "campaign", "level_id": "level3", "waves": 0}
 const HG_CONTEXT := {"mode": "campaign", "level_id": "level1", "waves": 0}
@@ -42,6 +42,7 @@ const PLAYER_CAMPAIGN_CONTEXTS := [ZHU_CONTEXT, LIAN_CONTEXT, DAMING_CONTEXT, GA
 const RETIRED_CAMPAIGN_PROFILES := {
 	"campaign_level6_v1": "level6",
 	"campaign_level1_v2": "level1",
+	"campaign_level7_v1": "level7",
 }
 
 
