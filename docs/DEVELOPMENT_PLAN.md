@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 祝家庄佯攻与偏门时机
+
+祝家庄佯攻玩法已复验完整一轮。从正门施压、守军被调走到回防，顶栏与任务提示均可用于判断偏门机会。及时开门和错过窗口后续办均已验证。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_zhujiazhuang_feint_timing_20261211.json)
+
 ## 2026-12-11 Windows 江州撤离跟随和原地待命
 
 江州撤离流程已复验跟随护卫、原地待命与自动登船。验证覆盖直奔码头和先绕向白龙庙的两种实际移动指令，以及正式版半程解缚档进入同一关卡并继续完成任务。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_jiangzhou_retreat_escort_20261211.json)

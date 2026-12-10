@@ -450,7 +450,7 @@ func on_mission_action(b, action_id: String, _actor) -> void:
 			side_gate.resolve_story("retreated")
 			if b.hud != null and b.hud.has_method("_clear_info_toasts"):
 				b.hud._clear_info_toasts()
-			var during_feint := defense_state == "feint" and _has_feint_guards(b.mission)
+			var during_feint := _feint_seconds_until_return() > 0.0 and _has_feint_guards(b.mission)
 			if during_feint:
 				b.mission.mark("zhu_gate_opened", "正门佯攻牵制生效！孙立趁虚打开偏门，内院门户洞开！")
 				b.mission.mark(FEINT_AT_SIDE, "孙立打开偏门时，正门佯攻正牵制栾廷玉等守军。")
@@ -523,8 +523,8 @@ func _update_inside_shortcut(b) -> void:
 		return
 	var action: Dictionary = b.mission.actions.get(INSIDE_ACTION, {})
 	if not action.is_empty() and not action.done:
-		# 正门佯攻调走守军期间，孙立开偏门加速至 2.5 秒！
-		action["duration"] = 2.5 if (defense_state == "feint" and feint_window > 0.0) else 5.0
+		# 正门佯攻的有效窗口内，孙立开门加速至 2.5 秒。
+		action["duration"] = 2.5 if _feint_seconds_until_return() > 0.0 else 5.0
 	var button: Button = b.mission.find_level_button(SEND_SUN_BUTTON)
 	if opened or not _inside_action_available(b, action):
 		if button != null:
@@ -798,7 +798,7 @@ func _observe_expansion(b) -> void:
 				return
 
 func _commit_gate_defense(b, entrance: Vector2i) -> void:
-	if defense_state == "feint" and entrance == SIDE_GATE:
+	if _feint_seconds_until_return() > 0.0 and entrance == SIDE_GATE:
 		return
 	if defense_state not in ["watch", "feint", "returning"]:
 		return
@@ -860,6 +860,13 @@ func _clear_feint_shifts(mission) -> void:
 	for key: String in FEINT_SHIFTS:
 		mission.events.erase(key)
 
+func _feint_seconds_until_return() -> float:
+	if defense_state != "feint":
+		return 0.0
+	if defense_elapsed > 0.0:
+		return minf(feint_window, maxf(0.0, FEINT_RETREAT_SECONDS - defense_elapsed))
+	return feint_window
+
 func _feint_tick(b, seconds: float) -> void:
 	if not b.mission.has_event(FEINT_RULE) or defense_state not in ["watch", "feint", "returning"] \
 			or gate_defenders.size() > FEINT_SHIFTS.size():
@@ -886,8 +893,9 @@ func _feint_tick(b, seconds: float) -> void:
 	if defense_state == "feint":
 		feint_window = maxf(0.0, feint_window - seconds)
 		defense_elapsed = 0.0 if pressured else defense_elapsed + seconds
-		if defense_elapsed < FEINT_RETREAT_SECONDS and (pressured or feint_window > 0.0):
+		if _feint_seconds_until_return() > 0.0:
 			return
+		var window_expired := feint_window <= 0.0
 		defense_state = "returning"
 		defense_elapsed = 0.0
 		feint_window = 0.0
@@ -896,7 +904,7 @@ func _feint_tick(b, seconds: float) -> void:
 			if b.mission.has_event(FEINT_SHIFTS[index]) and _alive(guard):
 				guard.order_move(b.map.cell_to_world(GATE_DEFENDER_POSTS[index]))
 				guard.set_stance(Unit.STANCE_PASSIVE)
-		b.msg("正门压力解除，栾廷玉等守军回防偏门！可再次佯攻重开窗口。", 5.0)
+		b.msg("佯攻已解除 · 守军正回防偏门" if window_expired else "正门压力解除，栾廷玉等守军回防偏门！可再次佯攻重开窗口。", 5.0)
 		return
 	var available := SquadOrders.survivors(gate_defenders)
 	defense_elapsed = defense_elapsed + seconds if pressured and available.size() >= 2 else 0.0
@@ -1016,10 +1024,11 @@ func unit_tactical_hint(b, u: Unit) -> String:
 		return Localize.text("拆掉外营可断新援与祝彪出击；已出击的庄客仍在场。")
 	if u in resource_guards:
 		return Localize.text("北矿守军。击退后可占领两座富金矿扩军。")
+	var seconds_left := _feint_seconds_until_return()
 	if u == gate:
 		if b.mission.has_event(FEINT_RULE):
-			if defense_state == "feint" and _has_feint_guards(b.mission):
-				return Localize.format_text("正门佯攻生效 · 栾廷玉等已南调（偏门空虚余%d秒）", maxi(1, ceili(feint_window)))
+			if seconds_left > 0.0 and _has_feint_guards(b.mission):
+				return Localize.format_text("正门佯攻生效 · 栾廷玉等已南调（偏门空虚余%d秒）", ceili(seconds_left))
 			if defense_state == "returning" and _has_feint_guards(b.mission):
 				return Localize.text("佯攻已解除 · 守军正回防偏门")
 			if defense_state == "watch" and SquadOrders.survivors(gate_defenders).size() >= 2:
@@ -1027,7 +1036,7 @@ func unit_tactical_hint(b, u: Unit) -> String:
 		return Localize.text("正攻可先用投石车拆箭楼，再让步兵护撞车攻门。")
 	if u == side_gate:
 		if _alive(sun):
-			if defense_state == "feint" and feint_window > 0.0:
+			if seconds_left > 0.0:
 				return Localize.text("偏门守备空虚！速派孙立前往接应，仅需2.5秒即可开门！")
 			return Localize.text("偏门内有栾廷玉等重兵！建议先佯攻正门调兵，再派孙立内应。")
 		if sent_sun:
@@ -1049,10 +1058,10 @@ func _refresh_stage(b) -> void:
 		heading = "第三打 · 破营救人"
 		objective = "摧毁祝家庄大营并进入牢院救出七位好汉（先后顺序不限），完成即直接凯旋！"
 	if not main_breached and not side_open and _alive(sun):
-		var feint := defense_state == "feint" and _has_feint_guards(b.mission)
-		if feint:
+		var seconds_left := _feint_seconds_until_return()
+		if seconds_left > 0.0 and _has_feint_guards(b.mission):
 			heading = "佯攻生效 · 偏门空虚"
-			objective = Localize.format_text("栾廷玉等偏门守军已被引向正门（余%d秒）！速派孙立2.5秒内应开偏门！", maxi(1, ceili(feint_window)))
+			objective = Localize.format_text("栾廷玉等偏门守军已被引向正门（余%d秒）！速派孙立2.5秒内应开偏门！", ceili(seconds_left))
 	if manor_fallen and not prisoners_freed:
 		heading = "营救 · 直奔牢院"
 		objective = "祝家庄大营已毁！带兵清开牢院近身即可自动解救七位好汉并直接凯旋！"
@@ -1188,8 +1197,14 @@ func _finish_ready() -> bool:
 func top_status(b) -> String:
 	if _evacuation_in_danger and not b.mission._expanded:
 		return Localize.text("祝家庄 · 获救好汉遇险 · 查看任务目标")
-	if defense_state == "feint" and feint_window > 0.0 and not inside_open and not main_breached:
-		return Localize.format_text("祝家庄 · 正门佯攻生效！偏门空虚余%d秒", maxi(1, ceili(feint_window)))
+	if not _side_gate_is_open(b) and not main_breached:
+		var seconds_left := _feint_seconds_until_return()
+		if seconds_left > 0.0:
+			return Localize.format_text("祝家庄 · 正门佯攻生效！偏门空虚余%d秒", ceili(seconds_left))
+		if defense_state == "returning" and _has_feint_guards(b.mission):
+			return Localize.text("佯攻已解除 · 守军正回防偏门")
+		if defense_state == "watch" and defense_elapsed > 0.0:
+			return Localize.format_text("祝家庄 · 正门佯攻 %d/%d 秒", [floori(defense_elapsed), int(FEINT_PRESSURE_SECONDS)])
 	var core := "大营已破 · 速救七人" if (manor_fallen and not prisoners_freed) else ("七人已救 · 速破大营" if (prisoners_freed and not manor_fallen) else ("攻庄破营" if stage == "siege" else "调兵探路"))
 	var supply := "南营已断援" if supply_cut else ("祝彪出击中" if (raid_state == "attack" and _raiders_visible(b)) else "南营尚存")
 	return Localize.format_text("祝家庄 · %s · %s · %s", [core, "北矿已夺" if expansion_secured else "北矿待争", supply])

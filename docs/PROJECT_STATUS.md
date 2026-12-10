@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 祝家庄佯攻与偏门时机
+
+Windows 候选已对齐祝家庄的佯攻进度、偏门剩余时间与实际回防。实测能在窗口内快速开门，过期后可让孙立继续原指令。正式版佯攻中途档已通过复验。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_zhujiazhuang_feint_timing_20261211.json)
+
 ## 2026-12-11 Windows 江州撤离跟随和原地待命
 
 江州 Windows 候选已改善救人后的撤离操作。获救者会优先随队前往码头或白龙庙，原地待命、改令移动和码头自动登船已实测。正式版江州中途档续玩通过。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_jiangzhou_retreat_escort_20261211.json)
