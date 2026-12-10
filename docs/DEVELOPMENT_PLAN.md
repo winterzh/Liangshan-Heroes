@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 江州撤离跟随和原地待命
+
+江州撤离流程已复验跟随护卫、原地待命与自动登船。验证覆盖直奔码头和先绕向白龙庙的两种实际移动指令，以及正式版半程解缚档进入同一关卡并继续完成任务。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_jiangzhou_retreat_escort_20261211.json)
+
 ## 2026-12-11 Windows 战役旗标数字和定位提示
 
 战役定位与实地下令的闭环已在江州通过复验。提示中的号码能对应战场旗号，三档镜头缩放都能点数字牌，正式版旧档可继续未完成的解缚。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_flag_badges_20261211.json)

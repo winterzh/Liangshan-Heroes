@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 江州撤离跟随和原地待命
+
+江州 Windows 候选已改善救人后的撤离操作。获救者会优先随队前往码头或白龙庙，原地待命、改令移动和码头自动登船已实测。正式版江州中途档续玩通过。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_jiangzhou_retreat_escort_20261211.json)
+
 ## 2026-12-11 Windows 战役旗标数字和定位提示
 
 Windows 候选可直接右键任务旗号。定位时会在战场上高亮对应的旗标，并显示同号提示。实测江州的正式版旧档从暂停保存、主菜单续玩到原解缚完成。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_flag_badges_20261211.json)

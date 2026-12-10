@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 江州撤离跟随和原地待命
+
+撤离优先级取自护卫当前的手动移动路径。宋戴的原地待命沿用单位原有的手动指令状态，读档字段和关卡档案编号沿用原版。验收记录包含旧包和本地候选的 EXE、PCK 哈希，以及两份旧档副本的哈希。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_jiangzhou_retreat_escort_20261211.json)
+
 ## 2026-12-11 Windows 战役旗标数字和定位提示
 
 数字牌使用旗标现有编号，位置和命中区域共用 `MissionMarker.NUMBER_BADGE`。任务定位只改变镜头和临时高亮。旧档继续按原任务编号及计时恢复。验收记录包含上版候选、本版候选和 Steam 27290244 的 EXE、PCK 哈希。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_flag_badges_20261211.json)

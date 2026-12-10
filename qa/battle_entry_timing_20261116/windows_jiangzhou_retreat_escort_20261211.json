@@ -1,0 +1,388 @@
+{
+  "date_local": "2026-12-11",
+  "base_source": "47dad62d180db30047b110f65bb314a21d0a6bb8",
+  "scope": "Jiangzhou evacuation follow behavior after the two authored rescue actions",
+  "method": {
+    "render": "Native Windows EXE/PCK, Vulkan Forward+, 1280×720, isolated offline Win32 desktop and profiles",
+    "entry": "Normal campaign selection and sortie. Staged the executioner outcomes and placement of the two eligible rescuers, then executed the level's real mission timers to free Song Jiang and Dai Zong.",
+    "comparison": "On the authored west-lane navmesh, checked a nearby worker alone, a closer idle hero, and a farther hero with a real right-click movement order heading toward the dock. The updated build additionally checked a legal detour heading toward Bailong Temple while initially moving farther from the dock.",
+    "stop": "Sent S through the normal battle input handler. Re-ran the follow AI while the unit's ordinary short protection elapsed. Issued a replacement move, let the real movement and task-arrival grace finish, then confirmed following reactivates.",
+    "embark": "Controlled fixture with hostiles retired. From outside the safety area of the authored dock, clicked the existing dock button and let both prisoners follow the real unit paths and embarkment checks.",
+    "compatibility": "Restored an isolated copy of the actual Jiangzhou checkpoint saved in Steam Build 27290244 during the earlier flag badge acceptance. Read the retained rescue progress, unpaused to finish the rescue, and rechecked the checkpoint bytes. No live Steam accounts were used."
+  },
+  "source_hashes": {
+    "scripts/levels/level2_jiangzhou_rts.gd": "686d30c33ed5a808e5f8fc8e2be8da8575d1281755a43e6a286a3e1c8906c3bf"
+  },
+  "package_hashes": {
+    "baseline": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "18f1d42468f4943232a3e2cc5a0fd38b80a0a2f666c0938a41f8467f4da618b3"
+    },
+    "candidate": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "74cbf032bec3b3274ce9a98d298caf46e4946caa0a4867e5d6236e385704a47d"
+    }
+  },
+  "candidate_import_and_export": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 9.515
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 28.755
+    }
+  ],
+  "steam_checkpoint_origin": "windows_campaign_flag_badges_20261211.json",
+  "unchanged_checkpoint_copy_sha256": [
+    "55a5e3945c6e4c5bb498b154cd4fd0792bc817db4b49c09106b251d424a1cdcd",
+    "97341eff95f2e0b6851c877f279788c48f5588b9b1fd436228cc732ba862cf43"
+  ],
+  "runs": {
+    "baseline": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Jiangzhou selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "real Jiangzhou offers both rescues",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "both authored rescue spots have separate playable approaches",
+          "detail": [
+            "(848.0, 624.0)",
+            "(1104.0, 624.0)"
+          ],
+          "passed": true
+        },
+        {
+          "check": "actual mission timers free both prisoners",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "fixture has an open rear position and a farther escort toward the dock",
+          "detail": [
+            "(592.0, 1104.0)",
+            "(624.0, 976.0)",
+            "(432.0, 1296.0)"
+          ],
+          "passed": true
+        },
+        {
+          "check": "worker-only follow behavior matches package",
+          "detail": {
+            "state": 1,
+            "target": "(612.3583, 1022.567)",
+            "worker": "(624.0, 976.0)"
+          },
+          "passed": true
+        },
+        {
+          "check": "moving escort has a legal next waypoint",
+          "detail": "(400.0, 1456.0)",
+          "passed": true
+        },
+        {
+          "check": "player right-click issued a route toward the dock",
+          "detail": "(400.0001, 1456.0)",
+          "passed": true
+        },
+        {
+          "check": "evacuation escort chosen instead of idle rear guard on candidate",
+          "detail": {
+            "actual": "(612.3583, 1022.567)",
+            "moving_escort": "(462.7289, 1259.125)",
+            "rear_guard": "(612.3583, 1022.567)"
+          },
+          "passed": true
+        },
+        {
+          "check": "S issues the real manual Stop command",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Stop is honored by candidate follow AI",
+          "detail": 1,
+          "passed": true
+        }
+      ],
+      "mode": "baseline_escort_v2",
+      "passed": true
+    },
+    "candidate": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign view opens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Jiangzhou selects",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "launches",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Battle arrived",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal combat starts",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "real Jiangzhou offers both rescues",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "both authored rescue spots have separate playable approaches",
+          "detail": [
+            "(848.0, 624.0)",
+            "(1104.0, 624.0)"
+          ],
+          "passed": true
+        },
+        {
+          "check": "actual mission timers free both prisoners",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "fixture has an open rear position and a farther escort toward the dock",
+          "detail": [
+            "(592.0, 1104.0)",
+            "(624.0, 976.0)",
+            "(432.0, 1296.0)"
+          ],
+          "passed": true
+        },
+        {
+          "check": "worker-only follow behavior matches package",
+          "detail": {
+            "state": 0,
+            "target": "(944.0, 592.0)",
+            "worker": "(624.0, 976.0)"
+          },
+          "passed": true
+        },
+        {
+          "check": "moving escort has a legal next waypoint",
+          "detail": "(400.0, 1456.0)",
+          "passed": true
+        },
+        {
+          "check": "player right-click issued a route toward the dock",
+          "detail": "(400.0001, 1456.0)",
+          "passed": true
+        },
+        {
+          "check": "evacuation escort chosen instead of idle rear guard on candidate",
+          "detail": {
+            "actual": "(462.7289, 1259.125)",
+            "moving_escort": "(462.7289, 1259.125)",
+            "rear_guard": "(612.3583, 1022.567)"
+          },
+          "passed": true
+        },
+        {
+          "check": "S issues the real manual Stop command",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Stop is honored by candidate follow AI",
+          "detail": 0,
+          "passed": true
+        },
+        {
+          "check": "Stop remains after the short order protection expires",
+          "detail": "(592.0, 1104.0)",
+          "passed": true
+        },
+        {
+          "check": "player can move again after Stop",
+          "detail": "(560.0, 1168.0)",
+          "passed": true
+        },
+        {
+          "check": "player movement and arrival grace complete normally",
+          "detail": "(560.0001, 1168.0)",
+          "passed": true
+        },
+        {
+          "check": "following resumes when the replacement move finishes",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "a legal temple detour can lead away from the dock first",
+          "detail": "(464.0, 1296.0)",
+          "passed": true
+        },
+        {
+          "check": "player clicked the distinct Bailong Temple route",
+          "detail": "(464.0001, 1296.0)",
+          "passed": true
+        },
+        {
+          "check": "temple detour retains its escort priority",
+          "detail": "(462.7289, 1259.125)",
+          "passed": true
+        },
+        {
+          "check": "two rescued characters can approach the actual boarding radius",
+          "detail": "(464.0, 1456.0)",
+          "passed": true
+        },
+        {
+          "check": "clicked the real dock shortcut with prisoners outside safety zone",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "both prisoners receive the dock order",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "both rescued characters board automatically",
+          "detail": [
+            "embarked",
+            "embarked"
+          ],
+          "passed": true
+        }
+      ],
+      "mode": "packaged_escort_routes_final",
+      "passed": true
+    },
+    "steam_27290244_restore": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "older Jiangzhou checkpoint is available",
+          "detail": "55a5e3945c6e4c5bb498b154cd4fd0792bc817db4b49c09106b251d424a1cdcd",
+          "passed": true
+        },
+        {
+          "check": "Continue Battle is available on the new Windows package",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Continue Battle is on screen",
+          "detail": "[P: (315.0, 128.0), S: (650.0, 48.0)]",
+          "passed": true
+        },
+        {
+          "check": "native Continue action invoked",
+          "detail": {
+            "pressed_signal_fallback": false
+          },
+          "passed": true
+        },
+        {
+          "check": "older checkpoint restores through Continue",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "checkpoint admission succeeded",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "restored battle is the authored Jiangzhou rescue",
+          "detail": "Battle:<Node2D#236978178009>",
+          "passed": true
+        },
+        {
+          "check": "both prisoner flags are still live",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "old checkpoint keeps rescue flags 5 and 6",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "old checkpoint retains the unfinished rescue time",
+          "detail": [
+            0.36,
+            0.0
+          ],
+          "passed": true
+        },
+        {
+          "check": "restored east flag shows the saved partial arc",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "loading leaves the checkpoint bytes intact",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "unpausing completes the original Dai rescue",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "packaged_escort_restore",
+      "passed": true
+    }
+  }
+}

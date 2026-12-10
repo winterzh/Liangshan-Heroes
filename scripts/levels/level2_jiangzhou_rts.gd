@@ -824,23 +824,34 @@ func _rescued_pair_aboard() -> bool:
 func _tick_escort_follow(b) -> void:
 	# 获救的宋江、戴宗若处于待令状态，自动跟随就近护卫前行；玩家手控指令始终优先。
 	var dock_w: Vector2 = b.map.cell_to_world(DOCK)
+	var temple_w: Vector2 = b.map.cell_to_world(BAILONG)
 	for prisoner: Unit in [song_freed, dai_freed]:
 		if not active(prisoner) or prisoner.garrisoned or not _awaiting_player_order(b, prisoner):
 			continue
+		# S 会让单位进入空闲态，但保留玩家的待命指令，直到下一项指令自然结束。
+		if prisoner.manual_order_active or prisoner.manual_order_t > 0.0:
+			continue
+		var prisoner_dock_distance: float = prisoner.position.distance_squared_to(dock_w)
 		# 若已在码头安全区附近，直接进码头登船
-		if prisoner.position.distance_to(dock_w) <= 220.0 and not _enemy_near(b, dock_w, BOARDING_THREAT_RADIUS):
+		if prisoner_dock_distance <= 220.0 * 220.0 and not _enemy_near(b, dock_w, BOARDING_THREAT_RADIUS):
 			prisoner.order_move(dock_w)
 			continue
 		var leader: Unit = null
 		var best_score := INF
 		for u in b.units:
-			if not active(u) or u.faction != 0 or u.is_building or u.is_noncombat or u.garrisoned:
+			if not active(u) or u.faction != Unit.FACTION_LIANG or u.is_building or u.is_noncombat \
+					or u.is_worker or u.is_summon or u.is_captive or u.garrisoned:
 				continue
 			var d: float = prisoner.position.distance_to(u.position)
 			if d < ESCORT_FOLLOW_MIN or d > ESCORT_FOLLOW_MAX:
 				continue
-			# 优先跟正在移动或靠码头更近的好汉
-			var score: float = d - (50.0 if u.is_hero else 0.0) - (40.0 if u.position.distance_to(dock_w) < prisoner.position.distance_to(dock_w) else 0.0)
+			var dock_distance: float = u.position.distance_squared_to(dock_w)
+			var score: float = d - (50.0 if u.is_hero else 0.0) - (40.0 if dock_distance < prisoner_dock_distance else 0.0)
+			if u.manual_order_active and (u._state == Unit.ST_MOVE or u._state == Unit.ST_AMOVE) and not u._path.is_empty():
+				var destination: Vector2 = u._path[-1]
+				if destination.distance_squared_to(dock_w) < dock_distance or (not meeting \
+						and destination.distance_squared_to(temple_w) < u.position.distance_squared_to(temple_w)):
+					score -= ESCORT_FOLLOW_MAX
 			if score < best_score:
 				best_score = score
 				leader = u
