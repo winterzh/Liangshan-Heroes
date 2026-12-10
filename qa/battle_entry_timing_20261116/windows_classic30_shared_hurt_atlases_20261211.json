@@ -1,0 +1,1070 @@
+{
+  "date_local": "2026-12-11",
+  "scope": "Windows Classic 30 defense animation loading",
+  "base_source": "6c18016d6f12ae956705d6324317ec3e55dc8ec1",
+  "candidate_source_sums": {
+    "scripts/art_db.gd": "0a3f9fcc78138260af4c9191cc7cbca0c866ce185c2afe3111546df4bf6decda"
+  },
+  "builds": {
+    "baseline": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "06156c14389553f6267e556187d3093eb073923ee9ce7849c8d45e98a08351e4"
+    },
+    "candidate": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "05351e3029cab912e16444cc22b4e4266059d2d75f28a7cc449e8e21afa78387"
+    }
+  },
+  "frozen_export": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 11.024
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 26.39
+    }
+  ],
+  "method": {
+    "render_configuration": "Windows, Godot 4.6.3, Vulkan Forward+, RTX 4060 Laptop GPU, native 1280×720, 90 FPS cap, hidden desktop",
+    "scenario": "Real menu defense entry and gameplay. Existing 140-invader fixture, six allied heroes and scheduled classic wave 30. Fixed gameplay seed 5088120. Each process samples a 14-second prep window with the battle node paused to keep initial positions reproducible, then samples 14 seconds of normal simulation after a 1-second warmup. The two baseline windows came from the first budget trial on the same machine. The final 320 MiB candidate was then sampled twice with the same probe and scenario.",
+    "visual_contract": "112 lookups over 7 key actors, 4 directions and idle/walk/attack/hurt. Compare ordered texture paths, atlas regions, atlas margins, frame offsets and scale. This checks source selection and framing rather than pixel comparisons or visual judgment of the full battlefield.",
+    "estimate": "The peak staged byte count assumes RGBA8 with a full mip pyramid and covers only unclaimed prepared frames. It is not process RSS or GPU memory.",
+    "scope_limit": "Other jobs on the host are uncontrolled unless the timing log shows a separately isolated run. Wall-time observations describe only this fixture and four short samples. Release acceptance and long-run soak require a separate pass."
+  },
+  "baseline_hurt_load_diagnostic": {
+    "last_wave_frame": {
+      "draw_calls": 1056,
+      "draw_signal_ms": 2.569,
+      "enemy_count": -1,
+      "movers": 146,
+      "ms": 29.571,
+      "new_animations": [
+        "unit|guan_gong|idle|se"
+      ],
+      "physics_prev_ms": 7.39,
+      "physics_ticks": 1,
+      "pre_draw_ms": 27.002,
+      "process_prev_ms": 6.674,
+      "t": 2898.084,
+      "viewport_cpu_ms": 1.17799997329712,
+      "viewport_gpu_ms": 2.11299991607666,
+      "wave": 30,
+      "wave_changed": true
+    },
+    "three_slowest": [
+      {
+        "draw_calls": 1448,
+        "draw_signal_ms": 2.0,
+        "enemy_count": 169,
+        "movers": 178,
+        "ms": 110.511,
+        "new_animations": [
+          "unit|guan_dao|hurt|nw",
+          "unit|guan_gong|hurt|nw",
+          "unit|guan_dao|hurt|se",
+          "legacy|shi_wengong|hurt",
+          "unit|shi_wengong|hurt|nw",
+          "ordinary_character|res://assets/anim/character_traits_v5_wu_song_gait_walk_se.tres",
+          "unit|guan_gong|walk|sw",
+          "unit|guan_gong|walk|ne"
+        ],
+        "physics_prev_ms": 15.575,
+        "physics_ticks": 1,
+        "pre_draw_ms": 108.511,
+        "process_prev_ms": 78.095,
+        "t": 3609.355,
+        "viewport_cpu_ms": 1.68799996376038,
+        "viewport_gpu_ms": 2.92899990081787,
+        "wave": 30,
+        "wave_changed": false
+      },
+      {
+        "draw_calls": 1052,
+        "draw_signal_ms": 1.692,
+        "enemy_count": 177,
+        "movers": 183,
+        "ms": 82.372,
+        "new_animations": [
+          "ordinary_character|res://assets/anim/character_traits_v2_gongsun_sheng_daily_attack_nw.tres"
+        ],
+        "physics_prev_ms": 7.39,
+        "physics_ticks": 1,
+        "pre_draw_ms": 80.68,
+        "process_prev_ms": 6.674,
+        "t": 3032.373,
+        "viewport_cpu_ms": 1.29900002479553,
+        "viewport_gpu_ms": 2.2039999961853,
+        "wave": 30,
+        "wave_changed": false
+      },
+      {
+        "draw_calls": 1413,
+        "draw_signal_ms": 2.376,
+        "enemy_count": -1,
+        "movers": 128,
+        "ms": 38.996,
+        "new_animations": [
+          "ordinary_character|res://assets/anim/character_traits_v7_wu_song_combat_attack_se.tres"
+        ],
+        "physics_prev_ms": 6.411,
+        "physics_ticks": 1,
+        "pre_draw_ms": 36.62,
+        "process_prev_ms": 12.015,
+        "t": 6400.977,
+        "viewport_cpu_ms": 1.43299996852875,
+        "viewport_gpu_ms": 2.5460000038147,
+        "wave": 30,
+        "wave_changed": false
+      }
+    ],
+    "slowest_infantry_hurt_first_use_ms": 110.511,
+    "infantry_hurt_first_use_per_frame_ms": [
+      110.511,
+      15.492,
+      13.283,
+      15.076
+    ],
+    "slow_frames_with_new_animations": 2
+  },
+  "medians_across_two_runs_per_package": {
+    "baseline": {
+      "prep": {
+        "p95": 12.339,
+        "p99": 13.221,
+        "max": 219.3185,
+        "over50": 1.5
+      },
+      "combat": {
+        "p95": 18.283,
+        "p99": 22.9285,
+        "max": 112.57499999999999,
+        "over50": 2.0
+      }
+    },
+    "candidate": {
+      "prep": {
+        "p95": 12.395,
+        "p99": 13.408000000000001,
+        "max": 203.0395,
+        "over50": 1.0
+      },
+      "combat": {
+        "p95": 19.0425,
+        "p99": 25.3355,
+        "max": 100.446,
+        "over50": 3.0
+      }
+    }
+  },
+  "windows": [
+    {
+      "window": "baseline_final1",
+      "candidate": false,
+      "prep": {
+        "frames": {
+          "count": 1236,
+          "max": 214.617,
+          "over50": 2,
+          "p95": 12.323,
+          "p99": 13.109
+        },
+        "peak_prepared_bytes": 536578951,
+        "pool": {
+          "hurt_directions": 0,
+          "paths": 29,
+          "unique_backing_textures": 53,
+          "unique_texture_bytes": 364696026
+        }
+      },
+      "combat": {
+        "count": 1225,
+        "max": 110.511,
+        "over50": 2,
+        "p95": 18.271,
+        "p99": 22.547
+      },
+      "last_wave_frame": {
+        "draw_calls": 1056,
+        "draw_signal_ms": 2.569,
+        "enemy_count": -1,
+        "movers": 146,
+        "ms": 29.571,
+        "new_animations": [
+          "unit|guan_gong|idle|se"
+        ],
+        "physics_prev_ms": 7.39,
+        "physics_ticks": 1,
+        "pre_draw_ms": 27.002,
+        "process_prev_ms": 6.674,
+        "t": 2898.084,
+        "viewport_cpu_ms": 1.17799997329712,
+        "viewport_gpu_ms": 2.11299991607666,
+        "wave": 30,
+        "wave_changed": true
+      },
+      "three_slowest": [
+        {
+          "draw_calls": 1448,
+          "draw_signal_ms": 2.0,
+          "enemy_count": 169,
+          "movers": 178,
+          "ms": 110.511,
+          "new_animations": [
+            "unit|guan_dao|hurt|nw",
+            "unit|guan_gong|hurt|nw",
+            "unit|guan_dao|hurt|se",
+            "legacy|shi_wengong|hurt",
+            "unit|shi_wengong|hurt|nw",
+            "ordinary_character|res://assets/anim/character_traits_v5_wu_song_gait_walk_se.tres",
+            "unit|guan_gong|walk|sw",
+            "unit|guan_gong|walk|ne"
+          ],
+          "physics_prev_ms": 15.575,
+          "physics_ticks": 1,
+          "pre_draw_ms": 108.511,
+          "process_prev_ms": 78.095,
+          "t": 3609.355,
+          "viewport_cpu_ms": 1.68799996376038,
+          "viewport_gpu_ms": 2.92899990081787,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1052,
+          "draw_signal_ms": 1.692,
+          "enemy_count": 177,
+          "movers": 183,
+          "ms": 82.372,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v2_gongsun_sheng_daily_attack_nw.tres"
+          ],
+          "physics_prev_ms": 7.39,
+          "physics_ticks": 1,
+          "pre_draw_ms": 80.68,
+          "process_prev_ms": 6.674,
+          "t": 3032.373,
+          "viewport_cpu_ms": 1.29900002479553,
+          "viewport_gpu_ms": 2.2039999961853,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1413,
+          "draw_signal_ms": 2.376,
+          "enemy_count": -1,
+          "movers": 128,
+          "ms": 38.996,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v7_wu_song_combat_attack_se.tres"
+          ],
+          "physics_prev_ms": 6.411,
+          "physics_ticks": 1,
+          "pre_draw_ms": 36.62,
+          "process_prev_ms": 12.015,
+          "t": 6400.977,
+          "viewport_cpu_ms": 1.43299996852875,
+          "viewport_gpu_ms": 2.5460000038147,
+          "wave": 30,
+          "wave_changed": false
+        }
+      ],
+      "slowest_infantry_hurt_first_use_ms": 110.511,
+      "infantry_hurt_first_use_per_frame_ms": [
+        110.511,
+        15.492,
+        13.283,
+        15.076
+      ],
+      "slow_frames_with_new_animations": 2,
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal battle tick scheduled the actual upcoming wave",
+          "detail": 29,
+          "passed": true
+        },
+        {
+          "check": "prefetched textures remain within budget",
+          "detail": 536578951,
+          "passed": true
+        },
+        {
+          "check": "last wave and sustained combat",
+          "detail": 1225,
+          "passed": true
+        },
+        {
+          "check": "unused warmed frames released on battle exit",
+          "detail": null,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "window": "packaged_final1",
+      "candidate": true,
+      "prep": {
+        "frames": {
+          "count": 1247,
+          "max": 179.887,
+          "over50": 1,
+          "p95": 12.31,
+          "p99": 13.281
+        },
+        "peak_prepared_bytes": 331671342,
+        "pool": {
+          "hurt_directions": 8,
+          "paths": 41,
+          "unique_backing_textures": 44,
+          "unique_texture_bytes": 331671342
+        }
+      },
+      "combat": {
+        "count": 1144,
+        "max": 103.113,
+        "over50": 3,
+        "p95": 19.822,
+        "p99": 27.5
+      },
+      "last_wave_frame": {
+        "draw_calls": 1056,
+        "draw_signal_ms": 2.961,
+        "enemy_count": -1,
+        "movers": 146,
+        "ms": 24.949,
+        "new_animations": [
+          "unit|guan_gong|idle|se"
+        ],
+        "physics_prev_ms": 7.344,
+        "physics_ticks": 1,
+        "pre_draw_ms": 21.988,
+        "process_prev_ms": 7.487,
+        "t": 2885.685,
+        "viewport_cpu_ms": 0.945999979972839,
+        "viewport_gpu_ms": 0.458999991416931,
+        "wave": 30,
+        "wave_changed": true
+      },
+      "three_slowest": [
+        {
+          "draw_calls": 1033,
+          "draw_signal_ms": 2.256,
+          "enemy_count": 177,
+          "movers": 183,
+          "ms": 103.113,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v2_gongsun_sheng_daily_attack_nw.tres"
+          ],
+          "physics_prev_ms": 7.344,
+          "physics_ticks": 4,
+          "pre_draw_ms": 100.857,
+          "process_prev_ms": 7.487,
+          "t": 3085.845,
+          "viewport_cpu_ms": 0.950999975204468,
+          "viewport_gpu_ms": 0.465000003576279,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1052,
+          "draw_signal_ms": 2.649,
+          "enemy_count": 177,
+          "movers": 183,
+          "ms": 84.915,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v7_wu_song_combat_attack_ne.tres",
+            "unit|hua_rong|attack|se",
+            "unit|guan_gong|idle|sw",
+            "unit|guan_gong|attack|sw",
+            "unit|guan_gong|attack|se",
+            "unit|guan_gong|idle|ne",
+            "unit|guan_gong|attack|ne"
+          ],
+          "physics_prev_ms": 7.344,
+          "physics_ticks": 1,
+          "pre_draw_ms": 82.266,
+          "process_prev_ms": 7.487,
+          "t": 2982.732,
+          "viewport_cpu_ms": 1.15199995040894,
+          "viewport_gpu_ms": 0.467999994754791,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1006,
+          "draw_signal_ms": 1.932,
+          "enemy_count": 73,
+          "movers": 82,
+          "ms": 82.361,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v5_wu_song_gait_walk_sw.tres"
+          ],
+          "physics_prev_ms": 6.547,
+          "physics_ticks": 1,
+          "pre_draw_ms": 80.429,
+          "process_prev_ms": 22.965,
+          "t": 13098.635,
+          "viewport_cpu_ms": 1.86199998855591,
+          "viewport_gpu_ms": 1.98099994659424,
+          "wave": 30,
+          "wave_changed": false
+        }
+      ],
+      "slowest_infantry_hurt_first_use_ms": 30.072,
+      "infantry_hurt_first_use_per_frame_ms": [
+        30.072,
+        23.24,
+        17.025,
+        18.32,
+        22.122
+      ],
+      "slow_frames_with_new_animations": 3,
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal battle tick scheduled the actual upcoming wave",
+          "detail": 29,
+          "passed": true
+        },
+        {
+          "check": "prefetched textures remain within budget",
+          "detail": 331671342,
+          "passed": true
+        },
+        {
+          "check": "each of the eight infantry hurt animations is prepared or already decoded",
+          "detail": {
+            "hurt_directions": 8,
+            "paths": 41,
+            "unique_backing_textures": 44,
+            "unique_texture_bytes": 331671342
+          },
+          "passed": true
+        },
+        {
+          "check": "staged bytes account for each backing texture only once",
+          "detail": {
+            "hurt_directions": 8,
+            "paths": 41,
+            "unique_backing_textures": 44,
+            "unique_texture_bytes": 331671342
+          },
+          "passed": true
+        },
+        {
+          "check": "last wave and sustained combat",
+          "detail": 1144,
+          "passed": true
+        },
+        {
+          "check": "unused warmed frames released on battle exit",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "two directional frames charge a single backing atlas",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "releasing the first direction retains the shared charge",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "releasing the last direction frees the atlas charge",
+          "detail": null,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "window": "packaged_final2",
+      "candidate": true,
+      "prep": {
+        "frames": {
+          "count": 1243,
+          "max": 226.192,
+          "over50": 1,
+          "p95": 12.48,
+          "p99": 13.535
+        },
+        "peak_prepared_bytes": 331671342,
+        "pool": {
+          "hurt_directions": 8,
+          "paths": 41,
+          "unique_backing_textures": 44,
+          "unique_texture_bytes": 331671342
+        }
+      },
+      "combat": {
+        "count": 1227,
+        "max": 97.779,
+        "over50": 3,
+        "p95": 18.263,
+        "p99": 23.171
+      },
+      "last_wave_frame": {
+        "draw_calls": 1056,
+        "draw_signal_ms": 2.309,
+        "enemy_count": -1,
+        "movers": 146,
+        "ms": 25.042,
+        "new_animations": [
+          "unit|guan_gong|idle|se"
+        ],
+        "physics_prev_ms": 7.242,
+        "physics_ticks": 1,
+        "pre_draw_ms": 22.733,
+        "process_prev_ms": 8.396,
+        "t": 2882.506,
+        "viewport_cpu_ms": 0.53600001335144,
+        "viewport_gpu_ms": 2.1029999256134,
+        "wave": 30,
+        "wave_changed": true
+      },
+      "three_slowest": [
+        {
+          "draw_calls": 1033,
+          "draw_signal_ms": 1.953,
+          "enemy_count": 177,
+          "movers": 183,
+          "ms": 97.779,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v2_gongsun_sheng_daily_attack_nw.tres"
+          ],
+          "physics_prev_ms": 7.242,
+          "physics_ticks": 4,
+          "pre_draw_ms": 95.826,
+          "process_prev_ms": 8.396,
+          "t": 3070.901,
+          "viewport_cpu_ms": 1.17999994754791,
+          "viewport_gpu_ms": 2.12599992752075,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1052,
+          "draw_signal_ms": 2.495,
+          "enemy_count": 177,
+          "movers": 183,
+          "ms": 76.691,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v7_wu_song_combat_attack_ne.tres",
+            "unit|hua_rong|attack|se",
+            "unit|guan_gong|idle|sw",
+            "unit|guan_gong|attack|sw",
+            "unit|guan_gong|attack|se",
+            "unit|guan_gong|idle|ne",
+            "unit|guan_gong|attack|ne"
+          ],
+          "physics_prev_ms": 7.242,
+          "physics_ticks": 1,
+          "pre_draw_ms": 74.196,
+          "process_prev_ms": 8.396,
+          "t": 2973.122,
+          "viewport_cpu_ms": 0.754000008106232,
+          "viewport_gpu_ms": 2.83400011062622,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1006,
+          "draw_signal_ms": 1.789,
+          "enemy_count": 73,
+          "movers": 82,
+          "ms": 64.849,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v5_wu_song_gait_walk_sw.tres"
+          ],
+          "physics_prev_ms": 4.968,
+          "physics_ticks": 1,
+          "pre_draw_ms": 63.06,
+          "process_prev_ms": 26.575,
+          "t": 13075.788,
+          "viewport_cpu_ms": 0.783999979496002,
+          "viewport_gpu_ms": 0.465000003576279,
+          "wave": 30,
+          "wave_changed": false
+        }
+      ],
+      "slowest_infantry_hurt_first_use_ms": 20.386,
+      "infantry_hurt_first_use_per_frame_ms": [
+        20.386,
+        15.485,
+        12.957,
+        13.074,
+        16.648
+      ],
+      "slow_frames_with_new_animations": 3,
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal battle tick scheduled the actual upcoming wave",
+          "detail": 29,
+          "passed": true
+        },
+        {
+          "check": "prefetched textures remain within budget",
+          "detail": 331671342,
+          "passed": true
+        },
+        {
+          "check": "each of the eight infantry hurt animations is prepared or already decoded",
+          "detail": {
+            "hurt_directions": 8,
+            "paths": 41,
+            "unique_backing_textures": 44,
+            "unique_texture_bytes": 331671342
+          },
+          "passed": true
+        },
+        {
+          "check": "staged bytes account for each backing texture only once",
+          "detail": {
+            "hurt_directions": 8,
+            "paths": 41,
+            "unique_backing_textures": 44,
+            "unique_texture_bytes": 331671342
+          },
+          "passed": true
+        },
+        {
+          "check": "last wave and sustained combat",
+          "detail": 1227,
+          "passed": true
+        },
+        {
+          "check": "unused warmed frames released on battle exit",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "two directional frames charge a single backing atlas",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "releasing the first direction retains the shared charge",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "releasing the last direction frees the atlas charge",
+          "detail": null,
+          "passed": true
+        }
+      ]
+    },
+    {
+      "window": "baseline_final2",
+      "candidate": false,
+      "prep": {
+        "frames": {
+          "count": 1243,
+          "max": 224.02,
+          "over50": 1,
+          "p95": 12.355,
+          "p99": 13.333
+        },
+        "peak_prepared_bytes": 536578951,
+        "pool": {
+          "hurt_directions": 0,
+          "paths": 29,
+          "unique_backing_textures": 53,
+          "unique_texture_bytes": 364696026
+        }
+      },
+      "combat": {
+        "count": 1201,
+        "max": 114.639,
+        "over50": 2,
+        "p95": 18.295,
+        "p99": 23.31
+      },
+      "last_wave_frame": {
+        "draw_calls": 1056,
+        "draw_signal_ms": 1.988,
+        "enemy_count": -1,
+        "movers": 146,
+        "ms": 24.598,
+        "new_animations": [
+          "unit|guan_gong|idle|se"
+        ],
+        "physics_prev_ms": 6.981,
+        "physics_ticks": 1,
+        "pre_draw_ms": 22.61,
+        "process_prev_ms": 5.932,
+        "t": 2883.826,
+        "viewport_cpu_ms": 0.940999984741211,
+        "viewport_gpu_ms": 1.98599994182587,
+        "wave": 30,
+        "wave_changed": true
+      },
+      "three_slowest": [
+        {
+          "draw_calls": 1452,
+          "draw_signal_ms": 2.772,
+          "enemy_count": 169,
+          "movers": 178,
+          "ms": 114.639,
+          "new_animations": [
+            "unit|guan_dao|hurt|nw",
+            "unit|guan_gong|hurt|nw",
+            "unit|guan_dao|hurt|se",
+            "legacy|shi_wengong|hurt",
+            "unit|shi_wengong|hurt|nw",
+            "ordinary_character|res://assets/anim/character_traits_v5_wu_song_gait_walk_se.tres",
+            "unit|guan_gong|walk|sw",
+            "unit|guan_gong|walk|ne"
+          ],
+          "physics_prev_ms": 16.574,
+          "physics_ticks": 1,
+          "pre_draw_ms": 111.867,
+          "process_prev_ms": 6.221,
+          "t": 3586.716,
+          "viewport_cpu_ms": 0.819999992847443,
+          "viewport_gpu_ms": 2.80800008773804,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1052,
+          "draw_signal_ms": 1.567,
+          "enemy_count": 177,
+          "movers": 183,
+          "ms": 93.128,
+          "new_animations": [
+            "ordinary_character|res://assets/anim/character_traits_v2_gongsun_sheng_daily_attack_nw.tres"
+          ],
+          "physics_prev_ms": 16.574,
+          "physics_ticks": 2,
+          "pre_draw_ms": 91.561,
+          "process_prev_ms": 6.221,
+          "t": 3028.206,
+          "viewport_cpu_ms": 1.29299998283386,
+          "viewport_gpu_ms": 2.01799988746643,
+          "wave": 30,
+          "wave_changed": false
+        },
+        {
+          "draw_calls": 1444,
+          "draw_signal_ms": 2.493,
+          "enemy_count": 169,
+          "movers": 178,
+          "ms": 45.287,
+          "physics_prev_ms": 16.574,
+          "physics_ticks": 7,
+          "pre_draw_ms": 42.794,
+          "process_prev_ms": 6.221,
+          "t": 3632.003,
+          "viewport_cpu_ms": 0.728999972343445,
+          "viewport_gpu_ms": 3.44600009918213,
+          "wave": 30,
+          "wave_changed": false
+        }
+      ],
+      "slowest_infantry_hurt_first_use_ms": 114.639,
+      "infantry_hurt_first_use_per_frame_ms": [
+        114.639,
+        24.384,
+        11.353,
+        15.953
+      ],
+      "slow_frames_with_new_animations": 2,
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal battle tick scheduled the actual upcoming wave",
+          "detail": 29,
+          "passed": true
+        },
+        {
+          "check": "prefetched textures remain within budget",
+          "detail": 536578951,
+          "passed": true
+        },
+        {
+          "check": "last wave and sustained combat",
+          "detail": 1201,
+          "passed": true
+        },
+        {
+          "check": "unused warmed frames released on battle exit",
+          "detail": null,
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "visual_parity": {
+    "lookups": 112,
+    "nonempty_lookups": 108,
+    "ordered_frames": 328,
+    "maps_equal": true
+  },
+  "restore_qa": {
+    "source_build": 27290244,
+    "checks": [
+      {
+        "check": "startup",
+        "detail": {
+          "ok": true,
+          "progress_recovered": 0,
+          "settlement_authorized": false,
+          "startup_checked": true
+        },
+        "passed": true
+      },
+      {
+        "check": "continued real stock save from menu",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "battle reached",
+        "detail": {
+          "generation": 1,
+          "ok": true,
+          "paused": true,
+          "steam_credit": false
+        },
+        "passed": true
+      },
+      {
+        "check": "classic 30 identity",
+        "detail": {
+          "level_id": "",
+          "mode": "defense",
+          "waves": 30
+        },
+        "passed": true
+      },
+      {
+        "check": "normal combat phase",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "old timer and wave retained",
+        "detail": 22.0,
+        "passed": true
+      },
+      {
+        "check": "restored battle keeps simulating after resume",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "old save immediately forecasts wave 12",
+        "detail": {
+          "panel": true,
+          "paused": false,
+          "shown": true
+        },
+        "passed": true
+      },
+      {
+        "check": "real click centers lane 1 without orders or fog change",
+        "detail": {
+          "actual": "(0.0, 1040.0)",
+          "expected": "(0.0, 1040.0)",
+          "target": "(0.0, 1040.0)"
+        },
+        "passed": true
+      },
+      {
+        "check": "restored battle schedules the restored upcoming wave without a restart",
+        "detail": null,
+        "passed": true
+      }
+    ],
+    "unchanged_records": [
+      {
+        "sha256": "23cfff057e08f9c57fa1fcc9f9ae0e48be62e58ae09f57443f6263db98511384",
+        "bytes": 3927194
+      },
+      {
+        "sha256": "5f78311f0d9528faae45ecb2c3f53399bb60034bae019d7567be4e403508cafa",
+        "bytes": 513
+      }
+    ]
+  }
+}
