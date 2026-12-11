@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 战役选关与聚义录翻页
+
+Windows 候选的八幕选关与聚义录检查 52 项、主菜单键盘检查 34 项、正式 Build 27290244 的经典 30 波旧档续玩检查 8 项均通过。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_chapter_navigation_20261211.json)
+
 ## 2026-12-11 Windows 闲置工人批量派工
 
 经典 30 波中，三名闲置工人已验一次选中并派去采集，其他人的采集、施工和维修目标均保留。已复验八种显示语言及正式版旧档续玩。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_idle_worker_selection_20261211.json)

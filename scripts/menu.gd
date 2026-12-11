@@ -902,14 +902,11 @@ func _show_story(selected_index := -1) -> void:
 	if OS.get_name() == "Windows":
 		_watch_picker_focus(map_view, prev_focus)
 	map_view.chapter_selected.connect(_open_campaign_briefing)
-	map_view.card_grid_requested.connect(func() -> void:
-		if is_instance_valid(map_view):
-			map_view.queue_free()
-		_show_story_cards())
+	map_view.card_grid_requested.connect(_show_story_cards.bind(map_view))
 	_prefetch_picker_surfaces(map_view, Campaign.STORY_ORDER)
 
 
-func _show_story_cards() -> void:
+func _show_story_cards(selected_slot: int, map_view: Control) -> void:
 	var ov := _mk_overlay("剧情模式 · 八幕战役", null, 1080.0)
 	var overlay: ColorRect = ov[0]
 	var box: VBoxContainer = ov[1]
@@ -929,16 +926,16 @@ func _show_story_cards() -> void:
 		rec_btn.add_theme_font_size_override("font_size", 17)
 		rec_btn.add_theme_color_override("font_color", UITheme.COMPLETE)
 		Localize.bind_format(rec_btn, "▶ 推荐下一幕 · 第 %d 幕 %s", [Campaign.story_number(rec_idx), rec_info["title"]])
-		rec_btn.pressed.connect(_open_campaign_briefing.bind(rec_idx))
+		rec_btn.pressed.connect(func() -> void:
+			map_view._select_slot(Campaign.STORY_ORDER.find(String(rec_info["id"])))
+			_open_campaign_briefing(rec_idx))
 		top_actions.add_child(rec_btn)
 	var to_map := Button.new()
 	to_map.name = "OpenStoryMapBtn"
 	to_map.custom_minimum_size = Vector2(200, 40)
 	to_map.add_theme_font_size_override("font_size", 16)
 	Localize.bind_text(to_map, "🗺 切换战役舆图")
-	to_map.pressed.connect(func() -> void:
-		overlay.queue_free()
-		_show_story())
+	to_map.pressed.connect(overlay.queue_free)
 	top_actions.add_child(to_map)
 
 	var rule := Label.new()
@@ -971,6 +968,7 @@ func _show_story_cards() -> void:
 
 	var per_row := 4
 	var n := Campaign.LEVELS.size()
+	var selected_card: Button
 	var i := 0
 	while i < n:
 		var row := HBoxContainer.new()
@@ -980,11 +978,18 @@ func _show_story_cards() -> void:
 		for _k in range(per_row):
 			if i >= n:
 				break
-			row.add_child(_make_card(Campaign.story_indices()[i], rec_idx))
+			var card := _make_card(Campaign.story_indices()[i], rec_idx)
+			row.add_child(card)
+			var action := card.find_child("ChapterAction", true, false) as Button
+			action.focus_entered.connect(map_view._select_slot.bind(i))
+			if i == selected_slot:
+				selected_card = action
 			i += 1
 
 	_add_back(box, overlay)
-	_focus_mode_picker(overlay, box.find_next_valid_focus())
+	_focus_mode_picker(overlay, selected_card)
+	map_view.hide()
+	overlay.tree_exiting.connect(map_view.show)
 	_prefetch_picker_surfaces(overlay, Campaign.STORY_ORDER)
 
 
@@ -1508,6 +1513,7 @@ func _make_card(i: int, recommended_idx := -1) -> Control:
 	vb.add_child(spacer)
 
 	var btn := Button.new()
+	btn.name = "ChapterAction"
 	if not Campaign.implemented(i):
 		btn.text = "敬请期待"
 		btn.disabled = true

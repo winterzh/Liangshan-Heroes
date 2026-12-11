@@ -316,4 +316,21 @@ func _build() -> void:
 	back_btn.add_theme_font_size_override("font_size", 15 if Localize.is_wide_locale() else 16)
 	back_btn.pressed.connect(_close)
 	footer.add_child(back_btn)
+	if OS.get_name() == "Windows":
+		back_btn.gui_input.connect(_scroll_from_keyboard.bind(scroll, back_btn))
 	back_btn.grab_focus()
+
+
+func _scroll_from_keyboard(event: InputEvent, scroll: ScrollContainer, button: Button) -> void:
+	if not event is InputEventKey or not event.pressed:
+		return
+	var bar := scroll.get_v_scroll_bar()
+	match event.keycode:
+		KEY_UP: scroll.scroll_vertical -= 40
+		KEY_DOWN: scroll.scroll_vertical += 40
+		KEY_PAGEUP: scroll.scroll_vertical -= int(bar.page)
+		KEY_PAGEDOWN: scroll.scroll_vertical += int(bar.page)
+		KEY_HOME: scroll.scroll_vertical = 0
+		KEY_END: scroll.scroll_vertical = int(bar.max_value)
+		_: return
+	button.accept_event()

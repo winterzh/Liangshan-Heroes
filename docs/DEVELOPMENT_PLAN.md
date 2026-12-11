@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 战役选关与聚义录翻页
+
+已逐幕走通舆图、卡片、简报和返回操作，并验证键盘可单独翻阅聚义录。候选同时通过原有主菜单和驻守战旧档回归。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_chapter_navigation_20261211.json)
+
 ## 2026-12-11 Windows 闲置工人批量派工
 
 Windows 派工已验普通轮选、Shift 批量派工、改键和旧档。全选时保留当前观察位置，资源栏人数会随工人实际接单情况更新。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_idle_worker_selection_20261211.json)

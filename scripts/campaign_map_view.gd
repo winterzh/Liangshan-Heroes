@@ -3,7 +3,7 @@ extends ColorRect
 ## 1280x720 北宋水墨舆图画卷 + 固定尺寸头像徽章节点（8 语绝对零重叠）+ 宽幅底部章回卷宗栏。
 
 signal chapter_selected(level_index: int)
-signal card_grid_requested
+signal card_grid_requested(selected_slot: int)
 signal closed
 
 const Chronicle := preload("res://scripts/campaign_chronicle.gd")
@@ -13,6 +13,7 @@ var _menu_owner: Node = null
 var _recommended_idx := 0
 var _selected_story_slot := 0
 var _node_buttons: Array[Button] = []
+var _map_content: MarginContainer
 var _canvas: Control
 var _dossier_portrait: TextureRect
 var _dossier_title: Label
@@ -44,7 +45,7 @@ func _ready() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return
-	if get_node_or_null("CampaignChronicle") != null:
+	if not is_visible_in_tree() or focus_behavior_recursive == Control.FOCUS_BEHAVIOR_DISABLED or get_node_or_null("CampaignChronicle") != null:
 		return
 	match event.keycode:
 		KEY_ESCAPE:
@@ -73,15 +74,21 @@ func _open_selected_briefing() -> void:
 		chapter_selected.emit(idx)
 
 
-func _open_chronicle() -> void:
+func _open_chronicle(opener: Button) -> void:
 	if get_node_or_null("CampaignChronicle") != null:
 		return
 	var ch = Chronicle.new()
+	if OS.get_name() == "Windows":
+		_map_content.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+		ch.closed.connect(func() -> void:
+			_map_content.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+			opener.grab_focus())
 	add_child(ch)
 
 
 func _build() -> void:
 	var margin := MarginContainer.new()
+	_map_content = margin
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.offset_left = 20
 	margin.offset_right = -20
@@ -129,7 +136,7 @@ func _build() -> void:
 	chron_btn.custom_minimum_size = Vector2(0, 36)
 	chron_btn.add_theme_font_size_override("font_size", btn_fs)
 	chron_btn.add_theme_color_override("font_color", UITheme.COMPLETE)
-	chron_btn.pressed.connect(_open_chronicle)
+	chron_btn.pressed.connect(_open_chronicle.bind(chron_btn))
 	top_bar.add_child(chron_btn)
 
 	var grid_btn := Button.new()
@@ -137,7 +144,7 @@ func _build() -> void:
 	Localize.bind_text(grid_btn, "▦ 卡片总览")
 	grid_btn.custom_minimum_size = Vector2(0, 36)
 	grid_btn.add_theme_font_size_override("font_size", btn_fs)
-	grid_btn.pressed.connect(func() -> void: card_grid_requested.emit())
+	grid_btn.pressed.connect(func() -> void: card_grid_requested.emit(_selected_story_slot))
 	top_bar.add_child(grid_btn)
 
 	var back_btn := Button.new()

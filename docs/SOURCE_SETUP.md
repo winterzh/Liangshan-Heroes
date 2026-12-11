@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 战役选关与聚义录翻页
+
+卡片总览沿用已创建的舆图，卡片取得焦点时更新章回。聚义录打开期间，仅卷内控件接收键盘焦点。使用独立 Windows 桌面、1280×720 Vulkan 导出包和隔离存档复验。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_chapter_navigation_20261211.json)
+
 ## 2026-12-11 Windows 闲置工人批量派工
 
 闲置人数、逐人定位和全选共用工人可派遣条件。轮询沿战场单位列表推进。Windows 资源栏提示使用当前绑定键，运行时切换语言和改键均会刷新。原存档沿用既有整数游标。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_idle_worker_selection_20261211.json)

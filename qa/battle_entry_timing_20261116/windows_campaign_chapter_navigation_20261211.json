@@ -1,0 +1,634 @@
+{
+  "verified_at_utc": "2026-12-11T03:52:35.000484+00:00",
+  "base_commit": "a1656d1adf8f300fa9dc67c5d99b90a11cc647a3",
+  "modified_runtime_sources": {
+    "scripts/menu.gd": "c5d29e0d591f91ef400b34640c6cf27c47e163ae727e358d10ecac970e95d64f",
+    "scripts/campaign_chronicle.gd": "76faddec7566512426a3b1315abbbc33a0e5e0e52ceebf677f44e536cd714dfb",
+    "scripts/campaign_map_view.gd": "ece8474201264c0201150233f9752cf58752f5a4411bfda081a202d88125cf9c"
+  },
+  "baseline_pck_sha256": "ef2f461ca69eebf4b5628fda18fdc498e8665150d09e1f0f324bec045f758e17",
+  "candidate_pck_sha256": "58a193fc278a9392a7e2eea0d8bb28b778ec32c3a265d092a542b3b018d3ec49",
+  "build": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 11.311
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 30.671
+    }
+  ],
+  "test_environment": "Windows release export, Godot 4.6.3, Vulkan Forward+, 1280x720, isolated Win32 desktop and application profiles. Native production main menu with an autoload driving viewport key and mouse events. Chapter tests use normal visible buttons, with scroll containers revealing offscreen targets.",
+  "regression_scope": "Chapter selection and briefings for eight acts, chronicle scrolling and return focus, main menu keyboard paths and one classic defense save restoration. Baseline stops the act loop at the first selection mismatch.",
+  "old_save": {
+    "source_steam_build": 27290244,
+    "mode": "Classic 30 waves, two barracks with a paid spear recruit",
+    "record_sha256": "a764673306f630f6e8c5ea0c9d7396c050aa2f3c38883e3dbdacc7299e93bbcb",
+    "profile": "offline copy"
+  },
+  "checks": {
+    "baseline_full": {
+      "passed": 11,
+      "total": 21,
+      "checks": [
+        {
+          "check": "offline main menu ready",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign is initially focused",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Enter opens campaign map",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "one click selects act seven without launching",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "chronicle opens over the chosen chapter",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Page Down reveals later entries",
+          "detail": 0,
+          "passed": false
+        },
+        {
+          "check": "End shows final entry",
+          "detail": null,
+          "passed": false
+        },
+        {
+          "check": "Home returns to first entry",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Down scrolls a line",
+          "detail": null,
+          "passed": false
+        },
+        {
+          "check": "Up scrolls back",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Tab stays in chronicle",
+          "detail": null,
+          "passed": false
+        },
+        {
+          "check": "Escape returns focus to chronicle opener",
+          "detail": null,
+          "passed": false
+        },
+        {
+          "check": "eight chapter actions exist",
+          "detail": 8,
+          "passed": true
+        },
+        {
+          "check": "cards open with chosen act focused",
+          "detail": null,
+          "passed": false
+        },
+        {
+          "check": "click card opens that act briefing",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "briefing returns to the same card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "map remembers last browsed card",
+          "detail": null,
+          "passed": false
+        },
+        {
+          "check": "map opens same act as cards",
+          "detail": null,
+          "passed": false
+        },
+        {
+          "check": "exit returns to main campaign button",
+          "detail": null,
+          "passed": false
+        },
+        {
+          "check": "campaign map reopens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 1 focuses its own card",
+          "detail": null,
+          "passed": false
+        }
+      ]
+    },
+    "packaged": {
+      "passed": 52,
+      "total": 52,
+      "checks": [
+        {
+          "check": "offline main menu ready",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign is initially focused",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Enter opens campaign map",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "one click selects act seven without launching",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "chronicle opens over the chosen chapter",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Page Down reveals later entries",
+          "detail": 155,
+          "passed": true
+        },
+        {
+          "check": "End shows final entry",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Home returns to first entry",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Down scrolls a line",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Up scrolls back",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Tab stays in chronicle",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Escape returns focus to chronicle opener",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "eight chapter actions exist",
+          "detail": 8,
+          "passed": true
+        },
+        {
+          "check": "cards open with chosen act focused",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "click card opens that act briefing",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "briefing returns to the same card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "map remembers last browsed card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "map opens same act as cards",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "exit returns to main campaign button",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "campaign map reopens",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 1 focuses its own card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 1 Enter opens matching briefing",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 1 returns to original card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 1 Escape restores map",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 2 focuses its own card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 2 Enter opens matching briefing",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 2 returns to original card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 2 Escape restores map",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 3 focuses its own card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 3 Enter opens matching briefing",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 3 returns to original card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 3 Escape restores map",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 4 focuses its own card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 4 Enter opens matching briefing",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 4 returns to original card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 4 Escape restores map",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 5 focuses its own card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 5 Enter opens matching briefing",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 5 returns to original card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 5 Escape restores map",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 6 focuses its own card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 6 Enter opens matching briefing",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 6 returns to original card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 6 Escape restores map",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 7 focuses its own card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 7 Enter opens matching briefing",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 7 returns to original card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 7 Escape restores map",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 8 focuses its own card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 8 Enter opens matching briefing",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 8 returns to original card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "act 8 Escape restores map",
+          "detail": null,
+          "passed": true
+        }
+      ]
+    },
+    "packaged_menu": {
+      "passed": 34,
+      "total": 34,
+      "checks": [
+        {
+          "check": "startup modal keeps Tab out of main menu",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "offline startup ready",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "production main menu is current scene",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "all six module buttons allow keyboard focus",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "new profile starts on campaign",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Enter opens campaign map",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "right arrow selects next chapter",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Enter opens selected briefing",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "first Escape leaves map available",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "second Escape restores campaign button",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "down selects defense",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "defense selects classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "back restores defense",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "duel selects a difficulty",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "back restores duel",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "arrow reaches 🏟  竞技场",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "arrow reaches 📖  英雄图鉴",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "arrow reaches 🛠  更多",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected last module is inside viewport",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "More focuses achievements",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "tab selects 成就 · 30 项",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "opened panel owns focus",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "repeated tabs stay inside panel",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Escape returns to initiating More button",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "tab selects 创意工坊 · 订阅关卡",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "opened panel owns focus",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "repeated tabs stay inside panel",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Escape returns to initiating More button",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "tab selects ⚙  设置",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "opened panel owns focus",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "repeated tabs stay inside panel",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Escape returns to initiating More button",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Escape returns to More module",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "keyboard opens hero codex",
+          "detail": null,
+          "passed": true
+        }
+      ]
+    },
+    "packaged_old_restore": {
+      "passed": 8,
+      "total": 8,
+      "checks": [
+        {
+          "check": "startup modal keeps Tab out of main menu",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "offline startup ready",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "production main menu is current scene",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "all six module buttons allow keyboard focus",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "old save summary moves Continue above campaign",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "verified previous battle is initially selected",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Enter restores stock save",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "restored two barracks and paid order",
+          "detail": null,
+          "passed": true
+        }
+      ]
+    }
+  }
+}
