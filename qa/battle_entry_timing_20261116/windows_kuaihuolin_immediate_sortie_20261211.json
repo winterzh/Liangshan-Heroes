@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-11",
+  "chapter": "第三幕《醉打蒋门神》",
+  "package_receipt": "windows_kuaihuolin_wine_choice_20261211.json",
+  "package_pck_sha256": "bd699e594f9860fb9a9e7aa3ad16dc647635944e1e0ce713260ce59588b69bb0",
+  "method": "Windows 隔离桌面。每次以新进程和独立用户目录离线启动，Vulkan Forward+，1280×720，启动帧率上限 90。首帧简报后立即点击出征，跳过开场对话，选中武松并右键可达地面。时间均相对出征点击，move_click 为派发移动输入前的打点，moved 为观察到武松位移至少 8 个世界坐标单位。",
+  "planned": 8,
+  "completed": 4,
+  "interrupted_run": 5,
+  "unstarted": [
+    6,
+    7,
+    8
+  ],
+  "order_time_median_ms": 622.24,
+  "over_800_ms": 1,
+  "samples": [
+    {
+      "run": 1,
+      "result_sha256": "ee97a7ba938a5545cc135045e9dabd66d6c3c22a51d90e065d4050d7883ec7e9",
+      "elapsed_ms": {
+        "sortie_click": 0.0,
+        "loading_draw": 47.551,
+        "detached_draw": 510.709,
+        "battle_enter": 515.489,
+        "battle_ready": 662.29,
+        "battle_pre_draw": 935.011,
+        "first_battle_draw": 951.502,
+        "opening_step_1": 1044.771,
+        "fight": 1077.411,
+        "move_click": 1081.386,
+        "moved": 1159.104
+      },
+      "verified_movement": true
+    },
+    {
+      "run": 2,
+      "result_sha256": "10ac3d1b538b34afd0762afee816a463db2b51edad79817d9a0fe3c6b327318c",
+      "elapsed_ms": {
+        "sortie_click": 0.0,
+        "loading_draw": 49.911,
+        "detached_draw": 279.453,
+        "battle_enter": 283.102,
+        "battle_ready": 359.959,
+        "battle_pre_draw": 523.305,
+        "first_battle_draw": 532.781,
+        "opening_step_1": 594.215,
+        "fight": 619.306,
+        "move_click": 621.96,
+        "moved": 705.128
+      },
+      "verified_movement": true
+    },
+    {
+      "run": 3,
+      "result_sha256": "9c927b92c17662e7947ac9924b0229cb9fc13182589c6f923bd641baf4b35792",
+      "elapsed_ms": {
+        "sortie_click": 0.0,
+        "loading_draw": 49.187,
+        "detached_draw": 269.498,
+        "battle_enter": 272.411,
+        "battle_ready": 345.154,
+        "battle_pre_draw": 486.469,
+        "first_battle_draw": 498.504,
+        "opening_step_1": 550.311,
+        "fight": 569.346,
+        "move_click": 572.319,
+        "moved": 651.96
+      },
+      "verified_movement": true
+    },
+    {
+      "run": 4,
+      "result_sha256": "68008c8a578491de8e0f43b5635299db903ef3aad5e057e4a8e1193faf920ef9",
+      "elapsed_ms": {
+        "sortie_click": 0.0,
+        "loading_draw": 49.991,
+        "detached_draw": 295.947,
+        "battle_enter": 300.09,
+        "battle_ready": 384.296,
+        "battle_pre_draw": 533.053,
+        "first_battle_draw": 545.19,
+        "opening_step_1": 598.385,
+        "fight": 620.32,
+        "move_click": 622.52,
+        "moved": 703.825
+      },
+      "verified_movement": true
+    }
+  ],
+  "limits": "仅计有完整结果且位移验证通过的样本。阶段间隔包含帧等待和测试输入耗时，未做 CPU/GPU 分项归因。"
+}
