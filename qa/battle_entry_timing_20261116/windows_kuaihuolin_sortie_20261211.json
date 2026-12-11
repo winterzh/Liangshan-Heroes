@@ -1,0 +1,467 @@
+{
+  "source_base": "e588bbc0b78e71f449a7442506cf0bddb19aa977",
+  "runtime_sources": {
+    "scripts/menu.gd": "6529243c6b9c77c78ca177aeb800685fbddc77bfd92a7decccfa9774490551d2",
+    "scripts/campaign_environment.gd": "5b02dcc3ffc700e722d75f5fbfad08f2fa71aea120339377f48bd47b6636244e"
+  },
+  "build": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 11.823
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 34.961
+    }
+  ],
+  "pck_sha256": {
+    "baseline": "4bef9b36045d73a559a7095203e86dc8ce1d0976fc1e6b0eb7e4b33bbccfcaf8",
+    "candidate": "20b36c3bd1757ae4278f5e44360dbbe8afaa59a1857b88f1d12db595b3b88835"
+  },
+  "act": 3,
+  "level": "level7",
+  "method": "Windows x64, Vulkan Forward+, 1280x720, private desktop. Six alternating-order baseline/candidate pairs, separate fresh processes and offline profiles, regular settings writes enabled. OS and driver caches not flushed. Menu inputs are Godot viewport events. Skip opening dialogue, select Wu Song and right-click reachable ground, then verify at least eight pixels of movement. Loading gap is the maximum interval between frame_post_draw signals from the first overlay draw through the first battle draw. Order latency includes the actual skip and selection inputs; it is not a minimum engine latency.",
+  "pairs_ms": {
+    "old": [
+      {
+        "feedback": 49.527,
+        "loading_to_battle": 772.907,
+        "largest_draw_gap": 547.304,
+        "sortie_to_move_order": 927.405,
+        "loading_draws_before_battle": 2
+      },
+      {
+        "feedback": 49.658,
+        "loading_to_battle": 459.943,
+        "largest_draw_gap": 353.574,
+        "sortie_to_move_order": 570.777,
+        "loading_draws_before_battle": 2
+      },
+      {
+        "feedback": 50.671,
+        "loading_to_battle": 479.075,
+        "largest_draw_gap": 352.819,
+        "sortie_to_move_order": 594.746,
+        "loading_draws_before_battle": 2
+      },
+      {
+        "feedback": 48.024,
+        "loading_to_battle": 687.746,
+        "largest_draw_gap": 433.112,
+        "sortie_to_move_order": 805.36,
+        "loading_draws_before_battle": 2
+      },
+      {
+        "feedback": 48.876,
+        "loading_to_battle": 924.322,
+        "largest_draw_gap": 711.174,
+        "sortie_to_move_order": 1057.387,
+        "loading_draws_before_battle": 2
+      },
+      {
+        "feedback": 49.809,
+        "loading_to_battle": 461.948,
+        "largest_draw_gap": 353.513,
+        "sortie_to_move_order": 577.548,
+        "loading_draws_before_battle": 2
+      }
+    ],
+    "new": [
+      {
+        "feedback": 48.605,
+        "loading_to_battle": 560.309,
+        "largest_draw_gap": 269.273,
+        "sortie_to_move_order": 703.458,
+        "loading_draws_before_battle": 3
+      },
+      {
+        "feedback": 49.071,
+        "loading_to_battle": 587.587,
+        "largest_draw_gap": 306.132,
+        "sortie_to_move_order": 769.944,
+        "loading_draws_before_battle": 3
+      },
+      {
+        "feedback": 49.147,
+        "loading_to_battle": 488.783,
+        "largest_draw_gap": 218.091,
+        "sortie_to_move_order": 599.924,
+        "loading_draws_before_battle": 3
+      },
+      {
+        "feedback": 49.056,
+        "loading_to_battle": 542.657,
+        "largest_draw_gap": 270.259,
+        "sortie_to_move_order": 681.771,
+        "loading_draws_before_battle": 3
+      },
+      {
+        "feedback": 49.718,
+        "loading_to_battle": 408.485,
+        "largest_draw_gap": 209.185,
+        "sortie_to_move_order": 521.937,
+        "loading_draws_before_battle": 3
+      },
+      {
+        "feedback": 50.082,
+        "loading_to_battle": 389.425,
+        "largest_draw_gap": 212.528,
+        "sortie_to_move_order": 509.152,
+        "loading_draws_before_battle": 3
+      }
+    ]
+  },
+  "medians_ms": {
+    "old": {
+      "feedback": 49.593,
+      "loading_to_battle": 583.41,
+      "largest_draw_gap": 393.343,
+      "sortie_to_move_order": 700.053,
+      "loading_draws_before_battle": 2.0
+    },
+    "new": {
+      "feedback": 49.109,
+      "loading_to_battle": 515.72,
+      "largest_draw_gap": 243.682,
+      "sortie_to_move_order": 640.847,
+      "loading_draws_before_battle": 3.0
+    }
+  },
+  "profile_baseline": {
+    "draws_after_click_ms": [
+      48.902,
+      166.938,
+      520.169
+    ],
+    "node_added_gaps_over_4ms": [
+      [
+        "CancelBattleLoading Button",
+        "Battle res://scripts/battle.gd",
+        167.668,
+        169.934
+      ],
+      [
+        "Battle res://scripts/battle.gd",
+        "@Node@153 res://scripts/run_battle_barrier.gd",
+        5.855,
+        175.789
+      ],
+      [
+        "@Node@155 ",
+        "@Node2D@156 Node2D",
+        7.943,
+        183.752
+      ],
+      [
+        "@Node2D@157 res://scripts/game_map.gd",
+        "@Node2D@158 res://scripts/campaign_scenery.gd",
+        4.379,
+        188.155
+      ],
+      [
+        "@Node2D@158 res://scripts/campaign_scenery.gd",
+        "@Node2D@159 ",
+        8.407,
+        196.562
+      ],
+      [
+        "@Node2D@296 ",
+        "@Node2D@297 ",
+        12.817,
+        216.681
+      ],
+      [
+        "@Node2D@297 ",
+        "@Node2D@298 ",
+        10.777,
+        227.458
+      ],
+      [
+        "@Node2D@298 ",
+        "@Node2D@299 ",
+        10.533,
+        237.991
+      ],
+      [
+        "@Node2D@299 ",
+        "@Node2D@300 ",
+        9.983,
+        247.974
+      ],
+      [
+        "@Node2D@300 ",
+        "@Node2D@301 ",
+        10.596,
+        258.57
+      ],
+      [
+        "@Node2D@301 ",
+        "@Node2D@302 ",
+        10.897,
+        269.467
+      ],
+      [
+        "AlignedGroundShadow ",
+        "@Node2D@304 ",
+        25.864,
+        295.389
+      ],
+      [
+        "@Node2D@307 ",
+        "@Node2D@308 ",
+        24.359,
+        319.895
+      ],
+      [
+        "@Node2D@309 ",
+        "@Node2D@310 ",
+        11.473,
+        331.85
+      ],
+      [
+        "@Label@413 Label",
+        "CampaignObjectives PanelContainer",
+        7.406,
+        375.203
+      ]
+    ]
+  },
+  "world_comparison": {
+    "match": true,
+    "initial_state": {
+      "decor": "54251badb6ec65df0cc1c418c11f9f03fb250500141ad8ad296ce65e49eba183",
+      "ground": "2874870297437d75fc925aed794592c9a7425e00717c743014bd1576b7816794",
+      "objectives": [],
+      "props": 151,
+      "stalls": {
+        "kuaihuolin_stall_dice": [
+          "(1232.0, 624.0)",
+          "res://assets/campaign/environment/level7/stall_dice.png",
+          [
+            0.58203125,
+            0.400390625,
+            0.09375,
+            0.0625
+          ],
+          0.830078125,
+          0.126953125
+        ],
+        "kuaihuolin_stall_goods": [
+          "(944.0, 592.0)",
+          "res://assets/campaign/environment/level7/stall_goods.png",
+          [
+            0.52734375,
+            0.44921875,
+            0.09375,
+            0.0625
+          ],
+          0.900390625,
+          0.201171875
+        ],
+        "kuaihuolin_stall_inn_a": [
+          "(400.0, 528.0)",
+          "res://assets/campaign/environment/level7/stall_inn_a.png",
+          [
+            0.591796875,
+            0.466796875,
+            0.09375,
+            0.0625
+          ],
+          0.892578125,
+          0.197265625
+        ],
+        "kuaihuolin_stall_inn_b": [
+          "(1680.0, 720.0)",
+          "res://assets/campaign/environment/level7/stall_inn_b.png",
+          [
+            0.541015625,
+            0.392578125,
+            0.09375,
+            0.0625
+          ],
+          0.828125,
+          0.126953125
+        ],
+        "kuaihuolin_stall_money": [
+          "(1552.0, 592.0)",
+          "res://assets/campaign/environment/level7/stall_money.png",
+          [
+            0.552734375,
+            0.376953125,
+            0.09375,
+            0.0625
+          ],
+          0.826171875,
+          0.1328125
+        ],
+        "kuaihuolin_stall_wine": [
+          "(624.0, 656.0)",
+          "res://assets/campaign/environment/level7/stall_wine.png",
+          [
+            0.552734375,
+            0.4609375,
+            0.09375,
+            0.0625
+          ],
+          0.900390625,
+          0.203125
+        ]
+      },
+      "units": [
+        [
+          "wu_song",
+          "(464.0, 624.0)",
+          "wu_song_mengzhou",
+          ""
+        ],
+        [
+          "shi_en",
+          "(432.0, 656.0)",
+          "",
+          ""
+        ],
+        [
+          "tavern",
+          "(528.0, 496.0)",
+          "roadside_tavern",
+          "roadside_tavern_a"
+        ],
+        [
+          "tavern",
+          "(816.0, 720.0)",
+          "roadside_tavern",
+          "roadside_tavern_b"
+        ],
+        [
+          "tavern",
+          "(1104.0, 464.0)",
+          "roadside_tavern",
+          "roadside_tavern_c"
+        ],
+        [
+          "tavern",
+          "(1392.0, 688.0)",
+          "roadside_tavern",
+          "roadside_tavern_d"
+        ],
+        [
+          "jiang_menshen",
+          "(1680.0, 624.0)",
+          "jiang_menshen_fists",
+          ""
+        ],
+        [
+          "signboard",
+          "(1744.0, 592.0)",
+          "heyang_tavern",
+          "heyang_wine_sign"
+        ]
+      ]
+    }
+  },
+  "regressions": {
+    "packaged_new_act3_detach": {
+      "checks": [
+        "menu ready",
+        "on-screen available map_click",
+        "on-screen available node_click",
+        "on-screen available open_briefing",
+        "correct visible briefing",
+        "on-screen available sortie_click",
+        "close while prepared map is detached",
+        "on-screen available reopen_briefing",
+        "on-screen available retry_sortie",
+        "battle installed",
+        "on-screen available opening_step_1",
+        "battle accepts player input",
+        "correct mission",
+        "visible controllable hero and reachable ground",
+        "left-click selects intended hero",
+        "right-click produces visible movement",
+        "campaign preferences durable"
+      ]
+    },
+    "packaged_new_act3_queuecancel": {
+      "checks": [
+        "menu ready",
+        "on-screen available map_click",
+        "on-screen available node_click",
+        "on-screen available open_briefing",
+        "correct visible briefing",
+        "on-screen available sortie_click",
+        "cancelled_pending",
+        "on-screen available reopen_briefing",
+        "on-screen available retry_sortie",
+        "battle installed",
+        "on-screen available opening_step_1",
+        "battle accepts player input",
+        "correct mission",
+        "visible controllable hero and reachable ground",
+        "left-click selects intended hero",
+        "right-click produces visible movement",
+        "campaign preferences durable"
+      ],
+      "pending_requests": 4
+    },
+    "packaged_counter_v6_restore": {
+      "checks": [
+        "startup",
+        "stock counter checkpoint exists",
+        "candidate Continue is visible",
+        "clicked Continue",
+        "candidate continued stock checkpoint",
+        "continued stock Kuaihuolin battle",
+        "original opening time and kick cooldown restored",
+        "restored battle now directs player to usable punch",
+        "candidate kept existing stock checkpoint bytes",
+        "player can execute the advertised counter after resume"
+      ]
+    },
+    "packaged_counter_v6": {
+      "checks": [
+        "startup",
+        "campaign view opens",
+        "Kuaihuolin selects",
+        "launches",
+        "Battle arrived",
+        "normal combat starts",
+        "real heavy punch miss produced a 2.4 second opening",
+        "on cooldown swapped to available Straight Punch only on candidate",
+        "top battle band displays the selected action",
+        "combat feed does not suggest an unavailable kick",
+        "fallback ring is based on the scaled punch radius",
+        "actual native viewport draws the outer reach border",
+        "both unavailable no longer advertise a ready action",
+        "hover matches the top-band instruction",
+        "localized fallback and unavailable hint zh_CN",
+        "localized fallback and unavailable hint zh_TW",
+        "localized fallback and unavailable hint en",
+        "localized fallback and unavailable hint ja",
+        "localized fallback and unavailable hint ko",
+        "localized fallback and unavailable hint ru",
+        "localized fallback and unavailable hint de",
+        "localized fallback and unavailable hint es",
+        "right outside real punch range still casts ordinary Q",
+        "punch does no damage 6 units outside the skill radius",
+        "false counter score only occurs in baseline",
+        "kick at 102 needs approach only in candidate",
+        "kick input executes with the boss just outside reach",
+        "kick no longer grants bonus damage and counter score from outside reach",
+        "remapped punch key appears in active counter guidance",
+        "ready punch fallback actually hits in range with remapped key",
+        "when both moves are ready the original signature option remains visible",
+        "the actual Jade Ring Step key starts cooldown",
+        "live Jade Ring Step displacement qualifies the current opening",
+        "ordinary kick input lands and scores one real counter",
+        "Jade Ring Step plus kick still grants the signature objective",
+        "expired opening clears reach and restores original brace"
+      ]
+    }
+  },
+  "public_save_sha256": "64146c9d155fd50f6c08f334a20c21e851eebf1f7cc7598b1c0e5e99611efc2a",
+  "public_save_build": 27290244
+}

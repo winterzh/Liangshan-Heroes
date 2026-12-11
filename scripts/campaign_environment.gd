@@ -93,6 +93,13 @@ static func opening_scenery_texture_paths(id: String) -> Array[String]:
 		return paths
 	elif id == "level3":
 		_append_scenery_texture(paths, "object", id, "zhujiazhuang_hall")
+	elif id == "level7":
+		# The six stalls and four wine stops use pixel-calibrated storefronts.
+		for key in CampaignEnvironmentArt.VISUAL_CALIBRATIONS["object"]:
+			if CampaignEnvironmentArt.VISUAL_CALIBRATIONS["object"][key].level_id == id:
+				_append_scenery_texture(paths, "object", id, key)
+		_append_scenery_texture(paths, "object", id, "kuaihuolin_main_tavern")
+		_append_scenery_texture(paths, "object", id, "heyang_wine_sign")
 	else:
 		return paths
 	for overlay in overlay_layout(id):

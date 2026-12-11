@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 快活林出征载入
+
+第三幕沿用 Windows 出征流程的后台贴图请求，使用本关已有的美术路由解析六块摊位招牌、四处酒望、主酒楼、酒旗及路面。用独立档案在 1280×720 Vulkan 下交替启动新旧包，保留正常设置写入。计时从游戏窗口实际收取出征输入开始，最后用右键指令及武松的位置变化确认能操作。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_kuaihuolin_sortie_20261211.json)
+
 ## 2026-12-11 Windows 战役出征反馈与首条指令
 
 计时使用 Windows Vulkan 1280×720、独立桌面与独立本地档案。保留真实设置写盘，清除 CAMPAIGN_QA；每个样本重新启动游戏，交替运行新旧包。分别从按钮松开计到简报可操作、提示首次绘制、战场首帧和第一条实际移动指令。复测时按 Campaign.STORY_ORDER 映射幕次。第三幕是 level7，第五幕是 level3。 [Windows 分幕计时与验收](../qa/battle_entry_timing_20261116/windows_story_sortie_feedback_20261211.json)
