@@ -786,7 +786,7 @@ func _mk_big_btn(text: String, col: Color, format_args: Variant = null) -> Butto
 # ======================================================================
 # 模块一：剧情模式（八幕战役卡片）
 # ======================================================================
-func _prefetch_picker_surfaces(overlay: Control, level_ids: Array, calibrate_liangshan := false) -> void:
+func _prefetch_picker_surfaces(overlay: Control, level_ids: Array, scenery_level_id := "") -> void:
 	if OS.get_name() != "Windows" or DisplayServer.get_name() == "headless":
 		return
 	await RenderingServer.frame_post_draw
@@ -795,18 +795,21 @@ func _prefetch_picker_surfaces(overlay: Control, level_ids: Array, calibrate_lia
 	if not overlay.is_visible_in_tree() or _entry_overlay != null or AppLifecycle.quit_started():
 		return
 	Art.prefetch_menu_surfaces(level_ids)
-	if not calibrate_liangshan or OS.get_environment("LIANGSHAN_VISUAL_BASELINE") == "1":
+	if scenery_level_id.is_empty():
 		return
-	var active := _liangshan_preview_active(overlay)
+	var baseline := "LIANGSHAN_VISUAL_BASELINE" if scenery_level_id == "level5" else "CAMPAIGN_ENV_BASELINE"
+	if OS.get_environment(baseline) == "1":
+		return
+	var active := _scenery_preview_active(overlay)
 	var preview_after := Time.get_ticks_usec() + OPENING_PREVIEW_DELAY_US
 	while Time.get_ticks_usec() < preview_after:
 		await RenderingServer.frame_post_draw
 		if AppLifecycle.quit_started() or not active.call():
 			return
-	Art.prefetch_liangshan_scenery_preview(active)
+	Art.prefetch_scenery_preview(scenery_level_id, active)
 
 
-func _liangshan_preview_active(control: Control, require_attention := false) -> Callable:
+func _scenery_preview_active(control: Control, require_attention := false) -> Callable:
 	var menu_ref: WeakRef = weakref(self)
 	var control_ref: WeakRef = weakref(control)
 	return func() -> bool:
@@ -844,8 +847,8 @@ func _prefetch_campaign_card(button: Button, level_id: String) -> void:
 	if OS.get_environment("LIANGSHAN_VISUAL_BASELINE") == "1":
 		return
 	button.set_meta(&"opening_preview", true)
-	var active := _liangshan_preview_active(button, true)
-	var completed := await Art.prefetch_liangshan_scenery_preview(active)
+	var active := _scenery_preview_active(button, true)
+	var completed := await Art.prefetch_scenery_preview("level5", active)
 	if not completed and is_instance_valid(button):
 		button.remove_meta(&"opening_preview")
 
@@ -887,6 +890,8 @@ func _open_campaign_briefing(i: int) -> void:
 	add_child(briefing)
 	if OS.get_name() == "Windows":
 		_watch_picker_focus(briefing, prev_focus)
+		if Campaign.LEVELS[i].id == "level7":
+			_prefetch_picker_surfaces(briefing, ["level7"], "level7")
 	briefing.launch_requested.connect(func(level_id: String) -> void:
 		_launch(level_id)
 		Campaign.save_prefs(_entry_overlay != null))
@@ -1001,7 +1006,7 @@ func _show_defense() -> void:
 	var ov := _mk_overlay("驻守战 · 据守梁山大寨")
 	var overlay: ColorRect = ov[0]
 	var box: VBoxContainer = ov[1]
-	_prefetch_picker_surfaces(overlay, ["level5"], true)
+	_prefetch_picker_surfaces(overlay, ["level5"], "level5")
 
 	var tip := Label.new()
 	tip.text = "守住忠义堂，击退一波波官军围剿"
@@ -1423,7 +1428,7 @@ func _show_custom_picker() -> void:
 	var overlay: ColorRect = ov[0]
 	var box: VBoxContainer = ov[1]
 	if not saved.is_empty():
-		_prefetch_picker_surfaces(overlay, ["level5"], true)
+		_prefetch_picker_surfaces(overlay, ["level5"], "level5")
 	var first_saved: Button
 	for name in saved:
 		var b := Button.new()

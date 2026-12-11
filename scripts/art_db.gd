@@ -1152,9 +1152,9 @@ func _retain_opening_preview(path: String, preview: Array[Resource]) -> void:
 
 ## Keep one outstanding request and drain it even if the picker closes.
 ## Check at most one imported texture per rendered frame.
-func prefetch_liangshan_scenery_preview(active: Callable) -> bool:
+func prefetch_scenery_preview(level_id: String, active: Callable) -> bool:
 	var environment := load("res://scripts/campaign_environment.gd")
-	for path: String in environment.opening_scenery_texture_paths("level5"):
+	for path: String in environment.opening_scenery_texture_paths(level_id):
 		if AppLifecycle.quit_started() or not active.call():
 			return false
 		var texture := ResourceLoader.get_cached_ref(path) as Texture2D
