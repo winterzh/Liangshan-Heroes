@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 主菜单键盘操作与一键续玩
+
+Windows 主菜单的六个入口已支持键盘。候选包已验新玩家进战役、驻守与 1v1 选项、图鉴、更多菜单逐级返回、正式版旧档回车续玩和损坏档的恢复入口。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_main_menu_keyboard_20261211.json)
+
 ## 2026-12-11 Windows 自定义列表逐级返回
 
 自定义配置和关卡列表已通过 Windows 包内键鼠验收。选择第二个文件后取消加载，两条路径都能按回车重试并进入选中的战斗。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_custom_picker_return_20261211.json)

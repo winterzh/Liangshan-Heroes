@@ -53,7 +53,7 @@ static func _button(label: String, callback: Callable) -> Button:
 	button.pressed.connect(callback)
 	return button
 
-static func show_achievements(parent: Node) -> void:
+static func show_achievements(parent: Node) -> Control:
 	var p := _panel(parent, "成就 · 30 项")
 	var refresh := func() -> void:
 		p.status.text = SteamService.status
@@ -86,6 +86,7 @@ static func show_achievements(parent: Node) -> void:
 	Localize.language_changed.connect(on_language)
 	p.root.tree_exiting.connect(func() -> void: Localize.language_changed.disconnect(on_language))
 	refresh.call()
+	return p.root
 
 
 ## Keep the Steam setup export and achievement identities in their source form.
@@ -112,7 +113,7 @@ static func _achievement_display(entry: Dictionary) -> Dictionary:
 		description = Localize.text(source) + " " + str(entry.target) + Localize.sentence_period()
 	return {"title": title, "description": description}
 
-static func show_workshop(parent: Node) -> void:
+static func show_workshop(parent: Node) -> Control:
 	var p := _panel(parent, "创意工坊 · 已订阅作品")
 	p.head.add_child(_button("浏览工坊", func() -> void: SteamService.open_page("https://steamcommunity.com/app/5088120/workshop/")))
 	p.head.add_child(_button("刷新", WorkshopService.refresh))
@@ -147,6 +148,7 @@ static func show_workshop(parent: Node) -> void:
 	WorkshopService.changed.connect(refresh)
 	p.root.tree_exiting.connect(func() -> void: WorkshopService.changed.disconnect(refresh))
 	WorkshopService.refresh()
+	return p.root
 
 static func show_publish(parent: Control, kind: String, source: Dictionary) -> void:
 	var default_cover := parent.get_viewport().get_texture().get_image()

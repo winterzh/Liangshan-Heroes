@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 Windows 主菜单键盘操作与一键续玩
+
+Windows 主菜单支持用方向键与 Tab 选择六个模式入口，回车进入，列表随焦点滚动。新玩家默认选中「开始战役」。已有有效中途档时，启动核验后默认选中「继续上次战斗」。已用正式版 Build 27290244 的经典 30 波存档从主菜单按一次回车续回训练中的两座兵营。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_main_menu_keyboard_20261211.json)
+
 ## 2026-12-11 Windows 自定义列表逐级返回
 
 修正了从自定义据守配置和自定义关卡返回时直接跳回主菜单的问题。在 Windows 包中验证了 Esc、左上角及列表底部的返回按钮，三种操作都会回到原入口。驻守战未提交的 47 波设置和滚动位置均保留。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_custom_picker_return_20261211.json)

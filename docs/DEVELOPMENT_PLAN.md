@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 主菜单键盘操作与一键续玩
+
+主菜单已完成 Windows 键盘路线验收。玩家可用方向键和回车进战役选章，也能从主菜单进入驻守战与 1v1。设置、成就与工坊的 Tab 导航和 Esc 返回，以及自定义配置返回原处和取消后重试，均已在候选包中复验。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_main_menu_keyboard_20261211.json)
+
 ## 2026-12-11 Windows 自定义列表逐级返回
 
 已复验驻守战和更多菜单的自定义内容入口。玩家从列表退回时保留原面板、滚动位置和未提交设置。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_custom_picker_return_20261211.json)

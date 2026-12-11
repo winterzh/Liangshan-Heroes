@@ -1,0 +1,153 @@
+{
+  "date": "2026-12-11",
+  "base": "1fe84ac851b52565c37ace663f482d80ef50bc25",
+  "method": "Sequential native Windows 1280x720 Forward+/Vulkan runs on a private desktop. The main menu and both slot cases used the production startup scene and an external QA autoload delivering keyboard input. Custom-picker mouse and keyboard regression cases used their existing isolated startup probe.",
+  "checkpoint": {
+    "build": 27290244,
+    "origin": "Classic 30 waves, two selected barracks and an active paid training order, recorded by windows_group_training_20261211.json",
+    "sha256_before_and_after": "a764673306f630f6e8c5ea0c9d7396c050aa2f3c38883e3dbdacc7299e93bbcb",
+    "damaged_case": "Separate offline copy with a malformed slot. Campaign and the check-save action remained available."
+  },
+  "source_hashes": {
+    "scripts/menu.gd": "a213f213631de2bbe9f1c8b4aa8bf8196bd625ba2192a69508a2176a6387a65c",
+    "scripts/steam_panels.gd": "9496be014f3c99412c58bfe6674bc356fb0bd389a09f1af2efb7e7435090a785",
+    "scripts/settings_panel.gd": "7dc24f7b11f77ff17e335c35c0f2c50274460e9ac17b3374924b863ba9016574"
+  },
+  "pck_sha256": {
+    "baseline": "ffab5b2ef00191f13325ef70ff9fb837a9a4d8cd5dfdc5dfc379e526b1d721a3",
+    "candidate": "a4eefd1f7a80784d61c210e1b2030ad0e6659cf3413f5f87a8fa86916e287b3a"
+  },
+  "build_steps": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 13.856
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 62.205
+    }
+  ],
+  "results": {
+    "baseline_fresh": {
+      "passed": [
+        "offline startup ready",
+        "production main menu is current scene"
+      ],
+      "failed": [
+        "all six module buttons allow keyboard focus",
+        "new profile starts on campaign",
+        "Tab can reach a game mode"
+      ]
+    },
+    "packaged_menu": {
+      "passed": [
+        "startup modal keeps Tab out of main menu",
+        "offline startup ready",
+        "production main menu is current scene",
+        "all six module buttons allow keyboard focus",
+        "new profile starts on campaign",
+        "Enter opens campaign map",
+        "right arrow selects next chapter",
+        "Enter opens selected briefing",
+        "first Escape leaves map available",
+        "second Escape restores campaign button",
+        "down selects defense",
+        "defense selects classic 30 waves",
+        "back restores defense",
+        "duel selects a difficulty",
+        "back restores duel",
+        "arrow reaches 🏟  竞技场",
+        "arrow reaches 📖  英雄图鉴",
+        "arrow reaches 🛠  更多",
+        "selected last module is inside viewport",
+        "More focuses achievements",
+        "tab selects 成就 · 30 项",
+        "opened panel owns focus",
+        "repeated tabs stay inside panel",
+        "Escape returns to initiating More button",
+        "tab selects 创意工坊 · 订阅关卡",
+        "opened panel owns focus",
+        "repeated tabs stay inside panel",
+        "Escape returns to initiating More button",
+        "tab selects ⚙  设置",
+        "opened panel owns focus",
+        "repeated tabs stay inside panel",
+        "Escape returns to initiating More button",
+        "Escape returns to More module",
+        "keyboard opens hero codex"
+      ]
+    },
+    "packaged_old_restore": {
+      "passed": [
+        "startup modal keeps Tab out of main menu",
+        "offline startup ready",
+        "production main menu is current scene",
+        "all six module buttons allow keyboard focus",
+        "old save summary moves Continue above campaign",
+        "verified previous battle is initially selected",
+        "Enter restores stock save",
+        "restored two barracks and paid order"
+      ]
+    },
+    "packaged_damaged_broken": {
+      "passed": [
+        "startup modal keeps Tab out of main menu",
+        "offline startup ready",
+        "production main menu is current scene",
+        "all six module buttons allow keyboard focus",
+        "new profile starts on campaign",
+        "damaged save keeps recovery action available",
+        "damaged save defaults to campaign",
+        "keyboard can reach recovery"
+      ]
+    },
+    "packaged_custom_defense": {
+      "passed": [
+        "offline menu ready",
+        "open parent by mouse",
+        "open empty picker",
+        "empty picker owns keyboard focus",
+        "escape returns to original parent",
+        "focus returns to initiating button",
+        "parent scroll offset preserved",
+        "draft wave count survives",
+        "reopen directly with keyboard",
+        "first saved content selected",
+        "tab stays inside picker",
+        "fixed back button works",
+        "mouse back preserves parent and focus",
+        "bottom back button works",
+        "bottom back preserves parent and focus",
+        "keyboard selects second saved item",
+        "cancel load returns to same saved item",
+        "retry enters selected custom battle",
+        "retried defense uses second selected configuration"
+      ]
+    },
+    "packaged_custom_scenario": {
+      "passed": [
+        "offline menu ready",
+        "open parent by mouse",
+        "open empty picker",
+        "empty picker owns keyboard focus",
+        "escape returns to original parent",
+        "focus returns to initiating button",
+        "parent scroll offset preserved",
+        "reopen directly with keyboard",
+        "first saved content selected",
+        "tab stays inside picker",
+        "fixed back button works",
+        "mouse back preserves parent and focus",
+        "bottom back button works",
+        "bottom back preserves parent and focus",
+        "keyboard selects second saved item",
+        "cancel load returns to same saved item",
+        "retry enters selected custom battle"
+      ]
+    }
+  }
+}

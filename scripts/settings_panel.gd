@@ -66,6 +66,7 @@ func _build() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(760, 460)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = OS.get_name() == "Windows"
 	box.add_child(scroll)
 	var p := VBoxContainer.new()
 	p.custom_minimum_size = Vector2(736, 0)

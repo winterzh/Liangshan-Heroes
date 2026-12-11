@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 主菜单键盘操作与一键续玩
+
+Windows 主菜单在启动恢复结束、存档摘要就绪后选择首项。焦点随已验证的续玩按钮排序，有损坏的档位仍可进「检查战斗存档」。「更多」面板复用现有焦点范围，成就、工坊和设置关闭后回到原控件。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_main_menu_keyboard_20261211.json)
+
 ## 2026-12-11 Windows 自定义列表逐级返回
 
 Windows 的自定义据守和关卡列表沿用模式选择器的焦点管理。打开后键盘选中第一个文件，空列表选中返回按钮。关闭列表恢复原入口焦点，取消加载恢复到选中的文件。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_custom_picker_return_20261211.json)

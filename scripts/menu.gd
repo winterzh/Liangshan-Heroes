@@ -508,6 +508,7 @@ func _build() -> void:
 	module_scroll.offset_top = 128.0
 	module_scroll.offset_bottom = -64.0
 	module_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	module_scroll.follow_focus = OS.get_name() == "Windows"
 	add_child(module_scroll)
 	var center := CenterContainer.new()
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -590,6 +591,26 @@ func _build() -> void:
 	language.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	language.position = Vector2(16, 14)
 	add_child(language)
+	if pc:
+		_focus_initial_module(campaign_entry.get_child(0), col.get_node_or_null("ContinueBattle"))
+
+
+func _focus_initial_module(campaign: Button, resume: Button) -> void:
+	if ContinueFlow.busy():
+		focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+		while ContinueFlow.busy():
+			await ContinueFlow.operation_finished
+		focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	# Let the slot reader validate and sort Continue before selecting the first action.
+	while is_instance_valid(resume) and not resume.has_meta(&"continue_slot_context"):
+		await get_tree().process_frame
+	if get_viewport().gui_get_focus_owner() != null or ContinueFlow.busy():
+		return
+	var initial := campaign
+	if is_instance_valid(resume) and not resume.is_queued_for_deletion() and resume.get_index() == 0:
+		initial = resume
+	if initial.get_focus_mode_with_override() != Control.FOCUS_NONE:
+		initial.grab_focus()
 
 
 ## 主菜单大模块：整块为一个带图标(emoji)的大按钮 + 下方小字副标题。
@@ -604,7 +625,7 @@ func _mk_module(title_text: String, subtitle: String, accent: Color, cb: Callabl
 	btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	btn.add_theme_font_size_override("font_size", 28)
 	btn.add_theme_color_override("font_color", accent)
-	btn.focus_mode = Control.FOCUS_NONE
+	btn.focus_mode = Control.FOCUS_ALL if OS.get_name() == "Windows" else Control.FOCUS_NONE
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(UITheme.INK_SOFT, 0.95)
 	sb.border_color = accent
@@ -639,6 +660,8 @@ func _mk_module(title_text: String, subtitle: String, accent: Color, cb: Callabl
 ## 二级菜单弹层：Esc 一键返回（关闭自毁）
 class MenuOverlay extends ColorRect:
 	func _unhandled_key_input(event: InputEvent) -> void:
+		if focus_behavior_recursive == Control.FOCUS_BEHAVIOR_DISABLED:
+			return
 		if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 			get_viewport().set_input_as_handled()
 			queue_free()
@@ -704,7 +727,7 @@ func _focus_mode_picker(overlay: ColorRect, initial: Control) -> void:
 			scroll.ensure_control_visible(initial)
 
 
-func _watch_picker_focus(overlay: ColorRect, previous: Control) -> void:
+func _watch_picker_focus(overlay: Control, previous: Control) -> void:
 	overlay.set_meta(&"picker_focus_scope", true)
 	overlay.tree_exited.connect(_restore_picker_focus.bind(weakref(previous) if previous != null else null))
 	_update_picker_focus_scope()
@@ -1290,10 +1313,10 @@ func _show_more() -> void:
 	var box: VBoxContainer = ov[1]
 
 	var achievements := _mk_big_btn("成就 · 30 项", UITheme.COPPER_LIGHT)
-	achievements.pressed.connect(func() -> void: SteamPanels.show_achievements(self))
+	achievements.pressed.connect(func() -> void: _focus_menu_panel(SteamPanels.show_achievements(self)))
 	box.add_child(achievements)
 	var workshop := _mk_big_btn("创意工坊 · 订阅关卡", UITheme.COPPER_LIGHT)
-	workshop.pressed.connect(func() -> void: SteamPanels.show_workshop(self))
+	workshop.pressed.connect(func() -> void: _focus_menu_panel(SteamPanels.show_workshop(self)))
 	box.add_child(workshop)
 	var sed := _mk_big_btn("🗺  场景编辑器（造关）", Color("9fe06f"))
 	sed.pressed.connect(func() -> void:
@@ -1314,7 +1337,8 @@ func _show_more() -> void:
 
 	var st := _mk_big_btn("⚙  设置", Color("a9e34b"))
 	st.pressed.connect(func() -> void:
-		overlay.queue_free()
+		if OS.get_name() != "Windows":
+			overlay.queue_free()
 		_show_settings())
 	box.add_child(st)
 
@@ -1326,6 +1350,7 @@ func _show_more() -> void:
 		box.add_child(update_btn)
 
 	_add_back(box, overlay)
+	_focus_mode_picker(overlay, achievements)
 
 
 # ======================================================================
@@ -1505,7 +1530,18 @@ func _make_card(i: int, recommended_idx := -1) -> Control:
 
 # 设置面板：复用 SettingsPanel（与战斗内 Esc 菜单同一套 UI）
 func _show_settings() -> void:
-	add_child(preload("res://scripts/settings_panel.gd").new())
+	var panel := preload("res://scripts/settings_panel.gd").new()
+	add_child(panel)
+	_focus_menu_panel(panel)
+
+
+func _focus_menu_panel(panel: Control) -> void:
+	if OS.get_name() != "Windows":
+		return
+	_watch_picker_focus(panel, get_viewport().gui_get_focus_owner())
+	var first := panel.find_next_valid_focus()
+	if first != null and panel.is_ancestor_of(first):
+		first.grab_focus()
 
 
 # ======================================================================
@@ -1565,7 +1601,8 @@ func _on_content_update_available(version: String, size_bytes: int) -> void:
 		overlay.queue_free()
 		AndroidUpdater.begin_download())
 	box.add_child(download)
-	_add_back(box, overlay)
+	var back := _add_back(box, overlay)
+	_focus_mode_picker(overlay, back)
 
 
 func _on_content_update_ready(version: String) -> void:
@@ -1585,7 +1622,8 @@ func _on_content_update_ready(version: String) -> void:
 	var restart := _mk_big_btn("退出游戏，稍后重新打开", Color("ffd866"))
 	restart.pressed.connect(AndroidUpdater.quit_for_restart)
 	box.add_child(restart)
-	_add_back(box, overlay)
+	var back := _add_back(box, overlay)
+	_focus_mode_picker(overlay, back)
 
 
 func _on_full_package_update(version: String) -> void:
@@ -1606,7 +1644,8 @@ func _on_full_package_update(version: String) -> void:
 	var open := _mk_big_btn("打开完整包下载页", UITheme.COPPER_LIGHT)
 	open.pressed.connect(_open_full_update_package)
 	box.add_child(open)
-	_add_back(box, overlay)
+	var back := _add_back(box, overlay)
+	_focus_mode_picker(overlay, back)
 
 
 # v1.4.0 Android 引导器没有下列泛化方法；菜单可能由 PCK 更新，必须动态降级调用。
