@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 D0-C：自定义据守与工坊金矿串扰修复完成
+
+`skirmish.gd` / `custom_defense.gd` 已通过无状态虚方法 `_uses_extended_gold()` 隔离扩矿逻辑，8 格隔离矩阵与 4 项反向检查 14/14 PASS（0 报错）。
+
 ## 2026-12-11 D0-B：campaign_controls_regression_qa 连续 10/10 稳定通过
 
 `tools/campaign_controls_regression_qa.gd` 已补齐 `ContinueFlow` 启动就绪等待及身份失败/超时负例检测，Windows 源码直跑连续 10/10 轮 `35/35 PASS`、0 报错。

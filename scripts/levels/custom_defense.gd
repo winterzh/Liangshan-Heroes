@@ -19,6 +19,7 @@ func start_gold() -> int: return int(_cfg.get("start_gold", 250))
 func start_wood() -> int: return int(_cfg.get("start_wood", 150))
 func base_pop_cap() -> int: return int(_cfg.get("pop_cap", 20))
 func hero_cap() -> int: return int(_cfg.get("hero_cap", 4))
+func _uses_extended_gold() -> bool: return false
 
 
 func intro_lines() -> Array:

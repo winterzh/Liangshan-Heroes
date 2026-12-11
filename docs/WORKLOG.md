@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 D0-C：隔离自定义据守与工坊金矿 18,000 跨模式串扰
+
+在 `scripts/levels/skirmish.gd` 将新局扩矿判定抽为无状态方法 `_uses_extended_gold()`，由 `scripts/levels/custom_defense.gd` 覆写返回 `false`（0 新增持久化字段、不篡改玩家菜单偏好）。Godot 无头 14/14 PASS（0 报错），覆盖 8 格隔离矩阵（全新/30 波/60 波/随机 20 波 × 本地/工坊自定义均得 `6,000`）与 4 项反向检查（20/30 波 `6,000`，60 波/随机 20 波 `18,000`）。玩家体感检验：防止玩家在玩过 60 波或随机据守后进入自定义或工坊据守地图时误获 3 倍金矿破坏关卡经济平衡。
+
 ## 2026-12-11 D0-B：修复 campaign_controls_regression_qa ContinueFlow 异步假失败
 
 在 `tools/campaign_controls_regression_qa.gd` 新增基于 `ContinueFlow.can_launch()` 的状态机等待 `_await_continue_flow_ready()`（显式区分 `ready` / `startup_failed` / `error` / `timeout`），新增启动就绪、身份失败负例与超时负例 3 项断言（共 35 项）。Windows 源码直跑（不预设 `CAMPAIGN_QA`）连续 10/10 轮均 `rc=0`、`checks=35 failures=0`、0 报错。玩家体感检验：防止战役控制与押俘回归因异步假失败被跳过或误判，保障后续每轮迭代真实守住任务与押俘体验不退化。

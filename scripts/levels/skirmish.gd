@@ -335,6 +335,8 @@ func _make_random_wave(i: int, interval: float) -> Dictionary:
 
 func _cata_for(i: int) -> int: return 1 if i < 10 else 2
 func _apply_overrides(_b) -> void: pass
+func _uses_extended_gold() -> bool:
+	return int(Campaign.defense_waves) >= 60 or Campaign.defense_random
 
 
 func deploy(b) -> void:
@@ -353,8 +355,8 @@ func deploy(b) -> void:
 	if gm == null:
 		b._gameplay_rng_stop("ENTITY_DEPLOY_RESOURCE")
 		return
-	# 60 关·史诗：六将全程升级/研究/造兵，默认 6000 储量撑不到后期 → 金矿储量放宽到 18000
-	if gm != null and (int(Campaign.defense_waves) >= 60 or Campaign.defense_random):
+	# 60 关·史诗 / 随机驻守：默认 6000 储量撑不到后期 → 金矿储量放宽到 18000；自定义据守由子类覆写隔离
+	if gm != null and _uses_extended_gold():
 		gm.res_left = 18000.0
 	# 两片木材林团收在寨内西侧经济区，不再压住北路转东山关的敌军来路。
 	# 树干各占一个导航格，树被砍完后才释放通道。

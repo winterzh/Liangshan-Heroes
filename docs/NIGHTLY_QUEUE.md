@@ -40,10 +40,11 @@
   - 验收：Windows 源码直跑连续 10/10 次 `rc=0`、32/32 PASS、0 报错；负例注入身份失败明确失败。
   - 完成记录（2026-12-11）：在 `tools/campaign_controls_regression_qa.gd` 新增 `_await_continue_flow_ready()`（基于 `can_launch()` 真实状态机区分 `ready` / `startup_failed` / `error` / `timeout`，绝不吞没 `startup_pending` 或 `SPLIT_PACK_` 身份失败）并覆写 `_start()` 与追加启动就绪、身份校验失败负例及超时负例 3 项断言（共 35 项）；Windows 源码直跑（不预设 `CAMPAIGN_QA`）连续 10/10 轮均 `rc=0`、`checks=35 failures=0`、0 报错。**玩家体感检验**：防止战役控制与押俘不变量回归因异步假失败被跳过或误判，确保后续每一轮改动都能拦截真实的任务/押俘逻辑退化。
 
-- [ ] **D0-C｜修复自定义据守与工坊金矿 `18,000` 跨模式串扰**
+- [x] **D0-C｜修复自定义据守与工坊金矿 `18,000` 跨模式串扰**
   - 前置依赖：无
   - 范围：在 `scripts/levels/skirmish.gd` 抽离 `_uses_extended_gold()` 无状态判定，由 `scripts/levels/custom_defense.gd` 覆盖为 `false`（0 新增 `LevelState` 字段、不改写玩家菜单偏好、不改动旧档恢复矿量）。
   - 验收：8 格隔离矩阵（全新/经典 30 波/60 波/随机 20 波 × 本地自定义/工坊自定义均得 `6,000`）与反向检查（60 波/随机仍得 `18,000`，旧档保留原值）全绿。
+  - 完成记录（2026-12-11）：已在 `scripts/levels/skirmish.gd` 新增 `_uses_extended_gold()` 并由 `scripts/levels/custom_defense.gd` 覆写返回 `false`（0 新增字段、不修改 `Campaign.defense_waves`/`defense_random` 偏好）；Godot 无头 14/14 PASS（0 报错），完整覆盖 8 格隔离矩阵（全新/经典 30 波/60 波/随机 20 波 × 本地/工坊自定义均为 `6,000` 金矿且起始资源/波表/偏好完好）、4 项反向检查（20/30 波 `6,000`，60 波/随机 20 波 `18,000`）及 `DefenseLevelState` 构造检查。**玩家体感检验**：防止玩家打完 60 波史诗或随机波次后再进入自定义据守或创意工坊地图时，莫名获得 3 倍金矿（`18,000`）破坏挑战经济平衡。
 
 - [ ] **D0-D｜统一 `build_steam_candidate.py` `.gdignore` 过滤与工具链收口**
   - 前置依赖：无
