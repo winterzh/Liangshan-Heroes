@@ -1,0 +1,528 @@
+{
+  "platform": "Godot 4.6.3 Windows x64 Forward+, isolated desktop, 1280x720, Steam offline",
+  "base_commit": "eb39f92525eba96dd2d247e6254e1d80a4622ddf",
+  "runtime_sources": {
+    "scripts/continue_flow.gd": "51f8485b1d183ba7e43a2c78ce067b569fc5041d2f62141162895110cf52529e",
+    "scripts/app_lifecycle.gd": "fd08df88cffd4aff0d383d94ef58a056401718edcd64b754a4c0f84807f6c2b2"
+  },
+  "import_export": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 16.98
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 44.731
+    }
+  ],
+  "baseline_pck": {
+    "bytes": 1399440200,
+    "sha256": "2694bf11e5ca04233d851cce9ae2fabfad9fe0807892e358b93ccc108023fe8b"
+  },
+  "candidate_pck": {
+    "bytes": 1399440632,
+    "sha256": "d6c3b2809db9c0fc8c8f56351376a6a0151779bdca90cebbb2a68bf23cd94785"
+  },
+  "method": "Observer autoload with production menu. Stable pairs prepared both game directories before launch. Overlap pairs added hardlinks to the same mounted files during the first process identity scan, then launched the second process. Elapsed times start at observer ready. Ordered samples establish behavior, not a performance comparison.",
+  "finding": "Concurrent creation of a hardlink changes NTFS ChangeTime and can trip the mounted bundle identity check. Polling only can_launch hides the terminal error until the test deadline. Historical timeouts without an error code cannot be individually attributed.",
+  "pairs": {
+    "baseline2_overlapA1": {
+      "elapsed_ms": 1556,
+      "events": [
+        {
+          "elapsed_ms": 83,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 1556,
+          "state": "4|SPLIT_PACK_CHANGED_RESTART"
+        }
+      ],
+      "ready": false,
+      "code": "SPLIT_PACK_CHANGED_RESTART",
+      "focus": "RetryCampaignStartup",
+      "retry_visible": true,
+      "gate": {
+        "background_writes_allowed": false,
+        "progress_pending": false,
+        "startup_checked": false
+      }
+    },
+    "baseline2_overlapA2": {
+      "elapsed_ms": 1718,
+      "events": [
+        {
+          "elapsed_ms": 84,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 1718,
+          "state": "4|SPLIT_PACK_CHANGED_RESTART"
+        }
+      ],
+      "ready": false,
+      "code": "SPLIT_PACK_CHANGED_RESTART",
+      "focus": "RetryCampaignStartup",
+      "retry_visible": true,
+      "gate": {
+        "background_writes_allowed": false,
+        "progress_pending": false,
+        "startup_checked": false
+      }
+    },
+    "baseline2_overlapB1": {
+      "elapsed_ms": 1456,
+      "events": [
+        {
+          "elapsed_ms": 83,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 1456,
+          "state": "ready"
+        }
+      ],
+      "ready": true,
+      "code": "",
+      "focus": "@Button@26",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": true,
+        "progress_pending": false,
+        "startup_checked": true
+      }
+    },
+    "baseline2_overlapB2": {
+      "elapsed_ms": 1301,
+      "events": [
+        {
+          "elapsed_ms": 73,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 1301,
+          "state": "ready"
+        }
+      ],
+      "ready": true,
+      "code": "",
+      "focus": "@Button@26",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": true,
+        "progress_pending": false,
+        "startup_checked": true
+      }
+    },
+    "baseline2_stableA1": {
+      "elapsed_ms": 1658,
+      "events": [
+        {
+          "elapsed_ms": 88,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 1658,
+          "state": "ready"
+        }
+      ],
+      "ready": true,
+      "code": "",
+      "focus": "@Button@26",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": true,
+        "progress_pending": false,
+        "startup_checked": true
+      }
+    },
+    "baseline2_stableA2": {
+      "elapsed_ms": 1708,
+      "events": [
+        {
+          "elapsed_ms": 75,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 1708,
+          "state": "ready"
+        }
+      ],
+      "ready": true,
+      "code": "",
+      "focus": "@Button@26",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": true,
+        "progress_pending": false,
+        "startup_checked": true
+      }
+    },
+    "baseline2_stableB1": {
+      "elapsed_ms": 1463,
+      "events": [
+        {
+          "elapsed_ms": 77,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 1463,
+          "state": "ready"
+        }
+      ],
+      "ready": true,
+      "code": "",
+      "focus": "@Button@26",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": true,
+        "progress_pending": false,
+        "startup_checked": true
+      }
+    },
+    "baseline2_stableB2": {
+      "elapsed_ms": 1472,
+      "events": [
+        {
+          "elapsed_ms": 86,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 1472,
+          "state": "ready"
+        }
+      ],
+      "ready": true,
+      "code": "",
+      "focus": "@Button@26",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": true,
+        "progress_pending": false,
+        "startup_checked": true
+      }
+    },
+    "packaged_gate_overlapA1": {
+      "elapsed_ms": 3241,
+      "events": [
+        {
+          "elapsed_ms": 110,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 3241,
+          "state": "4|SPLIT_PACK_CHANGED_RESTART"
+        }
+      ],
+      "ready": false,
+      "code": "SPLIT_PACK_CHANGED_RESTART",
+      "focus": "LeaveCampaignStartup",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": false,
+        "progress_pending": false,
+        "startup_checked": false
+      }
+    },
+    "packaged_gate_overlapA2": {
+      "elapsed_ms": 3970,
+      "events": [
+        {
+          "elapsed_ms": 134,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 3970,
+          "state": "4|SPLIT_PACK_CHANGED_RESTART"
+        }
+      ],
+      "ready": false,
+      "code": "SPLIT_PACK_CHANGED_RESTART",
+      "focus": "LeaveCampaignStartup",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": false,
+        "progress_pending": false,
+        "startup_checked": false
+      }
+    },
+    "packaged_gate_overlapB1": {
+      "elapsed_ms": 2460,
+      "events": [
+        {
+          "elapsed_ms": 80,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 2460,
+          "state": "ready"
+        }
+      ],
+      "ready": true,
+      "code": "",
+      "focus": "@Button@26",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": true,
+        "progress_pending": false,
+        "startup_checked": true
+      }
+    },
+    "packaged_gate_overlapB2": {
+      "elapsed_ms": 2718,
+      "events": [
+        {
+          "elapsed_ms": 88,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 2718,
+          "state": "ready"
+        }
+      ],
+      "ready": true,
+      "code": "",
+      "focus": "@Button@26",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": true,
+        "progress_pending": false,
+        "startup_checked": true
+      }
+    },
+    "packaged_gate_stableA1": {
+      "elapsed_ms": 3112,
+      "events": [
+        {
+          "elapsed_ms": 114,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 3112,
+          "state": "ready"
+        }
+      ],
+      "ready": true,
+      "code": "",
+      "focus": "@Button@26",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": true,
+        "progress_pending": false,
+        "startup_checked": true
+      }
+    },
+    "packaged_gate_stableA2": {
+      "elapsed_ms": 2086,
+      "events": [
+        {
+          "elapsed_ms": 82,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 2086,
+          "state": "ready"
+        }
+      ],
+      "ready": true,
+      "code": "",
+      "focus": "@Button@26",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": true,
+        "progress_pending": false,
+        "startup_checked": true
+      }
+    },
+    "packaged_gate_stableB1": {
+      "elapsed_ms": 3005,
+      "events": [
+        {
+          "elapsed_ms": 71,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 3005,
+          "state": "ready"
+        }
+      ],
+      "ready": true,
+      "code": "",
+      "focus": "@Button@26",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": true,
+        "progress_pending": false,
+        "startup_checked": true
+      }
+    },
+    "packaged_gate_stableB2": {
+      "elapsed_ms": 1757,
+      "events": [
+        {
+          "elapsed_ms": 71,
+          "state": "scanning"
+        },
+        {
+          "elapsed_ms": 1757,
+          "state": "ready"
+        }
+      ],
+      "ready": true,
+      "code": "",
+      "focus": "@Button@26",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": true,
+        "progress_pending": false,
+        "startup_checked": true
+      }
+    }
+  },
+  "close_actions": {
+    "baseline5_close_scan": {
+      "outcome": "close_ignored",
+      "phase": 3,
+      "quit_reason": "",
+      "code": "",
+      "focus": "",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": false,
+        "progress_pending": false,
+        "startup_checked": false
+      }
+    },
+    "baseline5_close_error": {
+      "outcome": "close_ignored",
+      "phase": 4,
+      "quit_reason": "",
+      "code": "SPLIT_PACK_CHANGED_RESTART",
+      "focus": "RetryCampaignStartup",
+      "retry_visible": true,
+      "gate": {
+        "background_writes_allowed": false,
+        "progress_pending": false,
+        "startup_checked": false
+      }
+    },
+    "baseline5_close_enter": {
+      "outcome": "close_ignored",
+      "phase": 4,
+      "quit_reason": "",
+      "code": "SPLIT_PACK_CHANGED_RESTART",
+      "focus": "RetryCampaignStartup",
+      "retry_visible": true,
+      "gate": {
+        "background_writes_allowed": false,
+        "progress_pending": false,
+        "startup_checked": false
+      }
+    },
+    "packaged_close_scan": {
+      "outcome": "quit_started",
+      "phase": 3,
+      "quit_reason": "window_close",
+      "code": "",
+      "focus": "",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": false,
+        "progress_pending": false,
+        "startup_checked": false
+      }
+    },
+    "packaged_close_error": {
+      "outcome": "quit_started",
+      "phase": 4,
+      "quit_reason": "window_close",
+      "code": "SPLIT_PACK_CHANGED_RESTART",
+      "focus": "LeaveCampaignStartup",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": false,
+        "progress_pending": false,
+        "startup_checked": false
+      }
+    },
+    "packaged_close_enter": {
+      "outcome": "quit_started",
+      "phase": 4,
+      "quit_reason": "continue_failed",
+      "code": "SPLIT_PACK_CHANGED_RESTART",
+      "focus": "LeaveCampaignStartup",
+      "retry_visible": false,
+      "gate": {
+        "background_writes_allowed": false,
+        "progress_pending": false,
+        "startup_checked": false
+      }
+    }
+  },
+  "save_and_restore": {
+    "packaged_campaign_seed": {
+      "passed_checks": [
+        "startup",
+        "campaign view opens",
+        "Zhujiazhuang selects",
+        "launches",
+        "Battle arrived",
+        "normal combat starts",
+        "visible natural tree near Liangshan camp",
+        "stock worker accepted wood and Shift movement",
+        "stock worker harvested wood naturally and started return",
+        "active save or restore protects the transaction from window close",
+        "clicked Save and Exit on the native pause menu",
+        "real pause save wrote a durable slot",
+        "slot parses before the game exits"
+      ],
+      "protected_transaction_phases": [
+        2
+      ]
+    },
+    "packaged_campaign_restore": {
+      "passed_checks": [
+        "startup",
+        "stock cargo checkpoint is available",
+        "continue button ready on native menu",
+        "active save or restore protects the transaction from window close",
+        "clicked Continue on the candidate",
+        "stock checkpoint restoration reports success",
+        "restored into the authored Zhujiazhuang battle",
+        "restore preserved worker cargo and queued move",
+        "natural delivery hands off original queued move",
+        "campaign treasury received wood",
+        "worker reaches queued destination in ongoing campaign",
+        "stock checkpoint bytes preserved"
+      ],
+      "protected_transaction_phases": [
+        3
+      ]
+    },
+    "packaged_restore": {
+      "passed_checks": [
+        "startup modal keeps Tab out of main menu",
+        "offline startup ready",
+        "production main menu is current scene",
+        "all six module buttons allow keyboard focus",
+        "old save summary moves Continue above campaign",
+        "verified previous battle is initially selected",
+        "Enter restores stock save",
+        "restored two barracks and paid order"
+      ],
+      "protected_transaction_phases": []
+    }
+  },
+  "retryable_error": {
+    "error": "ENVELOPE_FIELDS",
+    "focus": "RetryCampaignStartup",
+    "menu_ready_after_retry": true,
+    "passed": true,
+    "writes_allowed_after_retry": true,
+    "writes_blocked_on_error": true
+  }
+}

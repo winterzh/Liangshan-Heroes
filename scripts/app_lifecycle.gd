@@ -19,8 +19,7 @@ func request_quit(reason := "app") -> void:
 		return
 	var flow := get_node_or_null("/root/ContinueFlow")
 	if flow != null and flow.busy() and reason not in ["continue_saved", "continue_failed"]:
-		# The defeat choice is waiting for input and has no pending save or settlement.
-		if reason != "window_close" or flow.phase != flow.Phase.CHECKPOINT:
+		if reason != "window_close" or not flow.can_close_busy_window():
 			return
 	_quit_started = true
 	_quit_reason = reason

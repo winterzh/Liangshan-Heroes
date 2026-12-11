@@ -224,13 +224,16 @@ func _show(message: String, confirm: String = "") -> void:
 		retry.grab_focus()
 	elif phase == Phase.ERROR:
 		if last_result.get("startup_pending", false):
-			var retry := _button("重试确认进度", retry_startup)
-			retry.name = "RetryCampaignStartup"
-			box.add_child(retry)
+			var retry: Button
+			if last_result.get("code", "") != "SPLIT_PACK_CHANGED_RESTART":
+				retry = _button("重试确认进度", retry_startup)
+				retry.name = "RetryCampaignStartup"
+				box.add_child(retry)
 			var leave := _button("退出游戏", _startup_quit)
 			leave.name = "LeaveCampaignStartup"
 			box.add_child(leave)
-			retry.grab_focus()
+			if retry != null: retry.grab_focus()
+			else: leave.grab_focus()
 		elif last_result.get("config_pending", false):
 			var retry := _button("重试保存设置", retry_config)
 			retry.name = "RetryCampaignConfig"
@@ -737,10 +740,19 @@ func report_installation_failure(reason: Dictionary) -> void:
 		_startup_failed(reason)
 
 func retry_startup() -> void:
-	if phase != Phase.ERROR or not last_result.get("startup_pending", false): return
+	if phase != Phase.ERROR or not last_result.get("startup_pending", false) or AppLifecycle.quit_started(): return
+	if last_result.get("code", "") == "SPLIT_PACK_CHANGED_RESTART": return
 	phase = Phase.RESTORING
 	_show("正在确认战役进度，请稍候…")
 	get_tree().process_frame.connect(_startup_recover, CONNECT_ONE_SHOT)
+
+func can_close_busy_window() -> bool:
+	if phase == Phase.CHECKPOINT: return true
+	if OS.get_name() != "Windows": return false
+	# The initial payload scan only reads files. Recovery and save transactions own their exit.
+	return (phase == Phase.RESTORING and _startup_scan != null) \
+		or (phase == Phase.ERROR and last_result.get("startup_pending", false))
+
 
 func _startup_quit() -> void:
 	get_node("/root/AppLifecycle").request_quit("continue_failed")
@@ -760,7 +772,7 @@ func revalidate_startup_identity() -> Dictionary:
 	return identity
 
 func _startup_recover() -> void:
-	if phase != Phase.RESTORING: return
+	if phase != Phase.RESTORING or AppLifecycle.quit_started(): return
 	if Engine.is_in_physics_frame():
 		get_tree().process_frame.connect(_startup_recover, CONNECT_ONE_SHOT)
 		return
@@ -772,6 +784,7 @@ func _startup_recover() -> void:
 			return
 	while _startup_scan.runtime_identity_scan_pending():
 		await get_tree().process_frame
+		if AppLifecycle.quit_started(): return
 	var provider := _startup_scan
 	var actual: Dictionary = provider.finish_runtime_identity_scan()
 	_startup_scan = null

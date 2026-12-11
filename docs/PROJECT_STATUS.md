@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 启动校验与退出
+
+隔离 Windows 导出包中，两轮并行测试均能通过新增硬链接复现启动校验失败；提前准备全部测试文件后，四个候选实例均进入菜单。永久错误可按回车退出，可恢复错误修复后可按回车重试。第三幕存档写入与恢复期间，关闭请求受到保护。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_startup_identity_wait_20261211.json)
+
 ## 2026-12-11 Windows 驻守战模式入口
 
 八种语言的驻守战入口均通过长文本宽度和可见范围检查。回车可进入经典 30 波，自定义 47 波、间隔 19 秒的配置可直接开战。900×720 逻辑视口测试中，两列自动换行，调整窗口后保留输入与焦点。 [验收记录](../qa/battle_entry_timing_20261116/windows_defense_picker_layout_20261211.json) [界面截图](../qa/battle_entry_timing_20261116/windows_defense_picker_1280x720_20261211.png)

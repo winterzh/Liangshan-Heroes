@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 启动校验与退出
+
+并行测试同一 Windows 包时，先为全部实例准备好 EXE、PCK 与依赖的硬链接，再启动游戏。轮询可进入菜单状态时也要检查 ContinueFlow 的 ERROR 阶段并记录 last_result.code。校验期间新增硬链接会改变 NTFS 文件元数据，实测能触发包已变更的重启提示。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_startup_identity_wait_20261211.json)
+
 ## 2026-12-11 Windows 驻守战模式入口
 
 Windows 驻守战使用容器随可用宽度排列设置和开战选项。复验使用隔离 Windows 桌面，通过实际菜单按键和鼠标事件检查八语界面、窄窗换行、出征和旧档续玩。截图取自 1280×720 的 Windows 导出包。 [验收记录](../qa/battle_entry_timing_20261116/windows_defense_picker_layout_20261211.json)
