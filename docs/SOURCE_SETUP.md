@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows《三打祝家庄》出征长帧
+
+《三打祝家庄》接入现有 Windows 地图准备流程。使用发布导出包、独立玩家目录及隔离桌面，经舆图和简报进入。保存了四组交替冷进程样本、地图一致性、取消重试和正式版中途档续玩记录。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_zhujiazhuang_sortie_20261211.json)
+
 ## 2026-12-11 Windows 工人交货后执行追加命令
 
 采集交货与施工收尾复用行动队列的有效目标检查。使用现有采集和移动指令记录保存执行顺序。回归脚本 tools/rts_foundation_regression_qa.gd 覆盖同类满载、交货转移动和资源耗尽。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_worker_gather_queue_20261211.json)

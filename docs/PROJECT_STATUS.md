@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows《三打祝家庄》出征长帧
+
+《三打祝家庄》加载期间最长帧间隔的中位数由 165.7 降至 135.2 毫秒。加载提示创建到战场第一帧用时中位数为 288.5 和 288.0 毫秒。Esc 取消后再次出征、Build 27290244 战役存档续玩均通过。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_zhujiazhuang_sortie_20261211.json)
+
 ## 2026-12-11 Windows 工人交货后执行追加命令
 
 已用 Steam Build 27290244 在《三打祝家庄》保存工人背木回营并排队移动的中途档。Windows 候选从主菜单续玩，木材从 235 增至 240，工人随后走到旧档指定位置并停下，原槽哈希一致。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_worker_gather_queue_20261211.json)

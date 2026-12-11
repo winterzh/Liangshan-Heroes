@@ -368,7 +368,7 @@ func _finish_battle_launch(campaign_level_id: String, attempt: int) -> void:
 			prepared_level_id = "skirmish"
 		elif Campaign.skirmish_ai:
 			prepared_level_id = "skirmish_ai"
-		elif campaign_level_id in ["level1", "level5", "level6"]:
+		elif campaign_level_id in ["level1", "level3", "level5", "level6"]:
 			prepared_level_id = campaign_level_id
 	if prepared_level_id.is_empty():
 		await RenderingServer.frame_post_draw

@@ -1,0 +1,262 @@
+{
+  "verified_at_utc": "2026-12-11T04:17:16.618440+00:00",
+  "base_commit": "69640e9fd49de210552edf39e34d60bb525c5431",
+  "modified_sources": {
+    "scripts/menu.gd": "7ff9e0039792f1ea676e66ae8080a5bd8489d1441520a85a5e3d241b2c7a0061"
+  },
+  "pck_sha256": {
+    "baseline": "95a5992cd685236eef53bca169e93f9860cf4fa643ed4dd31de091c02c394a97",
+    "candidate": "74dde8844ce2357b0b913d4d4897c962cd8f91e05fda7f5e308b8365bb1d7bb8"
+  },
+  "method": "Native Windows 1280x720 Godot 4.6.3 Forward+ Vulkan, RTX 4060 Laptop. Eight independent offline processes and fresh user profiles, run serially as AB/BA/AB/BA. OS file or driver caches were not flushed. Campaign menu, Zhu map node, briefing and sortie via viewport mouse events. Timings begin when BattleLoading enters the tree and end at the first frame_post_draw after HUD attaches. Peak gap is the longest interval between consecutive rendered frames ending inside this interval. Excludes boot, picker dwell and time from first scene frame to dismissal of the introduction.",
+  "timings": {
+    "baseline": [
+      {
+        "loading_to_first_battle_draw_ms": 375.001,
+        "max_render_gap_ms": 164.01,
+        "battle_attached_to_draw_ms": 160.422,
+        "rendered_loading_frames": 7,
+        "detached_map_before_install": false
+      },
+      {
+        "loading_to_first_battle_draw_ms": 287.082,
+        "max_render_gap_ms": 152.936,
+        "battle_attached_to_draw_ms": 149.52,
+        "rendered_loading_frames": 8,
+        "detached_map_before_install": false
+      },
+      {
+        "loading_to_first_battle_draw_ms": 270.198,
+        "max_render_gap_ms": 169.683,
+        "battle_attached_to_draw_ms": 166.426,
+        "rendered_loading_frames": 7,
+        "detached_map_before_install": false
+      },
+      {
+        "loading_to_first_battle_draw_ms": 289.917,
+        "max_render_gap_ms": 167.417,
+        "battle_attached_to_draw_ms": 164.044,
+        "rendered_loading_frames": 7,
+        "detached_map_before_install": false
+      }
+    ],
+    "packaged": [
+      {
+        "loading_to_first_battle_draw_ms": 290.602,
+        "max_render_gap_ms": 143.197,
+        "battle_attached_to_draw_ms": 139.559,
+        "rendered_loading_frames": 8,
+        "detached_map_before_install": true
+      },
+      {
+        "loading_to_first_battle_draw_ms": 270.327,
+        "max_render_gap_ms": 127.25,
+        "battle_attached_to_draw_ms": 124.507,
+        "rendered_loading_frames": 6,
+        "detached_map_before_install": true
+      },
+      {
+        "loading_to_first_battle_draw_ms": 285.313,
+        "max_render_gap_ms": 123.692,
+        "battle_attached_to_draw_ms": 120.137,
+        "rendered_loading_frames": 9,
+        "detached_map_before_install": true
+      },
+      {
+        "loading_to_first_battle_draw_ms": 309.723,
+        "max_render_gap_ms": 150.705,
+        "battle_attached_to_draw_ms": 146.66,
+        "rendered_loading_frames": 8,
+        "detached_map_before_install": true
+      }
+    ]
+  },
+  "median": {
+    "baseline": {
+      "loading_to_first_battle_draw_ms": 288.5,
+      "max_render_gap_ms": 165.714,
+      "battle_attached_to_draw_ms": 162.233,
+      "rendered_loading_frames": 7.0
+    },
+    "packaged": {
+      "loading_to_first_battle_draw_ms": 287.957,
+      "max_render_gap_ms": 135.224,
+      "battle_attached_to_draw_ms": 132.033,
+      "rendered_loading_frames": 8.0
+    }
+  },
+  "world_equivalence": {
+    "identical_count": 8,
+    "snapshot_sha256": "31bb05376690346f8c076302702f311a7e0cd3dd8b17000a70e87321b4c08a3d",
+    "cells": [
+      64,
+      56
+    ],
+    "terrain_sha256": "df9ef5795d893b961d4fe81c50bf55b5e5fca34b43bef6a2dcdd9d65c2c5fce0",
+    "terrain_weights": "8b7e2a798bc65934208bde07d7adfb930fbf4c7aaeecb7f8812eaaf3d1ea3b05",
+    "land": "6f86587380a78f7b287e908f12227ababa35ead6ffc9283144838c48ef6fd3ae",
+    "workers": 6,
+    "units": 68,
+    "scenery": 103,
+    "comparison": "All fields compared, including buildings, positions and factions, wall segments, main gate variant, sampled walkability and official context before starting combat."
+  },
+  "build": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 40.259
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 31.567
+    }
+  ],
+  "checks": {
+    "baseline": [
+      "normal offline startup",
+      "campaign view opens",
+      "selected chapter node opens",
+      "sortie button launches",
+      "battle reached",
+      "campaign uses expected attached or staged map",
+      "siege map and initial detachment are populated",
+      "starts fight",
+      "selected story identity",
+      "a player hero is available",
+      "hero accepts an ordinary movement command",
+      "gameplay RNG remains valid after entering"
+    ],
+    "packaged": [
+      "normal offline startup",
+      "campaign view opens",
+      "selected chapter node opens",
+      "sortie button launches",
+      "battle reached",
+      "campaign uses expected attached or staged map",
+      "siege map and initial detachment are populated",
+      "starts fight",
+      "selected story identity",
+      "a player hero is available",
+      "hero accepts an ordinary movement command",
+      "gameplay RNG remains valid after entering"
+    ],
+    "packaged_cancel": [
+      {
+        "check": "normal offline startup",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "campaign view opens",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "first story node opens",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "sortie button launches",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "cancel issued while siege map was detached",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "cancel leaves original campaign menu available",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "cancel releases detached siege map without installing Battle",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "same chapter can be selected again after cancellation",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "reopened briefing accepts the sortie click",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "retry naturally reaches the siege battle",
+        "detail": null,
+        "passed": true
+      }
+    ],
+    "packaged_campaign_restore": [
+      {
+        "check": "startup",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "stock cargo checkpoint is available",
+        "detail": "deb4547255398f4dde27dec2bfce82145adc5d0fbeaa8c37e32dc72515744a55",
+        "passed": true
+      },
+      {
+        "check": "continue button ready on native menu",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "clicked Continue on the candidate",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "stock checkpoint restoration reports success",
+        "detail": "",
+        "passed": true
+      },
+      {
+        "check": "restored into the authored Zhujiazhuang battle",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "restore preserved worker cargo and queued move",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "natural delivery hands off original queued move",
+        "detail": [
+          1,
+          0.0
+        ],
+        "passed": true
+      },
+      {
+        "check": "campaign treasury received wood",
+        "detail": [
+          235,
+          240
+        ],
+        "passed": true
+      },
+      {
+        "check": "worker reaches queued destination in ongoing campaign",
+        "detail": 0.0,
+        "passed": true
+      },
+      {
+        "check": "stock checkpoint bytes preserved",
+        "detail": null,
+        "passed": true
+      }
+    ]
+  }
+}

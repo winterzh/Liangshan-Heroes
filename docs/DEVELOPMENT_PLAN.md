@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows《三打祝家庄》出征长帧
+
+已验证《三打祝家庄》分开准备地图与挂载战斗可缩短单次停顿。仍有约 135 毫秒的长帧中位数，下一步可继续拆测战斗挂载、HUD 初始化和首帧绘制各自的耗时。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_zhujiazhuang_sortie_20261211.json)
+
 ## 2026-12-11 Windows 工人交货后执行追加命令
 
 已验证采集、交货、换资源及排队移动这一整条派工路线。Windows 候选 80 项检查、源码回归 50 项通过，包含战役旧档和经典 30 波旧档。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_worker_gather_queue_20261211.json)

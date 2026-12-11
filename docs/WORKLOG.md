@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 Windows《三打祝家庄》出征长帧
+
+《三打祝家庄》出征时先在加载画面准备地形、庄墙和场景，再挂载战斗。四组交替 Windows Vulkan 对照中，最长帧间隔中位数从 165.7 降至 135.2 毫秒。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_zhujiazhuang_sortie_20261211.json)
+
 ## 2026-12-11 Windows 工人交货后执行追加命令
 
 工人采集时按 Shift 追加移动或改采另一种资源，现在会交完手里这趟货再按顺序执行。资源被采空或后续工地已消失时，工人可继续接下一条有效命令。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_worker_gather_queue_20261211.json)
