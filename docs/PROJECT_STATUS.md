@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 工人交货后执行追加命令
+
+已用 Steam Build 27290244 在《三打祝家庄》保存工人背木回营并排队移动的中途档。Windows 候选从主菜单续玩，木材从 235 增至 240，工人随后走到旧档指定位置并停下，原槽哈希一致。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_worker_gather_queue_20261211.json)
+
 ## 2026-12-11 Windows 战役选关与聚义录翻页
 
 Windows 候选的八幕选关与聚义录检查 52 项、主菜单键盘检查 34 项、正式 Build 27290244 的经典 30 波旧档续玩检查 8 项均通过。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_chapter_navigation_20261211.json)

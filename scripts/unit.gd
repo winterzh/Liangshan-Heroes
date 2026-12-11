@@ -753,7 +753,7 @@ func _done_order() -> void:
 		_move_retry_pos = position
 		_begin_amove(far, true)
 		return
-	if _queue.is_empty():
+	if not _start_next_queued_order():
 		# Unit 先收完路径，CampaignMission 再在下一帧检查。仅移动右键的专用
 		# 任务意图获得短到达凭证；普通攻击/停驻留下的 AI 保护戳不能触发剧情。
 		if mission_order_active:
@@ -762,15 +762,26 @@ func _done_order() -> void:
 		manual_order_t = 0.0   # 手动指令自然执行完毕 → 立即解除托管保护，AI 无缝接管
 		manual_order_active = false
 		_state = ST_IDLE
-		return
-	_begin_order(_queue.pop_front())
+
+
+func _start_next_queued_order() -> bool:
+	while not _queue.is_empty():
+		var order: Dictionary = _queue.pop_front()
+		if order.has("target"):
+			var target: Variant = order["target"]
+			if not is_instance_valid(target) or target.is_queued_for_deletion() or target.hp <= 0.0:
+				continue
+			if order["kind"] == "gather" and target.res_left <= 0.0:
+				continue
+		_begin_order(order)
+		return true
+	return false
 
 
 ## 工人完成建造/修理后收尾：有排队指令先执行；否则若之前在采集就自动回去采（经典RTS式自动复工，
 ## 省去反复手动把建完的工人拉回资源点）。本来就闲着来建的工人则保持待命。
 func _finish_worker_task() -> void:
-	if not _queue.is_empty():
-		_begin_order(_queue.pop_front())
+	if _start_next_queued_order():
 		return
 	if is_worker and battle != null:
 		if _gather_node != null and is_instance_valid(_gather_node) and _gather_node.res_left > 0.0:
@@ -932,7 +943,8 @@ func _begin_gather(node: Unit) -> void:
 	if _carry_amt <= 0.0:
 		_carry_kind = node.res_kind
 	if _carry_amt >= GATHER_CAP or (_carry_amt > 0.0 and _carry_kind != node.res_kind):
-		_begin_return()
+		# A full load from another same-kind node must be dropped before this assignment starts.
+		_begin_return(node if _carry_kind == node.res_kind else null)
 	else:
 		_repath = 0.0
 		_path = map.find_path(position, node.position, faction, movement_profile)
@@ -940,11 +952,13 @@ func _begin_gather(node: Unit) -> void:
 		_state = ST_GATHER
 
 
-func _begin_return() -> void:
+func _begin_return(pending_gather: Unit = null) -> void:
 	_drop = battle.nearest_dropoff(position, faction)   # 卸到自己阵营的卸货点
 	if _drop == null:
 		_done_order()   # 无卸货点（聚义厅/仓库都没了）：收工待命，避免空转
 		return
+	if pending_gather != null:
+		_queue.push_front({"kind": "gather", "target": pending_gather})
 	_repath = 0.0
 	_path = map.find_path(position, _drop.position, faction, movement_profile)
 	_path_i = 0
@@ -1977,6 +1991,12 @@ func gold_busy(w: Unit) -> bool:
 
 func _do_gather(delta: float) -> void:
 	if _gather_node == null or not is_instance_valid(_gather_node) or _gather_node.res_left <= 0.0:
+		if not _queue.is_empty():
+			if _carry_amt > 0.0:
+				_begin_return()
+				return
+			if _start_next_queued_order():
+				return
 		var n: Unit = battle.nearest_resource(position, _carry_kind, self)
 		if n != null:
 			_gather_node = n
@@ -2066,7 +2086,12 @@ func _do_return(delta: float) -> void:
 			else:
 				battle.add_resources(0, maxi(1, int(round(amt * 0.5))), faction)   # 木头采集效率减半
 		_carry_amt = 0.0
-		if _gather_node != null and is_instance_valid(_gather_node) and _gather_node.res_left > 0.0:
+		var has_node := is_instance_valid(_gather_node) and _gather_node.res_left > 0.0
+		# A different cargo kind belongs to the previous job. Start the selected node first,
+		# including when resuming an older save halfway through that delivery.
+		if not (has_node and _carry_kind != _gather_node.res_kind) and _start_next_queued_order():
+			return
+		if has_node:
 			_begin_gather(_gather_node)
 		else:
 			var n: Unit = battle.nearest_resource(position, _carry_kind)

@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 工人交货后执行追加命令
+
+已验证采集、交货、换资源及排队移动这一整条派工路线。Windows 候选 80 项检查、源码回归 50 项通过，包含战役旧档和经典 30 波旧档。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_worker_gather_queue_20261211.json)
+
 ## 2026-12-11 Windows 战役选关与聚义录翻页
 
 已逐幕走通舆图、卡片、简报和返回操作，并验证键盘可单独翻阅聚义录。候选同时通过原有主菜单和驻守战旧档回归。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_chapter_navigation_20261211.json)

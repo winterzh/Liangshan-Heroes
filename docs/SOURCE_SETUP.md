@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 工人交货后执行追加命令
+
+采集交货与施工收尾复用行动队列的有效目标检查。使用现有采集和移动指令记录保存执行顺序。回归脚本 tools/rts_foundation_regression_qa.gd 覆盖同类满载、交货转移动和资源耗尽。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_worker_gather_queue_20261211.json)
+
 ## 2026-12-11 Windows 战役选关与聚义录翻页
 
 卡片总览沿用已创建的舆图，卡片取得焦点时更新章回。聚义录打开期间，仅卷内控件接收键盘焦点。使用独立 Windows 桌面、1280×720 Vulkan 导出包和隔离存档复验。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_chapter_navigation_20261211.json)

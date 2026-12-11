@@ -1,0 +1,198 @@
+{
+  "verified_utc": "2026-12-11T04:02:56.673761+00:00",
+  "source_base": "171f9b8b3ff5649bf04e7c8ca5c61b433e207c90",
+  "runtime_sources": {
+    "scripts/unit.gd": "2f04c5bf0bfab1132724ce3e08fb83bfd5541851574e245d4ca6e9b40a8b3fe2"
+  },
+  "baseline_pck_sha256": "58a193fc278a9392a7e2eea0d8bb28b778ec32c3a265d092a542b3b018d3ec49",
+  "candidate_pck_sha256": "95a5992cd685236eef53bca169e93f9860cf4fa643ed4dd31de091c02c394a97",
+  "public_build": 27290244,
+  "public_pck_sha256": "fc6868b2eb99065de4088cd4376d0dc2833592304174f61d04a5acaada79379c",
+  "build": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 11.496
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 29.423
+    }
+  ],
+  "environment": "Native Windows Godot 4.6.3, Forward+ Vulkan at 1280x720 in isolated desktops and user profiles. Offline Steam integration.",
+  "methods": {
+    "campaign": "The public build used its map and briefing to launch level3. A real worker harvested a tree after a right-click and accepted a Shift move. Saved during real-time return. The candidate restored the same checkpoint from Continue, ran ordinary unaccelerated simulation through delivery, arrival and idle.",
+    "classic": "Classic 30 via the native menu. Controlled boundary tests freeze autonomous physics, drive minimap pointer input, and place a worker at the resource or depot to exercise harvesting, accounting and queue dispatch. Includes a removed target, depletion, full same-kind and different-kind cargo.",
+    "foundation": "Source-level headless movement, patrol, cast, cargo, separation and camera tests, separate from packaged runs."
+  },
+  "native": {
+    "baseline_handoff": {
+      "passed": 11,
+      "total": 12,
+      "checks": [
+        "startup",
+        "opened defense picker",
+        "selected classic 30 waves",
+        "battle reached",
+        "classic 30 identity",
+        "normal combat phase",
+        "two visible selectable resource kinds",
+        "ground destination available",
+        "ordinary click and two Shift clicks queue gather-gather-move",
+        "worker harvests a real load before leaving",
+        "wood credited exactly once"
+      ],
+      "failures": [
+        "after delivery worker starts queued gold trip"
+      ]
+    },
+    "baseline_campaign_seed": {
+      "passed": 12,
+      "total": 12,
+      "checks": [
+        "startup",
+        "campaign view opens",
+        "Zhujiazhuang selects",
+        "launches",
+        "Battle arrived",
+        "normal combat starts",
+        "visible natural tree near Liangshan camp",
+        "stock worker accepted wood and Shift movement",
+        "stock worker harvested wood naturally and started return",
+        "clicked Save and Exit on the native pause menu",
+        "real pause save wrote a durable slot",
+        "slot parses before the game exits"
+      ],
+      "failures": []
+    },
+    "packaged": {
+      "passed": 24,
+      "total": 24,
+      "checks": [
+        "startup",
+        "opened defense picker",
+        "selected classic 30 waves",
+        "battle reached",
+        "classic 30 identity",
+        "normal combat phase",
+        "two visible selectable resource kinds",
+        "ground destination available",
+        "ordinary click and two Shift clicks queue gather-gather-move",
+        "worker harvests a real load before leaving",
+        "wood credited exactly once",
+        "after delivery worker starts queued gold trip",
+        "second gold load returned",
+        "second delivery releases queued movement",
+        "gold and wood credited independently",
+        "old gold cargo drops before working newly requested tree",
+        "new tree delivery releases move after preliminary gold drop",
+        "old wood cargo drops before working newly requested tree",
+        "new tree delivery releases move after preliminary wood drop",
+        "Shift during return preserves cargo",
+        "order queued on return trip runs at depot",
+        "without Shift gathering repeats normally",
+        "removed worksite skipped while next live order starts",
+        "depleted target before first harvest hands off queued move"
+      ],
+      "failures": []
+    },
+    "packaged_campaign_final_restore": {
+      "passed": 11,
+      "total": 11,
+      "checks": [
+        "startup",
+        "stock cargo checkpoint is available",
+        "continue button ready on native menu",
+        "clicked Continue on the candidate",
+        "stock checkpoint restoration reports success",
+        "restored into the authored Zhujiazhuang battle",
+        "restore preserved worker cargo and queued move",
+        "natural delivery hands off original queued move",
+        "campaign treasury received wood",
+        "worker reaches queued destination in ongoing campaign",
+        "stock checkpoint bytes preserved"
+      ],
+      "failures": [],
+      "observations": {
+        "stock cargo checkpoint is available": "deb4547255398f4dde27dec2bfce82145adc5d0fbeaa8c37e32dc72515744a55",
+        "natural delivery hands off original queued move": [
+          1,
+          0.0
+        ],
+        "campaign treasury received wood": [
+          235,
+          240
+        ],
+        "worker reaches queued destination in ongoing campaign": 0.0
+      }
+    },
+    "packaged_idle": {
+      "passed": 31,
+      "total": 31,
+      "checks": [
+        "startup",
+        "opened defense picker",
+        "selected classic 30 waves",
+        "battle reached",
+        "classic 30 identity",
+        "normal combat phase",
+        "resource for worker assignment present",
+        "badge counts only three available friendly workers",
+        "Shift shortcut selects all and only the three idle workers",
+        "batch shortcut preserves camera",
+        "available resource marker accepts a gathering order",
+        "one minimap order assigns all idle workers to gather",
+        "busy and protected workers retained their original states",
+        "badge clears when all available workers have assignments",
+        "empty batch leaves previous selection intact",
+        "normal badge click focuses just first available worker",
+        "assigning first worker does not skip second",
+        "ordinary shortcut cycles to third",
+        "ordinary shortcut wraps to next still idle worker",
+        "Shift-click badge selects all three",
+        "rebind idle worker action",
+        "old binding leaves hall selected",
+        "remapped batch shortcut selects three",
+        "badge help shows localized mouse, batch and rebound key zh_CN",
+        "badge help shows localized mouse, batch and rebound key zh_TW",
+        "badge help shows localized mouse, batch and rebound key en",
+        "badge help shows localized mouse, batch and rebound key ja",
+        "badge help shows localized mouse, batch and rebound key ko",
+        "badge help shows localized mouse, batch and rebound key ru",
+        "badge help shows localized mouse, batch and rebound key de",
+        "badge help shows localized mouse, batch and rebound key es"
+      ],
+      "failures": []
+    },
+    "packaged_old_restore": {
+      "passed": 14,
+      "total": 14,
+      "checks": [
+        "startup",
+        "stock production checkpoint exists",
+        "candidate Continue is visible and usable",
+        "clicked normal Continue button",
+        "candidate continued the stock slot",
+        "stock checkpoint bytes still unchanged",
+        "restored selection and in-progress order",
+        "restored barracks clickable after switching selection",
+        "restored barracks can be selected together",
+        "restored group accepts a new minimap rally and preserves its paid queue",
+        "old queue survives new batch training",
+        "restored workers present",
+        "restored battle can select every current idle worker",
+        "worker selection preserves camera and paid production"
+      ],
+      "failures": []
+    }
+  },
+  "foundation": {
+    "passed": 50,
+    "total": 50,
+    "suite": "tools/rts_foundation_regression_qa.gd",
+    "failures": []
+  }
+}

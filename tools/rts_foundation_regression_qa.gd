@@ -246,6 +246,27 @@ func _cargo_cases() -> void:
 	worker.order_gather(gold)
 	worker._do_return(1.0 / 60.0)
 	check(b.gold == 10 and b.wood == 5 and worker._carry_kind == "gold", "wood cargo keeps wood conversion rate before gold collection")
+	# The full bag is from an earlier trip. Work the newly selected node before leaving.
+	worker._carry_kind = "wood"
+	worker._carry_amt = unit_script.GATHER_CAP
+	worker.order_gather(wood)
+	var dest := Vector2(260, 160)
+	worker.order_move(dest, true)
+	worker._do_return(1.0 / 60.0)
+	check(worker._state == unit_script.ST_GATHER and worker._gather_node == wood and worker._queue.size() == 1,
+		"preliminary same-kind delivery keeps the newly assigned gather ahead of the queued move")
+	worker.position = wood.position
+	worker._do_gather(unit_script.GATHER_TICK)
+	worker.position = depot.position
+	worker._do_return(1.0 / 60.0)
+	check(worker._state == unit_script.ST_MOVE and worker._home == dest and worker._queue.is_empty()
+		and worker._carry_amt == 0.0 and b.wood == 15, "completed wood trip credits once and starts queued move")
+	worker.order_gather(wood)
+	worker.order_move(dest, true)
+	wood.res_left = 0.0
+	worker._do_gather(1.0 / 60.0)
+	check(worker._state == unit_script.ST_MOVE and worker._queue.is_empty(),
+		"depleted worksite yields to the next order before searching for more resources")
 	b.units.erase(depot)
 	worker._carry_amt = 7.0
 	worker._carry_kind = "wood"

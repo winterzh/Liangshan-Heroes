@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 Windows 工人交货后执行追加命令
+
+工人采集时按 Shift 追加移动或改采另一种资源，现在会交完手里这趟货再按顺序执行。资源被采空或后续工地已消失时，工人可继续接下一条有效命令。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_worker_gather_queue_20261211.json)
+
 ## 2026-12-11 Windows 战役选关与聚义录翻页
 
 从舆图切到卡片总览会直接选中正在看的那一幕，关闭简报回到原卡片，返回舆图保留刚看的章回。《梁山聚义录》支持方向键、翻页键和首尾键，退出后可继续用键盘操作舆图。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_chapter_navigation_20261211.json)
