@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 Windows Steam 正式版（Build 27310426）
+
+从已合并同步的 `main` / `codex/sync-20260905-stable` 源码 `75ad8ab3` 冻结 Windows Steam Split 候选包（遵循 53 处 `.gdignore` 标记，`LiangshanHeroes.pck` `1,384,772,784` B，包内探针 `1,750/1,750` 与 3 DLL 实载短测通过，独立桌面真 Vulkan `1280×720` 全 8 幕 + 经典 30 波 + Build `27290244` 三组跨版本读档再保存重启 `18/18` / `253/253` 全绿），经 SteamPipe 预演 7 文件 SHA-1 核验后正式上传并切至 `default` 分支：Build `27310426`，Windows Depot `5088121`，清单 `2202650356560569256`（回滚基线 Build `27290244`）。SteamCMD `app_info` 回读、全新干净下载 7/7 文件 SHA-256 核对、900 帧隔离启动冒烟（退出码 0、0 报错）及四语补丁说明（Event ID `737064457493021364`，无登录 HTTP 200 四语逐项匹配）均已验收。 [Steam 补丁说明](https://store.steampowered.com/news/app/5088120/view/737064457493021364) [正式版收据](../qa/battle_entry_timing_20261116/windows_steam_release_27310426.json)
+
 ## 2026-12-11 第三幕立即出征复测（已暂停）
 
 原定连续测 8 次。暂停时前 4 次已完成，第 5 次中断，后 3 次未启动。4 次均从简报立即出征、跳过对话并右键移动，实际位移已核验。收尾仅更新文档与验收记录。 [查看四次实测](../qa/battle_entry_timing_20261116/windows_kuaihuolin_immediate_sortie_20261211.json)

@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows Steam 正式版（Build 27310426）
+
+本轮已合并 `codex/sync-20260905-stable` 至 `main` 并上线 Steam Windows `default` Build `27310426`（清单 `2202650356560569256`，四语公告 Event ID `737064457493021364`）。下轮继续开发前需将 Build `27310426` 的 `content_version` 与 `split_engine_sha256` 成对登记入 `scripts/run_campaign_save_version.gd`，随后按需恢复排查第三幕立即出征首样本超 800 毫秒的两段耗时。 [Steam 补丁说明](https://store.steampowered.com/news/app/5088120/view/737064457493021364) [正式版收据](../qa/battle_entry_timing_20261116/windows_steam_release_27310426.json)
+
 ## 2026-12-11 第三幕立即出征复测（已暂停）
 
 当前暂停在第三幕立即出征的耗时排查。恢复时优先复核两段耗时：慢样本从加载提示首帧到预建战场所在的加载帧用了 463 毫秒，从战场就绪到首次绘制前回调用了 273 毫秒。保留“右键后武松实际移动”作为复测终点的有效性检查。 [查看四次实测](../qa/battle_entry_timing_20261116/windows_kuaihuolin_immediate_sortie_20261211.json)

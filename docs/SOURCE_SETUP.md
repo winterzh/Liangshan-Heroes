@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows Steam 正式版（Build 27310426）
+
+Steam Windows `default` 正式版为 Build `27310426`（Windows Depot `5088121`，清单 `2202650356560569256`，生产源码 `75ad8ab3eb7bb37d17087eeaa948bf9fc59e5c28`，回滚基线 Build `27290244`）。内容身份 `content_version`: `source-v1:d40fc83a70f18b5a591a9b0c3b0244c978c1d732f952a1edfea627bce3a57059`，`split_engine_sha256`: `b05f6acb096198bbdff05ab806c183fa3f02a55dece7ddfb2688e566bb719438`（`LiangshanHeroes.exe` `104,886,784` B、`LiangshanHeroes.pck` `1,384,772,784` B SHA-256 `d1dacf8453e4bc6d1c8d63180ccc3945d3bb85a1bded3de8f096086f3cb1ecec`）。已完成 SteamCMD 权威回读、干净下载 7/7 文件核对、下载版隔离启动短测与四语公告公开回读。 [Steam 补丁说明](https://store.steampowered.com/news/app/5088120/view/737064457493021364) [正式版收据](../qa/battle_entry_timing_20261116/windows_steam_release_27310426.json)
+
 ## 2026-12-11 第三幕立即出征复测（已暂停）
 
 复测使用同一 Windows 候选包，在隔离桌面为每次运行创建独立用户目录。简报出现即出征，跳过开场对话，选中武松并右键可达地面。分别记录右键派发与武松实际位移达到 8 个世界坐标单位的时点。候选包指纹、逐次打点和未完成样本见验收记录。 [查看四次实测](../qa/battle_entry_timing_20261116/windows_kuaihuolin_immediate_sortie_20261211.json)

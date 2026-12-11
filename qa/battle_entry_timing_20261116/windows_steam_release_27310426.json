@@ -1,0 +1,277 @@
+{
+  "utc": "2026-12-11T08:15:11.491576+00:00",
+  "app_id": 5088120,
+  "branch": "default",
+  "build_id": 27310426,
+  "windows_depot_id": 5088121,
+  "windows_manifest_id": "2202650356560569256",
+  "source": "75ad8ab3eb7bb37d17087eeaa948bf9fc59e5c28",
+  "source_merge_commit": "75ad8ab3eb7bb37d17087eeaa948bf9fc59e5c28",
+  "windows_files": {
+    "GODOTSTEAM_LICENSE.txt": {
+      "bytes": 1110,
+      "sha256": "4b72012dba000de1e0b4c0183e5ed99f4fe8e949f50e570442f692ce3995bae2"
+    },
+    "LiangshanHeroes.exe": {
+      "bytes": 104886784,
+      "sha256": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4"
+    },
+    "LiangshanHeroes.pck": {
+      "bytes": 1384772784,
+      "sha256": "d1dacf8453e4bc6d1c8d63180ccc3945d3bb85a1bded3de8f096086f3cb1ecec"
+    },
+    "libgodotsteam.windows.template_release.x86_64.dll": {
+      "bytes": 3961344,
+      "sha256": "b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26"
+    },
+    "steam_api64.dll": {
+      "bytes": 319128,
+      "sha256": "8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c"
+    },
+    "steam_stats_reader.dll": {
+      "bytes": 393728,
+      "sha256": "5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517"
+    },
+    "STEAM_STATS_READER_GODOT_CPP_LICENSE.txt": {
+      "bytes": 1093,
+      "sha256": "26a5b210d90760156ce886267ce9df235787dcc6cebfd7ecd95ef5b6fdcc95bf"
+    }
+  },
+  "verification": "Clean Windows SteamCMD app_update validate followed by isolated stock executable startup",
+  "headless_smoke": {
+    "exit_code": 0,
+    "errors": [],
+    "frames": 900,
+    "seconds": 19.538
+  },
+  "content_identity": {
+    "content_version": "source-v1:d40fc83a70f18b5a591a9b0c3b0244c978c1d732f952a1edfea627bce3a57059",
+    "split_engine_sha256": "b05f6acb096198bbdff05ab806c183fa3f02a55dece7ddfb2688e566bb719438"
+  },
+  "steamworks_default": {
+    "app_id": 5088120,
+    "branch": "default",
+    "build_id": 27310426,
+    "previous_build": 27290244,
+    "windows_depot_id": 5088121,
+    "windows_manifest_id": "2202650356560569256",
+    "observed_at": "2026-12-11T08:15:11.491589+00:00",
+    "update_download_estimate_mb": 90.5
+  },
+  "patch_notes": {
+    "gid": "737064457493021364",
+    "visibility": "public",
+    "linked_build_id": 27310426,
+    "url": "https://store.steampowered.com/news/app/5088120/view/737064457493021364",
+    "event_type": "patch notes",
+    "art": "existing game promotional art",
+    "verified_at": "2026-12-11T08:15:11.491532+00:00",
+    "locales": {
+      "schinese": {
+        "http_unauthenticated": 200,
+        "title_matched": true,
+        "subtitle_matched": true,
+        "matching_body_paragraphs": 4,
+        "url": "https://store.steampowered.com/news/app/5088120/view/737064457493021364?l=schinese"
+      },
+      "tchinese": {
+        "http_unauthenticated": 200,
+        "title_matched": true,
+        "subtitle_matched": true,
+        "matching_body_paragraphs": 4,
+        "url": "https://store.steampowered.com/news/app/5088120/view/737064457493021364?l=tchinese"
+      },
+      "english": {
+        "http_unauthenticated": 200,
+        "title_matched": true,
+        "subtitle_matched": true,
+        "matching_body_paragraphs": 4,
+        "url": "https://store.steampowered.com/news/app/5088120/view/737064457493021364?l=english"
+      },
+      "japanese": {
+        "http_unauthenticated": 200,
+        "title_matched": true,
+        "subtitle_matched": true,
+        "matching_body_paragraphs": 4,
+        "url": "https://store.steampowered.com/news/app/5088120/view/737064457493021364?l=japanese"
+      }
+    }
+  },
+  "package_probe": {
+    "checks": 1750,
+    "script_count": 176,
+    "complete": true
+  },
+  "vulkan_acceptance": {
+    "source_commit": "75ad8ab3eb7bb37d17087eeaa948bf9fc59e5c28",
+    "pck_sha256": "d1dacf8453e4bc6d1c8d63180ccc3945d3bb85a1bded3de8f096086f3cb1ecec",
+    "all_passed": true,
+    "total_cases": 18,
+    "passed_cases": 18,
+    "total_checks": 253,
+    "results": [
+      {
+        "stage": "play",
+        "level": "level6",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 16,
+        "errors": [],
+        "seconds": 13.62
+      },
+      {
+        "stage": "play",
+        "level": "level1",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 17,
+        "errors": [],
+        "seconds": 18.59
+      },
+      {
+        "stage": "play",
+        "level": "level7",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 17,
+        "errors": [],
+        "seconds": 18.23
+      },
+      {
+        "stage": "play",
+        "level": "level2",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 18,
+        "errors": [],
+        "seconds": 15.19
+      },
+      {
+        "stage": "play",
+        "level": "level3",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 18,
+        "errors": [],
+        "seconds": 16.84
+      },
+      {
+        "stage": "play",
+        "level": "level4",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 18,
+        "errors": [],
+        "seconds": 15.63
+      },
+      {
+        "stage": "play",
+        "level": "level8",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 18,
+        "errors": [],
+        "seconds": 15.68
+      },
+      {
+        "stage": "play",
+        "level": "level5",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 19,
+        "errors": [],
+        "seconds": 14.63
+      },
+      {
+        "stage": "play",
+        "level": "classic30",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 10,
+        "errors": [],
+        "seconds": 14.09
+      },
+      {
+        "stage": "seed",
+        "level": "level7",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 17,
+        "errors": [],
+        "seconds": 18.11
+      },
+      {
+        "stage": "resume_resave",
+        "level": "level7",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 11,
+        "errors": [],
+        "seconds": 29.56
+      },
+      {
+        "stage": "resume_verify",
+        "level": "level7",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 7,
+        "errors": [],
+        "seconds": 19.03
+      },
+      {
+        "stage": "seed",
+        "level": "level3",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 18,
+        "errors": [],
+        "seconds": 31.74
+      },
+      {
+        "stage": "resume_resave",
+        "level": "level3",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 11,
+        "errors": [],
+        "seconds": 47.21
+      },
+      {
+        "stage": "resume_verify",
+        "level": "level3",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 7,
+        "errors": [],
+        "seconds": 17.33
+      },
+      {
+        "stage": "seed",
+        "level": "classic30",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 13,
+        "errors": [],
+        "seconds": 21.35
+      },
+      {
+        "stage": "resume_resave",
+        "level": "classic30",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 11,
+        "errors": [],
+        "seconds": 41.08
+      },
+      {
+        "stage": "resume_verify",
+        "level": "classic30",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 7,
+        "errors": [],
+        "seconds": 23.54
+      }
+    ]
+  }
+}
