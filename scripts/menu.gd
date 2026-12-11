@@ -1231,6 +1231,28 @@ func _show_defense() -> void:
 		Campaign.save_prefs(_entry_overlay != null))
 	battles.add_child(rbtn)
 
+	var trial_btn := _mk_big_btn("⚔  梁山试炼 · 双滩告急（8波）", Color("f0c66e"))
+	trial_btn.name = "TwinShoalsTrialBtn"
+	trial_btn.custom_minimum_size = Vector2(440, 50)
+	trial_btn.add_theme_font_size_override("font_size", 18 if Localize.is_wide_locale() else 20)
+	trial_btn.pressed.connect(func() -> void:
+		Campaign.custom_config = preload("res://scripts/trial_challenges.gd").twin_shoals_config()
+		Campaign.custom_defense = true
+		Campaign.skirmish = false
+		Campaign.skirmish_ai = false
+		Campaign.arena = false
+		Campaign.scenario = false
+		_launch())
+	modifiers.add_child(trial_btn)
+	var trialtip := Label.new()
+	trialtip.text = "（8波固定试炼 · 2员英雄 · 双滩换边攻防 · 约10-12分钟，不受倍率影响）"
+	trialtip.add_theme_font_size_override("font_size", 13)
+	trialtip.add_theme_color_override("font_color", UITheme.PAPER_MUTED)
+	trialtip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	trialtip.custom_minimum_size = Vector2(520, 0)
+	trialtip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	modifiers.add_child(trialtip)
+
 	var cb := _mk_big_btn("📂  加载自定义配置", UITheme.COPPER)
 	cb.pressed.connect(func() -> void:
 		if OS.get_name() != "Windows":

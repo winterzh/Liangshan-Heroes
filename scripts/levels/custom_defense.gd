@@ -12,17 +12,23 @@ func _init() -> void:
 
 func id() -> String: return "custom_defense"
 func title() -> String: return String(_cfg.get("name", "自定义据守"))
-func subtitle() -> String: return "自定义据守战"
-func display_title() -> String: return title()
+func subtitle() -> String: return String(_cfg.get("subtitle", "自定义据守战"))
+func display_title() -> String:
+	var raw := title()
+	return Localize.text(raw) if not String(_cfg.get("trial_id", "")).is_empty() else raw
 
 func start_gold() -> int: return int(_cfg.get("start_gold", 250))
 func start_wood() -> int: return int(_cfg.get("start_wood", 150))
 func base_pop_cap() -> int: return int(_cfg.get("pop_cap", 20))
 func hero_cap() -> int: return int(_cfg.get("hero_cap", 4))
 func _uses_extended_gold() -> bool: return false
+func ignores_defense_scale() -> bool: return bool(_cfg.get("fixed_scale", false))
 
 
 func intro_lines() -> Array:
+	var custom_intro := String(_cfg.get("intro_text", ""))
+	if not custom_intro.is_empty():
+		return [{"who": "军令", "key": "narrator", "text": Localize.text(custom_intro)}]
 	return [{"who": "军令", "key": "narrator",
 		"text": Localize.format_text("【自定义据守】%s——守住聚义厅，击退所有来犯的官军！", String(_cfg.get("name", "")), false)}]
 

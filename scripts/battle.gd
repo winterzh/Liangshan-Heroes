@@ -8145,8 +8145,12 @@ func _tick_pending_casts() -> void:
 ## 技能音效名：签名 id 优先，否则按 effect.kind，再退 "cast"。
 ## 数据化技能结算：按 effect.kind 统一处理；伤害/治疗随技能等级缩放。
 ## 英雄倍率改动 → 实时重算在场你方英雄属性（血量随 n 缩放，保留当前血量百分比）。CD/范围/伤害在施放时即时取值无需重算。
+func _ignores_defense_scale() -> bool:
+	return level != null and level.has_method("ignores_defense_scale") and bool(level.ignores_defense_scale())
+
+
 func _hero_boost_refresh() -> void:
-	var cur: float = Campaign.hero_mult if Campaign.scale_on else 1.0
+	var cur: float = Campaign.hero_mult if (Campaign.scale_on and not _ignores_defense_scale()) else 1.0
 	if cur == _last_hb:
 		return
 	_last_hb = cur
@@ -8156,9 +8160,9 @@ func _hero_boost_refresh() -> void:
 
 
 ## 英雄倍率(改变倍率开启 + 你方英雄)：n=clamp(Campaign.hero_mult,1,3)。
-## 与 Unit.hero_boost_n 同门禁：仅驻守/自定义据守/竞技场生效（修 1v1 跨模式泄漏）。
+## 与 Unit.hero_boost_n 同门禁：仅驻守/自定义据守/竞技场生效（修 1v1 跨模式泄漏；固定试炼不受倍率串扰）。
 func _hero_boost_n(u: Unit) -> float:
-	if u == null or not u.is_hero or u.faction != Unit.FACTION_LIANG or not Campaign.scale_on:
+	if u == null or not u.is_hero or u.faction != Unit.FACTION_LIANG or not Campaign.scale_on or _ignores_defense_scale():
 		return 1.0
 	if not (Campaign.skirmish or Campaign.custom_defense or Campaign.arena):
 		return 1.0
@@ -8175,7 +8179,7 @@ func _hero_db(u: Unit) -> float:   # 伤害倍率 1+(n-1)/4
 
 ## 敌方倍率 e（改变倍率开启时；1~5）：小兵数量×e；血量×(1+(e-1)/3)、攻击×(1+(e-1)/4)。
 func _enemy_e() -> float:
-	return clampf(float(Campaign.enemy_mult), 1.0, 5.0) if Campaign.scale_on else 1.0
+	return clampf(float(Campaign.enemy_mult), 1.0, 5.0) if (Campaign.scale_on and not _ignores_defense_scale()) else 1.0
 
 
 func enemy_count_mult() -> float:
@@ -8192,7 +8196,7 @@ func enemy_atk_mult() -> float:
 
 ## 给一个已落点的敌方单位按敌方倍率放大 血/攻（小兵+大将都调；数量由出兵处×e）。基/现值同步缩放，兼顾英雄重算。
 func apply_enemy_scale(u: Unit) -> void:
-	if not Campaign.scale_on or not is_instance_valid(u):
+	if not Campaign.scale_on or _ignores_defense_scale() or not is_instance_valid(u):
 		return
 	var hpf := enemy_hp_mult()
 	var atkf := enemy_atk_mult()

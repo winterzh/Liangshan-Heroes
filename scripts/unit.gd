@@ -2884,6 +2884,8 @@ func hero_boost_n() -> float:
 		return 1.0
 	if not (Campaign.skirmish or Campaign.custom_defense or Campaign.arena):
 		return 1.0
+	if Campaign.custom_defense and Campaign.custom_config is Dictionary and bool(Campaign.custom_config.get("fixed_scale", false)):
+		return 1.0
 	return clampf(float(Campaign.hero_mult), 1.0, 3.0)
 
 

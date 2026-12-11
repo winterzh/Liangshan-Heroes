@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 D4-A：《梁山试炼·双滩告急》8 波固定挑战样板与 8 语真 Vulkan 验收
+
+新增 `scripts/trial_challenges.gd`（8 波固定试炼、420 金 / 260 木 / 28 人口 / 2 英雄上限、`fixed_scale=true`、全 8 波显式 `cata` 与 `GATES[i%3]` 路线对齐、前一波换边预告），扩展 `scripts/levels/custom_defense.gd`（`ignores_defense_scale()`、内置试炼标题/副标题/开场军令本地化）、`scripts/battle.gd` 与 `scripts/unit.gd`（倍率隔离不改写菜单偏好）及 `scripts/menu.gd`（驻守选单左栏鎏金入口 `TwinShoalsTrialBtn`），并补齐 7 门外语 13 条新词条（`6309/6309`, 100.0%）。真 Vulkan `1280×720` 专项 33/33 PASS（0 报错），核验 8 语选单一屏无滚动、从 60 波+随机+最大倍率跨模式直入保持 `6,000` 金矿与 `1.0×` 敌我倍率且玩家偏好完好、`mode="custom"` 不写经典 30 波槽且不触发官方成就、全 8 波路线预告精确、胜败与自由重开闭环，以及 16 张 8 语选单与三路波次顶栏截图直审全绿（不自动立项第 2 张，静待 B 层外部数据决策）。玩家体感检验：玩家可在驻守界面一键开启 10–12 分钟紧凑双滩换边攻防挑战，顶栏实时预告下波进攻路线并支持随时重开，绝不受历史倍率或 60 波设置串扰。
+
 ## 2026-12-11 D2-C：双情绪 BGM 外部 OGG 成品优先、防合成串播、淡出暂停与云设置零回归
 
 升级 `scripts/music.gd` 接入 `BattleAudioPresenter.load_bgm_manifest()`：`calm`/`battle` 双情绪池优先加载经审批的外部 OGG 曲目，双池命中时不启动后台合成线程；线程与主线程回调双层防串播守卫杜绝合成音频迟到写入外部曲池；`_sync_idle_playback()` 在淡出归零或静音时自动暂停闲置播放器节省 Vorbis 解码开销且杜绝双播；选曲独立 `_playlist_rng` 零触碰全局随机。隔离 Godot 真实 OGG 导入与双/单/空池回归 11/11 PASS，实库默认回退与 `Settings.cloud_text()` 零漂移通过，`--verbose` 退出 0 报错/0 泄露。双状态记账：D2-A/B/C 音频工程能力全部通过，正式商业音频素材交付保持 `pending_external_supply`（运行时继续安全合成兜底）。玩家体感检验：后续接入正式商用古风配乐时可即插即用、零串播、零多余解码开销。
