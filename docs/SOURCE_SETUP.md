@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 D2-A：音频授权与清单校验入口
+
+入库或打包前运行 `py -3 -X utf8 -B tools/verify_audio_provenance.py` 校验 `assets/audio/manifest.json` 授权字段、文件 SHA-256、Godot `.import` 侧车及 45 MiB 总预算；规则详见 [AUDIO_PROVENANCE.md](AUDIO_PROVENANCE.md)，配套单测为 `py -3 -X utf8 -B tools/test_audio_provenance.py`。
+
 ## 2026-12-11 D0-D：Steam 候选构建自检与稀疏检出兼容入口
 
 运行 `py -3 -X utf8 -B tools/build_steam_candidate.py --audit-inventory` 可只读核对动态 `.gdignore` 过滤、零泄露状态、`build_identity` 契约来源（稀疏检出自动校验并缓存至 `.godot/identity_contract_cache/`，不依赖任何外部临时目录）与分类/`>10 MiB` 体积账单；配套单测为 `py -3 -X utf8 -B tools/test_build_steam_candidate.py`。

@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 D2-A：音频授权台账与候选打包白名单/缺失拦截完成
+
+已建立 `docs/AUDIO_PROVENANCE.md`、`assets/audio/manifest.json`、`tools/verify_audio_provenance.py` 及 `build_steam_candidate.py` 音频准入门禁（45 MiB 上限），`tools/test_audio_provenance.py` 3/3 PASS（含真实 Godot 4.6.3 WAV/OGG 导入与加载闭环）。当前双状态记账：音频门禁工程能力已就绪，正式商业音频素材交付状态保持 `pending_external_supply`。
+
 ## 2026-12-11 D1-B：战内情境操作提示上线并完成 8 语真 Vulkan 截图直审
 
 已上线纯表现层 `scripts/battle_hint_policy.gd`（战役任务旗面右键与双兵营双击/Shift 批量 2 类情境提示，独立 `user://battle_hints.cfg` 持久化，支持设置页恢复，0 存档/云同步字段改动），7/7 外语 `6296/6296`（100.0%），真 Vulkan `1280×720` 36/36 PASS 且 8 语截图直审 0 遮挡。D1 阶段 2/2 全部完成。

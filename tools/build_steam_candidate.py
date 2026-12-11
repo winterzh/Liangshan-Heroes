@@ -18,6 +18,7 @@ import uuid
 import zipfile
 from run_steam_integration_qa import ROOT, LOCK, install_native, native_dependencies, sources, resolve_godot, resolve_profile_root, create_private_profile
 from steam_candidate_verification import verify
+from verify_audio_provenance import validate_audio_manifest, MANIFEST_REL as AUDIO_MANIFEST_REL
 
 DERIVED = "scripts/run_build_identity.gd"
 LARGE_LEDGER_THRESHOLD_BYTES = 10 * 1024 * 1024
@@ -522,7 +523,30 @@ def allowed(name, gdignore_dirs=None):
     if name.startswith("scenes/"): return path.suffix == ".tscn"
     if path.parent == PurePosixPath("assets") or name.startswith("assets/ui/"):
         return "_raw" not in name and "/atlases/" not in name and name.endswith((".png", ".png.import"))
+    if name == AUDIO_MANIFEST_REL:
+        return True
+    if name.startswith("assets/audio/"):
+        return "_raw" not in name and name.endswith((".ogg", ".ogg.import", ".wav", ".wav.import"))
     return name.startswith(RUNTIME) and "_raw" not in name and name.endswith((".png", ".png.import", ".tres"))
+
+
+def validate_staged_audio(root, records, require_import=True):
+    """Validate audio provenance, budget, and ensure all declared audio assets are staged."""
+    report = validate_audio_manifest(root, AUDIO_MANIFEST_REL, require_import=require_import)
+    if not report.get("passed"):
+        raise RuntimeError("Audio provenance check failed: " + "; ".join(report.get("errors", [])))
+    staged_paths = {row["path"] if isinstance(row, dict) else row for row in records}
+    if AUDIO_MANIFEST_REL not in staged_paths:
+        raise RuntimeError("Staged candidate inventory is missing " + AUDIO_MANIFEST_REL)
+    missing_staged = []
+    for rel in report.get("declared_paths", []):
+        if rel not in staged_paths:
+            missing_staged.append(rel)
+        if require_import and (rel + ".import") not in staged_paths:
+            missing_staged.append(rel + ".import")
+    if missing_staged:
+        raise RuntimeError("Declared audio assets missing from candidate staging: " + ", ".join(missing_staged))
+    return report
 
 def verify_runtime_inventory(records, gdignore_dirs=None, current_sources=None):
     expected = {row["path"] for row in records}
@@ -575,6 +599,7 @@ def main():
         if leaked:
             raise RuntimeError("Ignored paths leaked into audit inventory: " + repr(leaked[:10]))
         _, _, contracts_provenance = load_identity_contracts(ROOT)
+        audio_provenance = validate_staged_audio(ROOT, staged)
         ledger = build_size_ledger(staged, ROOT)
         print(json.dumps({
             "audit_inventory": True,
@@ -582,6 +607,7 @@ def main():
             "gdignore_dirs_count": len(gdignore_dirs),
             "staged_runtime_files": len(staged),
             "gdignore_leaks": len(leaked),
+            "audio_provenance": audio_provenance,
             "identity_contracts": contracts_provenance,
             "size_ledger": ledger,
         }, ensure_ascii=False, indent=2))
@@ -604,6 +630,7 @@ def main():
     missing_localization = LOCALIZATION - {row["path"] for row in records}
     if missing_localization:
         raise RuntimeError("The successful QA snapshot must include localization inputs: " + ", ".join(sorted(missing_localization)))
+    audio_provenance = validate_staged_audio(ROOT, records)
     if not any(row["path"] == "scripts/run_content_identity.gd" for row in records):
         raise RuntimeError("The successful QA snapshot must include the reviewed identity provider")
     for row in records:
@@ -622,6 +649,8 @@ def main():
             "source_files": len(records),
             "gdignore_dirs_count": len(gdignore_dirs),
             "identity_contracts_source": contracts_provenance["source"],
+            "audio_declared_assets": audio_provenance["declared_assets"],
+            "audio_commercial_status": audio_provenance["commercial_delivery_status"],
             "staged_source_mib": ledger["staged_source_mib"],
             "large_groups_count": len(ledger["large_groups_over_threshold"]),
             "godot": str(resolve_godot(args.godot)),
@@ -636,7 +665,8 @@ def main():
     receipt = {"complete":False, "kind":"windows_steam_feature_candidate", "qa_run":str(qa.relative_to(ROOT)),
                "qa_receipt_sha256":sha(qa / "receipt.json"), "source_head":proof["source_head"],
                "builder_sha256":sha(Path(__file__)), "probe_sha256":sha(ROOT / "tools/steam_package_probe.gd"),
-               "identity_contracts":contracts_provenance, "gdignore_dirs":list(gdignore_dirs),
+               "identity_contracts":contracts_provenance, "audio_provenance":audio_provenance,
+               "gdignore_dirs":list(gdignore_dirs),
                "source_files":records, "steps":[], "uploaded":False, "live_steam_tested":False}
     child = None
     try:

@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 D2-A：建立音频授权台账、清单校验与 Steam 候选音频打包拦截
+
+新增 `docs/AUDIO_PROVENANCE.md`、`assets/audio/manifest.json`（45 MiB 预算、`commercial_delivery_status="pending_external_supply"`）与 `tools/verify_audio_provenance.py`，扩展 `tools/build_steam_candidate.py`（放行 `assets/audio/` `.ogg`/`.wav`/`.import` 与 `manifest.json` 并接入 `validate_staged_audio()` 硬门禁）及 `export_presets.cfg`（全预设 `include_filter` 纳入 `assets/audio/manifest.json`）。`tools/test_audio_provenance.py` 3/3 PASS（覆盖缺失文件、缺 `.import`、哈希漂移、超预算、未审批/非生成式/仓库权限负例、未声明残留拦截，及隔离工程自制 WAV/OGG 真实 Godot 4.6.3 无头导入与 `ResourceLoader.load()` 验证），`test_build_steam_candidate.py` 6/6 PASS。玩家体感检验：为后续接入商用高品质音频铺设可审计的法务/体积/完整度门禁，杜绝错漏音频或包体暴涨。
+
 ## 2026-12-11 D1-B：战役任务旗面与双兵营情境操作提示（纯表现层 + 8 语水墨 UI）
 
 新增纯表现层 `scripts/battle_hint_policy.gd` 并接入 `scripts/hud.gd`、`scripts/battle.gd`、`scripts/campaign_mission.gd`（只读 `has_eligible_pennant_for()`）与 `scripts/settings_panel.gd`（「恢复操作提示」），偏好独立落盘至 `user://battle_hints.cfg`（0 新增 `Battle`/`LevelState`/`MissionState`/`HUDState`/`Settings.cloud_text()` 字段）。仅在桌面非暂停实战上线 2 类最高回报提示（战役任务旗面右键派遣、双兵营双击选中与 Shift 批量排兵），同屏最多 1 条、自适应内容宽度、自动避让展开任务栏与 30 波侦报，真实操作完成或点 `[×]` 即永久消隐。7 门外语补齐 7 条词条（`6296/6296`, 100.0%）；真 Vulkan `1280×720` 36/36 PASS（0 报错，8 语全截图直审 0 重叠/0 截断/0 越界）。玩家体感检验：让首次接触战役任务旗和双兵营的新手在实战中顺眼学会最高频的两条提效操作，做完一次即退场绝不刷屏。

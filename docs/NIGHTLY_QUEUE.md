@@ -64,10 +64,11 @@
   - 验收：7 门外语 100.0%；触发/自动消失/手动关闭/重开不轰炸/设置恢复专项回归全绿；`1280×720` 真 Vulkan 8 语水墨金漆 UI 截图直审（0 遮挡/0 截断/0 越界）。
   - 完成记录（2026-12-11）：新增纯表现层 `scripts/battle_hint_policy.gd`（独立 `user://battle_hints.cfg` 持久化，0 新增 `Battle`/`LevelState`/`MissionState`/`HUDState`/`Settings.cloud_text()` 字段），在 `scripts/campaign_mission.gd` 补只读 `has_eligible_pennant_for()`，接入 `scripts/hud.gd`、`scripts/battle.gd` 与 `scripts/settings_panel.gd`（「恢复操作提示」按钮），并补齐 7 门外语全部 7 条新词条（`6296/6296`, 100.0%）。采用北宋水墨金漆横幅（鎏金左竖饰线 + 内容自适应宽度 + 右侧 `[×]` 关闭键），自动避让顶部军情条、任务目标展开面板及 30 波侦报。真 Vulkan `1280×720` 36/36 PASS（0 报错，覆盖 2 类提示触发、真实旗面右键/双击兵营/Shift 批量自动消失、手动关闭、重开不轰炸、设置恢复、`MissionState` 0 额外字段、`Settings.cloud_text()` 零漂移及 8 语含展开任务栏/30 波侦报全截图直审）。**玩家体感检验**：新玩家首次选中任务英雄或建出双兵营时，无需打断节奏或翻帮助页即可一眼看懂右键任务旗派遣与双击/Shift 批量造兵，真实做完一次或点叉即消失永不反复打扰。
 
-- [ ] **D2-A｜音频授权台账 `AUDIO_PROVENANCE.md` 与打包白名单/缺失拦截**
+- [x] **D2-A｜音频授权台账 `AUDIO_PROVENANCE.md` 与打包白名单/缺失拦截**
   - 前置依赖：D0-D
   - 范围：新增 `docs/AUDIO_PROVENANCE.md` 与机器可读音频清单规范（记录来源、商用/宣传/仓库交接权限、非生成式核验与 SHA-256）；扩展 `tools/build_steam_candidate.py` 放行 `assets/audio/`（`.ogg`/`.wav` 及 `.import`，新增总预算 ≤45 MB）并校验已声明正式资产完整存在（缺失明确失败）；以合法自制最小测试音跑通导入与校验。
   - 验收：音频清单校验正/负例（缺失、哈希漂移、超预算、未审批来源均拦截）与打包白名单单测全绿。
+  - 完成记录（2026-12-11）：新增 `docs/AUDIO_PROVENANCE.md`（明确区分「音频工程能力」与「正式商业素材交付状态=`pending_external_supply`」）、`assets/audio/manifest.json`（Schema v1、`budget_bytes=47185920` / 45 MiB 上限）与 `tools/verify_audio_provenance.py`；扩展 `tools/build_steam_candidate.py` 放行 `assets/audio/`（`manifest.json`、`.ogg`/`.wav` 及 `.import`）并接入 `validate_staged_audio()` 缺失/漂移/超预算/未审批硬拦截；同步在 `export_presets.cfg` 全 5 预设 `include_filter` 纳入 `assets/audio/manifest.json`。新增 `tools/test_audio_provenance.py` 3/3 PASS（含正例、9 类负例拦截、以及隔离工程内自制最小 WAV/OGG 经真实 Godot 4.6.3 无头 `--editor --import`、选择性 `.godot/imported` 预置与 `ResourceLoader.load()` 全闭环），`test_build_steam_candidate.py` 6/6 PASS，`verify_audio_provenance.py` 与 `--audit-inventory` 通过。**玩家体感检验**：防止未授权、损坏、缺 `.import` 或超 45 MiB 体积失控的音频混入 Steam 候选包，同时确保无外部商业素材时运行安全回退既有合成不断音。
 
 - [ ] **D2-B｜六类高频音效优先级通道与 `GameplayRNG` 零污染**
   - 前置依赖：D2-A
