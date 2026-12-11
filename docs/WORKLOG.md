@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 D2-B：六类高频音效 8+2 优先级通道、外部变体回退与 GameplayRNG 零污染
+
+新增 `scripts/battle_audio_presenter.gd` 并改造 `scripts/sfx.gd`：沿用单 `Master` 总线 `POOL=10` 拆分为 8 路普通交战 `[0..7]` 与 2 路玩家指令/警报/完成专用优先通道 `[8..9]`；升级 `select`/`order`/`cant`/`alert`/`hit`/`complete`（含 `build_done` 复用）支持从 `assets/audio/manifest.json` 加载外部 WAV/OGG 多变体并在缺失时无缝回退既有合成；使用独立 `_audio_rng`/`_synth_rng` 彻底隔离全局 RNG 与 `GameplayRNG`。隔离 Godot 真实 WAV 导入与密集交战抗抢占 9/9 PASS，四组全战斗对照（禁用/静音/实播外部 WAV/缺失回退）权威玩法与 `capture_gameplay_rng()` 零差异，`--verbose` 活体退出 0 报错/0 泄露（双状态记账：SFX 工程能力通过，正式商业素材待供）。玩家体感检验：百人交战密集命中时，下令、警报与完工等关键指令音效稳定可闻不被刷掉。
+
 ## 2026-12-11 D2-A：建立音频授权台账、清单校验与 Steam 候选音频打包拦截
 
 新增 `docs/AUDIO_PROVENANCE.md`、`assets/audio/manifest.json`（45 MiB 预算、`commercial_delivery_status="pending_external_supply"`）与 `tools/verify_audio_provenance.py`，扩展 `tools/build_steam_candidate.py`（放行 `assets/audio/` `.ogg`/`.wav`/`.import` 与 `manifest.json` 并接入 `validate_staged_audio()` 硬门禁）及 `export_presets.cfg`（全预设 `include_filter` 纳入 `assets/audio/manifest.json`）。`tools/test_audio_provenance.py` 3/3 PASS（覆盖缺失文件、缺 `.import`、哈希漂移、超预算、未审批/非生成式/仓库权限负例、未声明残留拦截，及隔离工程自制 WAV/OGG 真实 Godot 4.6.3 无头导入与 `ResourceLoader.load()` 验证），`test_build_steam_candidate.py` 6/6 PASS。玩家体感检验：为后续接入商用高品质音频铺设可审计的法务/体积/完整度门禁，杜绝错漏音频或包体暴涨。

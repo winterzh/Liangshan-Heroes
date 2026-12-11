@@ -70,10 +70,11 @@
   - 验收：音频清单校验正/负例（缺失、哈希漂移、超预算、未审批来源均拦截）与打包白名单单测全绿。
   - 完成记录（2026-12-11）：新增 `docs/AUDIO_PROVENANCE.md`（明确区分「音频工程能力」与「正式商业素材交付状态=`pending_external_supply`」）、`assets/audio/manifest.json`（Schema v1、`budget_bytes=47185920` / 45 MiB 上限）与 `tools/verify_audio_provenance.py`；扩展 `tools/build_steam_candidate.py` 放行 `assets/audio/`（`manifest.json`、`.ogg`/`.wav` 及 `.import`）并接入 `validate_staged_audio()` 缺失/漂移/超预算/未审批硬拦截；同步在 `export_presets.cfg` 全 5 预设 `include_filter` 纳入 `assets/audio/manifest.json`。新增 `tools/test_audio_provenance.py` 3/3 PASS（含正例、9 类负例拦截、以及隔离工程内自制最小 WAV/OGG 经真实 Godot 4.6.3 无头 `--editor --import`、选择性 `.godot/imported` 预置与 `ResourceLoader.load()` 全闭环），`test_build_steam_candidate.py` 6/6 PASS，`verify_audio_provenance.py` 与 `--audit-inventory` 通过。**玩家体感检验**：防止未授权、损坏、缺 `.import` 或超 45 MiB 体积失控的音频混入 Steam 候选包，同时确保无外部商业素材时运行安全回退既有合成不断音。
 
-- [ ] **D2-B｜六类高频音效优先级通道与 `GameplayRNG` 零污染**
+- [x] **D2-B｜六类高频音效优先级通道与 `GameplayRNG` 零污染**
   - 前置依赖：D2-A
   - 范围：新增 `scripts/battle_audio_presenter.gd` 并改造 `scripts/sfx.gd`：升级 `select`/`order`/`cant`/`alert`/`hit`/`complete`（含复用的 `build_done`）支持外部授权 WAV/OGG 变体加载与无素材合成回退；沿用 `POOL := 10` 拆分为 8 路普通交战 + 2 路玩家指令/重要警报专用通道（不新增子总线）；音高/变体随机使用独立 `RandomNumberGenerator` 彻底隔离 `GameplayRNG`。
   - 验收：四组对照（禁用 / 静音 / 实播外部测试样本 / 注入缺失回退）权威玩法状态与 `capture_gameplay_rng()` 零差异；2 路关键通道在密集交战下不被普通交战声刷掉；退出排空 0 报错。
+  - 完成记录（2026-12-11）：新增 `scripts/battle_audio_presenter.gd` 并升级 `scripts/sfx.gd`：1) 为 6 类高频事件（`select`/`order`/`cant`/`alert`/`hit`/`complete` + 别名 `build_done`）支持从 `assets/audio/manifest.json` 加载经审批的外部 WAV/OGG 多变体，缺失/未审批安全回退程序合成；2) 沿用 `POOL=10` 全走 `Master` 总线（0 新增子总线），划分为 8 路普通交战通道 `[0..7]` + 2 路玩家指令/警报/完成专用优先通道 `[8..9]`；3) 播放音高、变体挑选及 `_noise` 均改用独立 `RandomNumberGenerator`（`_audio_rng`/`_synth_rng`），彻底零触碰全局 RNG 与 `GameplayRNG`。隔离 Godot 4.6.3 真实 WAV 导入与通道压测 9/9 PASS（24 连发交战音效全落 `[0..7]` 绝不挤掉 `[8..9]`）；四组全战斗对照（禁用 / 静音 / 实播外部 WAV 变体 / 缺失回退）`capture_gameplay_rng()`、全局 RNG、27 单位血量坐标队列与资源 100% 逐位一致；`--verbose` 活体播放退出排空 `rc=0`、0 报错、0 泄露。**双状态记账**：SFX 工程能力通过，正式商业音效仍保持 `pending_external_supply`（运行时安全合成兜底）。**玩家体感检验**：大规模混战百人挥刀放箭时，玩家的选中、下令、资源不足、敌袭警报与建造完工反馈不再被交战噪音吞没，且绝不破坏战斗确定性。
 
 - [ ] **D2-C｜双情绪 BGM 成品优先、防合成串播与云设置零回归**
   - 前置依赖：D2-A

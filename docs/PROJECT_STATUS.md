@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 D2-B：六类高频音效 8+2 优先级通道与确定性隔离验收完成
+
+`scripts/battle_audio_presenter.gd` 与 `scripts/sfx.gd` 已升级 8+2 优先级声道（单 `Master` 总线）、外部 WAV/OGG 变体加载与缺失合成回退、独立音频 RNG；真实 Godot 导入与抗抢占 9/9 PASS、四组全战斗 `GameplayRNG` 零差异、`--verbose` 退出 0 泄露（SFX 工程能力通过，商业素材保持 `pending_external_supply`）。
+
 ## 2026-12-11 D2-A：音频授权台账与候选打包白名单/缺失拦截完成
 
 已建立 `docs/AUDIO_PROVENANCE.md`、`assets/audio/manifest.json`、`tools/verify_audio_provenance.py` 及 `build_steam_candidate.py` 音频准入门禁（45 MiB 上限），`tools/test_audio_provenance.py` 3/3 PASS（含真实 Godot 4.6.3 WAV/OGG 导入与加载闭环）。当前双状态记账：音频门禁工程能力已就绪，正式商业音频素材交付状态保持 `pending_external_supply`。

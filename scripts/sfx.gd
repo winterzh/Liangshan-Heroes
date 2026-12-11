@@ -4,21 +4,34 @@ extends Node
 
 const RATE := 22050
 const POOL := 10
+const NORMAL_POOL := 8      # 0..7: 交战/环境/技能等普通音效通道
+const PRIORITY_POOL := 2    # 8..9: 玩家指令/警告/完成等关键反馈保留通道（不新增子总线）
 const GUARD := 64   # 重采样越界读护卫帧（见 music.gd 同名说明）：WAV 尾部补静音，避免读到未映射页硬崩
 const SHUTDOWN_DRAIN_MSEC := 120
+const AudioPresenter := preload("res://scripts/battle_audio_presenter.gd")
 
 var _bank := {}                 # name -> AudioStreamWAV
 var _ability_preparations := {} # name -> {task, theme, kind, pcm}
 var _players: Array = []
 var _next := 0
+var _next_normal := 0
+var _next_priority := 0
 var _last := {}                 # name -> 上次播放 ticks（节流）
+var _presenter := AudioPresenter.new()
+var _audio_rng := RandomNumberGenerator.new()
+var _synth_rng := RandomNumberGenerator.new()
+var _last_played_channel := -1
+var _last_played_external := false
 var enabled := true
 var user_vol := 1.0    # 设置·音效音量（0..1，不依赖音频总线）
 var _shutting_down := false
 
 
 func _ready() -> void:
+	_audio_rng.randomize()
+	_synth_rng.seed = hash("lsh_sfx_bank_v1")
 	_build_bank()
+	reload_manifest()
 	for i in range(POOL):
 		var p := AudioStreamPlayer.new()
 		p.bus = "Master"
@@ -26,6 +39,24 @@ func _ready() -> void:
 		_players.append(p)
 	if OS.get_environment("SFX_TEST") == "1":
 		_ability_sfx_selftest()
+
+
+func reload_manifest(manifest_path := AudioPresenter.DEFAULT_MANIFEST_PATH) -> Dictionary:
+	return _presenter.load_sfx_manifest(manifest_path)
+
+
+func audio_status() -> Dictionary:
+	var report := _presenter.status_report()
+	report["pool_total"] = POOL
+	report["normal_channels"] = NORMAL_POOL
+	report["priority_channels"] = PRIORITY_POOL
+	report["last_played_channel"] = _last_played_channel
+	report["last_played_external"] = _last_played_external
+	return report
+
+
+func is_priority_event(event_name: String) -> bool:
+	return AudioPresenter.is_priority_event(event_name)
 
 
 func shutdown() -> void:
@@ -44,9 +75,14 @@ func shutdown() -> void:
 	for preparation in _ability_preparations.values():
 		WorkerThreadPool.wait_for_task_completion(preparation.task)
 	_ability_preparations.clear()
+	_presenter.clear_external_sfx()
 	_bank.clear()
 	_last.clear()
 	_next = 0
+	_next_normal = 0
+	_next_priority = 0
+	_last_played_channel = -1
+	_last_played_external = false
 	if had_playback:
 		OS.delay_msec(SHUTDOWN_DRAIN_MSEC)
 
@@ -114,20 +150,42 @@ func play_ability(aid: String, theme: String, kind: String, vol_db := 0.0) -> vo
 	play(key, vol_db, 0.03, 70)
 
 
-## 播放：vol_db 增益，pitch 轻微随机，min_gap_ms 节流（同名）
+## 播放：vol_db 增益，pitch 轻微随机（使用独立 _audio_rng，绝不触碰全局 RNG/GameplayRNG），min_gap_ms 节流（同名）
 func play(name: String, vol_db := 0.0, pitch_var := 0.06, min_gap_ms := 55) -> void:
-	if _shutting_down or not enabled or not _bank.has(name) or _players.is_empty():
+	if _shutting_down or not enabled or _players.is_empty():
+		return
+	if not _presenter.has_external_sfx(name) and not _bank.has(name):
 		return
 	var now := Time.get_ticks_msec()
 	if _last.get(name, -9999) + min_gap_ms > now:
 		return
+	var stream := _presenter.pick_sfx_stream(name, _bank, _audio_rng)
+	if stream == null:
+		return
 	_last[name] = now
-	var pl: AudioStreamPlayer = _players[_next]
-	_next = (_next + 1) % _players.size()
-	pl.stream = _bank[name]
+	var channel_idx := _pick_player_index(name)
+	var pl: AudioStreamPlayer = _players[channel_idx]
+	_last_played_channel = channel_idx
+	_last_played_external = _presenter.has_external_sfx(name)
+	pl.stream = stream
 	pl.volume_db = vol_db + (linear_to_db(clampf(user_vol, 0.0, 1.0)) if user_vol > 0.004 else -80.0)
-	pl.pitch_scale = 1.0 + randf_range(-pitch_var, pitch_var)
+	pl.pitch_scale = 1.0 + _audio_rng.randf_range(-pitch_var, pitch_var)
 	pl.play()
+
+
+func _pick_player_index(event_name: String) -> int:
+	if _players.size() < NORMAL_POOL + PRIORITY_POOL:
+		var idx := _next % _players.size()
+		_next = (idx + 1) % _players.size()
+		return idx
+	if AudioPresenter.is_priority_event(event_name):
+		var slot := NORMAL_POOL + (_next_priority % PRIORITY_POOL)
+		_next_priority = (_next_priority + 1) % PRIORITY_POOL
+		return slot
+	var slot := _next_normal % NORMAL_POOL
+	_next_normal = (_next_normal + 1) % NORMAL_POOL
+	_next = _next_normal
+	return slot
 
 
 ## ---------- 合成 ----------
@@ -220,9 +278,10 @@ func _noise(dur: float, vol: float, decay := 10.0, rng: RandomNumberGenerator = 
 	var n := int(dur * RATE)
 	var out := PackedFloat32Array()
 	out.resize(n)
+	var active_rng := rng if rng != null else _synth_rng
 	for i in range(n):
 		var t := float(i) / RATE
-		var sample := rng.randf_range(-1.0, 1.0) if rng != null else randf_range(-1.0, 1.0)
+		var sample := active_rng.randf_range(-1.0, 1.0)
 		out[i] = sample * exp(-decay * t) * vol
 	return out
 
