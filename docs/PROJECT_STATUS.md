@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 自定义列表逐级返回
+
+自定义配置和关卡列表已通过 Windows 包内键鼠验收。选择第二个文件后取消加载，两条路径都能按回车重试并进入选中的战斗。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_custom_picker_return_20261211.json)
+
 ## 2026-12-11 Windows《大闹野猪林》进场长帧
 
 同机 Windows Vulkan 新旧包各跑三次，加载期间最长帧间隔中位数 217.7 → 131.4 毫秒，从加载提示创建到战场首帧的时间中位数 257.1 → 218.4 毫秒。候选包已验出征取消和重试、战役续玩及《智取生辰纲》入口。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_yezhulin_entry_split_20261211.json)

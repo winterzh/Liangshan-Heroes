@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 自定义列表逐级返回
+
+已复验驻守战和更多菜单的自定义内容入口。玩家从列表退回时保留原面板、滚动位置和未提交设置。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_custom_picker_return_20261211.json)
+
 ## 2026-12-11 Windows《大闹野猪林》进场长帧
 
 同机 Windows Vulkan 新旧包各跑三次，加载期间最长帧间隔中位数 217.7 → 131.4 毫秒，从加载提示创建到战场首帧的时间中位数 257.1 → 218.4 毫秒。采样覆盖《大闹野猪林》新启动进程。其他入口的帧时继续按各自实测记录。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_yezhulin_entry_split_20261211.json)

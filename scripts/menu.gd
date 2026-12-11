@@ -1156,7 +1156,8 @@ func _show_defense() -> void:
 
 	var cb := _mk_big_btn("📂  加载自定义配置", UITheme.COPPER)
 	cb.pressed.connect(func() -> void:
-		overlay.queue_free()
+		if OS.get_name() != "Windows":
+			overlay.queue_free()
 		_show_custom_picker())
 	box.add_child(cb)
 
@@ -1301,7 +1302,8 @@ func _show_more() -> void:
 
 	var splay := _mk_big_btn("▶  玩自定义关卡", UITheme.COPPER_LIGHT)
 	splay.pressed.connect(func() -> void:
-		overlay.queue_free()
+		if OS.get_name() != "Windows":
+			overlay.queue_free()
 		_show_scenario_picker())
 	box.add_child(splay)
 
@@ -1334,6 +1336,7 @@ func _show_scenario_picker() -> void:
 	var ov := _mk_overlay("玩自定义关卡" if not saved.is_empty() else "还没有自定义关卡——先去「更多 → 场景编辑器」做一个")
 	var overlay: ColorRect = ov[0]
 	var box: VBoxContainer = ov[1]
+	var first_saved: Button
 	for name in saved:
 		var nm: String = name
 		var b := _mk_big_btn("▶  " + nm, Color("9fe06f"))
@@ -1353,7 +1356,10 @@ func _show_scenario_picker() -> void:
 				Campaign.ai_friendly = false   # AI友好模式仅限驻守战
 				_launch())
 		box.add_child(b)
-	_add_back(box, overlay)
+		if first_saved == null:
+			first_saved = b
+	var back := _add_back(box, overlay)
+	_focus_mode_picker(overlay, first_saved if first_saved != null else back)
 
 
 # ======================================================================
@@ -1366,6 +1372,7 @@ func _show_custom_picker() -> void:
 	var box: VBoxContainer = ov[1]
 	if not saved.is_empty():
 		_prefetch_picker_surfaces(overlay, ["level5"], true)
+	var first_saved: Button
 	for name in saved:
 		var b := Button.new()
 		b.text = "▶  " + String(name)
@@ -1387,8 +1394,10 @@ func _show_custom_picker() -> void:
 				Campaign.arena = false
 				_launch())
 		box.add_child(b)
-	_add_back(box, overlay)
-	_focus_mode_picker(overlay, box.find_next_valid_focus())
+		if first_saved == null:
+			first_saved = b
+	var back := _add_back(box, overlay)
+	_focus_mode_picker(overlay, first_saved if first_saved != null else back)
 
 
 # ======================================================================

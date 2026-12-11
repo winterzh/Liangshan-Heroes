@@ -1,0 +1,271 @@
+{
+  "base_commit": "1b805acbf6dd1e80e80e8add87cdbc577d116d2e",
+  "method": "Independent Windows x64 offline profiles, 1280x720 Vulkan Forward+, private desktop. Normal menu buttons, engine mouse and keyboard events. The probe populated two entries through each editor's save API and set an unsubmitted 47-wave value in the defense picker. It then checked escape, both back buttons, focus, cancel and retry through to the selected battle.",
+  "source_hashes": {
+    "scripts/menu.gd": "c6f08a40e2430aef4f3b1b9ca8295b65d4d501a41f391a88ffc078d38739f61c"
+  },
+  "pck_sha256": {
+    "baseline": "598b83d5b5176238f17649e55902f1fbf763064ac5148193602bfbb4880d97f0",
+    "candidate": "ffab5b2ef00191f13325ef70ff9fb837a9a4d8cd5dfdc5dfc379e526b1d721a3"
+  },
+  "build": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 18.188
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 43.03
+    }
+  ],
+  "results": {
+    "baseline_defense": [
+      {
+        "check": "offline menu ready",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "open parent by mouse",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "open empty picker",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "empty picker owns keyboard focus",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "escape returns to original parent",
+        "detail": null,
+        "passed": false
+      }
+    ],
+    "baseline_scenario": [
+      {
+        "check": "offline menu ready",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "open parent by mouse",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "open empty picker",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "empty picker owns keyboard focus",
+        "detail": null,
+        "passed": false
+      },
+      {
+        "check": "escape returns to original parent",
+        "detail": null,
+        "passed": false
+      }
+    ],
+    "packaged_defense_2": [
+      {
+        "check": "offline menu ready",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "open parent by mouse",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "open empty picker",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "empty picker owns keyboard focus",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "escape returns to original parent",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "focus returns to initiating button",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "parent scroll offset preserved",
+        "detail": [
+          122,
+          122
+        ],
+        "passed": true
+      },
+      {
+        "check": "draft wave count survives",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "reopen directly with keyboard",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "first saved content selected",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "tab stays inside picker",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "fixed back button works",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "mouse back preserves parent and focus",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "bottom back button works",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "bottom back preserves parent and focus",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "keyboard selects second saved item",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "cancel load returns to same saved item",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "retry enters selected custom battle",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "retried defense uses second selected configuration",
+        "detail": null,
+        "passed": true
+      }
+    ],
+    "packaged_scenario_2": [
+      {
+        "check": "offline menu ready",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "open parent by mouse",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "open empty picker",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "empty picker owns keyboard focus",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "escape returns to original parent",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "focus returns to initiating button",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "parent scroll offset preserved",
+        "detail": [
+          0,
+          0
+        ],
+        "passed": true
+      },
+      {
+        "check": "reopen directly with keyboard",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "first saved content selected",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "tab stays inside picker",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "fixed back button works",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "mouse back preserves parent and focus",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "bottom back button works",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "bottom back preserves parent and focus",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "keyboard selects second saved item",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "cancel load returns to same saved item",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "retry enters selected custom battle",
+        "detail": null,
+        "passed": true
+      }
+    ]
+  }
+}

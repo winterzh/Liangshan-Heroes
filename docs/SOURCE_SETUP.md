@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 自定义列表逐级返回
+
+Windows 的自定义据守和关卡列表沿用模式选择器的焦点管理。打开后键盘选中第一个文件，空列表选中返回按钮。关闭列表恢复原入口焦点，取消加载恢复到选中的文件。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_custom_picker_return_20261211.json)
+
 ## 2026-12-11 Windows《大闹野猪林》进场长帧
 
 Windows 野猪林出征复用《智取生辰纲》的共用地表装饰图集预读。已准备的地图由既有加载请求持有，取消后释放，跨次出征继续用独立请求。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_yezhulin_entry_split_20261211.json)
