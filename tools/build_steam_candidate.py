@@ -34,6 +34,15 @@ WINDOWS_SURFACE_IMPORTS = (
     "assets/campaign/environment/shared/surfaces/surface_forest_earth.png.import",
     "assets/campaign/environment/shared/surfaces/surface_wet_bank.png.import",
 )
+# The map displays these six original portraits in the same frame.
+WINDOWS_MAP_PORTRAITS = (
+    "assets/characters/art_full_20260916/lu_zhishen_portrait_20260916.png.import",
+    "assets/characters/art_full_20260916/chao_gai_portrait_20260916.png.import",
+    "assets/characters/art_full_20260916/wu_song_portrait_20260916.png.import",
+    "assets/characters/hero_portraits_aligned_20260926/li_kui.png.import",
+    "assets/characters/codex_portraits_20260913/song_jiang.png.import",
+    "assets/characters/hero_portraits_20260926/wu_yong.png.import",
+)
 WINDOWS_OPENING_PORTRAITS = (
     "assets/characters/chao_gai_merchant_20261017/portrait.png.import",
     "assets/characters/gongsun_sheng_merchant_20261017/portrait.png.import",
@@ -116,6 +125,12 @@ def prepare_windows_surface_imports(project):
 
 def windows_surface_import_receipt(project, prepared):
     return _windows_texture_import_receipt(project, prepared, 0)
+
+
+def prepare_windows_map_portraits(project):
+    # Preserve the authored size and mip setting while skipping PNG/WebP decoding at first use.
+    return _prepare_windows_texture_imports(
+        project, WINDOWS_MAP_PORTRAITS, b"compress/mode", b"0", b"3", b"(?:false|true)")
 
 
 def prepare_windows_opening_portraits(project):
@@ -266,6 +281,7 @@ def main():
             if sha(dest) != row["sha256"]: raise RuntimeError("Source changed during copy")
         shutil.copytree(qa / "project/.godot/imported", project / ".godot/imported")
         prepared_surfaces = prepare_windows_surface_imports(project)
+        prepared_map_portraits = prepare_windows_map_portraits(project)
         prepared_portraits = prepare_windows_opening_portraits(project)
         prepared_combat_textures = prepare_windows_combat_textures(project)
         receipt["native_dependencies"] = install_native(project)
@@ -318,6 +334,7 @@ def main():
             if name == "import":
                 receipt["windows_surface_imports"] = windows_surface_import_receipt(project, prepared_surfaces)
                 receipt["windows_opening_portraits"] = windows_opening_portrait_receipt(project, prepared_portraits)
+                receipt["windows_map_portraits"] = _windows_texture_import_receipt(project, prepared_map_portraits, 0)
                 receipt["windows_combat_textures"] = windows_combat_texture_receipt(project, prepared_combat_textures)
                 identity_generation = generate(project)
                 with (run / "content_identity_generation.json").open("x", encoding="utf-8") as output:
@@ -329,6 +346,8 @@ def main():
                     raise RuntimeError("Windows ground texture imports changed during export")
                 if receipt["windows_opening_portraits"] != windows_opening_portrait_receipt(project, prepared_portraits):
                     raise RuntimeError("Windows opening portrait imports changed during export")
+                if receipt["windows_map_portraits"] != _windows_texture_import_receipt(project, prepared_map_portraits, 0):
+                    raise RuntimeError("Windows campaign map portraits changed during export")
                 if receipt["windows_combat_textures"] != windows_combat_texture_receipt(project, prepared_combat_textures):
                     raise RuntimeError("Windows combat texture imports changed during export")
         pack = exe.with_suffix(".pck")

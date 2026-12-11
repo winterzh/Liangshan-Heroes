@@ -1,0 +1,611 @@
+{
+  "verified_utc": "2026-12-11T05:01:09.135531+00:00",
+  "base_commit": "f2296eddab5765aeaabab524d5c908ba3612f769",
+  "modified_builder": {
+    "tools/build_steam_candidate.py": "66081652ddff255e5bc831e75aa1bb8a641c47bf97d22f38f9c2a88e9e425019"
+  },
+  "candidate_build": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 10.764
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 28.679
+    }
+  ],
+  "pck": {
+    "baseline": {
+      "bytes": 1381259928,
+      "sha256": "3e296640c445f1b5f106a218ba1b8a124e2cfb07ecd9947a658894f2b8b0d03a"
+    },
+    "candidate": {
+      "bytes": 1399439656,
+      "sha256": "c4983d247b08ad9421ee76ea41f8b49b0efbf70b7eab288cccc336838e46628d"
+    }
+  },
+  "source_diagnostic": "Single instrumented pre-change Windows source run. Script load plus allocation 75.6 ms. The six first-time original portraits took approximately 30 to 37 ms each including button attachment. The remaining two nodes reused cached assets.",
+  "sample_method": "Windows RTX 4060 Laptop, Godot 4.6.3 Forward+ Vulkan 1280x720. Fresh process and isolated profile per run, serial AB/BA pairs, 90 fps cap. Keyboard and mouse input generated in the isolated game. OS and GPU caches not flushed. Direct map measurement starts immediately before mouse release is dispatched and ends at the first post-draw containing the map. Entire route includes the scripted selection of chapter 3, briefing, sortie and frame waits. Loading-only interval begins with BattleLoading attachment and ends at the first rendered battle frame.",
+  "superseded_trials": [
+    {
+      "trial": 1,
+      "change": "compact portrait atlas",
+      "medians": {
+        "baseline": {
+          "menu_build_to_battle_ms": 1262.618,
+          "menu_build_to_first_menu_draw_ms": 112.274,
+          "menu_to_sortie_max_gap_ms": 368.681,
+          "campaign_click_to_battle_ms": 1109.31,
+          "loading_to_first_battle_draw_ms": 368.1,
+          "max_render_gap_ms": 174.951,
+          "battle_attached_to_draw_ms": 150.836,
+          "rendered_loading_frames": 6.0,
+          "campaign_release_to_map_draw_ms": 361.822
+        },
+        "packaged": {
+          "menu_build_to_battle_ms": 1051.483,
+          "menu_build_to_first_menu_draw_ms": 114.011,
+          "menu_to_sortie_max_gap_ms": 149.8,
+          "campaign_click_to_battle_ms": 916.001,
+          "loading_to_first_battle_draw_ms": 445.543,
+          "max_render_gap_ms": 194.856,
+          "battle_attached_to_draw_ms": 190.196,
+          "rendered_loading_frames": 8.0,
+          "campaign_release_to_map_draw_ms": 133.555
+        }
+      }
+    },
+    {
+      "trial": 2,
+      "change": "compact portrait atlas plus briefing prefetch",
+      "medians": {
+        "baseline": {
+          "menu_build_to_battle_ms": 1290.365,
+          "menu_build_to_first_menu_draw_ms": 128.561,
+          "menu_to_sortie_max_gap_ms": 415.806,
+          "campaign_click_to_battle_ms": 1141.162,
+          "loading_to_first_battle_draw_ms": 381.412,
+          "max_render_gap_ms": 195.483,
+          "battle_attached_to_draw_ms": 190.469,
+          "rendered_loading_frames": 7.0,
+          "campaign_release_to_map_draw_ms": 405.864
+        },
+        "packaged": {
+          "menu_build_to_battle_ms": 1215.297,
+          "menu_build_to_first_menu_draw_ms": 108.192,
+          "menu_to_sortie_max_gap_ms": 193.422,
+          "campaign_click_to_battle_ms": 1028.121,
+          "loading_to_first_battle_draw_ms": 506.538,
+          "max_render_gap_ms": 228.315,
+          "battle_attached_to_draw_ms": 224.307,
+          "rendered_loading_frames": 8.0,
+          "campaign_release_to_map_draw_ms": 145.822
+        }
+      }
+    }
+  ],
+  "final_timings": {
+    "baseline": {
+      "samples": [
+        {
+          "menu_build_to_battle_ms": 1045.278,
+          "menu_build_to_first_menu_draw_ms": 112.435,
+          "menu_to_sortie_max_gap_ms": 320.858,
+          "campaign_click_to_battle_ms": 899.397,
+          "loading_to_first_battle_draw_ms": 267.351,
+          "max_render_gap_ms": 116.178,
+          "battle_attached_to_draw_ms": 113.404,
+          "rendered_loading_frames": 8,
+          "campaign_release_to_map_draw_ms": 313.289
+        },
+        {
+          "menu_build_to_battle_ms": 1057.778,
+          "menu_build_to_first_menu_draw_ms": 116.661,
+          "menu_to_sortie_max_gap_ms": 292.29,
+          "campaign_click_to_battle_ms": 906.753,
+          "loading_to_first_battle_draw_ms": 297.978,
+          "max_render_gap_ms": 124.984,
+          "battle_attached_to_draw_ms": 120.818,
+          "rendered_loading_frames": 5,
+          "campaign_release_to_map_draw_ms": 285.187
+        },
+        {
+          "menu_build_to_battle_ms": 1022.191,
+          "menu_build_to_first_menu_draw_ms": 81.516,
+          "menu_to_sortie_max_gap_ms": 337.278,
+          "campaign_click_to_battle_ms": 909.793,
+          "loading_to_first_battle_draw_ms": 249.63,
+          "max_render_gap_ms": 132.447,
+          "battle_attached_to_draw_ms": 129.361,
+          "rendered_loading_frames": 6,
+          "campaign_release_to_map_draw_ms": 329.746
+        },
+        {
+          "menu_build_to_battle_ms": 1073.982,
+          "menu_build_to_first_menu_draw_ms": 79.157,
+          "menu_to_sortie_max_gap_ms": 325.549,
+          "campaign_click_to_battle_ms": 960.603,
+          "loading_to_first_battle_draw_ms": 326.617,
+          "max_render_gap_ms": 126.078,
+          "battle_attached_to_draw_ms": 123.501,
+          "rendered_loading_frames": 5,
+          "campaign_release_to_map_draw_ms": 318.123
+        },
+        {
+          "menu_build_to_battle_ms": 957.101,
+          "menu_build_to_first_menu_draw_ms": 72.895,
+          "menu_to_sortie_max_gap_ms": 293.609,
+          "campaign_click_to_battle_ms": 853.596,
+          "loading_to_first_battle_draw_ms": 245.358,
+          "max_render_gap_ms": 131.15,
+          "battle_attached_to_draw_ms": 128.484,
+          "rendered_loading_frames": 4,
+          "campaign_release_to_map_draw_ms": 286.16
+        },
+        {
+          "menu_build_to_battle_ms": 2664.459,
+          "menu_build_to_first_menu_draw_ms": 459.453,
+          "menu_to_sortie_max_gap_ms": 748.809,
+          "campaign_click_to_battle_ms": 2161.295,
+          "loading_to_first_battle_draw_ms": 793.095,
+          "max_render_gap_ms": 340.714,
+          "battle_attached_to_draw_ms": 332.353,
+          "rendered_loading_frames": 12,
+          "campaign_release_to_map_draw_ms": 741.995
+        },
+        {
+          "menu_build_to_battle_ms": 1280.115,
+          "menu_build_to_first_menu_draw_ms": 124.152,
+          "menu_to_sortie_max_gap_ms": 463.843,
+          "campaign_click_to_battle_ms": 1123.603,
+          "loading_to_first_battle_draw_ms": 316.13,
+          "max_render_gap_ms": 149.103,
+          "battle_attached_to_draw_ms": 145.759,
+          "rendered_loading_frames": 4,
+          "campaign_release_to_map_draw_ms": 456.662
+        },
+        {
+          "menu_build_to_battle_ms": 1272.665,
+          "menu_build_to_first_menu_draw_ms": 81.068,
+          "menu_to_sortie_max_gap_ms": 321.057,
+          "campaign_click_to_battle_ms": 1156.831,
+          "loading_to_first_battle_draw_ms": 477.758,
+          "max_render_gap_ms": 254.565,
+          "battle_attached_to_draw_ms": 249.307,
+          "rendered_loading_frames": 5,
+          "campaign_release_to_map_draw_ms": 313.598
+        }
+      ],
+      "medians": {
+        "menu_build_to_battle_ms": 1065.88,
+        "menu_build_to_first_menu_draw_ms": 96.976,
+        "menu_to_sortie_max_gap_ms": 323.303,
+        "campaign_click_to_battle_ms": 935.198,
+        "loading_to_first_battle_draw_ms": 307.054,
+        "max_render_gap_ms": 131.798,
+        "battle_attached_to_draw_ms": 128.923,
+        "rendered_loading_frames": 5.0,
+        "campaign_release_to_map_draw_ms": 315.861
+      }
+    },
+    "packaged": {
+      "samples": [
+        {
+          "menu_build_to_battle_ms": 960.4,
+          "menu_build_to_first_menu_draw_ms": 131.976,
+          "menu_to_sortie_max_gap_ms": 168.136,
+          "campaign_click_to_battle_ms": 796.386,
+          "loading_to_first_battle_draw_ms": 340.781,
+          "max_render_gap_ms": 115.847,
+          "battle_attached_to_draw_ms": 113.023,
+          "rendered_loading_frames": 7,
+          "campaign_release_to_map_draw_ms": 158.922
+        },
+        {
+          "menu_build_to_battle_ms": 808.104,
+          "menu_build_to_first_menu_draw_ms": 91.094,
+          "menu_to_sortie_max_gap_ms": 142.943,
+          "campaign_click_to_battle_ms": 685.909,
+          "loading_to_first_battle_draw_ms": 243.9,
+          "max_render_gap_ms": 117.271,
+          "battle_attached_to_draw_ms": 113.648,
+          "rendered_loading_frames": 7,
+          "campaign_release_to_map_draw_ms": 133.847
+        },
+        {
+          "menu_build_to_battle_ms": 831.339,
+          "menu_build_to_first_menu_draw_ms": 79.418,
+          "menu_to_sortie_max_gap_ms": 144.716,
+          "campaign_click_to_battle_ms": 716.801,
+          "loading_to_first_battle_draw_ms": 262.009,
+          "max_render_gap_ms": 113.324,
+          "battle_attached_to_draw_ms": 111.101,
+          "rendered_loading_frames": 6,
+          "campaign_release_to_map_draw_ms": 136.773
+        },
+        {
+          "menu_build_to_battle_ms": 927.072,
+          "menu_build_to_first_menu_draw_ms": 88.332,
+          "menu_to_sortie_max_gap_ms": 161.882,
+          "campaign_click_to_battle_ms": 807.773,
+          "loading_to_first_battle_draw_ms": 339.3,
+          "max_render_gap_ms": 122.562,
+          "battle_attached_to_draw_ms": 118.511,
+          "rendered_loading_frames": 7,
+          "campaign_release_to_map_draw_ms": 152.172
+        },
+        {
+          "menu_build_to_battle_ms": 836.894,
+          "menu_build_to_first_menu_draw_ms": 77.724,
+          "menu_to_sortie_max_gap_ms": 174.684,
+          "campaign_click_to_battle_ms": 728.491,
+          "loading_to_first_battle_draw_ms": 246.795,
+          "max_render_gap_ms": 106.921,
+          "battle_attached_to_draw_ms": 104.675,
+          "rendered_loading_frames": 5,
+          "campaign_release_to_map_draw_ms": 165.061
+        },
+        {
+          "menu_build_to_battle_ms": 860.219,
+          "menu_build_to_first_menu_draw_ms": 110.383,
+          "menu_to_sortie_max_gap_ms": 168.01,
+          "campaign_click_to_battle_ms": 718.943,
+          "loading_to_first_battle_draw_ms": 243.001,
+          "max_render_gap_ms": 113.635,
+          "battle_attached_to_draw_ms": 110.31,
+          "rendered_loading_frames": 5,
+          "campaign_release_to_map_draw_ms": 158.774
+        },
+        {
+          "menu_build_to_battle_ms": 999.249,
+          "menu_build_to_first_menu_draw_ms": 158.597,
+          "menu_to_sortie_max_gap_ms": 197.858,
+          "campaign_click_to_battle_ms": 808.4,
+          "loading_to_first_battle_draw_ms": 268.725,
+          "max_render_gap_ms": 131.443,
+          "battle_attached_to_draw_ms": 128.61,
+          "rendered_loading_frames": 5,
+          "campaign_release_to_map_draw_ms": 190.317
+        },
+        {
+          "menu_build_to_battle_ms": 1169.602,
+          "menu_build_to_first_menu_draw_ms": 141.663,
+          "menu_to_sortie_max_gap_ms": 221.635,
+          "campaign_click_to_battle_ms": 995.457,
+          "loading_to_first_battle_draw_ms": 393.794,
+          "max_render_gap_ms": 158.713,
+          "battle_attached_to_draw_ms": 154.485,
+          "rendered_loading_frames": 11,
+          "campaign_release_to_map_draw_ms": 214.592
+        }
+      ],
+      "medians": {
+        "menu_build_to_battle_ms": 893.646,
+        "menu_build_to_first_menu_draw_ms": 100.738,
+        "menu_to_sortie_max_gap_ms": 168.073,
+        "campaign_click_to_battle_ms": 762.438,
+        "loading_to_first_battle_draw_ms": 265.367,
+        "max_render_gap_ms": 116.559,
+        "battle_attached_to_draw_ms": 113.335,
+        "rendered_loading_frames": 6.5,
+        "campaign_release_to_map_draw_ms": 158.848
+      }
+    }
+  },
+  "functional_checks": {
+    "navigation": [
+      "offline main menu ready",
+      "campaign is initially focused",
+      "Enter opens campaign map",
+      "one click selects act seven without launching",
+      "chronicle opens over the chosen chapter",
+      "Page Down reveals later entries",
+      "End shows final entry",
+      "Home returns to first entry",
+      "Down scrolls a line",
+      "Up scrolls back",
+      "Tab stays in chronicle",
+      "Escape returns focus to chronicle opener",
+      "eight chapter actions exist",
+      "cards open with chosen act focused",
+      "click card opens that act briefing",
+      "briefing returns to the same card",
+      "map remembers last browsed card",
+      "map opens same act as cards",
+      "exit returns to main campaign button",
+      "campaign map reopens",
+      "act 1 focuses its own card",
+      "act 1 Enter opens matching briefing",
+      "act 1 returns to original card",
+      "act 1 Escape restores map",
+      "act 2 focuses its own card",
+      "act 2 Enter opens matching briefing",
+      "act 2 returns to original card",
+      "act 2 Escape restores map",
+      "act 3 focuses its own card",
+      "act 3 Enter opens matching briefing",
+      "act 3 returns to original card",
+      "act 3 Escape restores map",
+      "act 4 focuses its own card",
+      "act 4 Enter opens matching briefing",
+      "act 4 returns to original card",
+      "act 4 Escape restores map",
+      "act 5 focuses its own card",
+      "act 5 Enter opens matching briefing",
+      "act 5 returns to original card",
+      "act 5 Escape restores map",
+      "act 6 focuses its own card",
+      "act 6 Enter opens matching briefing",
+      "act 6 returns to original card",
+      "act 6 Escape restores map",
+      "act 7 focuses its own card",
+      "act 7 Enter opens matching briefing",
+      "act 7 returns to original card",
+      "act 7 Escape restores map",
+      "act 8 focuses its own card",
+      "act 8 Enter opens matching briefing",
+      "act 8 returns to original card",
+      "act 8 Escape restores map"
+    ],
+    "campaign_restore": [
+      "startup",
+      "stock cargo checkpoint is available",
+      "continue button ready on native menu",
+      "clicked Continue on the candidate",
+      "stock checkpoint restoration reports success",
+      "restored into the authored Zhujiazhuang battle",
+      "restore preserved worker cargo and queued move",
+      "natural delivery hands off original queued move",
+      "campaign treasury received wood",
+      "worker reaches queued destination in ongoing campaign",
+      "stock checkpoint bytes preserved"
+    ],
+    "cancel": [
+      "normal offline startup",
+      "campaign view opens",
+      "first story node opens",
+      "sortie button launches",
+      "cancel issued while siege map was detached",
+      "cancel leaves original campaign menu available",
+      "cancel releases detached siege map without installing Battle",
+      "same chapter can be selected again after cancellation",
+      "reopened briefing accepts the sortie click",
+      "retry naturally reaches the siege battle"
+    ],
+    "visual720": [
+      "normal offline startup",
+      "campaign menu offers story entry",
+      "map visible",
+      "chapter portrait present level6",
+      "chapter portrait present level1",
+      "chapter portrait present level7",
+      "chapter portrait present level2",
+      "chapter portrait present level3",
+      "chapter portrait present level4",
+      "chapter portrait present level8",
+      "chapter portrait present level5"
+    ],
+    "visual1080": [
+      "normal offline startup",
+      "campaign menu offers story entry",
+      "map visible",
+      "chapter portrait present level6",
+      "chapter portrait present level1",
+      "chapter portrait present level7",
+      "chapter portrait present level2",
+      "chapter portrait present level3",
+      "chapter portrait present level4",
+      "chapter portrait present level8",
+      "chapter portrait present level5"
+    ]
+  },
+  "old_slot_build": 27290244,
+  "old_slot_digest": [
+    "000e6a297c72cbf54b4f7cb2bd55270ddeb1f5b447d78d22d4e0be94a52931de",
+    "deb4547255398f4dde27dec2bfce82145adc5d0fbeaa8c37e32dc72515744a55"
+  ],
+  "all_timing_runs_match_initial_battle_snapshot_sha256": "b5771086e97687d2b89ae1de342e61452788c6c9bcfc7a319b4d7cd56ebeabcd",
+  "all_timing_runs_match_battle_hud_sha256": "e8653b849255d9418da9dfc48adb2ccbacedbd926427ccfe7a5cd91655d2ee2f",
+  "windows_map_portrait_imports": [
+    {
+      "descriptor": "assets/characters/art_full_20260916/lu_zhishen_portrait_20260916.png.import",
+      "source_descriptor_sha256": "c806bdd6e3eeae3efd8f8d8048aa46a7e2305cdd29b9a43893b03ced45f0b15e",
+      "import_descriptor_sha256": "30080611491e80d574bb2fdbe7e3da99d3e8fc13f0f4d2df9cbfcd2ea0525033",
+      "bytes": 4717600,
+      "sha256": "35422cb50ea2c5d20458cee7bd1203cba91db37bbde615bd821b076ba5903079"
+    },
+    {
+      "descriptor": "assets/characters/art_full_20260916/chao_gai_portrait_20260916.png.import",
+      "source_descriptor_sha256": "7a953c0db1f4211edee8953b9577aa01819d160d943073e21347f6191ff283af",
+      "import_descriptor_sha256": "5feabd1dc15b8bce92ae6849f69e2e3ec2c364435cf643795915e5937d40c5bd",
+      "bytes": 4717600,
+      "sha256": "ce21e5dcaba783d12137adbafb1e9dec256d488d1e4b8855bfd6481b04098009"
+    },
+    {
+      "descriptor": "assets/characters/art_full_20260916/wu_song_portrait_20260916.png.import",
+      "source_descriptor_sha256": "509ba313ac0c85b985948792cfa3b27b8fc79319a9208f8d94666cd747fbd1ea",
+      "import_descriptor_sha256": "7401496f3507c7200224bc4b5c7f136be14b7b3199433386301697aaeae7c3fd",
+      "bytes": 4717600,
+      "sha256": "aad1863f01f098995c9c5faf1859314aacfbf8d57e6ce850114e35b6457fb783"
+    },
+    {
+      "descriptor": "assets/characters/hero_portraits_aligned_20260926/li_kui.png.import",
+      "source_descriptor_sha256": "67b1dfa5bc12457302a1a45d964a23e0c289611f753f9b2e265bab256cc7dcc0",
+      "import_descriptor_sha256": "f91d5d73a242671ca612de9ea847dc8d751f03d0724e39c115da63386c90366c",
+      "bytes": 4717600,
+      "sha256": "6301fe30ea3fdad18fc065939f5300d3d39b2957e8e7a13734250ad225b55831"
+    },
+    {
+      "descriptor": "assets/characters/codex_portraits_20260913/song_jiang.png.import",
+      "source_descriptor_sha256": "f9c0d02bf3454669b2b420517a49277d309b365436ce3ea25e32b32a5759b6d6",
+      "import_descriptor_sha256": "c3240e3118859b278d18aa5436bb8b3c09661a92263dda3220f2f250c5fa591f",
+      "bytes": 4194355,
+      "sha256": "61847e7442cda105a33848fb7755fdb16993717dcd6cb92959145c426a914c1f"
+    },
+    {
+      "descriptor": "assets/characters/hero_portraits_20260926/wu_yong.png.import",
+      "source_descriptor_sha256": "0d4d78bfbe1c59582eef1196e9ee54f3eddf25c6a2665baf8fb77af2008368ce",
+      "import_descriptor_sha256": "a7a8021191261cd90fe07e0e0534b13731c168a38acc99a8079ebdc001fac4aa",
+      "bytes": 4717600,
+      "sha256": "d5dc180353a45b7376094376a40f99c616ec36676d7119b80e6a791f4ad9b059"
+    }
+  ],
+  "build_input_delta": {
+    "same_paths": 7214,
+    "changed_portrait_descriptors": [
+      "assets/characters/art_full_20260916/chao_gai_portrait_20260916.png.import",
+      "assets/characters/art_full_20260916/lu_zhishen_portrait_20260916.png.import",
+      "assets/characters/art_full_20260916/wu_song_portrait_20260916.png.import",
+      "assets/characters/codex_portraits_20260913/song_jiang.png.import",
+      "assets/characters/hero_portraits_20260926/wu_yong.png.import",
+      "assets/characters/hero_portraits_aligned_20260926/li_kui.png.import"
+    ],
+    "crlf_only_scripts_in_private_export": [
+      "scripts/campaign_briefing.gd",
+      "scripts/campaign_chronicle.gd",
+      "scripts/campaign_map_view.gd"
+    ]
+  },
+  "pck_byte_delta": 18179728,
+  "rendered_map": {
+    "720": {
+      "viewport": [
+        1280,
+        720
+      ],
+      "eight_node_rgb_changed_pixels": {
+        "level1": 0,
+        "level2": 0,
+        "level3": 0,
+        "level4": 0,
+        "level5": 0,
+        "level6": 0,
+        "level7": 0,
+        "level8": 0
+      },
+      "complete_map_rgb_changed_pixels": 0,
+      "original_textures_and_all_mips": {
+        "chao_gai": {
+          "all_mips_sha256": "371771ae67d09b0a3284838bf72377b3fd219bd1164304180cf194cbe166bb37",
+          "format": 4,
+          "height": 1254,
+          "mip_count": 0,
+          "path": "res://assets/characters/art_full_20260916/chao_gai_portrait_20260916.png",
+          "width": 1254
+        },
+        "li_kui": {
+          "all_mips_sha256": "9302f081bc58860c783c069943fc42e08cd604af94bbaedea801e77cfb78f317",
+          "format": 4,
+          "height": 1254,
+          "mip_count": 0,
+          "path": "res://assets/characters/hero_portraits_aligned_20260926/li_kui.png",
+          "width": 1254
+        },
+        "lu_zhishen": {
+          "all_mips_sha256": "a882f24f7f0f98adec2e630b0b096272269fb7084c3d205476287ca36cac4451",
+          "format": 4,
+          "height": 1254,
+          "mip_count": 0,
+          "path": "res://assets/characters/art_full_20260916/lu_zhishen_portrait_20260916.png",
+          "width": 1254
+        },
+        "song_jiang": {
+          "all_mips_sha256": "d344934b7b1c9023caa6970fe2f52676d7179b3f8d450783322465f75aaf957b",
+          "format": 4,
+          "height": 1024,
+          "mip_count": 10,
+          "path": "res://assets/characters/codex_portraits_20260913/song_jiang.png",
+          "width": 1024
+        },
+        "wu_song": {
+          "all_mips_sha256": "1ef986cabd0d6670007ad7947b0725eac67a6964380b595925046eb4bd1cf43e",
+          "format": 4,
+          "height": 1254,
+          "mip_count": 0,
+          "path": "res://assets/characters/art_full_20260916/wu_song_portrait_20260916.png",
+          "width": 1254
+        },
+        "wu_yong": {
+          "all_mips_sha256": "85fbe7683f39ba59cae3fc3cf8ba73a8f9df845889e3fc11a9f904db081163b2",
+          "format": 4,
+          "height": 1254,
+          "mip_count": 0,
+          "path": "res://assets/characters/hero_portraits_20260926/wu_yong.png",
+          "width": 1254
+        }
+      }
+    },
+    "1080": {
+      "viewport": [
+        1920,
+        1080
+      ],
+      "eight_node_rgb_changed_pixels": {
+        "level1": 0,
+        "level2": 0,
+        "level3": 0,
+        "level4": 0,
+        "level5": 0,
+        "level6": 0,
+        "level7": 0,
+        "level8": 0
+      },
+      "complete_map_rgb_changed_pixels": 0,
+      "original_textures_and_all_mips": {
+        "chao_gai": {
+          "all_mips_sha256": "371771ae67d09b0a3284838bf72377b3fd219bd1164304180cf194cbe166bb37",
+          "format": 4,
+          "height": 1254,
+          "mip_count": 0,
+          "path": "res://assets/characters/art_full_20260916/chao_gai_portrait_20260916.png",
+          "width": 1254
+        },
+        "li_kui": {
+          "all_mips_sha256": "9302f081bc58860c783c069943fc42e08cd604af94bbaedea801e77cfb78f317",
+          "format": 4,
+          "height": 1254,
+          "mip_count": 0,
+          "path": "res://assets/characters/hero_portraits_aligned_20260926/li_kui.png",
+          "width": 1254
+        },
+        "lu_zhishen": {
+          "all_mips_sha256": "a882f24f7f0f98adec2e630b0b096272269fb7084c3d205476287ca36cac4451",
+          "format": 4,
+          "height": 1254,
+          "mip_count": 0,
+          "path": "res://assets/characters/art_full_20260916/lu_zhishen_portrait_20260916.png",
+          "width": 1254
+        },
+        "song_jiang": {
+          "all_mips_sha256": "d344934b7b1c9023caa6970fe2f52676d7179b3f8d450783322465f75aaf957b",
+          "format": 4,
+          "height": 1024,
+          "mip_count": 10,
+          "path": "res://assets/characters/codex_portraits_20260913/song_jiang.png",
+          "width": 1024
+        },
+        "wu_song": {
+          "all_mips_sha256": "1ef986cabd0d6670007ad7947b0725eac67a6964380b595925046eb4bd1cf43e",
+          "format": 4,
+          "height": 1254,
+          "mip_count": 0,
+          "path": "res://assets/characters/art_full_20260916/wu_song_portrait_20260916.png",
+          "width": 1254
+        },
+        "wu_yong": {
+          "all_mips_sha256": "85fbe7683f39ba59cae3fc3cf8ba73a8f9df845889e3fc11a9f904db081163b2",
+          "format": 4,
+          "height": 1254,
+          "mip_count": 0,
+          "path": "res://assets/characters/hero_portraits_20260926/wu_yong.png",
+          "width": 1254
+        }
+      }
+    }
+  },
+  "display_scope": "Visual comparisons at measured viewport sizes 1280x720 and 1920x1080. An exploratory 3840x2160 request was clamped by the test desktop and its driver run failed. It supplies no 4K acceptance."
+}

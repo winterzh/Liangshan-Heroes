@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 八幕舆图首次打开
+
+Windows 候选构建脚本在私有导出工程中将六张地图头像设为原始像素存储，沿用原分辨率和各自的 mipmap 设置。导入后与导出后均验证六份载荷；游戏运行时读取原头像路径。新旧包中六张原画及其所有 mip 层像素哈希逐项一致。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_map_portraits_20261211.json)
+
 ## 2026-12-11 Windows 小地图首帧与战役入口计时
 
 本轮使用 Windows 导出包、隔离桌面和独立离线目录做八组交替测试。复验覆盖出征取消后重进、第七关普通加载、小地图集结、空闲工人与正式版第三幕旧档。收据包含两个 PCK 的 SHA-256、绘制时间和旧档摘要。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_minimap_entry_palette_20261211.json)
