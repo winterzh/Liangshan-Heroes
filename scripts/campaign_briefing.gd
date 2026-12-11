@@ -71,7 +71,6 @@ func _confirm_launch() -> void:
 	if _launching or _level_id.is_empty():
 		return
 	_launching = true
-	Campaign.save_prefs()
 	var target := _level_id
 	queue_free()
 	launch_requested.emit(target)

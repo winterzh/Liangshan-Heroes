@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 战役出征反馈与首条指令
+
+计时使用 Windows Vulkan 1280×720、独立桌面与独立本地档案。保留真实设置写盘，清除 CAMPAIGN_QA；每个样本重新启动游戏，交替运行新旧包。分别从按钮松开计到简报可操作、提示首次绘制、战场首帧和第一条实际移动指令。复测时按 Campaign.STORY_ORDER 映射幕次。第三幕是 level7，第五幕是 level3。 [Windows 分幕计时与验收](../qa/battle_entry_timing_20261116/windows_story_sortie_feedback_20261211.json)
+
 ## 2026-12-11 Windows 启动校验与退出
 
 并行测试同一 Windows 包时，先为全部实例准备好 EXE、PCK 与依赖的硬链接，再启动游戏。轮询可进入菜单状态时也要检查 ContinueFlow 的 ERROR 阶段并记录 last_result.code。校验期间新增硬链接会改变 NTFS 文件元数据，实测能触发包已变更的重启提示。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_startup_identity_wait_20261211.json)
@@ -14,7 +18,7 @@ Windows 候选构建脚本在私有导出工程中将六张地图头像设为原
 
 ## 2026-12-11 Windows 小地图首帧与战役入口计时
 
-本轮使用 Windows 导出包、隔离桌面和独立离线目录做八组交替测试。复验覆盖出征取消后重进、第七关普通加载、小地图集结、空闲工人与正式版第三幕旧档。收据包含两个 PCK 的 SHA-256、绘制时间和旧档摘要。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_minimap_entry_palette_20261211.json)
+本轮使用 Windows 导出包、隔离桌面和独立离线目录做八组交替测试。复验覆盖出征取消后重进、第三幕《醉打蒋门神》普通加载、小地图集结、空闲工人与正式版第五幕《三打祝家庄》旧档。收据包含两个 PCK 的 SHA-256、绘制时间和旧档摘要。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_minimap_entry_palette_20261211.json)
 
 ## 2026-12-11 Windows《三打祝家庄》出征长帧
 

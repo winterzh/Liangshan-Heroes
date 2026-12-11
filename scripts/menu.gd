@@ -888,7 +888,8 @@ func _open_campaign_briefing(i: int) -> void:
 	if OS.get_name() == "Windows":
 		_watch_picker_focus(briefing, prev_focus)
 	briefing.launch_requested.connect(func(level_id: String) -> void:
-		_launch(level_id))
+		_launch(level_id)
+		Campaign.save_prefs(_entry_overlay != null))
 
 
 func _show_story(selected_index := -1) -> void:

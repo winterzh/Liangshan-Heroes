@@ -1,8 +1,12 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 战役出征反馈与首条指令
+
+点击出征到加载提示首次绘制的中位数，第三幕由 125.2 降至 50.2 毫秒，第五幕由 125.2 降至 43.8 毫秒。从出征到首条成功移动指令，第三幕由 603.3 变为 642.9 毫秒，第五幕由 515.3 变为 527.9 毫秒。困难难度经取消、重进及重新启动后保留。 [Windows 分幕计时与验收](../qa/battle_entry_timing_20261116/windows_story_sortie_feedback_20261211.json)
+
 ## 2026-12-11 Windows 启动校验与退出
 
-隔离 Windows 导出包中，两轮并行测试均能通过新增硬链接复现启动校验失败；提前准备全部测试文件后，四个候选实例均进入菜单。永久错误可按回车退出，可恢复错误修复后可按回车重试。第三幕存档写入与恢复期间，关闭请求受到保护。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_startup_identity_wait_20261211.json)
+隔离 Windows 导出包中，两轮并行测试均能通过新增硬链接复现启动校验失败；提前准备全部测试文件后，四个候选实例均进入菜单。永久错误可按回车退出，可恢复错误修复后可按回车重试。第五幕《三打祝家庄》存档写入与恢复期间，关闭请求受到保护。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_startup_identity_wait_20261211.json)
 
 ## 2026-12-11 Windows 驻守战模式入口
 
@@ -10,11 +14,11 @@
 
 ## 2026-12-11 Windows 八幕舆图首次打开
 
-Windows 候选在 1280×720 和 1920×1080 的舆图截屏逐像素相同。八幕选关、卡片和聚义录 52 项，出征取消重试 10 项，Steam Build 27290244 的第三幕旧档续玩 11 项通过。PCK 增加 17.34 MiB。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_map_portraits_20261211.json)
+Windows 候选在 1280×720 和 1920×1080 的舆图截屏逐像素相同。八幕选关、卡片和聚义录 52 项，出征取消重试 10 项，Steam Build 27290244 的第五幕《三打祝家庄》旧档续玩 11 项通过。PCK 增加 17.34 MiB。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_map_portraits_20261211.json)
 
 ## 2026-12-11 Windows 小地图首帧与战役入口计时
 
-八组 Windows 对照中，从主菜单点击“开始战役”到看到战场的中位数由 879.5 变为 887.9 毫秒。逐格核对小地图颜色、指挥栏位置及战场初始状态均一致。Build 27290244 的第三幕旧档在首次启动检查超时后，两次独立重试均通过续玩和工人排队指令检查。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_minimap_entry_palette_20261211.json)
+八组 Windows 对照中，从主菜单点击“开始战役”到看到战场的中位数由 879.5 变为 887.9 毫秒。逐格核对小地图颜色、指挥栏位置及战场初始状态均一致。Build 27290244 的第五幕《三打祝家庄》旧档在首次启动检查超时后，两次独立重试均通过续玩和工人排队指令检查。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_minimap_entry_palette_20261211.json)
 
 ## 2026-12-11 Windows《三打祝家庄》出征长帧
 

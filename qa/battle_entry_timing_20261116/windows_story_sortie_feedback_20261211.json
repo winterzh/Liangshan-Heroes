@@ -1,0 +1,281 @@
+{
+  "base_commit": "0d4a6aa99a7171204b8f164079ed4441bfa4dd37",
+  "changed_sources": {
+    "scripts/menu.gd": "c188c20fa11c0f1620e2a49922d78b55d07dcd8c78d2caf7ed85d891f1ffa5f0",
+    "scripts/campaign_briefing.gd": "5e328565752528103f7b4f6545ea999fe1c66cf4e4a584b8096087bc7c167a22"
+  },
+  "windows_pck_sha256": {
+    "baseline": "d6c3b2809db9c0fc8c8f56351376a6a0151779bdca90cebbb2a68bf23cd94785",
+    "candidate": "4bef9b36045d73a559a7095203e86dc8ce1d0976fc1e6b0eb7e4b33bbccfcaf8"
+  },
+  "build_steps": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 20.827
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 29.706
+    }
+  ],
+  "method": "Windows 1280x720 Vulkan Forward+, private desktop, new process and profile per sample, no CAMPAIGN_QA, offline. UI events via Input.parse_input_event and production menus. Skip dialogue with a game-window click after the battle is drawn, select the hero, send a right-click move, check displacement >=8 pixels. No simulated reading time. Timestamp starts at button release. Four pairs per act with order counterbalanced; OS and driver caches not reset.",
+  "story_order": {
+    "act3": {
+      "id": "level7",
+      "title": "醉打蒋门神"
+    },
+    "act5": {
+      "id": "level3",
+      "title": "三打祝家庄"
+    }
+  },
+  "metrics": "node_to_briefing includes selecting the map node then opening the dossier. briefing_button_to_ready starts at the latter click. first_battle_draw is presentation; move_click is the first successful issued movement order after one dialogue skip and a selection, not the earliest theoretically possible movement. Timing does not measure Steam network work.",
+  "samples": {
+    "act3_old": [
+      {
+        "node_to_briefing": 141.939,
+        "briefing_button_to_ready": 133.261,
+        "sortie_to_loading_draw": 118.646,
+        "sortie_to_first_battle_draw": 517.436,
+        "sortie_to_move_order": 585.623,
+        "move_order_to_displacement": 91.676
+      },
+      {
+        "node_to_briefing": 155.927,
+        "briefing_button_to_ready": 146.705,
+        "sortie_to_loading_draw": 131.815,
+        "sortie_to_first_battle_draw": 550.67,
+        "sortie_to_move_order": 620.948,
+        "move_order_to_displacement": 115.445
+      },
+      {
+        "node_to_briefing": 141.888,
+        "briefing_button_to_ready": 132.575,
+        "sortie_to_loading_draw": 114.764,
+        "sortie_to_first_battle_draw": 505.655,
+        "sortie_to_move_order": 569.157,
+        "move_order_to_displacement": 83.5
+      },
+      {
+        "node_to_briefing": 514.193,
+        "briefing_button_to_ready": 483.728,
+        "sortie_to_loading_draw": 382.664,
+        "sortie_to_first_battle_draw": 1461.771,
+        "sortie_to_move_order": 1643.543,
+        "move_order_to_displacement": 74.811
+      }
+    ],
+    "act3_new": [
+      {
+        "node_to_briefing": 145.029,
+        "briefing_button_to_ready": 122.351,
+        "sortie_to_loading_draw": 120.676,
+        "sortie_to_first_battle_draw": 594.621,
+        "sortie_to_move_order": 665.804,
+        "move_order_to_displacement": 90.481
+      },
+      {
+        "node_to_briefing": 124.542,
+        "briefing_button_to_ready": 115.623,
+        "sortie_to_loading_draw": 50.109,
+        "sortie_to_first_battle_draw": 537.953,
+        "sortie_to_move_order": 611.258,
+        "move_order_to_displacement": 89.834
+      },
+      {
+        "node_to_briefing": 143.373,
+        "briefing_button_to_ready": 134.514,
+        "sortie_to_loading_draw": 50.241,
+        "sortie_to_first_battle_draw": 545.844,
+        "sortie_to_move_order": 620.003,
+        "move_order_to_displacement": 78.833
+      },
+      {
+        "node_to_briefing": 243.488,
+        "briefing_button_to_ready": 228.469,
+        "sortie_to_loading_draw": 9.505,
+        "sortie_to_first_battle_draw": 763.87,
+        "sortie_to_move_order": 867.272,
+        "move_order_to_displacement": 81.829
+      }
+    ],
+    "act5_old": [
+      {
+        "node_to_briefing": 115.338,
+        "briefing_button_to_ready": 105.169,
+        "sortie_to_loading_draw": 116.518,
+        "sortie_to_first_battle_draw": 366.203,
+        "sortie_to_move_order": 417.782,
+        "move_order_to_displacement": 132.748
+      },
+      {
+        "node_to_briefing": 144.203,
+        "briefing_button_to_ready": 133.245,
+        "sortie_to_loading_draw": 122.317,
+        "sortie_to_first_battle_draw": 467.597,
+        "sortie_to_move_order": 512.201,
+        "move_order_to_displacement": 107.944
+      },
+      {
+        "node_to_briefing": 140.745,
+        "briefing_button_to_ready": 132.317,
+        "sortie_to_loading_draw": 128.082,
+        "sortie_to_first_battle_draw": 473.405,
+        "sortie_to_move_order": 518.493,
+        "move_order_to_displacement": 127.637
+      },
+      {
+        "node_to_briefing": 156.729,
+        "briefing_button_to_ready": 144.175,
+        "sortie_to_loading_draw": 159.047,
+        "sortie_to_first_battle_draw": 660.556,
+        "sortie_to_move_order": 767.541,
+        "move_order_to_displacement": 78.19
+      }
+    ],
+    "act5_new": [
+      {
+        "node_to_briefing": 122.404,
+        "briefing_button_to_ready": 113.614,
+        "sortie_to_loading_draw": 43.932,
+        "sortie_to_first_battle_draw": 347.157,
+        "sortie_to_move_order": 398.082,
+        "move_order_to_displacement": 137.528
+      },
+      {
+        "node_to_briefing": 121.754,
+        "briefing_button_to_ready": 112.407,
+        "sortie_to_loading_draw": 43.573,
+        "sortie_to_first_battle_draw": 440.2,
+        "sortie_to_move_order": 493.072,
+        "move_order_to_displacement": 110.985
+      },
+      {
+        "node_to_briefing": 144.522,
+        "briefing_button_to_ready": 131.444,
+        "sortie_to_loading_draw": 43.954,
+        "sortie_to_first_battle_draw": 494.884,
+        "sortie_to_move_order": 562.685,
+        "move_order_to_displacement": 113.148
+      },
+      {
+        "node_to_briefing": 167.401,
+        "briefing_button_to_ready": 155.84,
+        "sortie_to_loading_draw": 42.718,
+        "sortie_to_first_battle_draw": 686.675,
+        "sortie_to_move_order": 794.362,
+        "move_order_to_displacement": 76.664
+      }
+    ]
+  },
+  "median_ms": {
+    "act3_old": {
+      "node_to_briefing": 148.93,
+      "briefing_button_to_ready": 139.98,
+      "sortie_to_loading_draw": 125.23,
+      "sortie_to_first_battle_draw": 534.05,
+      "sortie_to_move_order": 603.29,
+      "move_order_to_displacement": 87.59
+    },
+    "act3_new": {
+      "node_to_briefing": 144.2,
+      "briefing_button_to_ready": 128.43,
+      "sortie_to_loading_draw": 50.17,
+      "sortie_to_first_battle_draw": 570.23,
+      "sortie_to_move_order": 642.9,
+      "move_order_to_displacement": 85.83
+    },
+    "act5_old": {
+      "node_to_briefing": 142.47,
+      "briefing_button_to_ready": 132.78,
+      "sortie_to_loading_draw": 125.2,
+      "sortie_to_first_battle_draw": 470.5,
+      "sortie_to_move_order": 515.35,
+      "move_order_to_displacement": 117.79
+    },
+    "act5_new": {
+      "node_to_briefing": 133.46,
+      "briefing_button_to_ready": 122.53,
+      "sortie_to_loading_draw": 43.75,
+      "sortie_to_first_battle_draw": 467.54,
+      "sortie_to_move_order": 527.88,
+      "move_order_to_displacement": 112.07
+    }
+  },
+  "effective_preferences_at_first_loading_draw": {
+    "act3_old": 4,
+    "act3_new": 0,
+    "act5_old": 4,
+    "act5_new": 0
+  },
+  "regressions": {
+    "packaged_new_act3_cancel": [
+      "menu ready",
+      "on-screen available map_click",
+      "on-screen available node_click",
+      "on-screen available open_briefing",
+      "correct visible briefing",
+      "on-screen available click_hard",
+      "hard selected",
+      "on-screen available sortie_click",
+      "on-screen available cancel_sortie",
+      "cancel returns to map",
+      "on-screen available reopen_briefing",
+      "on-screen available retry_sortie",
+      "battle installed",
+      "on-screen available opening_step_1",
+      "battle accepts player input",
+      "correct mission",
+      "visible controllable hero and reachable ground",
+      "left-click selects intended hero",
+      "right-click produces visible movement",
+      "campaign preferences durable"
+    ],
+    "packaged_new_act5_loaded": [
+      "menu ready",
+      "nondefault difficulty survives relaunch",
+      "on-screen available map_click",
+      "on-screen available node_click",
+      "on-screen available open_briefing",
+      "correct visible briefing",
+      "on-screen available sortie_click",
+      "battle installed",
+      "on-screen available opening_step_1",
+      "battle accepts player input",
+      "correct mission",
+      "visible controllable hero and reachable ground",
+      "left-click selects intended hero",
+      "right-click produces visible movement",
+      "campaign preferences durable"
+    ],
+    "packaged_campaign_restore": [
+      "startup",
+      "stock cargo checkpoint is available",
+      "continue button ready on native menu",
+      "active save or restore protects the transaction from window close",
+      "clicked Continue on the candidate",
+      "stock checkpoint restoration reports success",
+      "restored into the authored Zhujiazhuang battle",
+      "restore preserved worker cargo and queued move",
+      "natural delivery hands off original queued move",
+      "campaign treasury received wood",
+      "worker reaches queued destination in ongoing campaign",
+      "stock checkpoint bytes preserved"
+    ],
+    "packaged_restore": [
+      "startup modal keeps Tab out of main menu",
+      "offline startup ready",
+      "production main menu is current scene",
+      "all six module buttons allow keyboard focus",
+      "old save summary moves Continue above campaign",
+      "verified previous battle is initially selected",
+      "Enter restores stock save",
+      "restored two barracks and paid order"
+    ]
+  },
+  "old_save_source_build": 27290244
+}
