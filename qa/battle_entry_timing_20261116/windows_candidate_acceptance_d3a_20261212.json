@@ -1,0 +1,152 @@
+{
+  "kind": "windows_steam_split_candidate_acceptance",
+  "task_id": "D3-A",
+  "date": "2026-12-12",
+  "branch": "codex/sync-20260905-stable",
+  "published_to_steam": false,
+  "source_commit": "d50fe4fbf3ae0d7de0627c3e4f2dce294a323d6d",
+  "godot_sha256": "ef90e929ba1a6a4322860285d97f40f4aa349c90329a91b0e8b55b8df0f4cb00",
+  "content_version": "source-v1:fd9a57b4d72da3f5e71695aad4946ae522fc96c04cb25e07f8e175144d70e56e",
+  "split_engine_sha256": "c5c2f882c30c5f29d6a37d7d0aedf7933e18d42304e19fd57abb42dfff5ed60a",
+  "bundle_files": {
+    "GODOTSTEAM_LICENSE.txt": {
+      "bytes": 1110,
+      "sha256": "4b72012dba000de1e0b4c0183e5ed99f4fe8e949f50e570442f692ce3995bae2"
+    },
+    "LiangshanHeroes.exe": {
+      "bytes": 104886784,
+      "sha256": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4"
+    },
+    "LiangshanHeroes.pck": {
+      "bytes": 1384871140,
+      "sha256": "2fc960710e61c687c42ca71f51d1cb5ac1ba9c3dc95e393f0b4613430ca654f6"
+    },
+    "STEAM_STATS_READER_GODOT_CPP_LICENSE.txt": {
+      "bytes": 1093,
+      "sha256": "26a5b210d90760156ce886267ce9df235787dcc6cebfd7ecd95ef5b6fdcc95bf"
+    },
+    "libgodotsteam.windows.template_release.x86_64.dll": {
+      "bytes": 3961344,
+      "sha256": "b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26"
+    },
+    "steam_api64.dll": {
+      "bytes": 319128,
+      "sha256": "8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c"
+    },
+    "steam_stats_reader.dll": {
+      "bytes": 393728,
+      "sha256": "5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517"
+    }
+  },
+  "inventory_audit": {
+    "gdignore_dirs_count": 53,
+    "staged_runtime_files": 6161,
+    "gdignore_leaks": 0,
+    "imported_cache_seed": {
+      "referenced_artifacts": 2242,
+      "copied_artifacts": 2242,
+      "copied_md5": 2242,
+      "missing_artifacts": 0,
+      "source_total_files": 4594,
+      "skipped_unreferenced_files": 110,
+      "copied_bytes": 1290220585
+    },
+    "size_ledger_summary": {
+      "staged_source_files": 6161,
+      "staged_source_mib": 1505.79,
+      "imported_cache_mib": null,
+      "windows_bundle_mib": null,
+      "large_groups_count": 56
+    }
+  },
+  "audio_dual_status": {
+    "engineering_gates": "PASS (D2-A/B/C)",
+    "commercial_delivery_status": "pending_external_supply",
+    "declared_assets": 0
+  },
+  "package_verification": {
+    "complete": true,
+    "checks": 1756,
+    "script_count": 179,
+    "source_identity_probe_checks": 10,
+    "content_identity_probe_checks": 10
+  },
+  "source_gates": {
+    "verify_save_origin_registry": {
+      "passed": true,
+      "checked_builds": [
+        "27290244",
+        "27310426"
+      ]
+    },
+    "verify_audio_provenance": {
+      "passed": true
+    },
+    "test_build_steam_candidate": {
+      "passed": true,
+      "tests": 6
+    },
+    "test_audio_provenance": {
+      "passed": true,
+      "tests": 3
+    },
+    "locales_7_of_7": {
+      "passed": true,
+      "keys": 6309,
+      "missing": 0,
+      "extra": 0,
+      "ph_mismatch": 0,
+      "esc_nl": 0
+    },
+    "combat_controls_regression_qa": {
+      "passed": true,
+      "rc": 0,
+      "errors": 0
+    },
+    "campaign_controls_regression_qa": {
+      "passed": true,
+      "checks": 35,
+      "failures": 0,
+      "errors": 0
+    },
+    "level_state_declarations_8_acts": {
+      "passed": true,
+      "acts": 8,
+      "total_fields": 335
+    },
+    "mission_state_qa": {
+      "passed": true,
+      "component_checks": 121,
+      "restart_checks": 23,
+      "fields": 45
+    }
+  },
+  "vulkan_isolated_acceptance": {
+    "all_passed": true,
+    "save_matrix_cases": 44,
+    "save_matrix_passed": 44,
+    "save_matrix_checks": 499,
+    "cross_version_coverage": {
+      "build_27310426_all_8_acts_plus_classic30_interwave_and_combat": "30/30 PASS (0 errors)",
+      "build_27290244_level7_level3_classic30": "9/9 PASS (0 errors)",
+      "build_27252273_plan_a_obsolete_level1_plus_classic30_resume": "5/5 PASS (0 errors)"
+    },
+    "packed_8lang_feature_matrix": {
+      "passed": true,
+      "checks": 27,
+      "screenshots_reviewed": [
+        "pack_d1a_briefing_de.png",
+        "pack_d1a_briefing_en.png",
+        "pack_d1a_briefing_ru.png",
+        "pack_d1a_briefing_zh_CN.png",
+        "pack_d1b_hint_de.png",
+        "pack_d1b_hint_en.png",
+        "pack_d1b_hint_zh_CN.png",
+        "pack_d4a_top_de.png",
+        "pack_d4a_top_ru.png",
+        "pack_d4a_top_zh_CN.png"
+      ]
+    }
+  },
+  "passed": true
+}
