@@ -2241,6 +2241,8 @@ func queue_train_multi(bld: Unit, key: String, batch_requested := false) -> void
 		return
 	var name := Localize.text(String(_defs[key].get("name", key)))
 	msg(Localize.format_text("%s · 已安排 %d/%d 座生产", [name, count, group.size()]), 2.0)
+	if count >= 2 and hud != null and hud.has_method("notify_contextual_hint_completed"):
+		hud.notify_contextual_hint_completed("multi_barracks")
 	Sfx.play("click")
 
 
@@ -7843,6 +7845,13 @@ func _select_all_type(proto: Unit, additive: bool) -> void:
 				and u.key == proto.key and vrect.has_point(to_screen(u.position)) and not sel.has(u):
 			sel.append(u)
 	_set_selection(sel)
+	if proto.is_building and hud != null and hud.has_method("notify_contextual_hint_completed"):
+		var same_blds := 0
+		for u in sel:
+			if is_instance_valid(u) and u.is_building and not u.is_constructing and u.key == proto.key:
+				same_blds += 1
+		if same_blds >= 2 and not _trainable_keys(proto).is_empty():
+			hud.notify_contextual_hint_completed("multi_barracks")
 
 
 func _cast_ability_slot(slot: int) -> void:
@@ -11155,6 +11164,8 @@ func _issue_context_order(p: Vector2, queued: bool, allow_pennant: bool, resourc
 			Sfx.play("order")
 			_stamp_manual(selected, false)
 			_issue_ground_order(selected, task_target, false, null, null)
+			if hud != null and hud.has_method("notify_contextual_hint_completed"):
+				hud.notify_contextual_hint_completed("pennant_dispatch")
 			return
 	# 选工人右键工地可续建。Windows 的取消施工通过工地命令卡或拆除键处理，
 	# 否则为空选或生产建筑设置集结点而右键，也可能误拆工地。

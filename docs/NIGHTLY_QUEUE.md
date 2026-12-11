@@ -58,10 +58,11 @@
   - 验收：7/7 相邻跨幕（含 `level6→level1`）+ 第 8 幕无下一关 + Enter 防穿透 + Esc 返回 + 取消加载不迟发 + 重试/读档不弹窗 + `1280×720` 真 Vulkan 8 语 UI 几何与截图直审全绿。
   - 完成记录（2026-12-11）：已改造 `scripts/battle.gd`、`scripts/menu.gd`、`scripts/campaign_briefing.gd`、`scripts/campaign_map_view.gd`（0 新增存档/偏好字段）：1) 仅 `next_campaign_chapter()` 传 `show_briefing=true`，经舆图底页打开目标幕完整 `CampaignBriefing` 并聚焦 `BriefingLaunch`（仅预取目标幕地表贴图避免 8 幕并发抢帧）；重试/降难重试保持 `false` 直进；2) 新增首帧绘制 + 按键释放防穿透守卫（`_rendered_once` / `_wait_accept_release`），Esc 返回舆图并精准聚焦目标幕节点，取消加载不迟发；3) 视觉截图直审同步修复两项实机 UI 缺陷：宽语种（`en`/`de`/`ru`/`es`）卡片扩宽至 `1080px` 消除底部难度条半截裁切（8 语全部 `needs_scroll=false` 一屏完整呈现），以及 `CampaignBriefing` 改用本地预览副本调用 `level.apply_overrides()` 根治第 3 幕技能栏裸露 `mengzhou_*` 内部 ID。实机真 Vulkan `1280×720` 37/37 PASS（0 报错，含 8 语 13 项几何审计与截图直审），`campaign_controls_regression_qa` 35/35 PASS，7/7 外语 100.0%。**玩家体感检验**：玩家打完任一幕点击「下一关」后不再被直接扔进陌生战场，可先一屏看清下一幕主角、本地化技能、核心目标、威胁与难度并一键回车出征或 Esc 回舆图；8 种语言下简报均无底部裁切与原始技能 ID 露出。
 
-- [ ] **D1-B｜战役任务旗面与双兵营情境提示（表现层解耦）**
+- [x] **D1-B｜战役任务旗面与双兵营情境提示（表现层解耦）**
   - 前置依赖：D0-B
   - 范围：新增纯表现层 `scripts/battle_hint_policy.gd` 并接入 `scripts/hud.gd`（0 新增 `Battle`/`LevelState`/`MissionState` 存档字段），仅上线 2 类高回报情境提示：1) 首次选中可执行当前任务英雄时的「右键任务旗直接派遣」；2) 场上首次有 ≥2 座已建成同类生产建筑时的「双击选中同屏兵营 / 按住 Shift 每座可用兵营各排一名」。同屏最多 1 条、不暂停、可随时关闭、完成真实操作自动消失、独立轻偏好持久化且支持设置页恢复提示。
   - 验收：7 门外语 100.0%；触发/自动消失/手动关闭/重开不轰炸/设置恢复专项回归全绿；`1280×720` 真 Vulkan 8 语水墨金漆 UI 截图直审（0 遮挡/0 截断/0 越界）。
+  - 完成记录（2026-12-11）：新增纯表现层 `scripts/battle_hint_policy.gd`（独立 `user://battle_hints.cfg` 持久化，0 新增 `Battle`/`LevelState`/`MissionState`/`HUDState`/`Settings.cloud_text()` 字段），在 `scripts/campaign_mission.gd` 补只读 `has_eligible_pennant_for()`，接入 `scripts/hud.gd`、`scripts/battle.gd` 与 `scripts/settings_panel.gd`（「恢复操作提示」按钮），并补齐 7 门外语全部 7 条新词条（`6296/6296`, 100.0%）。采用北宋水墨金漆横幅（鎏金左竖饰线 + 内容自适应宽度 + 右侧 `[×]` 关闭键），自动避让顶部军情条、任务目标展开面板及 30 波侦报。真 Vulkan `1280×720` 36/36 PASS（0 报错，覆盖 2 类提示触发、真实旗面右键/双击兵营/Shift 批量自动消失、手动关闭、重开不轰炸、设置恢复、`MissionState` 0 额外字段、`Settings.cloud_text()` 零漂移及 8 语含展开任务栏/30 波侦报全截图直审）。**玩家体感检验**：新玩家首次选中任务英雄或建出双兵营时，无需打断节奏或翻帮助页即可一眼看懂右键任务旗派遣与双击/Shift 批量造兵，真实做完一次或点叉即消失永不反复打扰。
 
 - [ ] **D2-A｜音频授权台账 `AUDIO_PROVENANCE.md` 与打包白名单/缺失拦截**
   - 前置依赖：D0-D

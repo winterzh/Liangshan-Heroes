@@ -122,6 +122,17 @@ func _build() -> void:
 	_row(p, "命令队列线", _check(Settings.show_command_queue, func(on: bool) -> void: Settings.show_command_queue = on))
 	_row(p, "攻击目标线", _check(Settings.show_target_lines, func(on: bool) -> void: Settings.show_target_lines = on))
 	_row(p, "攻击范围圈", _check(Settings.show_range_rings, func(on: bool) -> void: Settings.show_range_rings = on))
+	var hint_policy := load("res://scripts/battle_hint_policy.gd")
+	var restore_hints := Button.new()
+	restore_hints.name = "RestoreContextualHintsBtn"
+	Localize.bind_text(restore_hints, "恢复操作提示")
+	restore_hints.custom_minimum_size = Vector2(160, 34)
+	restore_hints.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	restore_hints.pressed.connect(func() -> void:
+		if hint_policy != null:
+			hint_policy.reset_all()
+		Localize.bind_text(restore_hints, "已恢复操作提示"))
+	_row(p, "情境操作提示", restore_hints)
 
 	_head(p, "🎯  默认对战（1v1）")
 	_row(p, "难度", _seg([["简单", "easy"], ["普通", "normal"], ["困难", "hard"]], Campaign.ai_difficulty, func(v) -> void: Campaign.ai_difficulty = v))

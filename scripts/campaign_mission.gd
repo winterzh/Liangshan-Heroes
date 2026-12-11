@@ -722,6 +722,23 @@ func clicked_pennant_target(movers: Array, screen_point: Vector2) -> Vector2:
 	return destination
 
 
+func has_eligible_pennant_for(movers: Array) -> bool:
+	if battle.phase != battle.Phase.FIGHT or movers.is_empty():
+		return false
+	for action_id in actions:
+		var action: Dictionary = actions[action_id]
+		var marker = action.get("marker")
+		if action.done or not String(action.get("blocked_reason", "")).is_empty() \
+				or not is_instance_valid(marker) or not marker.is_visible_in_tree():
+			continue
+		if not movers.any(func(unit): return _valid_action_actor(unit, action)):
+			continue
+		var target: Vector2 = battle.map.cell_to_world(action.cell)
+		if battle.is_explored_world(target) and _nearest_clicked_action(target) == action_id:
+			return true
+	return false
+
+
 func can_tap_action(movers: Array, target: Vector2, require_flag_ring := false) -> bool:
 	var action_id := _nearest_clicked_action(target)
 	if action_id.is_empty():

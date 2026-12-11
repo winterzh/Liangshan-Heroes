@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 D1-B：战役任务旗面与双兵营情境操作提示（纯表现层 + 8 语水墨 UI）
+
+新增纯表现层 `scripts/battle_hint_policy.gd` 并接入 `scripts/hud.gd`、`scripts/battle.gd`、`scripts/campaign_mission.gd`（只读 `has_eligible_pennant_for()`）与 `scripts/settings_panel.gd`（「恢复操作提示」），偏好独立落盘至 `user://battle_hints.cfg`（0 新增 `Battle`/`LevelState`/`MissionState`/`HUDState`/`Settings.cloud_text()` 字段）。仅在桌面非暂停实战上线 2 类最高回报提示（战役任务旗面右键派遣、双兵营双击选中与 Shift 批量排兵），同屏最多 1 条、自适应内容宽度、自动避让展开任务栏与 30 波侦报，真实操作完成或点 `[×]` 即永久消隐。7 门外语补齐 7 条词条（`6296/6296`, 100.0%）；真 Vulkan `1280×720` 36/36 PASS（0 报错，8 语全截图直审 0 重叠/0 截断/0 越界）。玩家体感检验：让首次接触战役任务旗和双兵营的新手在实战中顺眼学会最高频的两条提效操作，做完一次即退场绝不刷屏。
+
 ## 2026-12-11 D1-A：战役结算「下一关」接入目标幕完整战前简报与 8 语视觉修缮
 
 改造 `scripts/battle.gd`、`scripts/menu.gd`、`scripts/campaign_briefing.gd`、`scripts/campaign_map_view.gd`（0 新增持久化字段）：战役胜利点「下一关」时通过 `_begin_campaign_reentry(level_id, true)` 先以目标幕为选定节点建立舆图底页（仅预取目标幕地表贴图），再打开完整 `CampaignBriefing` 并聚焦 `BriefingLaunch`；新增首帧与按住 Enter 防穿透守卫、Esc 返回舆图精准聚焦目标节点与取消加载防迟发；重试/降难重试保持 `show_briefing=false` 直进不打断。实机 `1280×720` 真 Vulkan 8 语截图直审同步发现并修复两处真实界面缺陷：宽语种（`en`/`de`/`ru`/`es`）卡片扩宽至 `1080px` 令 8 语全部 `needs_scroll=false` 消除难度栏底部裁切，且简报技能栏改为在本地副本执行 `level.apply_overrides()` 消除第 3 幕裸露 `mengzhou_*` 内部 ID。真 Vulkan `1280×720` 专项 37/37 PASS（0 报错）、`campaign_controls_regression_qa` 35/35 PASS、7/7 外语 100.0%。玩家体感检验：连续推进八幕战役时每关过渡都能先一屏看清下一幕好汉、技能与战机，回车即战、Esc 回舆图，8 种语言均无底部裁切与原始技能代号。

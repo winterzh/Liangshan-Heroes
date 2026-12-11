@@ -17,6 +17,7 @@ const SPEAKER_COLORS := {
 
 var top_label: Label
 var _defense_forecast: PanelContainer
+var _contextual_hint: PanelContainer
 var _fps_label: Label       # 右上角 FPS 显示（绿≥50 / 黄≥30 / 红<30）
 var msg_box: VBoxContainer
 var start_btn: Button
@@ -599,6 +600,40 @@ func _layout_top_status() -> void:
 		add_child(_defense_forecast)
 	if is_instance_valid(_defense_forecast):
 		_defense_forecast.refresh(battle, top_label.get_rect(), shows_defense_forecast())
+	_refresh_contextual_hint()
+
+
+func _contextual_hint_blocked() -> bool:
+	if has_meta("_run_hud_prepared") or not is_inside_tree() or get_tree().paused:
+		return true
+	if _intro_root != null and _intro_root.visible:
+		return true
+	if _end_root != null and _end_root.visible:
+		return true
+	if _pause_root != null and _pause_root.visible:
+		return true
+	return false
+
+
+func _refresh_contextual_hint() -> void:
+	if OS.get_name() != "Windows" or has_meta("_run_hud_prepared") or not is_instance_valid(battle) or top_label == null:
+		return
+	if _contextual_hint == null:
+		_contextual_hint = preload("res://scripts/battle_hint_policy.gd").new()
+		add_child(_contextual_hint)
+	var forecast_rect := _defense_forecast.get_rect() if (is_instance_valid(_defense_forecast) and _defense_forecast.visible) else Rect2()
+	var objectives_rect := Rect2()
+	if battle.mission != null and is_instance_valid(battle.mission._panel) and battle.mission._panel.is_visible_in_tree():
+		objectives_rect = battle.mission._panel.get_global_rect()
+	_contextual_hint.refresh(battle, touch_ui, _contextual_hint_blocked(), top_label.get_rect(),
+			forecast_rect, objectives_rect, _logical_safe_insets())
+
+
+func notify_contextual_hint_completed(hint_id: String) -> void:
+	if is_instance_valid(_contextual_hint):
+		_contextual_hint.notify_completed(hint_id)
+	else:
+		preload("res://scripts/battle_hint_policy.gd").mark_dismissed(hint_id)
 
 
 func _fit_touch_resource_fonts(safe: Vector4) -> void:
@@ -1327,6 +1362,7 @@ func _process(delta: float) -> void:
 			_layout_info_panel()
 			_layout_info_dock()
 		_layout_hero_bar()   # 兜底重排（窗口缩放时；桌面端 _apply_safe_area 不跑）
+		_refresh_contextual_hint()
 		if _fps_label != null:
 			var fps := int(round(Engine.get_frames_per_second()))
 			_fps_label.text = "FPS %d" % fps
@@ -2259,6 +2295,7 @@ func update_selection_panel(sel: Array) -> void:
 	else:
 		refresh_inventory()
 	_apply_bottom_collapse()
+	_refresh_contextual_hint()
 
 
 ## Keep desktop commands, production queues and right-hand controls inside a narrow window.
