@@ -1,0 +1,581 @@
+{
+  "verified_utc": "2026-12-11T05:20:07.462051+00:00",
+  "base_commit": "fee9abea824199c7a7d6d9e54211d3ba06eeb5ca",
+  "build": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 8.884
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 25.247
+    }
+  ],
+  "pck_sha256": {
+    "previous": "c4983d247b08ad9421ee76ea41f8b49b0efbf70b7eab288cccc336838e46628d",
+    "candidate": "2694bf11e5ca04233d851cce9ae2fabfad9fe0807892e358b93ccc108023fe8b"
+  },
+  "runtime_input_changes": {
+    "scripts/menu.gd": "ce1ddca9f845dbba19173828587c4dfcb429a10e76005daf935676dee70bbf63"
+  },
+  "test_method": "1280x720 Forward+ Vulkan on Windows with isolated local profiles. Used real menu controls and viewport keyboard and mouse events on a private desktop. Four fresh-process pairs alternating baseline/candidate order. First draw is measured from release of the mode button. OS and graphics driver caches were not flushed. Resizing used a 900x720 logical viewport and returned to 1280x720.",
+  "defense": {
+    "baseline": {
+      "release_to_first_draw_ms": [
+        35.037,
+        42.282,
+        41.937,
+        35.332
+      ],
+      "median_ms": 38.6345,
+      "focused": "🛡  30 关 · 经典（推荐）",
+      "initial_scroll": 0,
+      "actions": [
+        {
+          "fully_visible": true,
+          "text": "🤖 AI友好模式（全自动）：关",
+          "y": 172.0
+        },
+        {
+          "fully_visible": true,
+          "text": "⚖ 改变倍率：关",
+          "y": 260.0
+        },
+        {
+          "fully_visible": true,
+          "text": "⚡  20 关 · 速战",
+          "y": 371.0
+        },
+        {
+          "fully_visible": true,
+          "text": "🛡  30 关 · 经典（推荐）",
+          "y": 439.0
+        },
+        {
+          "fully_visible": true,
+          "text": "🔥  60 关 · 史诗（可用 6 员英雄）",
+          "y": 507.0
+        },
+        {
+          "fully_visible": false,
+          "text": "🎲  随机波次 · 开战",
+          "y": 694.0
+        },
+        {
+          "fully_visible": false,
+          "text": "📂  加载自定义配置",
+          "y": 762.0
+        },
+        {
+          "fully_visible": false,
+          "text": "←  返回",
+          "y": 850.0
+        },
+        {
+          "fully_visible": false,
+          "text": "←  返回 (Esc)",
+          "y": 16.0
+        }
+      ]
+    },
+    "packaged": {
+      "release_to_first_draw_ms": [
+        40.737,
+        40.527,
+        52.77,
+        44.285
+      ],
+      "median_ms": 42.510999999999996,
+      "focused": "🛡  30 关 · 经典（推荐）",
+      "initial_scroll": 0,
+      "actions": [
+        {
+          "fully_visible": true,
+          "text": "🤖 AI友好模式（全自动）：关",
+          "y": 201.0
+        },
+        {
+          "fully_visible": true,
+          "text": "⚖ 改变倍率：关",
+          "y": 285.0
+        },
+        {
+          "fully_visible": true,
+          "text": "📂  加载自定义配置",
+          "y": 392.0
+        },
+        {
+          "fully_visible": true,
+          "text": "⚡  20 关 · 速战",
+          "y": 201.0
+        },
+        {
+          "fully_visible": true,
+          "text": "🛡  30 关 · 经典（推荐）",
+          "y": 267.0
+        },
+        {
+          "fully_visible": true,
+          "text": "🔥  60 关 · 史诗（可用 6 员英雄）",
+          "y": 333.0
+        },
+        {
+          "fully_visible": true,
+          "text": "🎲  随机波次 · 开战",
+          "y": 535.0
+        },
+        {
+          "fully_visible": true,
+          "text": "←  返回",
+          "y": 623.0
+        },
+        {
+          "fully_visible": false,
+          "text": "←  返回 (Esc)",
+          "y": 16.0
+        }
+      ]
+    }
+  },
+  "other_mode_samples_ms": {
+    "duel": {
+      "previous": 28.88,
+      "candidate": 90.44
+    },
+    "more": {
+      "previous": 17.904,
+      "candidate": 55.412
+    }
+  },
+  "locales": {
+    "de": {
+      "previous_actions_below_fold": [
+        "🎲  Zufallswellen · Start",
+        "📂  Eigene Konfiguration laden"
+      ],
+      "candidate_displayed_actions": [
+        [
+          "📂  Eigene Konfiguration laden",
+          "[P: (60.0, 413.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "⚡  20 Wellen · Schnellgefecht",
+          "[P: (654.0, 176.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🛡  30 Wellen · Klassisch (Empfohlen)",
+          "[P: (654.0, 242.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🔥  60 Wellen · Episch (6 Helden)",
+          "[P: (654.0, 308.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🎲  Zufallswellen · Start",
+          "[P: (654.0, 559.0), S: (566.0, 56.0)]"
+        ]
+      ]
+    },
+    "en": {
+      "previous_actions_below_fold": [
+        "🎲  Random waves · Start",
+        "📂  Load custom configuration"
+      ],
+      "candidate_displayed_actions": [
+        [
+          "📂  Load custom configuration",
+          "[P: (60.0, 426.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "⚡  20 waves · Quick battle",
+          "[P: (654.0, 189.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🛡  30 waves · Classic (Recommended)",
+          "[P: (654.0, 255.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🔥  60 waves · Epic (6 heroes)",
+          "[P: (654.0, 321.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🎲  Random waves · Start",
+          "[P: (654.0, 546.0), S: (566.0, 56.0)]"
+        ]
+      ]
+    },
+    "es": {
+      "previous_actions_below_fold": [
+        "🎲  Oleadas aleatorias · Iniciar",
+        "📂  Cargar configuración personalizada"
+      ],
+      "candidate_displayed_actions": [
+        [
+          "📂  Cargar configuración personalizada",
+          "[P: (60.0, 413.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "⚡  20 oleadas · Batalla rápida",
+          "[P: (654.0, 176.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🛡  30 oleadas · Clásico (Recomendado)",
+          "[P: (654.0, 242.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🔥  60 oleadas · Épico (6 héroes)",
+          "[P: (654.0, 308.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🎲  Oleadas aleatorias · Iniciar",
+          "[P: (654.0, 559.0), S: (566.0, 56.0)]"
+        ]
+      ]
+    },
+    "ja": {
+      "previous_actions_below_fold": [
+        "🎲  ランダム波 · 開戦",
+        "📂  自作設定を読み込む"
+      ],
+      "candidate_displayed_actions": [
+        [
+          "📂  自作設定を読み込む",
+          "[P: (60.0, 415.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "⚡  20波 · 短期決戦",
+          "[P: (654.0, 201.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🛡  30波 · 標準（おすすめ）",
+          "[P: (654.0, 267.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🔥  60波 · 長期戦（英雄6人）",
+          "[P: (654.0, 333.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🎲  ランダム波 · 開戦",
+          "[P: (654.0, 535.0), S: (566.0, 56.0)]"
+        ]
+      ]
+    },
+    "ko": {
+      "previous_actions_below_fold": [
+        "🎲  랜덤 웨이브 · 출진",
+        "📂  사용자 지정 설정 불러오기"
+      ],
+      "candidate_displayed_actions": [
+        [
+          "📂  사용자 지정 설정 불러오기",
+          "[P: (60.0, 415.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "⚡  20 공세 · 속전",
+          "[P: (654.0, 201.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🛡  30 웨이브 · 클래식 (추천)",
+          "[P: (654.0, 267.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🔥  60 웨이브 · 서사 (영웅 6명 출전 가능)",
+          "[P: (654.0, 333.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🎲  랜덤 웨이브 · 출진",
+          "[P: (654.0, 535.0), S: (566.0, 56.0)]"
+        ]
+      ]
+    },
+    "ru": {
+      "previous_actions_below_fold": [
+        "🎲  Случайные волны · В бой",
+        "📂  Загрузить свою конфигурацию"
+      ],
+      "candidate_displayed_actions": [
+        [
+          "📂  Загрузить свою конфигурацию",
+          "[P: (60.0, 436.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "⚡  20 волн · Быстрый бой",
+          "[P: (654.0, 176.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🛡  30 волн · Классика (рекомендуется)",
+          "[P: (654.0, 242.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🔥  60 волн · Эпос (6 героев)",
+          "[P: (654.0, 308.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🎲  Случайные волны · В бой",
+          "[P: (654.0, 559.0), S: (566.0, 56.0)]"
+        ]
+      ]
+    },
+    "zh_CN": {
+      "previous_actions_below_fold": [
+        "🎲  随机波次 · 开战",
+        "📂  加载自定义配置"
+      ],
+      "candidate_displayed_actions": [
+        [
+          "📂  加载自定义配置",
+          "[P: (60.0, 392.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "⚡  20 关 · 速战",
+          "[P: (654.0, 201.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🛡  30 关 · 经典（推荐）",
+          "[P: (654.0, 267.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🔥  60 关 · 史诗（可用 6 员英雄）",
+          "[P: (654.0, 333.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🎲  随机波次 · 开战",
+          "[P: (654.0, 535.0), S: (566.0, 56.0)]"
+        ]
+      ]
+    },
+    "zh_TW": {
+      "previous_actions_below_fold": [
+        "🎲  隨機波次 · 開戰",
+        "📂  載入自定義配置"
+      ],
+      "candidate_displayed_actions": [
+        [
+          "📂  載入自定義配置",
+          "[P: (60.0, 392.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "⚡  20 關 · 速戰",
+          "[P: (654.0, 201.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🛡  30 關 · 經典（推薦）",
+          "[P: (654.0, 267.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🔥  60 關 · 史詩（可用 6 員英雄）",
+          "[P: (654.0, 333.0), S: (566.0, 56.0)]"
+        ],
+        [
+          "🎲  隨機波次 · 開戰",
+          "[P: (654.0, 535.0), S: (566.0, 56.0)]"
+        ]
+      ]
+    }
+  },
+  "checks": {
+    "matrix": [
+      "offline ready",
+      "defense entry exists",
+      "zh_CN has five battle or file actions",
+      "zh_CN initially selects classic",
+      "zh_CN five primary actions visible without scrolling",
+      "zh_CN classic label translated",
+      "zh_CN bottom Back is fully visible",
+      "zh_CN action labels fit",
+      "zh_CN restores focus",
+      "zh_TW has five battle or file actions",
+      "zh_TW initially selects classic",
+      "zh_TW five primary actions visible without scrolling",
+      "zh_TW classic label translated",
+      "zh_TW bottom Back is fully visible",
+      "zh_TW action labels fit",
+      "zh_TW restores focus",
+      "en has five battle or file actions",
+      "en initially selects classic",
+      "en five primary actions visible without scrolling",
+      "en classic label translated",
+      "en bottom Back is fully visible",
+      "en action labels fit",
+      "en restores focus",
+      "ja has five battle or file actions",
+      "ja initially selects classic",
+      "ja five primary actions visible without scrolling",
+      "ja classic label translated",
+      "ja bottom Back is fully visible",
+      "ja action labels fit",
+      "ja restores focus",
+      "ko has five battle or file actions",
+      "ko initially selects classic",
+      "ko five primary actions visible without scrolling",
+      "ko classic label translated",
+      "ko bottom Back is fully visible",
+      "ko action labels fit",
+      "ko restores focus",
+      "ru has five battle or file actions",
+      "ru initially selects classic",
+      "ru five primary actions visible without scrolling",
+      "ru classic label translated",
+      "ru bottom Back is fully visible",
+      "ru action labels fit",
+      "ru restores focus",
+      "de has five battle or file actions",
+      "de initially selects classic",
+      "de five primary actions visible without scrolling",
+      "de classic label translated",
+      "de bottom Back is fully visible",
+      "de action labels fit",
+      "de restores focus",
+      "es has five battle or file actions",
+      "es initially selects classic",
+      "es five primary actions visible without scrolling",
+      "es classic label translated",
+      "es bottom Back is fully visible",
+      "es action labels fit",
+      "es restores focus",
+      "enabled scaling reveals enemy and hero fields",
+      "enemy multiplier follows into untouched hero draft",
+      "manual hero multiplier is retained",
+      "disabled scaling hides only both multiplier fields",
+      "file picker opens on direct click",
+      "return preserves wave draft and focus"
+    ],
+    "resize": [
+      "offline startup",
+      "wide layout has two columns in one row",
+      "narrow window wraps the groups",
+      "no horizontal overflow",
+      "focused classic is visible after narrowing",
+      "narrow window scrolls to focused random action",
+      "widen restores two columns",
+      "draft and focused action survive resizing",
+      "returns to parent entry"
+    ],
+    "classic": [
+      "offline ready",
+      "classic focused before Enter",
+      "native battle reached",
+      "correct defense mode active",
+      "wave count and cap carried into battle",
+      "interval used for configured random session",
+      "defense battlefield has a player camp"
+    ],
+    "random": [
+      "offline ready",
+      "random action directly reachable",
+      "native battle reached",
+      "correct defense mode active",
+      "wave count and cap carried into battle",
+      "interval used for configured random session",
+      "defense battlefield has a player camp"
+    ],
+    "restore": [
+      "startup modal keeps Tab out of main menu",
+      "offline startup ready",
+      "production main menu is current scene",
+      "all six module buttons allow keyboard focus",
+      "old save summary moves Continue above campaign",
+      "verified previous battle is initially selected",
+      "Enter restores stock save",
+      "restored two barracks and paid order"
+    ],
+    "duel": [
+      "offline menu ready",
+      "mode action present",
+      "mode picker rendered",
+      "keyboard focus belongs to picker",
+      "Escape returns to original mode button"
+    ],
+    "more": [
+      "offline menu ready",
+      "mode action present",
+      "mode picker rendered",
+      "keyboard focus belongs to picker",
+      "Escape returns to original mode button"
+    ]
+  },
+  "candidate_screenshot": {
+    "path": "qa/battle_entry_timing_20261116/windows_defense_picker_1280x720_20261211.png",
+    "sha256": "66320da4637553a281fa24b1abc787657f4231dc278ec9ed35bbf99044741237"
+  },
+  "resize_results": [
+    {
+      "check": "offline startup",
+      "detail": null,
+      "passed": true
+    },
+    {
+      "check": "wide layout has two columns in one row",
+      "detail": null,
+      "passed": true
+    },
+    {
+      "check": "narrow window wraps the groups",
+      "detail": {
+        "box_min": "(852.0, 0.0)",
+        "flow": "(852.0, 626.0)",
+        "lines": 2,
+        "menu": "(900.0, 720.0)",
+        "overlay": "(900.0, 720.0)",
+        "scroll": "(852.0, 620.0)",
+        "viewport": "[P: (0.0, 0.0), S: (900.0, 720.0)]",
+        "window": "(900, 720)"
+      },
+      "passed": true
+    },
+    {
+      "check": "no horizontal overflow",
+      "detail": [
+        852.0,
+        852.0
+      ],
+      "passed": true
+    },
+    {
+      "check": "focused classic is visible after narrowing",
+      "detail": "[P: (24.0, 497.0), S: (852.0, 56.0)]",
+      "passed": true
+    },
+    {
+      "check": "narrow window scrolls to focused random action",
+      "detail": null,
+      "passed": true
+    },
+    {
+      "check": "widen restores two columns",
+      "detail": null,
+      "passed": true
+    },
+    {
+      "check": "draft and focused action survive resizing",
+      "detail": null,
+      "passed": true
+    },
+    {
+      "check": "returns to parent entry",
+      "detail": null,
+      "passed": true
+    }
+  ],
+  "first_resize_attempt": {
+    "checks": [
+      {
+        "check": "offline startup",
+        "detail": null,
+        "passed": false
+      }
+    ],
+    "mode": "packaged_resize",
+    "passed": false
+  },
+  "observations": "First resize run exceeded a 65 second offline startup wait before any layout action during concurrent tests. The unchanged package was retested on a fresh profile sequentially. Cause unconfirmed.",
+  "old_save": {
+    "source_steam_build": 27290244,
+    "type": "classic 30-wave",
+    "source_slot_sha256": "a764673306f630f6e8c5ea0c9d7396c050aa2f3c38883e3dbdacc7299e93bbcb"
+  }
+}

@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 驻守战模式入口
+
+八种语言的驻守战入口均通过长文本宽度和可见范围检查。回车可进入经典 30 波，自定义 47 波、间隔 19 秒的配置可直接开战。900×720 逻辑视口测试中，两列自动换行，调整窗口后保留输入与焦点。 [验收记录](../qa/battle_entry_timing_20261116/windows_defense_picker_layout_20261211.json) [界面截图](../qa/battle_entry_timing_20261116/windows_defense_picker_1280x720_20261211.png)
+
 ## 2026-12-11 Windows 八幕舆图首次打开
 
 Windows 候选在 1280×720 和 1920×1080 的舆图截屏逐像素相同。八幕选关、卡片和聚义录 52 项，出征取消重试 10 项，Steam Build 27290244 的第三幕旧档续玩 11 项通过。PCK 增加 17.34 MiB。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_map_portraits_20261211.json)

@@ -1009,6 +1009,27 @@ func _show_defense() -> void:
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(tip)
 
+	# Wide PC windows show the battle choices alongside their modifiers.
+	var modifiers := box
+	var battles := box
+	if OS.get_name() == "Windows":
+		var columns := HFlowContainer.new()
+		columns.add_theme_constant_override("h_separation", 28)
+		columns.add_theme_constant_override("v_separation", 12)
+		box.add_child(columns)
+		modifiers = VBoxContainer.new()
+		battles = VBoxContainer.new()
+		for column: VBoxContainer in [modifiers, battles]:
+			column.custom_minimum_size.x = 520
+			column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			column.add_theme_constant_override("separation", 10)
+			columns.add_child(column)
+		var scroll := overlay.get_node("OverlayScroll") as ScrollContainer
+		var fit_width := func() -> void:
+			box.custom_minimum_size.x = clampf(overlay.size.x - 2.0 * scroll.offset_left - scroll.get_v_scroll_bar().get_combined_minimum_size().x, 0.0, 1160.0)
+		overlay.resized.connect(fit_width)
+		fit_width.call()
+
 	# AI友好模式：全自动（全员英雄托管 + 可开自动镜头）。独立开关，与倍率无关。
 	var afb := Button.new()
 	afb.toggle_mode = true
@@ -1017,7 +1038,7 @@ func _show_defense() -> void:
 	afb.add_theme_font_size_override("font_size", 17)
 	Localize.bind_format(afb, "🤖 AI友好模式（全自动）：%s", "开" if Campaign.ai_friendly else "关")
 	afb.add_theme_color_override("font_color", UITheme.PAPER_DARK if Campaign.ai_friendly else UITheme.PAPER_MUTED)
-	box.add_child(afb)
+	modifiers.add_child(afb)
 	afb.toggled.connect(func(on: bool) -> void:
 		Campaign.ai_friendly = on
 		Localize.bind_format(afb, "🤖 AI友好模式（全自动）：%s", "开" if on else "关")
@@ -1029,7 +1050,7 @@ func _show_defense() -> void:
 	aftip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	aftip.custom_minimum_size = Vector2(520, 0)
 	aftip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(aftip)
+	modifiers.add_child(aftip)
 
 	# 改变倍率：独立开关。开后出现 敌方倍率(1~5) + 英雄倍率(1~3)，英雄默认=敌方(封顶3)、可单独改。
 	var scb := Button.new()
@@ -1039,14 +1060,14 @@ func _show_defense() -> void:
 	scb.add_theme_font_size_override("font_size", 17)
 	Localize.bind_format(scb, "⚖ 改变倍率：%s", "开" if Campaign.scale_on else "关")
 	scb.add_theme_color_override("font_color", UITheme.PAPER_DARK if Campaign.scale_on else UITheme.PAPER_MUTED)
-	box.add_child(scb)
+	modifiers.add_child(scb)
 	var hsp := SpinBox.new()   # 英雄倍率框(先建引用，敌方回调里同步)
 	# 敌方倍率行
 	var erow := HBoxContainer.new()
 	erow.alignment = BoxContainer.ALIGNMENT_CENTER
 	erow.add_theme_constant_override("separation", 8)
 	erow.visible = Campaign.scale_on
-	box.add_child(erow)
+	modifiers.add_child(erow)
 	var elbl := Label.new()
 	elbl.text = "敌方倍率 (1~5) ×"
 	elbl.add_theme_font_size_override("font_size", 16)
@@ -1068,7 +1089,7 @@ func _show_defense() -> void:
 	hrow.alignment = BoxContainer.ALIGNMENT_CENTER
 	hrow.add_theme_constant_override("separation", 8)
 	hrow.visible = Campaign.scale_on
-	box.add_child(hrow)
+	modifiers.add_child(hrow)
 	var hlbl := Label.new()
 	hlbl.text = "英雄倍率 (1~3) ×"
 	hlbl.add_theme_font_size_override("font_size", 16)
@@ -1095,7 +1116,7 @@ func _show_defense() -> void:
 	sctip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sctip.custom_minimum_size = Vector2(520, 0)
 	sctip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(sctip)
+	modifiers.add_child(sctip)
 
 	# [波数, 英雄上限, 文案, 配色]
 	var opts := [
@@ -1118,7 +1139,7 @@ func _show_defense() -> void:
 			Campaign.custom_defense = false
 			Campaign.scenario = false
 			_launch())
-		box.add_child(b)
+		battles.add_child(b)
 		if waves == 30:
 			classic = b
 
@@ -1129,11 +1150,11 @@ func _show_defense() -> void:
 	rndlbl.add_theme_font_size_override("font_size", 15)
 	rndlbl.add_theme_color_override("font_color", UITheme.COPPER_LIGHT)
 	rndlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(rndlbl)
+	battles.add_child(rndlbl)
 	var rrow := HBoxContainer.new()
 	rrow.alignment = BoxContainer.ALIGNMENT_CENTER
 	rrow.add_theme_constant_override("separation", 10)
-	box.add_child(rrow)
+	battles.add_child(rrow)
 	var rwl := Label.new()
 	rwl.text = "波次"
 	rwl.add_theme_font_size_override("font_size", 16)
@@ -1165,7 +1186,7 @@ func _show_defense() -> void:
 	rtip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rtip.custom_minimum_size = Vector2(520, 0)
 	rtip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(rtip)
+	battles.add_child(rtip)
 	var rbtn := _mk_big_btn("🎲  随机波次 · 开战", UITheme.COPPER_LIGHT)
 	rbtn.pressed.connect(func() -> void:
 		Campaign.defense_rand_waves = clampi(int(rwsp.value), 1, 999)
@@ -1180,14 +1201,14 @@ func _show_defense() -> void:
 		Campaign.scenario = false
 		_launch()
 		Campaign.save_prefs(_entry_overlay != null))
-	box.add_child(rbtn)
+	battles.add_child(rbtn)
 
 	var cb := _mk_big_btn("📂  加载自定义配置", UITheme.COPPER)
 	cb.pressed.connect(func() -> void:
 		if OS.get_name() != "Windows":
 			overlay.queue_free()
 		_show_custom_picker())
-	box.add_child(cb)
+	modifiers.add_child(cb)
 
 	_add_back(box, overlay)
 	_focus_mode_picker(overlay, classic)

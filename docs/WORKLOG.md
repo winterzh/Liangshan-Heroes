@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 Windows 驻守战模式入口
+
+Windows 驻守战界面将倍率与配置放在左侧，三档预设和随机波次开战放在右侧。1280×720 下，八种语言的五个入口均可直接点击。之前首屏需要下滚才能找到随机开战和加载配置。 [验收记录](../qa/battle_entry_timing_20261116/windows_defense_picker_layout_20261211.json)
+
 ## 2026-12-11 Windows 八幕舆图首次打开
 
 将八幕舆图首次用到的六张角色原画改为在 Windows 打包时解码。八组交替对照中，点击“开始战役”到舆图首帧的中位数由 316 降至 159 毫秒。选中《三打祝家庄》再出征，到战场首帧的整段用时由 935 降至 762 毫秒。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_map_portraits_20261211.json)

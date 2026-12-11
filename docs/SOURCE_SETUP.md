@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 驻守战模式入口
+
+Windows 驻守战使用容器随可用宽度排列设置和开战选项。复验使用隔离 Windows 桌面，通过实际菜单按键和鼠标事件检查八语界面、窄窗换行、出征和旧档续玩。截图取自 1280×720 的 Windows 导出包。 [验收记录](../qa/battle_entry_timing_20261116/windows_defense_picker_layout_20261211.json)
+
 ## 2026-12-11 Windows 八幕舆图首次打开
 
 Windows 候选构建脚本在私有导出工程中将六张地图头像设为原始像素存储，沿用原分辨率和各自的 mipmap 设置。导入后与导出后均验证六份载荷；游戏运行时读取原头像路径。新旧包中六张原画及其所有 mip 层像素哈希逐项一致。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_campaign_map_portraits_20261211.json)
