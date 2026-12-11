@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 闲置工人批量派工
+
+经典 30 波中，三名闲置工人已验一次选中并派去采集，其他人的采集、施工和维修目标均保留。已复验八种显示语言及正式版旧档续玩。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_idle_worker_selection_20261211.json)
+
 ## 2026-12-11 Windows 小地图集结旗与新工人去向
 
 经典 30 波已复验多兵营小地图集结、资源标记边缘拾取、空地集结、迷雾与旧档续玩。选中多座建筑指向同一点时只显示一面小旗。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_minimap_rally_20261211.json)

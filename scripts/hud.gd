@@ -1177,10 +1177,10 @@ func _build_resource_bar() -> void:
 	_res_idle.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_res_idle.add_theme_constant_override("outline_size", 4)
 	_res_idle.visible = false
-	Localize.bind_text(_res_idle, "点击轮流选中并定位闲置喽啰（快捷键 .）", &"tooltip_text")
+	_refresh_idle_worker_hint()
 	_res_idle.pressed.connect(func() -> void:
 		if battle != null:
-			battle._cycle_idle_worker())
+			battle._cycle_idle_worker(OS.has_feature("windows") and Input.is_key_pressed(KEY_SHIFT)))
 	hb.add_child(_res_idle)
 
 
@@ -2228,7 +2228,16 @@ func _on_language_changed(_locale: String) -> void:
 		_refresh_touch_controls()
 
 
+func _refresh_idle_worker_hint() -> void:
+	if OS.has_feature("windows"):
+		Localize.bind_format(_res_idle, "点击或按 %s 逐个定位闲置工人，按住 Shift 可全选", Settings.key_label("idle_worker"), &"tooltip_text", false)
+	else:
+		Localize.bind_text(_res_idle, "点击轮流选中并定位闲置喽啰（快捷键 .）", &"tooltip_text")
+
+
 func _on_keybinds_changed() -> void:
+	if is_instance_valid(_res_idle):
+		_refresh_idle_worker_hint()
 	if is_instance_valid(_control_help):
 		_control_help.text = _key_help_text()
 	refresh_command()

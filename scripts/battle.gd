@@ -6679,7 +6679,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_cycle_subgroup()
 		elif Settings.key_matches(event, "idle_worker") \
 				or (Settings.key_for("idle_worker") == KEY_PERIOD and kc == KEY_COMMA):
-			_cycle_idle_worker()
+			_cycle_idle_worker(OS.has_feature("windows") and event.shift_pressed)
 
 
 ## 「圈中带点」指向光标：注册到 CURSOR_CROSS 形状上。攻击移动(A)与指向施法
@@ -7804,17 +7804,24 @@ func _command_hotkey(slot: int, batch_requested := false) -> void:
 
 
 ## 循环选中闲置喽啰（经典RTS式）
-func _cycle_idle_worker() -> void:
-	var idle := units.filter(func(u: Unit) -> bool:
-		return is_instance_valid(u) and u.faction == Unit.FACTION_LIANG and u.is_idle_worker())
+func _cycle_idle_worker(select_all := false) -> void:
+	var idle: Array[Unit] = []
+	for offset in range(units.size()):
+		var index := (_idle_i + offset) % units.size()
+		var worker: Unit = units[index]
+		if not is_instance_valid(worker) or worker.faction != Unit.FACTION_LIANG or not worker.is_idle_worker():
+			continue
+		if not select_all:
+			# Keep the cursor in the unit roster when the previous worker starts a job.
+			_idle_i = index + 1
+			_set_selection([worker])
+			center_camera_cell(map.world_to_cell(worker.position))
+			return
+		idle.append(worker)
 	if idle.is_empty():
 		hud.show_message(Localize.text("没有闲置的喽啰"), 1.2)
-		return
-	_idle_i = _idle_i % idle.size()
-	var w: Unit = idle[_idle_i]
-	_idle_i += 1
-	_set_selection([w])
-	center_camera_cell(map.world_to_cell(w.position))
+	else:
+		_set_selection(idle)
 
 
 ## 双击选同屏同类（经典RTS式）

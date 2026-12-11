@@ -458,7 +458,8 @@ func chase_blocked(v: Unit) -> bool:
 
 
 func is_idle_worker() -> bool:
-	return is_worker and not garrisoned and _state == ST_IDLE and _queue.is_empty() and _target == null
+	return is_worker and hp > 0.0 and not is_captive and story_outcome.is_empty() and not garrisoned \
+		and _state == ST_IDLE and _queue.is_empty() and _target == null
 
 
 func set_selected(v: bool) -> void:

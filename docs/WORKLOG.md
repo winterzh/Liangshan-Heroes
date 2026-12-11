@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 Windows 闲置工人批量派工
+
+Windows 按住 Shift 点击资源栏的闲置人数，或按 Shift 加闲置工人快捷键，可选中全部能接活的工人并保持镜头位置。普通点击与按键仍逐人定位。修正了被俘和已撤离工人计入闲置人数，以及刚派走一人后跳过下一人的问题。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_idle_worker_selection_20261211.json)
+
 ## 2026-12-11 Windows 小地图集结旗与新工人去向
 
 Windows 小地图上选中兵营可见集结旗。双击兵营、右键小地图后，两座兵营补出的新兵均实走到旗旁。聚义厅集结到矿木标记会派新工人采集，点在资源旁的空地则前往该点。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_minimap_rally_20261211.json)

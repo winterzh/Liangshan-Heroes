@@ -1,0 +1,118 @@
+{
+  "date": "2026-12-11",
+  "base": "fdd0071d1628871b6dfd5851c030399fc050f2f1",
+  "source_hashes": {
+    "scripts/battle.gd": "e7d13d003e00a08835e1382e19717a4bb90561c162df14483cf9e8d05836fe95",
+    "scripts/hud.gd": "5ef32fa447f4a3e5cc32ff4b5828643845066119b158c7db3c8ab812eed95cb3",
+    "scripts/unit.gd": "29a72fdd6fe33d0e8156bc2cdfa878a1c753678a2886ba18ac2ab655733bd659",
+    "assets/localization/en.json": "a182511c82ac618033fa072bbd1605d14e90b42a4e81d464cc4d9812ed7a5825",
+    "assets/localization/zh_TW.json": "26dfc99dc3d05b52b719699842c729116c9287dff1481f920ee9716ca1cae11e",
+    "assets/localization/de.json": "69e58765844494434856f1d9e352d695a68e4b837849a9e008f11db85eceff54",
+    "assets/localization/es.json": "7e76eb7da20d11f7c14185357fd66959ee372465260b89c6560a8244bff0095d",
+    "assets/localization/ja.json": "5b1a24200ac4f738b8cafcb5ed21add776a9b5ace8b66df8c7e24863ae1e488b",
+    "assets/localization/ko.json": "cbfadcb882bdd4fd47597e8d4cc62358ef11f7204f2746a1791f61d3d9984845",
+    "assets/localization/ru.json": "d9f7fef19caa3300f0535d208c2875d9711f66fb5ab9db224e90025fe0f10641"
+  },
+  "pck_sha256": {
+    "baseline": "ae67f1780b26f0672b26b0f000f57fdeefca8498bc5b1539b0bea429a157782b",
+    "candidate": "ef2f461ca69eebf4b5628fda18fdc498e8665150d09e1f0f324bec045f758e17"
+  },
+  "method": "Sequential native Windows x64 Vulkan runs with private profiles and desktop. Open Classic 30 via the menu. Use a controlled worker roster with three idle units, gathering, construction, repair, queued orders, inaccessible story states, garrison and an enemy. Exercise window input, HUD badge, minimap dispatch, modifier input, key rebinding and all eight localized tooltips. Single-worker selection was tested repeatedly with the first worker given a job mid-cycle.",
+  "keys_and_locales": {
+    "default": ".",
+    "rebound": "J",
+    "shipping_locales": 8,
+    "canonical_keys_in_each_translation": 6282,
+    "missing_or_placeholder_mismatches": 0
+  },
+  "stock_checkpoint": {
+    "build": 27290244,
+    "description": "Restore existing paid production and then use the batch worker shortcut.",
+    "sha256_before_and_after": "a764673306f630f6e8c5ea0c9d7396c050aa2f3c38883e3dbdacc7299e93bbcb"
+  },
+  "build_steps": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 10.017
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 29.034
+    }
+  ],
+  "results": {
+    "baseline_idle": {
+      "passed": 6,
+      "failed": [
+        "badge counts only three available friendly workers",
+        "Shift shortcut selects all and only the three idle workers",
+        "batch shortcut preserves camera"
+      ]
+    },
+    "packaged_idle2": {
+      "passed": 31,
+      "failed": [],
+      "checks": [
+        "startup",
+        "opened defense picker",
+        "selected classic 30 waves",
+        "battle reached",
+        "classic 30 identity",
+        "normal combat phase",
+        "resource for worker assignment present",
+        "badge counts only three available friendly workers",
+        "Shift shortcut selects all and only the three idle workers",
+        "batch shortcut preserves camera",
+        "available resource marker accepts a gathering order",
+        "one minimap order assigns all idle workers to gather",
+        "busy and protected workers retained their original states",
+        "badge clears when all available workers have assignments",
+        "empty batch leaves previous selection intact",
+        "normal badge click focuses just first available worker",
+        "assigning first worker does not skip second",
+        "ordinary shortcut cycles to third",
+        "ordinary shortcut wraps to next still idle worker",
+        "Shift-click badge selects all three",
+        "rebind idle worker action",
+        "old binding leaves hall selected",
+        "remapped batch shortcut selects three",
+        "badge help shows localized mouse, batch and rebound key zh_CN",
+        "badge help shows localized mouse, batch and rebound key zh_TW",
+        "badge help shows localized mouse, batch and rebound key en",
+        "badge help shows localized mouse, batch and rebound key ja",
+        "badge help shows localized mouse, batch and rebound key ko",
+        "badge help shows localized mouse, batch and rebound key ru",
+        "badge help shows localized mouse, batch and rebound key de",
+        "badge help shows localized mouse, batch and rebound key es"
+      ]
+    },
+    "packaged_group_restore": {
+      "passed": 14,
+      "failed": [],
+      "checks": [
+        "startup",
+        "stock production checkpoint exists",
+        "candidate Continue is visible and usable",
+        "clicked normal Continue button",
+        "candidate continued the stock slot",
+        "stock checkpoint bytes still unchanged",
+        "restored selection and in-progress order",
+        "restored barracks clickable after switching selection",
+        "restored barracks can be selected together",
+        "restored group accepts a new minimap rally and preserves its paid queue",
+        "old queue survives new batch training",
+        "restored workers present",
+        "restored battle can select every current idle worker",
+        "worker selection preserves camera and paid production"
+      ]
+    },
+    "packaged_construction": {
+      "passed": 30,
+      "failed": []
+    }
+  }
+}

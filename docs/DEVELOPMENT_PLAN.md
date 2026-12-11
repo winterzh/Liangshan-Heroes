@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 闲置工人批量派工
+
+Windows 派工已验普通轮选、Shift 批量派工、改键和旧档。全选时保留当前观察位置，资源栏人数会随工人实际接单情况更新。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_idle_worker_selection_20261211.json)
+
 ## 2026-12-11 Windows 小地图集结旗与新工人去向
 
 已验证从多兵营设点、排队到新兵抵达的完整操作。点地和点资源对应的工人行为均已验证，正式版经典 30 波中途档可以继续生产并改设集结点。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_minimap_rally_20261211.json)
