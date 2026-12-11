@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows《大闹野猪林》进场长帧
+
+同机 Windows Vulkan 新旧包各跑三次，加载期间最长帧间隔中位数 217.7 → 131.4 毫秒，从加载提示创建到战场首帧的时间中位数 257.1 → 218.4 毫秒。候选包已验出征取消和重试、战役续玩及《智取生辰纲》入口。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_yezhulin_entry_split_20261211.json)
+
 ## 2026-12-11 Windows 多兵营训练与分派
 
 Windows 经典 30 波多兵营训练已实测。修正了当前兵营研究时绿色训练按钮却无法下单的问题，并验证两兵营批量下单、出兵和正式版旧档续玩。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_group_training_20261211.json)

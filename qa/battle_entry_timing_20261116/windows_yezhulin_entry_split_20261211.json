@@ -1,0 +1,472 @@
+{
+  "date_local": "2026-12-11",
+  "base_commit": "6a1b05fae2042d02acd5c103ce5a6adf5a60b9ee",
+  "scope": "Cold per-process Windows forest entry, world identity, cancellation, and candidate checkpoint",
+  "method": {
+    "entry": "Actual campaign menu, map node, briefing and sortie in each fresh process. 1280×720 isolated Win32/Vulkan Forward+, 90 fps selected and existing loading cap active.",
+    "timing": "Monotonic timestamps of node attachment and RenderingServer.frame_post_draw callback. The total starts when the loading overlay is created on the sortie action, ending with the first renderer callback after the battle HUD attaches. Measured across six sequential interleaved OS processes on one host; this does not flush operating-system caches or measure display scan-out.",
+    "source_probe": "Instrumented only a private source copy for cold forest overlay lookups. Final exported packages contain production files only.",
+    "persistence": "Candidate entered from menu, generated a bound Lin Chong checkpoint using the actual pause-menu save, then launched a fresh candidate process and continued the saved countdown to the rescue."
+  },
+  "source_instrumentation_overlay_lookup_us": {
+    "pine_needles_leaves": 27452,
+    "twigs_bark": 574
+  },
+  "source_hashes": {
+    "scripts/menu.gd": "6b73eae1ca029c32a643f1270c839da9b9100aa07dddb7ca91c97b2fd0cf2a13",
+    "scripts/campaign_environment.gd": "6930c9aa3c94b71b1e4183e4ebb99762f7cc43b253594babf8828c0a79690cab"
+  },
+  "package_hashes": {
+    "baseline": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "63d2c004f89ac8f4724d8238e6d23b0575293ae746449e304949c02757c4fb67"
+    },
+    "candidate": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "598b83d5b5176238f17649e55902f1fbf763064ac5148193602bfbb4880d97f0"
+    }
+  },
+  "candidate_import_and_export": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 18.765
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 56.794
+    }
+  ],
+  "timing_medians": {
+    "baseline": {
+      "longest_frame_gap_ms": 217.736,
+      "loading_overlay_creation_to_first_battle_draw_ms": 257.111,
+      "battle_attach_to_first_draw_ms": 214.882,
+      "loading_frames": 2
+    },
+    "candidate": {
+      "longest_frame_gap_ms": 131.449,
+      "loading_overlay_creation_to_first_battle_draw_ms": 218.414,
+      "battle_attach_to_first_draw_ms": 128.398,
+      "loading_frames": 4
+    }
+  },
+  "samples": [
+    {
+      "name": "baseline_level6_pair1",
+      "kind": "baseline",
+      "check_count": 12,
+      "longest_frame_gap_ms": 194.706,
+      "loading_overlay_creation_to_first_battle_draw_ms": 225.973,
+      "battle_attach_to_first_draw_ms": 191.521,
+      "loading_frames": 2,
+      "detached_map_ready": [],
+      "draw_sha256": "6abfa53a8de8953bbf4f1d9113d23db14c6d5fc037d0fed9cb290531de130c87"
+    },
+    {
+      "name": "packaged_level6_pair1",
+      "kind": "candidate",
+      "check_count": 12,
+      "longest_frame_gap_ms": 146.821,
+      "loading_overlay_creation_to_first_battle_draw_ms": 222.018,
+      "battle_attach_to_first_draw_ms": 143.667,
+      "loading_frames": 4,
+      "detached_map_ready": [
+        {
+          "has_map": true,
+          "overlay_cached": true,
+          "us": 97080
+        }
+      ],
+      "draw_sha256": "64a59ee25ce7ae905352991aebf30332a0412197491a1109b089b3bb8e2a8a04"
+    },
+    {
+      "name": "packaged_level6_pair2",
+      "kind": "candidate",
+      "check_count": 12,
+      "longest_frame_gap_ms": 122.38,
+      "loading_overlay_creation_to_first_battle_draw_ms": 195.651,
+      "battle_attach_to_first_draw_ms": 118.748,
+      "loading_frames": 4,
+      "detached_map_ready": [
+        {
+          "has_map": true,
+          "overlay_cached": true,
+          "us": 92868
+        }
+      ],
+      "draw_sha256": "770e98c95c721ceea92d68b721e0575208877c2e99d3e1effef29ce1d5d34a3b"
+    },
+    {
+      "name": "baseline_level6_pair2",
+      "kind": "baseline",
+      "check_count": 12,
+      "longest_frame_gap_ms": 226.488,
+      "loading_overlay_creation_to_first_battle_draw_ms": 259.241,
+      "battle_attach_to_first_draw_ms": 222.077,
+      "loading_frames": 2,
+      "detached_map_ready": [],
+      "draw_sha256": "50e80f6648643bcbbf9978372a16c21a9ec172d97943bb8a052f5ddc1f407f0f"
+    },
+    {
+      "name": "packaged_level6_pair3",
+      "kind": "candidate",
+      "check_count": 12,
+      "longest_frame_gap_ms": 131.449,
+      "loading_overlay_creation_to_first_battle_draw_ms": 218.414,
+      "battle_attach_to_first_draw_ms": 128.398,
+      "loading_frames": 5,
+      "detached_map_ready": [
+        {
+          "has_map": true,
+          "overlay_cached": true,
+          "us": 108394
+        }
+      ],
+      "draw_sha256": "6513d9b1556066478914ec7507311229d29b83e57bf9d062c18f868c8a2e1bfa"
+    },
+    {
+      "name": "baseline_level6_pair3",
+      "kind": "baseline",
+      "check_count": 12,
+      "longest_frame_gap_ms": 217.736,
+      "loading_overlay_creation_to_first_battle_draw_ms": 257.111,
+      "battle_attach_to_first_draw_ms": 214.882,
+      "loading_frames": 2,
+      "detached_map_ready": [],
+      "draw_sha256": "e4e75af76536fb14a247ed0fc40ce84d05b2342be67c7b9c8ac7f9d63ffa537d"
+    }
+  ],
+  "identical_forest_snapshot": {
+    "ground": "1f809628c0f659e64f8478e28bb990f8a28bb3a197d6439a2956c2bd7dc7eaf6",
+    "land": "7e8a3ba4c66d6f6910267b7fba42568cb1a1a3d9643381881db50d731543cf7f",
+    "overlays": {
+      "pine_needles_leaves": {
+        "atlas": "res://assets/campaign/environment/art_full_20260915/overlays.png",
+        "position": "(816.0, 624.0)",
+        "region": "[P: (0.0, 628.0), S: (358.0, 288.0)]"
+      },
+      "twigs_bark": {
+        "atlas": "res://assets/campaign/environment/art_full_20260915/overlays.png",
+        "position": "(1008.0, 752.0)",
+        "region": "[P: (358.0, 628.0), S: (302.0, 288.0)]"
+      }
+    },
+    "props": 181,
+    "units": [
+      {
+        "key": "lin_chong",
+        "position": "(1200.0, 656.0)",
+        "variant": "lin_chong_prisoner"
+      },
+      {
+        "key": "dong_chao",
+        "position": "(1232.0, 624.0)",
+        "variant": "dong_chao_escort"
+      },
+      {
+        "key": "xue_ba",
+        "position": "(1232.0, 688.0)",
+        "variant": "xue_ba_escort"
+      },
+      {
+        "key": "gong_ren",
+        "position": "(816.0, 528.0)",
+        "variant": ""
+      },
+      {
+        "key": "gong_ren",
+        "position": "(816.0, 784.0)",
+        "variant": ""
+      },
+      {
+        "key": "lu_zhishen",
+        "position": "(1264.0, 432.0)",
+        "variant": "lu_zhishen_rescue"
+      }
+    ],
+    "weights": "98e84d1391aba119ec88b497d2a483fbdcffc7fd67536237e651c4bcee099b21"
+  },
+  "cancel_and_retry": {
+    "checks": [
+      {
+        "check": "normal offline startup",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "campaign view opens",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "first story node opens",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "sortie button launches",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "cancel issued while forest map was detached",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "cancel leaves original campaign menu available",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "cancel releases detached forest map without installing Battle",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "same chapter can be selected again after cancellation",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "reopened briefing accepts the sortie click",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "retry naturally reaches the forest battle",
+        "detail": null,
+        "passed": true
+      }
+    ],
+    "mode": "packaged_level6_cancel_v2",
+    "passed": true
+  },
+  "huangnigang_entry_and_languages": {
+    "checks": [
+      {
+        "check": "normal offline startup",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "campaign view opens",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "first story node opens",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "sortie button launches",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "battle reached",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "starts fight",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "selected story identity",
+        "detail": "level1",
+        "passed": true
+      },
+      {
+        "check": "a player hero is available",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "hero accepts an ordinary movement command",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "gameplay RNG remains valid after entering",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "English text from a previous session resolves to a real transport alias",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "old delivered transport text remains readable after switching to zh_CN",
+        "detail": "晁盖倒下；幸存七星仍可接力推车。",
+        "passed": true
+      },
+      {
+        "check": "old delivered transport text remains readable after switching to zh_TW",
+        "detail": "晁蓋倒下；倖存七星仍可接力推車。",
+        "passed": true
+      },
+      {
+        "check": "old delivered transport text remains readable after switching to en",
+        "detail": "Chao Gai fell; surviving Stars can take over the carts.",
+        "passed": true
+      },
+      {
+        "check": "old delivered transport text remains readable after switching to ja",
+        "detail": "晁蓋が倒れた。生き残った七星は車を引き継げる。",
+        "passed": true
+      },
+      {
+        "check": "old delivered transport text remains readable after switching to ko",
+        "detail": "조개: 쓰러짐. 생존한 칠성이 여전히 수레를 이어받아 밀 수 있습니다.",
+        "passed": true
+      },
+      {
+        "check": "old delivered transport text remains readable after switching to ru",
+        "detail": "Чао Гай пал; выжившие из Семи Звёзд всё ещё могут перехватить тележки.",
+        "passed": true
+      },
+      {
+        "check": "old delivered transport text remains readable after switching to de",
+        "detail": "Chao Gai ist gefallen; überlebende Sterne können den Karren noch übernehmen.",
+        "passed": true
+      },
+      {
+        "check": "old delivered transport text remains readable after switching to es",
+        "detail": "Chao Gai ha caído; las Estrellas supervivientes aún pueden relevarse con las carretas.",
+        "passed": true
+      }
+    ],
+    "mode": "packaged_level1_compat",
+    "passed": true
+  },
+  "candidate_checkpoint_seed": {
+    "checks": [
+      {
+        "check": "startup",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "campaign view opens",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "Wild Boar Forest selects",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "launches",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "Battle arrived",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "normal combat starts",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "candidate checkpoint chapter has a legitimate approach and pause save",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "candidate saved midway through the authored intercept countdown",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "clicked Save and Exit on candidate checkpoint Windows",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "candidate pause menu wrote the bound Lin Chong checkpoint",
+        "detail": "",
+        "passed": true
+      },
+      {
+        "check": "candidate checkpoint checkpoint parses",
+        "detail": "b742ee80326ca04315a424779d73dade1598f0447eeb82bf276fc09dd4a043b9",
+        "passed": true
+      }
+    ],
+    "mode": "packaged_new_map_seed",
+    "passed": true
+  },
+  "candidate_checkpoint_resume": {
+    "checks": [
+      {
+        "check": "startup",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "candidate checkpoint mid-intercept checkpoint exists",
+        "detail": "b742ee80326ca04315a424779d73dade1598f0447eeb82bf276fc09dd4a043b9",
+        "passed": true
+      },
+      {
+        "check": "candidate Continue entry is available",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "clicked candidate Continue entry",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "candidate restored the candidate checkpoint checkpoint",
+        "detail": "",
+        "passed": true
+      },
+      {
+        "check": "restored the authored Wild Boar Forest battle",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "bound Lin and the exact previous timer survive restoration",
+        "detail": 12.5,
+        "passed": true
+      },
+      {
+        "check": "restored danger now shows its deadline in the HUD",
+        "detail": "水火棍即将落下：13 秒！立刻让鲁智深靠近大松树拦棍！",
+        "passed": true
+      },
+      {
+        "check": "resume leaves checkpoint bytes intact",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "the new pine locator becomes available on normal resume",
+        "detail": null,
+        "passed": true
+      },
+      {
+        "check": "original rescue continues by ordinary movement after loading",
+        "detail": null,
+        "passed": true
+      }
+    ],
+    "mode": "packaged_new_map_restore",
+    "passed": true
+  }
+}

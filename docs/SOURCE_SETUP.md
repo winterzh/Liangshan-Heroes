@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows《大闹野猪林》进场长帧
+
+Windows 野猪林出征复用《智取生辰纲》的共用地表装饰图集预读。已准备的地图由既有加载请求持有，取消后释放，跨次出征继续用独立请求。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_yezhulin_entry_split_20261211.json)
+
 ## 2026-12-11 Windows 多兵营训练与分派
 
 普通训练按预计剩余生产时间选择同类建筑，队列分派和批量训练继续使用 现有训练校验与付费流程。Shift 由 Windows 键鼠传入，每座可用建筑分别下单，存档继续采用原来各建筑自己的生产队列。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_group_training_20261211.json)

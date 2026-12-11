@@ -82,10 +82,11 @@ static func opening_scenery_texture_paths(id: String) -> Array[String]:
 					continue
 				_append_scenery_texture(paths, resolver, id, key)
 		return paths
-	if id == "level1":
-		for object in _huangnigang_opening_scenery():
-			_append_scenery_texture(paths, "object", id, String(object[3]))
-		# Load the shared texture once; the seven overlay routes still choose their own regions.
+	if id in ["level1", "level6"]:
+		if id == "level1":
+			for object in _huangnigang_opening_scenery():
+				_append_scenery_texture(paths, "object", id, String(object[3]))
+		# Preload the shared texture once; each overlay still selects its original region.
 		var atlas := CampaignEnvironmentArt.GROUND_OVERLAY_ATLAS_PATH
 		if not ResourceLoader.has_cached(atlas) and ResourceLoader.exists(atlas):
 			paths.append(atlas)
