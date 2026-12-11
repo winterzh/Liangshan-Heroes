@@ -6551,12 +6551,10 @@ func _unhandled_input(event: InputEvent) -> void:
 					return
 				if event.double_click and not _touch_mode:
 					var du := _unit_at(p)
-					if du != null:
-						# 双击（桌面）：选中屏幕内所有同类己方单位（经典RTS式）；建筑/敌方则只选它
-						if du.faction == Unit.FACTION_LIANG and not du.is_building:
-							_select_all_type(du, event.shift_pressed)
-						else:
-							_set_selection([du])
+					if du == null and OS.get_name() == "Windows":
+						du = _friendly_building_at(p, true)
+					if du != null and not du.is_constructing:
+						_select_all_type(du, event.shift_pressed)
 						return
 				_dragging = true
 				_drag_from = p
@@ -7224,23 +7222,9 @@ func _rect_from(a: Vector2, b: Vector2) -> Rect2:
 
 
 func _click_select(p: Vector2, additive: bool) -> void:
-	var best: Unit = null
-	var best_d := INF
-	for u in units:
-		if u.faction != Unit.FACTION_LIANG or u.hp <= 0.0 or u.is_building or u.garrisoned or u.story_outcome != "":
-			continue
-		var d: float = to_screen(u.position).distance_to(p)
-		if d <= u.radius + _click_tol(10.0) and d < best_d:
-			best = u
-			best_d = d
-	if best == null:   # 无单位时尝试选中己方建筑（聚义厅/兵营 → 训练·设集结点）
-		for u in units:
-			if u.faction != Unit.FACTION_LIANG or u.hp <= 0.0 or not u.is_building or u.is_resource:
-				continue
-			var d: float = to_screen(u.position).distance_to(p)
-			if d <= _bld_click_r(u) and d < best_d:
-				best = u
-				best_d = d
+	var best := _unit_at(p)
+	if best == null:
+		best = _friendly_building_at(p, true)
 	if best == null and not additive:
 		# 没点到己方 → 试着「查看」敌方单位（只读：高亮+看信息，但不可下令）
 		var foe := _enemy_at(p)
@@ -7833,16 +7817,20 @@ func _cycle_idle_worker() -> void:
 
 ## 双击选同屏同类（经典RTS式）
 func _select_all_type(proto: Unit, additive: bool) -> void:
-	if proto == null or proto.faction != Unit.FACTION_LIANG or proto.is_building:
+	if proto == null or proto.faction != Unit.FACTION_LIANG or proto.is_resource or proto.is_constructing:
 		return
 	# 「屏幕内」要在 ISO 世界空间判定：to_screen(u.position) 是世界坐标，而 get_visible_rect()
 	# 是屏幕像素——空间不符会几乎一个都框不中（之前双击选同类失效的根因）。这里用相机中心+缩放
 	# 算出当前可见的世界矩形，再向外放宽 64px 让贴边单位也算「在屏内」。
 	var vsize: Vector2 = get_viewport().get_visible_rect().size / camera.zoom
-	var vrect := Rect2(camera.view_center() - vsize * 0.5, vsize).grow(64.0)
+	var vrect := Rect2(camera.view_center() - vsize * 0.5, vsize)
+	if not proto.is_building:
+		vrect = vrect.grow(64.0)
 	var sel: Array = selection.duplicate() if additive else []
+	if proto.is_building and not sel.has(proto):
+		sel.append(proto)   # 贴边只露出一部分的建筑也能点中。
 	for u in units:
-		if is_instance_valid(u) and u.faction == Unit.FACTION_LIANG and u.hp > 0.0 and not u.is_building and not u.garrisoned and u.story_outcome == "" \
+		if is_instance_valid(u) and u.faction == Unit.FACTION_LIANG and u.hp > 0.0 and u.is_building == proto.is_building and not u.is_constructing and not u.garrisoned and u.story_outcome == "" \
 				and u.key == proto.key and vrect.has_point(to_screen(u.position)) and not sel.has(u):
 			sel.append(u)
 	_set_selection(sel)
@@ -10963,12 +10951,13 @@ func _add_to_group(n: int) -> void:
 	for u in _groups.get(n, []):
 		if is_instance_valid(u) and u.hp > 0.0 and not combined.has(u):
 			combined.append(u)
+	var previous_size := combined.size()
 	for u in members:
 		if not combined.has(u):
 			combined.append(u)
 	_groups[n] = combined
 	_refresh_group_badges()
-	hud.show_message(Localize.format_text("编队 [%d] +%d：共 %d 个单位", [n, members.size(), combined.size()]), 1.4)
+	hud.show_message(Localize.format_text("编队 [%d] +%d：共 %d 个单位", [n, combined.size() - previous_size, combined.size()]), 1.4)
 
 
 func _refresh_group_badges() -> void:
@@ -11305,12 +11294,12 @@ func _order_repair_at(p: Vector2, queued := false) -> void:
 
 
 ## 屏幕点下处是否为己方非资源建筑（完好或受损都算；用于维修反馈区分）
-func _friendly_building_at(p: Vector2) -> Unit:
+func _friendly_building_at(p: Vector2, include_sites := false) -> Unit:
 	var best: Unit = null
 	var bd := INF
 	for u in units:
 		if not is_instance_valid(u) or u.faction != Unit.FACTION_LIANG or not u.is_building \
-				or u.is_resource or u.is_constructing or u.hp <= 0.0:
+				or u.is_resource or (u.is_constructing and not include_sites) or u.hp <= 0.0:
 			continue
 		var d: float = to_screen(u.position).distance_to(p)
 		if d <= _bld_click_r(u) and d < bd:

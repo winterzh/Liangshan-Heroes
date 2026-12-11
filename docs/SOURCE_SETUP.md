@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 双击兵营与编队补兵
+
+建筑的单击和双击共用最近己方建筑的拾取半径。Windows 双击已完工建筑按种类、所属阵营、施工状态和当前屏幕范围筛选。控制组仍使用原存档字段，Shift 并入时反馈实际增加的成员数。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_barracks_double_click_20261211.json)
+
 ## 2026-12-11 Windows 主菜单键盘操作与一键续玩
 
 Windows 主菜单在启动恢复结束、存档摘要就绪后选择首项。焦点随已验证的续玩按钮排序，有损坏的档位仍可进「检查战斗存档」。「更多」面板复用现有焦点范围，成就、工坊和设置关闭后回到原控件。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_main_menu_keyboard_20261211.json)

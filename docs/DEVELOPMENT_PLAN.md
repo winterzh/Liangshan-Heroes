@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 双击兵营与编队补兵
+
+经典 30 波已验从地图双击兵营到批量训练的完整操作，也验过工地、敌方和屏外兵营的筛选，以及编队召回和镜头定位。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_barracks_double_click_20261211.json)
+
 ## 2026-12-11 Windows 主菜单键盘操作与一键续玩
 
 主菜单已完成 Windows 键盘路线验收。玩家可用方向键和回车进战役选章，也能从主菜单进入驻守战与 1v1。设置、成就与工坊的 Tab 导航和 Esc 返回，以及自定义配置返回原处和取消后重试，均已在候选包中复验。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_main_menu_keyboard_20261211.json)

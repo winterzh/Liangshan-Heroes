@@ -1,0 +1,92 @@
+{
+  "date": "2026-12-11",
+  "base": "16dce0e8f1dd150e0b5364c3b14258a5e70d464e",
+  "source_hashes": {
+    "scripts/battle.gd": "a9c4a73aa452ebb0d1974f6506a54270883dfcc8e054d7a3a373b2a5deafb9cf"
+  },
+  "pck_sha256": {
+    "baseline": "a4eefd1f7a80784d61c210e1b2030ad0e6659cf3413f5f87a8fa86916e287b3a",
+    "candidate": "c743837bd34507d2686d7eab189ea046e949ce45f4d0527b7dbe2564119632cd"
+  },
+  "method": "Separate isolated 1280x720 Windows Vulkan game processes. Through the menu, start Classic 30, place two paid barracks with workers and advance construction for the fixture. Add an enemy, a construction site and a distant matching building. Deliver ordinary and double-click events through the viewport. Verify selection, actual paid queues, group key and numpad recall, group camera center, and selection with a worker on passable ground overlapping the building hit area.",
+  "checkpoint": {
+    "build": 27290244,
+    "source": "Classic 30 paid production checkpoint from windows_group_training_20261211.json",
+    "sha256_before_and_after": "a764673306f630f6e8c5ea0c9d7396c050aa2f3c38883e3dbdacc7299e93bbcb"
+  },
+  "build_steps": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 19.752
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 53.652
+    }
+  ],
+  "results": {
+    "baseline_buildings": {
+      "passed": 10,
+      "failed": [
+        "double click selects just visible completed matching player buildings"
+      ]
+    },
+    "packaged_buildings3": {
+      "passed": 23,
+      "failed": [],
+      "checks": [
+        "startup",
+        "opened defense picker",
+        "selected classic 30 waves",
+        "battle reached",
+        "classic 30 identity",
+        "normal combat phase",
+        "two completed paid barracks on screen",
+        "barracks clickable on map",
+        "fixtures include visible site and enemy plus offscreen friendly barracks",
+        "ordinary click selects one",
+        "double click selects just visible completed matching player buildings",
+        "clicked barracks is active",
+        "shift training from map selection fills both barracks",
+        "Ctrl+2 stores both producers",
+        "Shift double click keeps earlier selection",
+        "Shift+2 reports only the newly added building",
+        "repeat merge reports zero additions",
+        "numpad recall reselects three buildings",
+        "double recall centers on selected group",
+        "visible construction site has its own hit area",
+        "double click on unfinished site selects only that site",
+        "worker on passable ground overlaps the barracks hit area",
+        "worker in front of barracks takes precedence and selects same-type workers"
+      ]
+    },
+    "packaged_2_restore": {
+      "passed": 10,
+      "failed": [],
+      "checks": [
+        "startup",
+        "stock production checkpoint exists",
+        "candidate Continue is visible and usable",
+        "clicked normal Continue button",
+        "candidate continued the stock slot",
+        "stock checkpoint bytes still unchanged",
+        "restored selection and in-progress order",
+        "restored barracks clickable after switching selection",
+        "restored barracks can be selected together",
+        "old queue survives new batch training"
+      ]
+    },
+    "packaged_training": {
+      "passed": 32,
+      "failed": []
+    },
+    "packaged_construction": {
+      "passed": 30,
+      "failed": []
+    }
+  }
+}

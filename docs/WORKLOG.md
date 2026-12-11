@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 Windows 双击兵营与编队补兵
+
+经典 30 波可双击兵营选择同屏已建成的己方兵营，再按住 Shift 点兵种，给每座可训练的兵营各下一单。Shift 双击能把同类建筑加入当前选区。地图上工人与建筑重叠时仍优先选工人，点在工地上只选中该工地。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_barracks_double_click_20261211.json)
+
 ## 2026-12-11 Windows 主菜单键盘操作与一键续玩
 
 Windows 主菜单支持用方向键与 Tab 选择六个模式入口，回车进入，列表随焦点滚动。新玩家默认选中「开始战役」。已有有效中途档时，启动核验后默认选中「继续上次战斗」。已用正式版 Build 27290244 的经典 30 波存档从主菜单按一次回车续回训练中的两座兵营。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_main_menu_keyboard_20261211.json)

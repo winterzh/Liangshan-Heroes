@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 双击兵营与编队补兵
+
+已复验 Windows 地图上双击同类建筑、批量训练、编队和双按队号定位。正式版 Build 27290244 的经典 30 波旧档可续玩，重新选中两座兵营后追加生产，原有训练队列顺序正确。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_barracks_double_click_20261211.json)
+
 ## 2026-12-11 Windows 主菜单键盘操作与一键续玩
 
 Windows 主菜单的六个入口已支持键盘。候选包已验新玩家进战役、驻守与 1v1 选项、图鉴、更多菜单逐级返回、正式版旧档回车续玩和损坏档的恢复入口。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_main_menu_keyboard_20261211.json)
