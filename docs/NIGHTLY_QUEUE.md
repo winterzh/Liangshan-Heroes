@@ -46,10 +46,11 @@
   - 验收：8 格隔离矩阵（全新/经典 30 波/60 波/随机 20 波 × 本地自定义/工坊自定义均得 `6,000`）与反向检查（60 波/随机仍得 `18,000`，旧档保留原值）全绿。
   - 完成记录（2026-12-11）：已在 `scripts/levels/skirmish.gd` 新增 `_uses_extended_gold()` 并由 `scripts/levels/custom_defense.gd` 覆写返回 `false`（0 新增字段、不修改 `Campaign.defense_waves`/`defense_random` 偏好）；Godot 无头 14/14 PASS（0 报错），完整覆盖 8 格隔离矩阵（全新/经典 30 波/60 波/随机 20 波 × 本地/工坊自定义均为 `6,000` 金矿且起始资源/波表/偏好完好）、4 项反向检查（20/30 波 `6,000`，60 波/随机 20 波 `18,000`）及 `DefenseLevelState` 构造检查。**玩家体感检验**：防止玩家打完 60 波史诗或随机波次后再进入自定义据守或创意工坊地图时，莫名获得 3 倍金矿（`18,000`）破坏挑战经济平衡。
 
-- [ ] **D0-D｜统一 `build_steam_candidate.py` `.gdignore` 过滤与工具链收口**
+- [x] **D0-D｜统一 `build_steam_candidate.py` `.gdignore` 过滤与工具链收口**
   - 前置依赖：无
   - 范围：修正 `tools/build_steam_candidate.py` 动态尊重全部 `.gdignore` 目录（不改动 `run_content_identity.gd` 的 `"import_ignore_is_exclusion": false` 契约）、仅预置被引用的 `.godot/imported` 缓存、收口 `build_identity` 受控定位消除对临时目录依赖，并输出分类体积与新增 >10 MiB 账单。
   - 验收：干净目录自检与资源筛选单元测试全绿，0 忽略目录泄露入候选清单。
+  - 完成记录（2026-12-11）：已更新 `tools/build_steam_candidate.py` 新增动态 `discover_gdignore_dirs()` / `is_under_gdignore()` 过滤（实库 53 处 `.gdignore` 目录 0 泄露，拦下 493 个 `613.32 MiB` 忽略原图，且不改动 `scripts/run_content_identity.gd` 的 `"import_ignore_is_exclusion":false` 契约）、选择性预置 `seed_referenced_imported_cache()`（仅复制 staged `.import` 引用的导入产物与配对 `.md5`）、受控加载 `load_identity_contracts()`（支持完整与 sparse-checkout 仓库自动校验 Git `HEAD` 契约文件，彻底消除 `D:\CodexTemp` 外部依赖）、`build_size_ledger()` 分类与 `>10 MiB` 分组体积账单及只读 `--audit-inventory` 模式；新增 `tools/test_build_steam_candidate.py` 6/6 PASS，`--audit-inventory` 返回 `gdignore_dirs_count=53, staged_runtime_files=6157, gdignore_leaks=0, staged_source_mib=1505.68`。**玩家体感检验**：防止后续版本打包把 600+ MiB 参考原图或陈旧导入缓存混进 Steam 正式包，避免玩家遭遇无谓的数百 MB 更新下载膨胀与工具链缺文件阻塞发版。
 
 - [ ] **D1-A｜战役结算「下一关」接入目标幕完整战前简报**
   - 前置依赖：D0-B

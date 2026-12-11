@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 D0-D：统一 build_steam_candidate.py .gdignore 过滤、选择性导入缓存与体积账单
+
+改造 `tools/build_steam_candidate.py`：1) 新增 `discover_gdignore_dirs()` / `is_under_gdignore()` 动态排除全部 `.gdignore` 目录（实库 53 处目录 0 泄露，拦下 493 个 `613.32 MiB` 忽略原图；严守 `scripts/run_content_identity.gd` 的 `"import_ignore_is_exclusion":false` 契约不变）；2) 新增 `seed_referenced_imported_cache()` 仅预置 staged `*.import` 实际引用的导入缓存及配对 `.md5`，替换全目录 `copytree`；3) 新增 `load_identity_contracts()` 与 sparse 源守卫，完整/sparse 仓库均从 Git 校验并加载 `build_identity`/`probe_runner`，消除对临时目录依赖；4) 新增 `build_size_ledger()` 与 `--audit-inventory` 输出分类与 `>10 MiB` 分组体积账单。新增 `tools/test_build_steam_candidate.py` 6/6 PASS，`--audit-inventory` 实库验证 `gdignore_leaks=0, staged_runtime_files=6157, staged_source_mib=1505.68`。玩家体感检验：防止后续正式版打包将数百 MB 忽略参考图或陈旧缓存塞进 PCK 导致玩家 Steam 增量更新体积虚胖。
+
 ## 2026-12-11 D0-C：隔离自定义据守与工坊金矿 18,000 跨模式串扰
 
 在 `scripts/levels/skirmish.gd` 将新局扩矿判定抽为无状态方法 `_uses_extended_gold()`，由 `scripts/levels/custom_defense.gd` 覆写返回 `false`（0 新增持久化字段、不篡改玩家菜单偏好）。Godot 无头 14/14 PASS（0 报错），覆盖 8 格隔离矩阵（全新/30 波/60 波/随机 20 波 × 本地/工坊自定义均得 `6,000`）与 4 项反向检查（20/30 波 `6,000`，60 波/随机 20 波 `18,000`）。玩家体感检验：防止玩家在玩过 60 波或随机据守后进入自定义或工坊据守地图时误获 3 倍金矿破坏关卡经济平衡。

@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 D0-D：Steam 候选构建自检与稀疏检出兼容入口
+
+运行 `py -3 -X utf8 -B tools/build_steam_candidate.py --audit-inventory` 可只读核对动态 `.gdignore` 过滤、零泄露状态、`build_identity` 契约来源（稀疏检出自动校验并缓存至 `.godot/identity_contract_cache/`，不依赖任何外部临时目录）与分类/`>10 MiB` 体积账单；配套单测为 `py -3 -X utf8 -B tools/test_build_steam_candidate.py`。
+
 ## 2026-12-11 D0-A：发版前存档来源防漏检入口
 
 发版前运行 `py -3 -X utf8 -B tools/verify_save_origin_registry.py` 可在完整或 sparse-checkout 仓库中核对全部 `windows_steam_release_*.json` 的 `content_version` 与 `split_engine_sha256` 均已双处登记入 `scripts/run_campaign_save_version.gd`（`APPROVED_WINDOWS_ORIGINS` 与 `classic_from_release`）。

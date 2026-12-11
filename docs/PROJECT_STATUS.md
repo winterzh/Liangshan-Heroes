@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 D0-D：Steam 候选构建 `.gdignore` 过滤与工具链收口完成
+
+`tools/build_steam_candidate.py` 已统一动态 `.gdignore` 过滤（53 目录 0 泄露）、选择性 `.godot/imported` 缓存预置、sparse-checkout 兼容的 `build_identity`/`probe_runner` 受控加载及 `>10 MiB` 分类体积账单；`tools/test_build_steam_candidate.py` 6/6 PASS，`--audit-inventory` 通过。D0 阶段 4/4 全部清零。
+
 ## 2026-12-11 D0-C：自定义据守与工坊金矿串扰修复完成
 
 `skirmish.gd` / `custom_defense.gd` 已通过无状态虚方法 `_uses_extended_gold()` 隔离扩矿逻辑，8 格隔离矩阵与 4 项反向检查 14/14 PASS（0 报错）。
