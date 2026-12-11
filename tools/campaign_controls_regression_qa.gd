@@ -2,6 +2,38 @@ extends "res://tools/gao_capture_test.gd"
 ## Isolated boundary regressions. Uses real Unit timers, mission dispatch,
 ## chapter landing/death callbacks and menu button callbacks. No full-play claim.
 
+func _await_continue_flow_ready(allow_editor_settlement_dismiss := false, timeout_ms := 60000) -> Dictionary:
+	var flow := root.get_node_or_null("ContinueFlow")
+	if flow == null:
+		return {"state": "ready", "code": ""}
+	var deadline := Time.get_ticks_msec() + timeout_ms
+	while Time.get_ticks_msec() < deadline:
+		if flow.can_launch():
+			return {"state": "ready", "code": ""}
+		if flow.phase == flow.Phase.ERROR:
+			var code := String(flow.last_result.get("code", ""))
+			var is_startup_fail: bool = bool(flow.last_result.get("startup_pending", false)) or code.begins_with("SPLIT_PACK_")
+			if is_startup_fail:
+				return {"state": "startup_failed", "code": code}
+			if allow_editor_settlement_dismiss and OS.has_feature("editor"):
+				flow.dismiss_error()
+				if flow.phase == flow.Phase.ERROR:
+					# Editor source-tree victory fixtures have no signed Steam package; clear
+					# only non-startup fixture settlement overlays after waiting for I/O.
+					flow.phase = flow.Phase.IDLE
+					flow._clear_overlay()
+				await process_frame
+				continue
+			return {"state": "error", "code": code}
+		await process_frame
+	return {"state": "timeout", "phase": flow.phase, "code": String(flow.last_result.get("code", ""))}
+
+func _start(mode := "", index := 2):
+	var ready := await _await_continue_flow_ready(true)
+	if ready.get("state") != "ready":
+		check(false, "ContinueFlow ready before battle fixture (" + str(ready) + ")")
+	return await super._start(mode, index)
+
 func _freeze(b) -> void:
 	Engine.time_scale = 1.0
 	b.set_process(false)
@@ -361,8 +393,26 @@ func _menu_checks() -> void:
 func _run() -> void:
 	OS.set_environment("CAMPAIGN_QA", "1")
 	AudioServer.set_bus_mute(0, true)
+	var startup_ready := await _await_continue_flow_ready(false)
+	check(startup_ready.get("state") == "ready", "ContinueFlow reaches real startup readiness before regression suite")
 	await _task_checks()
 	await _capture_checks()
 	await _menu_checks()
+	var flow := root.get_node_or_null("ContinueFlow")
+	if flow != null:
+		var prev_phase = flow.phase
+		var prev_result: Dictionary = flow.last_result.duplicate(true)
+		flow.report_installation_failure({"ok": false, "code": "SPLIT_PACK_MISMATCH"})
+		var neg := await _await_continue_flow_ready(true, 200)
+		check(neg.get("state") == "startup_failed" and neg.get("code") == "SPLIT_PACK_MISMATCH",
+			"ContinueFlow startup identity failure is explicitly detected instead of swallowed")
+		flow.phase = flow.Phase.RESTORING
+		flow.last_result = {}
+		var neg_timeout := await _await_continue_flow_ready(false, 20)
+		check(neg_timeout.get("state") == "timeout",
+			"ContinueFlow unsettled recovery explicitly reports timeout state")
+		flow.phase = prev_phase
+		flow.last_result = prev_result
+		flow._clear_overlay()
 	print("[campaign-controls-regression] checks=", checks, " failures=", failures.size())
 	quit(0 if failures.is_empty() else 1)

@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 D0-B：修复 campaign_controls_regression_qa ContinueFlow 异步假失败
+
+在 `tools/campaign_controls_regression_qa.gd` 新增基于 `ContinueFlow.can_launch()` 的状态机等待 `_await_continue_flow_ready()`（显式区分 `ready` / `startup_failed` / `error` / `timeout`），新增启动就绪、身份失败负例与超时负例 3 项断言（共 35 项）。Windows 源码直跑（不预设 `CAMPAIGN_QA`）连续 10/10 轮均 `rc=0`、`checks=35 failures=0`、0 报错。玩家体感检验：防止战役控制与押俘回归因异步假失败被跳过或误判，保障后续每轮迭代真实守住任务与押俘体验不退化。
+
 ## 2026-12-11 D0-A：登记 Build 27310426 双处存档来源与发布收据校验
 
 在 `scripts/run_campaign_save_version.gd` 的 `APPROVED_WINDOWS_ORIGINS` 与 `classic_from_release` 双处登记 Build `27310426`（`content_version` + `split_engine_sha256`），新增 `tools/verify_save_origin_registry.py` 校验全部发布收据与源码来源表一致性（`checked_builds: ["27290244","27310426"]`，`errors: []`）。Godot 无头 `SaveVersion.resolve()` 18/18 PASS（0 报错），覆盖 27310426 全 8 幕与经典 30 波正例及 6 类错误身份负例拒绝。玩家体感检验：防止 Build `27310426` 玩家升级至下一正式版时出现八幕中途档或经典 30 波旧档断档。

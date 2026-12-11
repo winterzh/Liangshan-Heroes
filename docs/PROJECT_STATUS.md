@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 D0-B：campaign_controls_regression_qa 连续 10/10 稳定通过
+
+`tools/campaign_controls_regression_qa.gd` 已补齐 `ContinueFlow` 启动就绪等待及身份失败/超时负例检测，Windows 源码直跑连续 10/10 轮 `35/35 PASS`、0 报错。
+
 ## 2026-12-11 D0-A：Build 27310426 双处存档来源登记完成
 
 `scripts/run_campaign_save_version.gd` 已双处登记 Build `27310426`（战役与经典 30 波），新增 `tools/verify_save_origin_registry.py` 自动校验通过，Godot 无头 `SaveVersion.resolve()` 18/18 PASS（0 报错）。

@@ -34,10 +34,11 @@
   - 验收：源码专项正/负例回归全绿，核对 `27310426`/`27290244`/`27252273` 兼容规则一致。
   - 完成记录（2026-12-11）：已在 `scripts/run_campaign_save_version.gd` 双处登记 `BUILD_27310426_CONTENT` 与 `BUILD_27310426_SPLIT_ID`，新增 `tools/verify_save_origin_registry.py`（兼容完整与 sparse-checkout 仓库自动核对所有 `windows_steam_release_*.json` 及其 `split_engine_sha256` 公式与双处列表）；`verify_save_origin_registry.py` 通过（`checked_builds: ["27290244","27310426"]`, `approved_origins: 11`, `classic_releases: 9`），Godot 无头 `SaveVersion.resolve()` 18/18 PASS（0 报错，覆盖 27310426 八幕 + 经典 30 波、27290244、27252273 及 6 类错误身份负例拒绝）。**玩家体感检验**：防止 Build `27310426` 玩家升级至下个正式版时发生八幕战役中途档或经典 30 波档无法续玩的断档事故。
 
-- [ ] **D0-B｜修复 `campaign_controls_regression_qa.gd` ContinueFlow 异步假失败**
+- [x] **D0-B｜修复 `campaign_controls_regression_qa.gd` ContinueFlow 异步假失败**
   - 前置依赖：无
   - 范围：在 `tools/campaign_controls_regression_qa.gd` 中显式等待 `ContinueFlow` 启动恢复与结算状态（复用 `can_launch()` 等真实条件，区分恢复中/就绪/失败/超时，不硬写 sleep），使源码直跑无需外挂包装即可稳定 32/32 PASS，同时保留身份失败负例断言。
   - 验收：Windows 源码直跑连续 10/10 次 `rc=0`、32/32 PASS、0 报错；负例注入身份失败明确失败。
+  - 完成记录（2026-12-11）：在 `tools/campaign_controls_regression_qa.gd` 新增 `_await_continue_flow_ready()`（基于 `can_launch()` 真实状态机区分 `ready` / `startup_failed` / `error` / `timeout`，绝不吞没 `startup_pending` 或 `SPLIT_PACK_` 身份失败）并覆写 `_start()` 与追加启动就绪、身份校验失败负例及超时负例 3 项断言（共 35 项）；Windows 源码直跑（不预设 `CAMPAIGN_QA`）连续 10/10 轮均 `rc=0`、`checks=35 failures=0`、0 报错。**玩家体感检验**：防止战役控制与押俘不变量回归因异步假失败被跳过或误判，确保后续每一轮改动都能拦截真实的任务/押俘逻辑退化。
 
 - [ ] **D0-C｜修复自定义据守与工坊金矿 `18,000` 跨模式串扰**
   - 前置依赖：无
