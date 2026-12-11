@@ -34,6 +34,9 @@ var _diff_hint: Label
 var _launch_btn: Button
 var _back_btn: Button
 var _launching := false
+var _opened_frame := 0
+var _rendered_once := false
+var _wait_accept_release := false
 
 
 func setup(level_index: int) -> void:
@@ -48,7 +51,42 @@ func _ready() -> void:
 	color = Color(0.035, 0.028, 0.022, 0.94)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	_opened_frame = Engine.get_process_frames()
+	_rendered_once = false
+	_wait_accept_release = _is_accept_key_held()
+	if DisplayServer.get_name() != "headless":
+		RenderingServer.frame_post_draw.connect(_on_first_frame_drawn, CONNECT_ONE_SHOT)
 	_build()
+
+
+func _is_accept_key_held() -> bool:
+	return Input.is_action_pressed(&"ui_accept") or Input.is_key_pressed(KEY_ENTER) \
+			or Input.is_key_pressed(KEY_KP_ENTER) or Input.is_key_pressed(KEY_SPACE)
+
+
+func _on_first_frame_drawn() -> void:
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	_rendered_once = true
+	if _is_accept_key_held():
+		_wait_accept_release = true
+
+
+func _process(_delta: float) -> void:
+	if not _rendered_once and DisplayServer.get_name() == "headless" and Engine.get_process_frames() > _opened_frame + 1:
+		_rendered_once = true
+	if _wait_accept_release and not _is_accept_key_held():
+		_wait_accept_release = false
+
+
+func _accept_bleed_blocked() -> bool:
+	var accept_held := _is_accept_key_held()
+	if not _rendered_once and accept_held:
+		_wait_accept_release = true
+		return true
+	if _wait_accept_release and accept_held:
+		return true
+	return Engine.get_process_frames() <= _opened_frame and accept_held
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -59,6 +97,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_close()
 	elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
 		get_viewport().set_input_as_handled()
+		if _accept_bleed_blocked():
+			return
 		_confirm_launch()
 
 
@@ -68,7 +108,7 @@ func _close() -> void:
 
 
 func _confirm_launch() -> void:
-	if _launching or _level_id.is_empty():
+	if _launching or _level_id.is_empty() or _accept_bleed_blocked():
 		return
 	_launching = true
 	var target := _level_id
@@ -82,13 +122,14 @@ func _build() -> void:
 	var level = level_script.new() if level_script != null else null
 	var briefing: Dictionary = level.campaign_briefing() if (level != null and level.has_method("campaign_briefing")) else {}
 
+	var wide := Localize.is_wide_locale()
 	var scroll := ScrollContainer.new()
 	scroll.name = "BriefingScroll"
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	scroll.offset_left = 24
 	scroll.offset_right = -24
-	scroll.offset_top = 18
-	scroll.offset_bottom = -82
+	scroll.offset_top = 12 if wide else 18
+	scroll.offset_bottom = -74 if wide else -82
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	add_child(scroll)
@@ -100,21 +141,21 @@ func _build() -> void:
 
 	var panel := PanelContainer.new()
 	panel.name = "BriefingCard"
-	panel.custom_minimum_size = Vector2(960, 0)
+	panel.custom_minimum_size = Vector2(1080 if wide else 960, 0)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(UITheme.INK_SOFT, 0.98)
 	sb.border_color = UITheme.COPPER
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 24
-	sb.content_margin_right = 24
-	sb.content_margin_top = 16
-	sb.content_margin_bottom = 16
+	sb.content_margin_left = 22 if wide else 24
+	sb.content_margin_right = 22 if wide else 24
+	sb.content_margin_top = 12 if wide else 16
+	sb.content_margin_bottom = 12 if wide else 16
 	panel.add_theme_stylebox_override("panel", sb)
 	center.add_child(panel)
 
 	var root_box := VBoxContainer.new()
-	root_box.add_theme_constant_override("separation", 12)
+	root_box.add_theme_constant_override("separation", 8 if wide else 12)
 	panel.add_child(root_box)
 
 	# 顶部标题与副标题
@@ -152,22 +193,26 @@ func _build() -> void:
 	root_box.add_child(body)
 
 	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(310, 0)
-	left.add_theme_constant_override("separation", 10)
+	left.custom_minimum_size = Vector2(290 if wide else 310, 0)
+	left.add_theme_constant_override("separation", 8 if wide else 10)
 	body.add_child(left)
 
 	var hero_key := String(briefing.get("hero_key", DEFAULT_HEROES.get(_level_id, "song_jiang")))
 	var partner_key := String(briefing.get("partner_key", ""))
 	var role_tag := String(briefing.get("role_tag", ""))
-	_build_hero_column(left, hero_key, partner_key, role_tag, briefing)
+	var abilities_preview: Dictionary = Defs.ABILITIES.duplicate(true)
+	if level != null and level.has_method("apply_overrides"):
+		var defs_preview: Dictionary = Defs.UNITS.duplicate(true)
+		level.apply_overrides(defs_preview, abilities_preview)
+	_build_hero_column(left, hero_key, partner_key, role_tag, briefing, abilities_preview)
 
 	var vsep := VSeparator.new()
 	body.add_child(vsep)
 
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.custom_minimum_size = Vector2(540, 0)
-	right.add_theme_constant_override("separation", 8)
+	right.custom_minimum_size = Vector2(700 if wide else 540, 0)
+	right.add_theme_constant_override("separation", 5 if wide else 8)
 	body.add_child(right)
 
 	var core_text := String(briefing.get("core_goal", level.campaign_core_goal() if level != null else ""))
@@ -220,8 +265,8 @@ func _build() -> void:
 	# Keep the primary actions reachable even when the briefing scrolls.
 	var actions := HBoxContainer.new()
 	actions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	actions.offset_top = -70
-	actions.offset_bottom = -18
+	actions.offset_top = -64 if wide else -70
+	actions.offset_bottom = -14 if wide else -18
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	actions.add_theme_constant_override("separation", 24)
 	add_child(actions)
@@ -245,7 +290,7 @@ func _build() -> void:
 	_launch_btn.grab_focus()
 
 
-func _build_hero_column(parent: VBoxContainer, hero_key: String, partner_key: String, role_tag: String, briefing: Dictionary) -> void:
+func _build_hero_column(parent: VBoxContainer, hero_key: String, partner_key: String, role_tag: String, briefing: Dictionary, abilities_map: Dictionary = Defs.ABILITIES) -> void:
 	var hero_def: Dictionary = Defs.UNITS.get(hero_key, {})
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 12)
@@ -311,7 +356,7 @@ func _build_hero_column(parent: VBoxContainer, hero_key: String, partner_key: St
 		var count := mini(skill_ids.size(), 4)
 		for i in range(count):
 			var aid := String(skill_ids[i])
-			var adef: Dictionary = Defs.ABILITIES.get(aid, {})
+			var adef: Dictionary = abilities_map.get(aid, Defs.ABILITIES.get(aid, {}))
 			var sname := String(adef.get("name", aid))
 			var slbl := Label.new()
 			Localize.bind_render(slbl, func() -> String:
@@ -354,7 +399,7 @@ func _add_story_seals_section(parent: VBoxContainer, goals: Array) -> void:
 		Localize.bind_render(row, func() -> String:
 			return ("✓ " if done else "◆ ") + Localize.text(glabel))
 		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.add_theme_font_size_override("font_size", 13)
+		row.add_theme_font_size_override("font_size", 12 if Localize.is_wide_locale() else 13)
 		row.add_theme_color_override("font_color", UITheme.COMPLETE if done else UITheme.PAPER_MUTED)
 		parent.add_child(row)
 

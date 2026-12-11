@@ -52,10 +52,11 @@
   - 验收：干净目录自检与资源筛选单元测试全绿，0 忽略目录泄露入候选清单。
   - 完成记录（2026-12-11）：已更新 `tools/build_steam_candidate.py` 新增动态 `discover_gdignore_dirs()` / `is_under_gdignore()` 过滤（实库 53 处 `.gdignore` 目录 0 泄露，拦下 493 个 `613.32 MiB` 忽略原图，且不改动 `scripts/run_content_identity.gd` 的 `"import_ignore_is_exclusion":false` 契约）、选择性预置 `seed_referenced_imported_cache()`（仅复制 staged `.import` 引用的导入产物与配对 `.md5`）、受控加载 `load_identity_contracts()`（支持完整与 sparse-checkout 仓库自动校验 Git `HEAD` 契约文件，彻底消除 `D:\CodexTemp` 外部依赖）、`build_size_ledger()` 分类与 `>10 MiB` 分组体积账单及只读 `--audit-inventory` 模式；新增 `tools/test_build_steam_candidate.py` 6/6 PASS，`--audit-inventory` 返回 `gdignore_dirs_count=53, staged_runtime_files=6157, gdignore_leaks=0, staged_source_mib=1505.68`。**玩家体感检验**：防止后续版本打包把 600+ MiB 参考原图或陈旧导入缓存混进 Steam 正式包，避免玩家遭遇无谓的数百 MB 更新下载膨胀与工具链缺文件阻塞发版。
 
-- [ ] **D1-A｜战役结算「下一关」接入目标幕完整战前简报**
+- [x] **D1-A｜战役结算「下一关」接入目标幕完整战前简报**
   - 前置依赖：D0-B
   - 范围：`scripts/battle.gd` 的 `_begin_campaign_reentry(level_id, show_briefing := false)` 仅在 `next_campaign_chapter()` 传 `true`（失败重试/降难重试/读档保持 `false`，不落盘）；`scripts/menu.gd` 先缓存目标章节索引、复用 `_show_campaign_reentry_picker()` 建立舆图底页再打开 `_open_campaign_briefing(idx)`，锁定「立即出征」焦点（Enter 直出、Esc 回舆图选中目标幕），并核验后台预取性能影响。
   - 验收：7/7 相邻跨幕（含 `level6→level1`）+ 第 8 幕无下一关 + Enter 防穿透 + Esc 返回 + 取消加载不迟发 + 重试/读档不弹窗 + `1280×720` 真 Vulkan 8 语 UI 几何与截图直审全绿。
+  - 完成记录（2026-12-11）：已改造 `scripts/battle.gd`、`scripts/menu.gd`、`scripts/campaign_briefing.gd`、`scripts/campaign_map_view.gd`（0 新增存档/偏好字段）：1) 仅 `next_campaign_chapter()` 传 `show_briefing=true`，经舆图底页打开目标幕完整 `CampaignBriefing` 并聚焦 `BriefingLaunch`（仅预取目标幕地表贴图避免 8 幕并发抢帧）；重试/降难重试保持 `false` 直进；2) 新增首帧绘制 + 按键释放防穿透守卫（`_rendered_once` / `_wait_accept_release`），Esc 返回舆图并精准聚焦目标幕节点，取消加载不迟发；3) 视觉截图直审同步修复两项实机 UI 缺陷：宽语种（`en`/`de`/`ru`/`es`）卡片扩宽至 `1080px` 消除底部难度条半截裁切（8 语全部 `needs_scroll=false` 一屏完整呈现），以及 `CampaignBriefing` 改用本地预览副本调用 `level.apply_overrides()` 根治第 3 幕技能栏裸露 `mengzhou_*` 内部 ID。实机真 Vulkan `1280×720` 37/37 PASS（0 报错，含 8 语 13 项几何审计与截图直审），`campaign_controls_regression_qa` 35/35 PASS，7/7 外语 100.0%。**玩家体感检验**：玩家打完任一幕点击「下一关」后不再被直接扔进陌生战场，可先一屏看清下一幕主角、本地化技能、核心目标、威胁与难度并一键回车出征或 Esc 回舆图；8 种语言下简报均无底部裁切与原始技能 ID 露出。
 
 - [ ] **D1-B｜战役任务旗面与双兵营情境提示（表现层解耦）**
   - 前置依赖：D0-B

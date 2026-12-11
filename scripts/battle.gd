@@ -18334,7 +18334,7 @@ func next_campaign_chapter() -> void:
 	if mission == null or phase != Phase.END or not Campaign.has_next() or _run_capture_input_closed():
 		return
 	var next_index := Campaign.next_index()
-	if _begin_campaign_reentry(String(Campaign.LEVELS[next_index].id)):
+	if _begin_campaign_reentry(String(Campaign.LEVELS[next_index].id), true):
 		return
 	Campaign.current = next_index
 	get_tree().paused = false
@@ -18344,19 +18344,19 @@ func next_campaign_chapter() -> void:
 func _restart_battle() -> void:
 	if _run_capture_input_closed():
 		return
-	if _official_context.get("mode") == "campaign" and _begin_campaign_reentry(String(_official_context.level_id)):
+	if _official_context.get("mode") == "campaign" and _begin_campaign_reentry(String(_official_context.level_id), false):
 		return
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
 
-func _begin_campaign_reentry(level_id: String) -> bool:
+func _begin_campaign_reentry(level_id: String, show_briefing := false) -> bool:
 	if OS.get_name() != "Windows" or DisplayServer.get_name() == "headless" or AndroidUpdater.enabled:
 		return false
 	var scene := get_tree()
 	var was_paused := scene.paused
 	var loader := (load("res://scenes/menu.tscn") as PackedScene).instantiate()
-	loader.prepare_campaign_reentry(level_id)
+	loader.prepare_campaign_reentry(level_id, show_briefing)
 	scene.paused = false
 	if scene.change_scene_to_node(loader) == OK:
 		return true

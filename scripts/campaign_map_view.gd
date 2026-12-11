@@ -74,6 +74,14 @@ func _open_selected_briefing() -> void:
 		chapter_selected.emit(idx)
 
 
+func selected_focus_control() -> Control:
+	if _selected_story_slot >= 0 and _selected_story_slot < _node_buttons.size():
+		var btn: Button = _node_buttons[_selected_story_slot]
+		if is_instance_valid(btn):
+			return btn
+	return _launch_btn if is_instance_valid(_launch_btn) else null
+
+
 func _open_chronicle(opener: Button) -> void:
 	if get_node_or_null("CampaignChronicle") != null:
 		return

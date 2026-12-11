@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 D1-A：跨幕战前简报衔接与 8 语简报视觉修缮完成
+
+战役胜利「下一关」已接入目标幕完整 `CampaignBriefing`（Enter 直出含防穿透、Esc 返舆图聚焦目标幕、重试不弹窗），并同步修复宽语种底部难度栏半截裁切与第 3 幕技能 ID 裸露。真 Vulkan `1280×720` 37/37 PASS（8 语全一屏无滚动）、`campaign_controls_regression_qa` 35/35 PASS、7/7 外语 100.0%。
+
 ## 2026-12-11 D0-D：Steam 候选构建 `.gdignore` 过滤与工具链收口完成
 
 `tools/build_steam_candidate.py` 已统一动态 `.gdignore` 过滤（53 目录 0 泄露）、选择性 `.godot/imported` 缓存预置、sparse-checkout 兼容的 `build_identity`/`probe_runner` 受控加载及 `>10 MiB` 分类体积账单；`tools/test_build_steam_candidate.py` 6/6 PASS，`--audit-inventory` 通过。D0 阶段 4/4 全部清零。

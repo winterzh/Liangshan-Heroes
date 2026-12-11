@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 D1-A：战役结算「下一关」接入目标幕完整战前简报与 8 语视觉修缮
+
+改造 `scripts/battle.gd`、`scripts/menu.gd`、`scripts/campaign_briefing.gd`、`scripts/campaign_map_view.gd`（0 新增持久化字段）：战役胜利点「下一关」时通过 `_begin_campaign_reentry(level_id, true)` 先以目标幕为选定节点建立舆图底页（仅预取目标幕地表贴图），再打开完整 `CampaignBriefing` 并聚焦 `BriefingLaunch`；新增首帧与按住 Enter 防穿透守卫、Esc 返回舆图精准聚焦目标节点与取消加载防迟发；重试/降难重试保持 `show_briefing=false` 直进不打断。实机 `1280×720` 真 Vulkan 8 语截图直审同步发现并修复两处真实界面缺陷：宽语种（`en`/`de`/`ru`/`es`）卡片扩宽至 `1080px` 令 8 语全部 `needs_scroll=false` 消除难度栏底部裁切，且简报技能栏改为在本地副本执行 `level.apply_overrides()` 消除第 3 幕裸露 `mengzhou_*` 内部 ID。真 Vulkan `1280×720` 专项 37/37 PASS（0 报错）、`campaign_controls_regression_qa` 35/35 PASS、7/7 外语 100.0%。玩家体感检验：连续推进八幕战役时每关过渡都能先一屏看清下一幕好汉、技能与战机，回车即战、Esc 回舆图，8 种语言均无底部裁切与原始技能代号。
+
 ## 2026-12-11 D0-D：统一 build_steam_candidate.py .gdignore 过滤、选择性导入缓存与体积账单
 
 改造 `tools/build_steam_candidate.py`：1) 新增 `discover_gdignore_dirs()` / `is_under_gdignore()` 动态排除全部 `.gdignore` 目录（实库 53 处目录 0 泄露，拦下 493 个 `613.32 MiB` 忽略原图；严守 `scripts/run_content_identity.gd` 的 `"import_ignore_is_exclusion":false` 契约不变）；2) 新增 `seed_referenced_imported_cache()` 仅预置 staged `*.import` 实际引用的导入缓存及配对 `.md5`，替换全目录 `copytree`；3) 新增 `load_identity_contracts()` 与 sparse 源守卫，完整/sparse 仓库均从 Git 校验并加载 `build_identity`/`probe_runner`，消除对临时目录依赖；4) 新增 `build_size_ledger()` 与 `--audit-inventory` 输出分类与 `>10 MiB` 分组体积账单。新增 `tools/test_build_steam_candidate.py` 6/6 PASS，`--audit-inventory` 实库验证 `gdignore_leaks=0, staged_runtime_files=6157, staged_source_mib=1505.68`。玩家体感检验：防止后续正式版打包将数百 MB 忽略参考图或陈旧缓存塞进 PCK 导致玩家 Steam 增量更新体积虚胖。

@@ -21,16 +21,26 @@ var _entry_opening_portrait_requests: Array[String] = []
 var _entry_previous_max_fps := -1
 var _waiting_autostart := false
 var _campaign_reentry_level_id := ""
+var _campaign_reentry_show_briefing := false
 
 
-func prepare_campaign_reentry(level_id: String) -> void:
+func prepare_campaign_reentry(level_id: String, show_briefing := false) -> void:
 	_campaign_reentry_level_id = level_id
+	_campaign_reentry_show_briefing = show_briefing
 
 
 func _ready() -> void:
 	theme = UITheme.shared()
 	Engine.time_scale = 1.0   # 回到主菜单复位全局节奏（战斗内放慢到 0.6）
 	if not _campaign_reentry_level_id.is_empty():
+		if _campaign_reentry_show_briefing:
+			var level_id := _campaign_reentry_level_id
+			var target_idx := Campaign.index_for_id(level_id)
+			_campaign_reentry_show_briefing = false
+			_show_campaign_reentry_picker([level_id])
+			if target_idx >= 0:
+				_open_campaign_briefing(target_idx)
+			return
 		# Enter through the existing loader without drawing the main menu in between.
 		launch_campaign_chapter(_campaign_reentry_level_id)
 		if _entry_overlay == null:
@@ -247,15 +257,16 @@ func _close_battle_loading() -> void:
 		_show_campaign_reentry_picker()
 
 
-func _show_campaign_reentry_picker() -> void:
+func _show_campaign_reentry_picker(prefetch_ids: Array = []) -> void:
 	var chapter := Campaign.index_for_id(_campaign_reentry_level_id)
 	_campaign_reentry_level_id = ""
+	_campaign_reentry_show_briefing = false
 	Music.set_mood("calm")
 	_build()
 	var presence := get_node_or_null("/root/SteamPresence")
 	if presence != null:
 		presence.set_presence({"mode": "menu"})
-	_show_story(chapter)
+	_show_story(chapter, prefetch_ids)
 
 
 func _show_battle_loading_failure(attempt: int) -> void:
@@ -887,17 +898,28 @@ func _open_campaign_briefing(i: int) -> void:
 	var briefing = load("res://scripts/campaign_briefing.gd").new()
 	briefing.setup(i)
 	var prev_focus := get_viewport().gui_get_focus_owner()
+	var map_view := get_node_or_null("CampaignMapView") as Control
+	if map_view != null and is_instance_valid(map_view) and map_view.has_method("selected_focus_control"):
+		if prev_focus == null or not map_view.is_ancestor_of(prev_focus):
+			prev_focus = map_view.selected_focus_control()
 	add_child(briefing)
 	if OS.get_name() == "Windows":
 		_watch_picker_focus(briefing, prev_focus)
 		if Campaign.LEVELS[i].id == "level7":
 			_prefetch_picker_surfaces(briefing, ["level7"], "level7")
 	briefing.launch_requested.connect(func(level_id: String) -> void:
+		if OS.get_name() == "Windows":
+			_update_picker_focus_scope()
+			var current_map := get_node_or_null("CampaignMapView") as Control
+			if current_map != null and is_instance_valid(current_map) and current_map.has_method("selected_focus_control"):
+				var fallback_focus: Control = current_map.selected_focus_control()
+				if fallback_focus != null and is_instance_valid(fallback_focus) and fallback_focus.is_visible_in_tree():
+					fallback_focus.grab_focus()
 		_launch(level_id)
 		Campaign.save_prefs(_entry_overlay != null))
 
 
-func _show_story(selected_index := -1) -> void:
+func _show_story(selected_index := -1, prefetch_ids: Array = []) -> void:
 	var prev_map := get_node_or_null("CampaignMapView")
 	if prev_map != null and is_instance_valid(prev_map):
 		prev_map.queue_free()
@@ -909,7 +931,7 @@ func _show_story(selected_index := -1) -> void:
 		_watch_picker_focus(map_view, prev_focus)
 	map_view.chapter_selected.connect(_open_campaign_briefing)
 	map_view.card_grid_requested.connect(_show_story_cards.bind(map_view))
-	_prefetch_picker_surfaces(map_view, Campaign.STORY_ORDER)
+	_prefetch_picker_surfaces(map_view, Campaign.STORY_ORDER if prefetch_ids.is_empty() else prefetch_ids)
 
 
 func _show_story_cards(selected_slot: int, map_view: Control) -> void:
