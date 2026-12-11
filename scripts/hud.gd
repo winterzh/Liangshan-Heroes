@@ -2391,6 +2391,9 @@ func _rebuild_command_card_for(au: Unit) -> void:
 		if au != null and au.is_hero and au.slot_count() > 0:
 			if base_n == 4 and sk[0] == "hero" and sk[1] == au.get_instance_id() and sk[2] == au.melee_mode and sk[3] == touch_ui:
 				return
+		elif _offers_construction_cancel(au):
+			if base_n == 2 and sk[0] == "construction" and sk[1] == au.get_instance_id():
+				return
 		elif au != null and au.is_worker and eco:
 			if base_n == 2 and sk[0] == "build" and sk[1] == battle._worker_cat:
 				return
@@ -2406,6 +2409,8 @@ func _rebuild_command_card_for(au: Unit) -> void:
 	var sig: Array
 	if au != null and au.is_hero and au.slot_count() > 0:
 		sig = ["hero", au.get_instance_id(), au.melee_mode, touch_ui]   # 触屏由右轨统一施法/升级
+	elif _offers_construction_cancel(au):
+		sig = ["construction", au.get_instance_id()]
 	elif au != null and au.is_worker and eco:
 		sig = ["build", battle._worker_cat]   # 分类页切换 → 重建命令卡
 	elif au != null and au.is_building and not au.is_constructing and (au.setup_def.has("produces") or au.setup_def.has("researches")) and eco:
@@ -2441,6 +2446,12 @@ func _rebuild_command_card_for(au: Unit) -> void:
 			b.slot = i
 			b.hotkey = hotkeys[i] if i < hotkeys.size() else ""
 			_skill_bar.add_child(b)
+	elif _offers_construction_cancel(au):
+		var cb := CmdButton.new()
+		cb.hud = self
+		cb.spec = {"kind": "cancel_construction", "label": "取消施工",
+			"sub": "全额退还资源", "bld": au}
+		_skill_bar.add_child(cb)
 	elif au.is_worker and eco:
 		var wcat: String = battle._worker_cat
 		if wcat == "build" or wcat == "tower":
@@ -2512,6 +2523,11 @@ func _rebuild_command_card_for(au: Unit) -> void:
 			"cost_g": 0, "cost_w": 0, "affordable": true, "sub": Localize.text("驻军全部冲出"), "bld": au}
 		_skill_bar.add_child(eb)
 	call_deferred("_layout_desktop_hero")
+
+
+func _offers_construction_cancel(au: Unit) -> bool:
+	return OS.has_feature("windows") and is_instance_valid(au) and au.is_building \
+		and au.is_constructing and au.faction == Unit.FACTION_LIANG
 
 
 ## 喽啰分类子页的「返回」键（也可 Esc/右键返回）。
@@ -2662,7 +2678,10 @@ func _refresh_panel() -> void:
 		if prim.is_constructing:
 			var pct: int = int(prim.build_progress / maxf(prim.build_time, 0.1) * 100.0)
 			_info_hp.text = Localize.format_text("施工  %d%%   （生命 %d / %d）", [pct, int(prim.hp), int(prim.max_hp)])
-			Localize.bind_render(_info_stats, func() -> String: return Localize.text("右键工地续建 · 空选取消退资源"))
+			var hint := ""
+			if prim.faction == Unit.FACTION_LIANG:
+				hint = "选中工人后右键续建" if _offers_construction_cancel(prim) else "右键工地续建 · 空选取消退资源"
+			Localize.bind_text(_info_stats, hint)
 		elif prim.setup_def.has("produces") and prim.faction == Unit.FACTION_GUAN:
 			Localize.unbind(_info_stats)
 			_info_stats.text = ""
@@ -3683,6 +3702,7 @@ class SkillButton extends Control:
 
 ## 命令卡通用按钮（建造菜单用）：标题 + 花费 + 可负担态；点击施放 spec.action
 class CmdButton extends Control:
+	const NON_SLOT_COMMANDS := ["eject", "weapon", "back", "garrison", "cancel_train", "cancel_construction"]
 	var hud = null
 	var spec := {}
 	var compact := false   # 生产训练/队列用：更小的图标，便于分两排紧凑排列
@@ -3856,6 +3876,9 @@ class CmdButton extends Control:
 			accent = Color(0.42, 0.5, 0.62); glyph = Localize.text("刀") if bool(spec.get("melee", false)) else Localize.text("弓")
 		elif kind == "garrison":
 			accent = Color(0.42, 0.45, 0.72); glyph = Localize.text("驻")
+		elif kind == "cancel_construction":
+			accent = Color(0.66, 0.28, 0.24)
+			glyph = "×"
 		elif kind == "cancel_train":
 			accent = Color(0.66, 0.28, 0.24); glyph = "×"; tex = Art.ui_portrait_texture(key)   # 队列图标同样优先用头像
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.12, 0.09, 0.06))
@@ -3892,6 +3915,8 @@ class CmdButton extends Control:
 			info += Localize.format_text("木%d", cw)
 		if kind == "eject":
 			info = Localize.text("驻军全出")
+		elif kind == "cancel_construction":
+			info = Localize.text("全额退还资源")
 		elif kind == "repair":
 			info = Localize.text("修受损建筑")
 		elif kind == "weapon":
@@ -3933,9 +3958,9 @@ class CmdButton extends Control:
 			draw_string(f, Vector2(bdg.position.x + 3, bdg.position.y + 14), "×", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1))
 		UITheme.draw_compact_label(self, f, Vector2(3, size.y - 4), info, size.x - 6, (9 if compact else (13 if big else 11)),
 			Color("ffd24a") if aff else Color(0.85, 0.35, 0.3))
-		# 快捷键键帽（Q/W/E/R，与 _command_hotkey 槽位一致）；「出击」/撤单/队列 非槽位命令，不画键帽。触屏隐藏（手机无键盘）
+		# 快捷键键帽（Q/W/E/R，与 _command_hotkey 槽位一致）。非槽位命令不画键帽。
 		var slot := get_index()
-		if slot < 4 and kind != "eject" and kind != "weapon" and kind != "back" and kind != "garrison" and kind != "cancel_train" and not (hud != null and hud.touch_ui):
+		if slot < 4 and kind not in NON_SLOT_COMMANDS and not (hud != null and hud.touch_ui):
 			var keyc: String = Settings.command_key_labels()[slot]
 			var kr := Rect2(size.x - 17, 3, 15, 15)
 			draw_rect(kr, Color(0, 0, 0, 0.6))
@@ -3962,6 +3987,10 @@ class CmdButton extends Control:
 			hud.battle.arm_garrison()
 		elif kind == "weapon":
 			hud.battle.toggle_hero_melee(spec.get("hero", null))
+		elif kind == "cancel_construction":
+			var site = spec.get("bld")
+			if hud._offers_construction_cancel(site) and hud.battle.active_unit() == site:
+				hud.battle.cancel_construction(site)
 		elif kind == "cancel_train":
 			hud.battle.cancel_train(spec.get("bld", null), int(spec.get("index", -1)))
 		elif kind == "cat":

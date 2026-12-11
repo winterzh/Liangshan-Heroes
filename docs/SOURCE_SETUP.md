@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 取消施工与防误拆
+
+Windows 取消施工通过已选工地的命令卡或现有 Delete 操作。右键入口仍支持工人续建与生产建筑设集结点。公用取消逻辑移除被撤工地对应的排队建造命令，存档格式沿用现有结构。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_explicit_construction_cancel_20261211.json)
+
 ## 2026-12-11 Windows 快活林反击提示与命中范围
 
 《醉打蒋门神》的可用反击来自武松当前技能槽，破招范围读取技能定义经英雄倍率修正后的半径。战场范围圈与提示复用当前可用技能。存档继续读取原有破绽与技能冷却。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_kuaihuolin_counter_readiness_20261211.json)

@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 取消施工与防误拆
+
+经典 30 波建造和集结操作已复验。取消施工释放占地并完整退款，排队中的其他工地继续按顺序建造。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_explicit_construction_cancel_20261211.json)
+
 ## 2026-12-11 Windows 快活林反击提示与命中范围
 
 快活林决斗已复验破绽期的冷却、距离、改键和连招。出圈攻击不会误记破招，正式版破绽档可继续当前反击。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_kuaihuolin_counter_readiness_20261211.json)

@@ -11126,9 +11126,8 @@ func _issue_order(p: Vector2, queued := false, allow_pennant := false) -> void:
 			_stamp_manual(selected, false)
 			_issue_ground_order(selected, task_target, false, null, null)
 			return
-	# 右键点击「建造中」的己方建筑 → 取消建造、退还资源（经典RTS式）。
-	# 仅当没有可移动单位被选中时才取消——否则这一下右键是给部队下移动令，
-	# 不能因为点到了工地附近就把在建建筑拆了（这正是「建筑莫名消失」的元凶）。
+	# 选工人右键工地可续建。Windows 的取消施工通过工地命令卡或拆除键处理，
+	# 否则为空选或生产建筑设置集结点而右键，也可能误拆工地。
 	var con := _constructing_building_at(p)
 	if con != null:
 		var movers_c := _selected_movers()
@@ -11143,11 +11142,10 @@ func _issue_order(p: Vector2, queued := false, allow_pennant := false) -> void:
 			Sfx.play("order")
 			msg(Localize.format_text("工人前去续建 %s", con.display_name), 1.2)
 			return
-		if movers_c.is_empty():
-			# 没选可移动单位 → 右键在建工地视作「取消建造」（退还资源）
+		if movers_c.is_empty() and not OS.has_feature("windows"):
 			cancel_construction(con)
 			return
-		# 选的是非工人单位 → 当作普通移动令（下方处理），既不续建也不取消
+		# 继续处理部队移动或生产建筑集结点。
 	# 生产建筑：右键设集结点（rally）。设在资源上 → 记住该资源点(typed gather-point)，
 	# 新练的工人会自动去采该类资源，采空后就近补位（经典RTS式 TC 集结到金矿）。
 	var rally_res := _resource_at(p)
@@ -11548,7 +11546,7 @@ func _damaged_building_at(p: Vector2) -> Unit:
 	return best
 
 
-## 屏幕点下「己方建造中建筑」（取消目标）
+## 右键点中的己方工地，可派工人续建。
 func _constructing_building_at(p: Vector2) -> Unit:
 	var best: Unit = null
 	var bd := INF
@@ -11571,9 +11569,15 @@ func cancel_construction(bld: Unit) -> void:
 	add_resources(int(d.get("cost_gold", 0)), int(d.get("cost_wood", 0)))
 	unregister_building_footprint(bld)
 	bld.is_constructing = false
-	for u in units:                          # 停下正在建造它的工人
-		if is_instance_valid(u) and u._build_site == bld:
+	for u: Unit in units:
+		if not is_instance_valid(u) or not u.is_worker:
+			continue
+		if u._build_site == bld:
 			u._build_site = null
+		for index in range(u._queue.size() - 1, -1, -1):
+			var order: Dictionary = u._queue[index]
+			if order.get("kind") == "build" and is_same(order.get("target"), bld):
+				u._queue.remove_at(index)
 	if selection.has(bld):
 		var ns := selection.duplicate()
 		ns.erase(bld)
@@ -12662,7 +12666,7 @@ func _economy_selftest() -> void:
 			break
 	if site != null and OS.get_environment("SCREENSHOT_DIR") == "":
 		var sp := to_screen(site.position)
-		# 门控：选着工人右键工地 → 不该拆（是移动令）；空选右键 → 才拆（防「建筑莫名消失」）
+		# 选着工人右键续建，Windows 空选右键保护工地，再核对显式取消与退款。
 		_set_selection([wkr])
 		_issue_order(sp)
 		var survived_with_movers := units.has(site)
@@ -12671,8 +12675,12 @@ func _economy_selftest() -> void:
 		var sk: String = site.key
 		_set_selection([])
 		_issue_order(sp)
-		print("[cancel] survived_with_movers=%s empty_sel_cancels=%s refund g+%d w+%d" % [
-			survived_with_movers, not units.has(site), gold - g0, wood - w0])
+		var empty_sel_cancels := not units.has(site)
+		if units.has(site):
+			_set_selection([site])
+			delete_selected()
+		print("[cancel] survived_with_movers=%s empty_sel_cancels=%s explicit_cancels=%s refund g+%d w+%d" % [
+			survived_with_movers, empty_sel_cancels, not units.has(site), gold - g0, wood - w0])
 	# 移动覆盖自动攻击自检：单位执行移动令时挨打，不该回头（状态仍为移动、无目标）
 	var mu := spawn_unit("liang_dao", Unit.FACTION_LIANG, map.cell_to_world(map.nearest_open(base + Vector2i(-4, 1))))
 	mu.order_move(map.cell_to_world(map.nearest_open(base + Vector2i(6, 1))))

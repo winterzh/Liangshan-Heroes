@@ -1,0 +1,455 @@
+{
+  "date_local": "2026-12-11",
+  "base_commit": "d82946dd9563c764957e23759d24ed503358bba8",
+  "scope": "Windows construction cancellation and queued builders via Classic 30",
+  "method": {
+    "environment": "Frozen native Windows EXE/PCK, Vulkan Forward+, 1280×720, isolated Win32 desktop and offline profiles",
+    "entry": "Actual menu, defense picker and Classic 30 selection. Placements pay for houses via the native battlefield pointer input. Initial worker reach and near-completion timing were staged for consistent unit and queue checks.",
+    "baseline": "Right-clicking a house site while selection was empty or while the Hall was selected removed the site, and the latter did not set a rally.",
+    "candidate": "Same right clicks retain the site, the Hall gets the requested rally and a selected worker resumes construction. Left-click selects the house and exposes the explicit cancel command. It refunds exactly 40 wood, releases the occupied footprint and removes only that site from Shift-right-click orders. Existing Delete path was tested independently.",
+    "languages": "Eight languages were switched in the native HUD. The localized cancellation and refund control stayed inside the viewport. A fresh game capture shows the simplified Chinese panel.",
+    "continuation": "Public Windows Steam Build 27290244 created and saved a paid house under construction via the normal pause menu. The candidate resumed that exact slot, recovered the site selection, and the live command refunded the original price."
+  },
+  "production_source_hashes": {
+    "scripts/battle.gd": "e1e770f7ec530e5f9ee5be5e159788f7dd09fcb55c9dbc760a96adf1ce1166b5",
+    "scripts/hud.gd": "f4f053f1c3d14abb9ec1fb71fbface23aae3637e0cf587b89aeabeb66b21743e",
+    "assets/localization/de.json": "ddc3be2ea9639ec1599de67a6d88afe365d1c10a67d7c9b6d02ba617e730fe5e",
+    "assets/localization/en.json": "9ee6670e8ed49d2c9108ab28d36d7cd9ff77474108fcb02be13633d3f28524fd",
+    "assets/localization/es.json": "2f265b35b8394f3a33c2b948f816f9bd9aca2a6d1ff8db40f39a897f3eb14f04",
+    "assets/localization/ja.json": "56c74010a8b17e00baae85dc8253c38a39742ac71b29a0b281ed4ad143cf5341",
+    "assets/localization/ko.json": "f538daeb492266369b23c8d037b881c1854f3e63f5927d20f80427beaa8317b1",
+    "assets/localization/ru.json": "96d3258da625819fb6a340346eef972de86b81c07e63983565e0a105fd7672d2",
+    "assets/localization/zh_TW.json": "e94b71634801ab546bfca364485f82a3cdca020cf233dc73a315c1f0f23eeb12"
+  },
+  "package_hashes": {
+    "baseline": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "d18b79c57e8496d7a71f7eee297b8f6b6dd230c5ffbdf5b39bca81829d0be5c8"
+    },
+    "candidate": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "643db01ed29ae7ebba0bf841abaa7c9f3b56c7d4788103a2434e97c0eb34b7a9"
+    },
+    "steam_27290244": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "fc6868b2eb99065de4088cd4376d0dc2833592304174f61d04a5acaada79379c"
+    }
+  },
+  "candidate_import_and_export": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 11.113
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 31.027
+    }
+  ],
+  "checkpoint_sha256": "0c3db6ff61243122fc41591401950e64656460f81e00771f7d23c5281fade261",
+  "native_render_sha256": "651d428858777e84baf182611f436f51de0438e0ebc39cb2403d7040d56158f7",
+  "runs": {
+    "baseline": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal build placement pays for house and creates a site",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "empty-selection right click leaves the site alone only in candidate",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "baseline rally click cancels construction instead of placing rally",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "baseline_build",
+      "passed": true
+    },
+    "candidate": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "normal build placement pays for house and creates a site",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "empty-selection right click leaves the site alone only in candidate",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "producer right click sets a rally while retaining construction",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "ordinary right click reassigns selected worker to existing house",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "resumed worker actually starts building",
+          "detail": 0.116666666666667,
+          "passed": true
+        },
+        {
+          "check": "two more ordinary placement orders succeeded",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "ordinary Shift-right clicks queue two additional houses after an active order",
+          "detail": "[{ \"kind\": \"build\", \"target\": @Node2D@410:<Node2D#269928631439> }, { \"kind\": \"build\", \"target\": @Node2D@431:<Node2D#274475257001> }]",
+          "passed": true
+        },
+        {
+          "check": "left click selects the site and shows the specific cancel control",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "construction footer distinguishes worker resume from cancellation",
+          "detail": "选中工人后右键续建",
+          "passed": true
+        },
+        {
+          "check": "localized desktop command and refund zh_CN",
+          "detail": {
+            "label": "取消施工",
+            "refund": "全额退还资源",
+            "width": 76.0
+          },
+          "passed": true
+        },
+        {
+          "check": "localized desktop command and refund zh_TW",
+          "detail": {
+            "label": "取消施工",
+            "refund": "全額退還資源",
+            "width": 76.0
+          },
+          "passed": true
+        },
+        {
+          "check": "localized desktop command and refund en",
+          "detail": {
+            "label": "Cancel build",
+            "refund": "Full refund",
+            "width": 76.0
+          },
+          "passed": true
+        },
+        {
+          "check": "localized desktop command and refund ja",
+          "detail": {
+            "label": "工事を中止",
+            "refund": "資源を全額返却",
+            "width": 76.0
+          },
+          "passed": true
+        },
+        {
+          "check": "localized desktop command and refund ko",
+          "detail": {
+            "label": "건설 취소",
+            "refund": "자원 전액 반환",
+            "width": 76.0
+          },
+          "passed": true
+        },
+        {
+          "check": "localized desktop command and refund ru",
+          "detail": {
+            "label": "Отменить стройку",
+            "refund": "Полный возврат",
+            "width": 76.0
+          },
+          "passed": true
+        },
+        {
+          "check": "localized desktop command and refund de",
+          "detail": {
+            "label": "Bau abbrechen",
+            "refund": "Volle Erstattung",
+            "width": 76.0
+          },
+          "passed": true
+        },
+        {
+          "check": "localized desktop command and refund es",
+          "detail": {
+            "label": "Cancelar obra",
+            "refund": "Reembolso total",
+            "width": 76.0
+          },
+          "passed": true
+        },
+        {
+          "check": "explicit construction button removed just the selected site",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "price refunded exactly once",
+          "detail": {
+            "gold": 0,
+            "wood": 40
+          },
+          "passed": true
+        },
+        {
+          "check": "cancel restores the active footprint immediately",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "other orders stay in sequence and references to cancelled site are removed",
+          "detail": "[{ \"kind\": \"build\", \"target\": @Node2D@431:<Node2D#274475257001> }]",
+          "passed": true
+        },
+        {
+          "check": "the cancelled command is removed after selection clears",
+          "detail": {
+            "has_active": false,
+            "visible_cancel": false
+          },
+          "passed": true
+        },
+        {
+          "check": "queue advances to the next retained site when the first completes",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Delete remains an explicit cancellation path",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "packaged_build_v3",
+      "passed": true
+    },
+    "steam_27290244_seed": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "old build created a real paid foundation",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "pressed Save and Exit on stock build",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock Save and Exit completed",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "stock checkpoint parses",
+          "detail": "0c3db6ff61243122fc41591401950e64656460f81e00771f7d23c5281fade261",
+          "passed": true
+        }
+      ],
+      "mode": "stock_build_seed",
+      "passed": true
+    },
+    "steam_27290244_continue": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "stock construction checkpoint exists",
+          "detail": "0c3db6ff61243122fc41591401950e64656460f81e00771f7d23c5281fade261",
+          "passed": true
+        },
+        {
+          "check": "candidate Continue is visible and usable",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "clicked normal Continue button",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "candidate continued the stock slot",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "stock checkpoint bytes still unchanged",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "restored active selection is the same unfinished house",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "restored selection immediately exposes the new cancel action",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "the restored house can be explicitly cancelled for its original price",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "packaged_build_restore",
+      "passed": true
+    }
+  }
+}
