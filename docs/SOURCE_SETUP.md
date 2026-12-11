@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 小地图首帧与战役入口计时
+
+本轮使用 Windows 导出包、隔离桌面和独立离线目录做八组交替测试。复验覆盖出征取消后重进、第七关普通加载、小地图集结、空闲工人与正式版第三幕旧档。收据包含两个 PCK 的 SHA-256、绘制时间和旧档摘要。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_minimap_entry_palette_20261211.json)
+
 ## 2026-12-11 Windows《三打祝家庄》出征长帧
 
 《三打祝家庄》接入现有 Windows 地图准备流程。使用发布导出包、独立玩家目录及隔离桌面，经舆图和简报进入。保存了四组交替冷进程样本、地图一致性、取消重试和正式版中途档续玩记录。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_zhujiazhuang_sortie_20261211.json)

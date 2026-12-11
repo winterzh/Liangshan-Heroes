@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 Windows 小地图首帧与战役入口计时
+
+Windows 菜单第一次绘制后提前读取地形贴图，小地图按地形种类复用颜色。八组新旧包交替测试中，《三打祝家庄》加载提示到战场首帧的中位数从 279.7 降到 263.8 毫秒，加载期间最长帧间隔从 131.0 降到 120.1 毫秒。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_minimap_entry_palette_20261211.json)
+
 ## 2026-12-11 Windows《三打祝家庄》出征长帧
 
 《三打祝家庄》出征时先在加载画面准备地形、庄墙和场景，再挂载战斗。四组交替 Windows Vulkan 对照中，最长帧间隔中位数从 165.7 降至 135.2 毫秒。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_zhujiazhuang_sortie_20261211.json)

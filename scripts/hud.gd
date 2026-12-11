@@ -3495,9 +3495,13 @@ class Minimap extends Control:
 	func _build_bg() -> void:
 		var map: GameMap = battle.map
 		var img := Image.create(map.w, map.h, false, Image.FORMAT_RGBA8)
+		var palette: Dictionary[int, Color] = {}
 		for y in range(map.h):
 			for x in range(map.w):
-				img.set_pixel(x, y, map._blend_color(map.t_at(x, y)))
+				var terrain := map.t_at(x, y)
+				if not palette.has(terrain):
+					palette[terrain] = map._blend_color(terrain)
+				img.set_pixel(x, y, palette[terrain])
 		_bg = ImageTexture.create_from_image(img)
 
 	func _ws() -> Vector2:

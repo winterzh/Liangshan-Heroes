@@ -1173,6 +1173,8 @@ func prefetch_liangshan_scenery_preview(active: Callable) -> bool:
 func prefetch_menu_surfaces(level_ids: Array) -> void:
 	if OS.get_name() != "Windows" or DisplayServer.get_name() == "headless" or AppLifecycle.quit_started():
 		return
+	# The picker has rendered. Read the minimap atlas before competing texture uploads start.
+	_prepare_terrain_image()
 	for level_id: String in level_ids:
 		for path in CampaignEnvironmentArt.surface_texture_paths(level_id):
 			if _prefetched_opening_textures.has(path) or _menu_surface_requests.has(path):
@@ -1603,14 +1605,21 @@ func campaign_object_has_exact_directional_source(key: String, state := "default
 
 
 ## 某地形贴图的平均色（地形过渡混合与小地图用）；无图时返回 fallback
+func _prepare_terrain_image() -> void:
+	if _terrain_img == null and _terrain_tex != null:
+		_terrain_img = _terrain_tex.get_image()
+		if _terrain_img != null:
+			_terrain_img.convert(Image.FORMAT_RGBA8)
+
+
 func terrain_avg_color(key: String, fallback: Color) -> Color:
 	if _terrain_tex == null or not TERRAIN_CELLS.has(key):
 		return fallback
 	if _avg_cache.has(key):
 		return _avg_cache[key]
+	_prepare_terrain_image()
 	if _terrain_img == null:
-		_terrain_img = _terrain_tex.get_image()
-		_terrain_img.convert(Image.FORMAT_RGBA8)
+		return fallback
 	var cs := _terrain_img.get_width() / 4
 	var cell: Vector2i = TERRAIN_CELLS[key]
 	var sum := Vector3.ZERO
