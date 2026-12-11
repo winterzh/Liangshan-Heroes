@@ -10,6 +10,7 @@ const FADE := 1.6            # 情绪交叉淡变时长（秒）
 const GAP := 1.4             # 曲间静默（秒）：一曲终了稍作停顿再起下一首
 const STYLES := 4            # 每种情绪的曲目数
 const SHUTDOWN_DRAIN_MSEC := 120  # 给独立音频线程至少数个混音周期释放 playback
+const AudioPresenter := preload("res://scripts/battle_audio_presenter.gd")
 
 # 五声音阶频率（C 宫）：低八度根音 + 旋律音
 const ROOT := [130.81, 146.83, 164.81, 196.00, 220.00]            # C3 D3 E3 G3 A3
@@ -25,46 +26,141 @@ var _tc := 1.0    # calm 目标音量(0..1)
 var _tb := 0.0    # battle 目标音量
 var _vc := 0.0    # calm 当前音量
 var _vb := 0.0    # battle 当前音量
-var _tracks := {"calm": [], "battle": []}   # 情绪 -> Array[AudioStreamWAV]（随线程合成逐渐补齐）
+var _tracks := {"calm": [], "battle": []}   # 情绪 -> Array[AudioStream]（外部 OGG 优先，空池走程序合成兜底）
+var _external_pools := {"calm": false, "battle": false}
+var _bgm_manifest_report: Dictionary = {}
 var _last_idx := {"calm": -1, "battle": -1} # 上一首索引（避免连续重复）
 var _gap := {"calm": 0.0, "battle": 0.0}    # 曲间停顿计时
+var _playlist_rng := RandomNumberGenerator.new()
 var _thr: Thread = null
 var _synthesis_mutex := Mutex.new()
+var _need_synth_calm := true
+var _need_synth_battle := true
 var _shutting_down := false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS   # 暂停时音乐继续
+	_playlist_rng.randomize()
 	_p_calm = _mk_player()
 	_p_battle = _mk_player()
+	_load_external_bgm(AudioPresenter.DEFAULT_MANIFEST_PATH)
 	set_mood("calm", true)
 	if OS.get_environment("MUSIC_TEST") == "1":
-		# 测试：全部同步合成并打印统计（长度/峰值/削波）
+		# 测试：空池全部同步合成并打印统计（长度/峰值/削波）
 		for s in range(STYLES):
-			var cb := _build_calm_style(s, _mk_rng())
-			var bb := _build_battle_style(s, _mk_rng())
-			_dump("calm%d" % s, cb)
-			_dump("battle%d" % s, bb)
-			_add_track("calm", cb)
-			_add_track("battle", bb)
+			if not bool(_external_pools["calm"]):
+				var cb := _build_calm_style(s, _mk_rng())
+				_dump("calm%d" % s, cb)
+				_add_track("calm", cb)
+			if not bool(_external_pools["battle"]):
+				var bb := _build_battle_style(s, _mk_rng())
+				_dump("battle%d" % s, bb)
+				_add_track("battle", bb)
+	elif not _needs_any_synthesis():
+		# 双池均已加载经审批的外部 OGG 成品曲，无需启动后台合成线程
+		_sync_idle_playback()
+		return
 	elif OS.get_name() == "Windows" and DisplayServer.get_name() != "headless":
+		_sync_idle_playback()
 		_start_after_first_frame()
 		return
 	else:
-		_add_track("calm", _build_calm_style(0, _mk_rng()))
-		_add_track("battle", _build_battle_style(0, _mk_rng()))
+		if not bool(_external_pools["calm"]):
+			_add_track("calm", _build_calm_style(0, _mk_rng()))
+		if not bool(_external_pools["battle"]):
+			_add_track("battle", _build_battle_style(0, _mk_rng()))
 		_start_builder(1)
-	_play_next("calm")
-	_play_next("battle")
+	_sync_idle_playback()
+
+
+func _load_external_bgm(manifest_path: String) -> Dictionary:
+	var report := AudioPresenter.load_bgm_manifest(manifest_path)
+	_bgm_manifest_report = {
+		"manifest_loaded": bool(report.get("manifest_loaded", false)),
+		"manifest_path": String(report.get("manifest_path", manifest_path)),
+		"commercial_delivery_status": String(report.get("commercial_delivery_status", "pending_external_supply")),
+		"fallback_entries": report.get("fallback_entries", []).duplicate(),
+	}
+	var pools: Dictionary = report.get("pools", {})
+	for mood_key in ["calm", "battle"]:
+		var arr: Array = pools.get(mood_key, [])
+		if not arr.is_empty():
+			_tracks[mood_key] = arr.duplicate()
+			_external_pools[mood_key] = true
+			_last_idx[mood_key] = -1
+			_gap[mood_key] = 0.0
+		else:
+			_external_pools[mood_key] = false
+	_synthesis_mutex.lock()
+	_need_synth_calm = not bool(_external_pools["calm"])
+	_need_synth_battle = not bool(_external_pools["battle"])
+	_synthesis_mutex.unlock()
+	return audio_status()
+
+
+func reload_manifest(manifest_path := AudioPresenter.DEFAULT_MANIFEST_PATH, synthesize_empty_now := false) -> Dictionary:
+	if _shutting_down:
+		return audio_status()
+	# 先排空可能仍在运行的旧合成线程，再重建曲池，杜绝迟到回调串入外部曲池
+	if _thr != null and _thr.is_started():
+		_synthesis_mutex.lock()
+		_need_synth_calm = false
+		_need_synth_battle = false
+		_synthesis_mutex.unlock()
+		_thr.wait_to_finish()
+		_thr = null
+	for p in [_p_calm, _p_battle]:
+		if p != null and is_instance_valid(p):
+			p.stop()
+			p.stream_paused = false
+			p.stream = null
+	_tracks = {"calm": [], "battle": []}
+	_last_idx = {"calm": -1, "battle": -1}
+	_gap = {"calm": 0.0, "battle": 0.0}
+	_load_external_bgm(manifest_path)
+	if synthesize_empty_now:
+		if not bool(_external_pools["calm"]):
+			_add_track("calm", _build_calm_style(0, _mk_rng()))
+		if not bool(_external_pools["battle"]):
+			_add_track("battle", _build_battle_style(0, _mk_rng()))
+	elif _needs_any_synthesis():
+		_start_builder(0)
+	_apply()
+	_sync_idle_playback()
+	return audio_status()
+
+
+func audio_status() -> Dictionary:
+	return {
+		"manifest_loaded": bool(_bgm_manifest_report.get("manifest_loaded", false)),
+		"commercial_delivery_status": String(_bgm_manifest_report.get("commercial_delivery_status", "pending_external_supply")),
+		"fallback_entries": _bgm_manifest_report.get("fallback_entries", []).duplicate(),
+		"calm_external": bool(_external_pools["calm"]),
+		"battle_external": bool(_external_pools["battle"]),
+		"calm_track_count": (_tracks["calm"] as Array).size(),
+		"battle_track_count": (_tracks["battle"] as Array).size(),
+		"calm_paused": _p_calm.stream_paused if is_instance_valid(_p_calm) else false,
+		"battle_paused": _p_battle.stream_paused if is_instance_valid(_p_battle) else false,
+		"calm_playing": _p_calm.playing if is_instance_valid(_p_calm) else false,
+		"battle_playing": _p_battle.playing if is_instance_valid(_p_battle) else false,
+		"mood": _mood,
+	}
+
+
+func _needs_any_synthesis() -> bool:
+	return not bool(_external_pools["calm"]) or not bool(_external_pools["battle"])
 
 
 func _start_after_first_frame() -> void:
 	await RenderingServer.frame_post_draw
-	if not _shutting_down:
+	if not _shutting_down and _needs_any_synthesis():
 		_start_builder(0)
 
 
 func _start_builder(first_style: int) -> void:
+	if not _needs_any_synthesis():
+		return
 	_thr = Thread.new()
 	if _thr.start(_bg_build.bind(first_style)) != OK:
 		_thr = null
@@ -76,6 +172,8 @@ func shutdown() -> void:
 		return
 	_synthesis_mutex.lock()
 	_shutting_down = true
+	_need_synth_calm = false
+	_need_synth_battle = false
 	_synthesis_mutex.unlock()
 	enabled = false
 	set_process(false)
@@ -85,6 +183,7 @@ func shutdown() -> void:
 	for player in [_p_calm, _p_battle]:
 		if player is AudioStreamPlayer and is_instance_valid(player):
 			had_playback = had_playback or player.playing or player.stream != null
+			player.stream_paused = false
 			player.stop()
 			player.stream = null
 			# 只断流仍可能让音频线程短暂持有 AudioStreamPlaybackWAV；退出后
@@ -96,6 +195,7 @@ func shutdown() -> void:
 		_thr.wait_to_finish()
 	_thr = null
 	_tracks = {"calm": [], "battle": []}
+	_external_pools = {"calm": false, "battle": false}
 	_gap = {"calm": 0.0, "battle": 0.0}
 	if had_playback:
 		OS.delay_msec(SHUTDOWN_DRAIN_MSEC)
@@ -106,33 +206,50 @@ func _exit_tree() -> void:
 
 
 ## 合成和 PCM 编码在工作线程进行，播放器及 AudioStreamWAV 留在主线程。
+## 已加载外部 OGG 成品的情绪池跳过合成，防止后台线程浪费算力或迟到串播。
 func _bg_build(first_style: int) -> void:
 	for style in range(first_style, STYLES):
-		if _synthesis_stopped(): return
-		var calm := _build_calm_style(style, _mk_rng())
-		call_deferred("_add_encoded_track", "calm", _encode_track(calm))
-		if _synthesis_stopped(): return
-		var battle := _build_battle_style(style, _mk_rng())
-		call_deferred("_add_encoded_track", "battle", _encode_track(battle))
+		if _synthesis_stopped():
+			return
+		if _should_synthesize_mood("calm"):
+			var calm := _build_calm_style(style, _mk_rng())
+			if not _synthesis_stopped() and _should_synthesize_mood("calm"):
+				call_deferred("_add_encoded_track", "calm", _encode_track(calm))
+		if _synthesis_stopped():
+			return
+		if _should_synthesize_mood("battle"):
+			var battle := _build_battle_style(style, _mk_rng())
+			if not _synthesis_stopped() and _should_synthesize_mood("battle"):
+				call_deferred("_add_encoded_track", "battle", _encode_track(battle))
 
 
 func _synthesis_stopped() -> bool:
 	_synthesis_mutex.lock()
-	var stopped := _shutting_down
+	var stopped := _shutting_down or (not _need_synth_calm and not _need_synth_battle)
 	_synthesis_mutex.unlock()
 	return stopped
 
 
+func _should_synthesize_mood(mood_key: String) -> bool:
+	_synthesis_mutex.lock()
+	var need := (not _shutting_down) and (_need_synth_calm if mood_key == "calm" else _need_synth_battle)
+	_synthesis_mutex.unlock()
+	return need
+
+
 func _add_encoded_track(mood_key: String, data: PackedByteArray) -> void:
-	if _shutting_down:
+	# 严禁后台合成线程迟到写入覆盖已有外部成品曲池！
+	if _shutting_down or bool(_external_pools.get(mood_key, false)):
 		return
 	var first: bool = _tracks[mood_key].is_empty()
 	_tracks[mood_key].append(_wav(data))
 	if first:
-		_play_next(mood_key)
+		_sync_idle_playback()
 
 
 func _add_track(mood_key: String, buf: PackedFloat32Array) -> void:
+	if bool(_external_pools.get(mood_key, false)):
+		return
 	_tracks[mood_key].append(_wav(_encode_track(buf)))
 
 
@@ -160,7 +277,7 @@ func _mk_player() -> AudioStreamPlayer:
 	return p
 
 
-## 轮播：从该情绪曲库随机挑下一首（多于 1 首时避开上一首），装载播放
+## 轮播：从该情绪曲库用独立 _playlist_rng 随机挑下一首（多于 1 首时避开上一首），装载播放
 func _play_next(mood_key: String) -> void:
 	if _shutting_down:
 		return
@@ -169,13 +286,14 @@ func _play_next(mood_key: String) -> void:
 		return
 	var idx := 0
 	if arr.size() > 1:
-		idx = randi() % arr.size()
-		while idx == int(_last_idx[mood_key]):
-			idx = randi() % arr.size()
+		idx = _playlist_rng.randi_range(0, arr.size() - 1)
+		if idx == int(_last_idx[mood_key]):
+			idx = (idx + 1) % arr.size()
 	_last_idx[mood_key] = idx
 	var p := _p_calm if mood_key == "calm" else _p_battle
-	if p == null:
+	if p == null or not is_instance_valid(p):
 		return
+	p.stream_paused = false
 	p.stream = arr[idx]
 	p.play()
 
@@ -185,13 +303,42 @@ func _process(delta: float) -> void:
 	_vc = move_toward(_vc, _tc if enabled else 0.0, step)
 	_vb = move_toward(_vb, _tb if enabled else 0.0, step)
 	_apply()
-	_tick_playlist("calm", _p_calm, delta)
-	_tick_playlist("battle", _p_battle, delta)
+	_sync_idle_playback()
+	_tick_playlist("calm", _p_calm, _tc, _vc, delta)
+	_tick_playlist("battle", _p_battle, _tb, _vb, delta)
 
 
-## 一曲放完 → 停顿 GAP 秒 → 随机下一首（两情绪各自独立轮播；被淡出静音的那路也照常轮，切回时正在新曲）
-func _tick_playlist(mood_key: String, p: AudioStreamPlayer, delta: float) -> void:
-	if p == null or p.playing or _tracks[mood_key].is_empty():
+## 淡出归零时暂停闲置播放器（节省 OGG Vorbis 解码 CPU），切回时平滑恢复或起播，避免双播。
+func _sync_idle_playback() -> void:
+	if _shutting_down:
+		return
+	_sync_player_gate("calm", _p_calm, _tc, _vc)
+	_sync_player_gate("battle", _p_battle, _tb, _vb)
+
+
+func _sync_player_gate(mood_key: String, p: AudioStreamPlayer, target: float, current: float) -> void:
+	if p == null or not is_instance_valid(p):
+		return
+	var audible_goal := enabled and user_vol > 0.004 and (target > 0.004 or current > 0.004)
+	if not audible_goal:
+		if p.playing and not p.stream_paused:
+			p.stream_paused = true
+		return
+	if p.stream != null and p.stream_paused:
+		p.stream_paused = false
+		return
+	if p.stream == null and not (_tracks[mood_key] as Array).is_empty() and target > 0.004:
+		_gap[mood_key] = 0.0
+		_play_next(mood_key)
+
+
+## 一曲放完 → 停顿 GAP 秒 → 随机下一首（仅对当前活跃情绪轮播，已静音暂停的闲置路不空转解码）
+func _tick_playlist(mood_key: String, p: AudioStreamPlayer, target: float, current: float, delta: float) -> void:
+	if p == null or not is_instance_valid(p) or _tracks[mood_key].is_empty():
+		return
+	if not enabled or user_vol <= 0.004 or (target <= 0.004 and current <= 0.004):
+		return
+	if p.playing or p.stream_paused:
 		return
 	_gap[mood_key] = float(_gap[mood_key]) + delta
 	if float(_gap[mood_key]) >= GAP:
@@ -200,9 +347,9 @@ func _tick_playlist(mood_key: String, p: AudioStreamPlayer, delta: float) -> voi
 
 
 func _apply() -> void:
-	if _p_calm != null:
+	if _p_calm != null and is_instance_valid(_p_calm):
 		_p_calm.volume_db = _vol_db(_vc)
-	if _p_battle != null:
+	if _p_battle != null and is_instance_valid(_p_battle):
 		_p_battle.volume_db = _vol_db(_vb)
 
 
@@ -216,6 +363,7 @@ func _vol_db(v: float) -> float:
 func set_user_vol(v: float) -> void:
 	user_vol = v
 	_apply()
+	_sync_idle_playback()
 
 
 ## 切换情绪："calm" / "battle"。instant=立即生效（无淡变，开局/回菜单用）
@@ -231,6 +379,7 @@ func set_mood(m: String, instant := false) -> void:
 		_vc = _tc if enabled else 0.0
 		_vb = _tb if enabled else 0.0
 		_apply()
+	_sync_idle_playback()
 
 
 func mood() -> String:
@@ -241,6 +390,7 @@ func set_enabled(on: bool) -> void:
 	if _shutting_down:
 		return
 	enabled = on
+	_sync_idle_playback()
 
 
 ## ---------- 合成 ----------

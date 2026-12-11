@@ -10,7 +10,7 @@
 
 | 状态项 | 当前状态 | 判定标准 |
 | --- | --- | --- |
-| **音频工程能力** | 按 D2-A / D2-B / D2-C 逐步闭环 | 通过自制合法最小 WAV/OGG 测试样本在隔离环境完成 Godot 导入、通道优先级、`GameplayRNG` 零污染、防合成串播与打包拦截验证 |
+| **音频工程能力** | **已通过（D2-A / D2-B / D2-C 全部工程闭环）** | 已通过自制合法最小 WAV/OGG 测试样本在隔离环境完成 Godot 导入、8+2 优先级声道、四组全战斗 `GameplayRNG` 零污染、双/单/空情绪池防合成串播、淡出暂停解码、云设置零回归与打包缺失拦截验证 |
 | **正式商业音频素材交付** | **待外部合法素材供应（`pending_external_supply`）** | 仅当真实商用/自制成品音轨逐条登记本台账及 `assets/audio/manifest.json` 并通过 `verify_audio_provenance.py` 后，方可切换为 `approved_for_release` |
 
 在正式商业音频素材尚未入库前，运行时继续安全回退既有程序化音频合成（`scripts/sfx.gd`、`scripts/music.gd`），不报错、不静音断档。

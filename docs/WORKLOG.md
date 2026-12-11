@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 D2-C：双情绪 BGM 外部 OGG 成品优先、防合成串播、淡出暂停与云设置零回归
+
+升级 `scripts/music.gd` 接入 `BattleAudioPresenter.load_bgm_manifest()`：`calm`/`battle` 双情绪池优先加载经审批的外部 OGG 曲目，双池命中时不启动后台合成线程；线程与主线程回调双层防串播守卫杜绝合成音频迟到写入外部曲池；`_sync_idle_playback()` 在淡出归零或静音时自动暂停闲置播放器节省 Vorbis 解码开销且杜绝双播；选曲独立 `_playlist_rng` 零触碰全局随机。隔离 Godot 真实 OGG 导入与双/单/空池回归 11/11 PASS，实库默认回退与 `Settings.cloud_text()` 零漂移通过，`--verbose` 退出 0 报错/0 泄露。双状态记账：D2-A/B/C 音频工程能力全部通过，正式商业音频素材交付保持 `pending_external_supply`（运行时继续安全合成兜底）。玩家体感检验：后续接入正式商用古风配乐时可即插即用、零串播、零多余解码开销。
+
 ## 2026-12-11 D2-B：六类高频音效 8+2 优先级通道、外部变体回退与 GameplayRNG 零污染
 
 新增 `scripts/battle_audio_presenter.gd` 并改造 `scripts/sfx.gd`：沿用单 `Master` 总线 `POOL=10` 拆分为 8 路普通交战 `[0..7]` 与 2 路玩家指令/警报/完成专用优先通道 `[8..9]`；升级 `select`/`order`/`cant`/`alert`/`hit`/`complete`（含 `build_done` 复用）支持从 `assets/audio/manifest.json` 加载外部 WAV/OGG 多变体并在缺失时无缝回退既有合成；使用独立 `_audio_rng`/`_synth_rng` 彻底隔离全局 RNG 与 `GameplayRNG`。隔离 Godot 真实 WAV 导入与密集交战抗抢占 9/9 PASS，四组全战斗对照（禁用/静音/实播外部 WAV/缺失回退）权威玩法与 `capture_gameplay_rng()` 零差异，`--verbose` 活体退出 0 报错/0 泄露（双状态记账：SFX 工程能力通过，正式商业素材待供）。玩家体感检验：百人交战密集命中时，下令、警报与完工等关键指令音效稳定可闻不被刷掉。

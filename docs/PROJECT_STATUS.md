@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 D2-C：双情绪 BGM 工程升级完成（D2 阶段 3/3 音频工程能力全通过）
+
+`scripts/music.gd` 已支持 `calm`/`battle` 外部 OGG 成品优先加载、严格防合成迟到串播、淡出暂停解码与独立播放列表 RNG；真实 Godot OGG 导入及双/单/空池回归 11/11 PASS，`Settings.cloud_text()` 零漂移，`--verbose` 退出 0 泄露。**双状态记账**：音频工程能力（D2-A/B/C）全部通过；正式商业素材交付保持 `pending_external_supply`（运行时安全合成兜底）。
+
 ## 2026-12-11 D2-B：六类高频音效 8+2 优先级通道与确定性隔离验收完成
 
 `scripts/battle_audio_presenter.gd` 与 `scripts/sfx.gd` 已升级 8+2 优先级声道（单 `Master` 总线）、外部 WAV/OGG 变体加载与缺失合成回退、独立音频 RNG；真实 Godot 导入与抗抢占 9/9 PASS、四组全战斗 `GameplayRNG` 零差异、`--verbose` 退出 0 泄露（SFX 工程能力通过，商业素材保持 `pending_external_supply`）。
