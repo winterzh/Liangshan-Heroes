@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 小地图集结旗与新工人去向
+
+经典 30 波已复验多兵营小地图集结、资源标记边缘拾取、空地集结、迷雾与旧档续玩。选中多座建筑指向同一点时只显示一面小旗。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_minimap_rally_20261211.json)
+
 ## 2026-12-11 Windows 双击兵营与编队补兵
 
 已复验 Windows 地图上双击同类建筑、批量训练、编队和双按队号定位。正式版 Build 27290244 的经典 30 波旧档可续玩，重新选中两座兵营后追加生产，原有训练队列顺序正确。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_barracks_double_click_20261211.json)

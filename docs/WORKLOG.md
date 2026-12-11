@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 Windows 小地图集结旗与新工人去向
+
+Windows 小地图上选中兵营可见集结旗。双击兵营、右键小地图后，两座兵营补出的新兵均实走到旗旁。聚义厅集结到矿木标记会派新工人采集，点在资源旁的空地则前往该点。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_minimap_rally_20261211.json)
+
 ## 2026-12-11 Windows 双击兵营与编队补兵
 
 经典 30 波可双击兵营选择同屏已建成的己方兵营，再按住 Shift 点兵种，给每座可训练的兵营各下一单。Shift 双击能把同类建筑加入当前选区。地图上工人与建筑重叠时仍优先选工人，点在工地上只选中该工地。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_barracks_double_click_20261211.json)

@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-11",
+  "base": "eaa371898864fcc8caa73e7ce36aaf89e9f5b575",
+  "source_hashes": {
+    "scripts/battle.gd": "0732b46d8d6e2ed4d0a415de50df19a669d3ff9a50fe61a76a47cf7709cf9a9a",
+    "scripts/hud.gd": "36f2b2876bd229cf02c32855ce56d450070fe235adae09a0444abcee37462fad"
+  },
+  "pck_sha256": {
+    "baseline": "c743837bd34507d2686d7eab189ea046e949ce45f4d0527b7dbe2564119632cd",
+    "candidate": "ae67f1780b26f0672b26b0f000f57fdeefca8498bc5b1539b0bea429a157782b"
+  },
+  "method": "Independent 1280x720 Vulkan Windows x64 processes, isolated desktops and profiles. Enter Classic 30 from the menu, place two paid barracks and advance their construction. Issue real viewport right-clicks to ground and minimap icons, sample the UI flag at its settled screen coordinates before and after deselection. Exercise worker spawn orders and a depleted resource with hidden alternative nodes in a controlled fog state. Queue both soldiers via the Shift training card, shorten the remaining queue timers, then follow unmodified unit movement into the rally area.",
+  "stock_checkpoint": {
+    "build": 27290244,
+    "description": "Two barracks with one paid spear order, sampled in windows_group_training_20261211.json. Restore, change the group rally and add a unit to each queue.",
+    "sha256_before_and_after": "a764673306f630f6e8c5ea0c9d7396c050aa2f3c38883e3dbdacc7299e93bbcb"
+  },
+  "build_steps": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 9.859
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 30.699
+    }
+  ],
+  "results": {
+    "baseline_rally": {
+      "passed": 13,
+      "failed": [
+        "new worker follows the ground rally beside a resource",
+        "clicking inside minimap resource dot binds that exact resource"
+      ]
+    },
+    "packaged_rally2": {
+      "passed": 27,
+      "failed": [],
+      "checks": [
+        "startup",
+        "opened defense picker",
+        "selected classic 30 waves",
+        "battle reached",
+        "classic 30 identity",
+        "normal combat phase",
+        "two operational barracks",
+        "one minimap click assigns both selected barracks",
+        "rally input leaves camera in place",
+        "minimap shows selected rally flag",
+        "flag clears when producers deselected",
+        "explored walkable ground beside a resource",
+        "ordinary ground rally has no resource target",
+        "new worker exits the hall",
+        "new worker follows the ground rally beside a resource",
+        "visible minimap icon edge differs from terrain sprite",
+        "clicking inside minimap resource dot binds that exact resource",
+        "resource-rallied worker exits the hall",
+        "new worker gathers from icon clicked on minimap",
+        "ground replaces previously assigned resource",
+        "depleted resource can still produce a worker",
+        "worker at depleted rally avoids assigning undiscovered alternatives",
+        "undiscovered resource cannot bind from minimap or terrain",
+        "batch training pays and queues both soldiers",
+        "both soldiers exit through normal production",
+        "both new soldiers follow the indicated rally destination",
+        "both reach the indicated rally cell area"
+      ]
+    },
+    "packaged_old_restore": {
+      "passed": 11,
+      "failed": [],
+      "checks": [
+        "startup",
+        "stock production checkpoint exists",
+        "candidate Continue is visible and usable",
+        "clicked normal Continue button",
+        "candidate continued the stock slot",
+        "stock checkpoint bytes still unchanged",
+        "restored selection and in-progress order",
+        "restored barracks clickable after switching selection",
+        "restored barracks can be selected together",
+        "restored group accepts a new minimap rally and preserves its paid queue",
+        "old queue survives new batch training"
+      ]
+    },
+    "packaged_training": {
+      "passed": 32,
+      "failed": []
+    },
+    "packaged_construction": {
+      "passed": 30,
+      "failed": []
+    }
+  }
+}

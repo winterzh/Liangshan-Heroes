@@ -3465,6 +3465,7 @@ func _input(event: InputEvent) -> void:
 
 ## 小地图：地形底图（取贴图平均色）+ 敌我光点 + 视野框，点击/拖拽跳转视角
 class Minimap extends Control:
+	const DOT_SIZE := Vector2(3, 3)
 	var battle = null
 	var _bg: Texture2D
 	var _accum := 0.0
@@ -3492,6 +3493,35 @@ class Minimap extends Control:
 
 	func _ws() -> Vector2:
 		return Vector2(battle.map.w * GameMap.CELL, battle.map.h * GameMap.CELL)
+
+	func resource_marker_at(logic_pos: Vector2) -> Unit:
+		var scale_to_map := size / _ws()
+		var point := logic_pos * scale_to_map
+		# Later dots are drawn on top when resources overlap.
+		for i in range(battle.units.size() - 1, -1, -1):
+			var unit: Unit = battle.units[i]
+			if not is_instance_valid(unit) or not unit.is_resource or unit.res_left <= 0.0 or unit.hp <= 0.0:
+				continue
+			if battle.fog and not battle.is_explored_world(unit.position):
+				continue
+			var center := unit.position * scale_to_map
+			if Rect2(center - DOT_SIZE * 0.5, DOT_SIZE).has_point(point):
+				return unit
+		return null
+
+	func _draw_rally_flags(ws: Vector2) -> void:
+		var drawn := {}
+		for building: Unit in battle.selection:
+			if not is_instance_valid(building) or not building.is_building or not building.has_rally:
+				continue
+			if drawn.has(building.rally) or (battle.fog and not battle.is_explored_world(building.rally)):
+				continue
+			drawn[building.rally] = true
+			var foot := building.rally / ws * size
+			draw_line(foot, foot - Vector2(0, 8), UITheme.INK, 3.0)
+			draw_line(foot, foot - Vector2(0, 8), Color.WHITE, 1.0)
+			draw_colored_polygon(PackedVector2Array([foot - Vector2(0, 9), foot + Vector2(6, -7),
+				foot - Vector2(0, 4)]), Color("ffdf83"))
 
 	func _draw() -> void:
 		if battle == null:
@@ -3521,7 +3551,7 @@ class Minimap extends Control:
 				col = Color("7be0ff") if u.faction == Unit.FACTION_LIANG else Color("e75b52")
 				if u.faction == Unit.FACTION_GUAN and battle.fog and not battle.is_visible_world(u.position):
 					col = Color("793b38")   # 阴影中的敌方建筑记忆
-			draw_rect(Rect2(p - Vector2(1.5, 1.5), Vector2(3, 3)), col)
+			draw_rect(Rect2(p - DOT_SIZE * 0.5, DOT_SIZE), col)
 		var cam: Camera2D = battle.camera
 		var vp: Vector2 = get_viewport().get_visible_rect().size / cam.zoom.x
 		var minp := Vector2(INF, INF)
@@ -3538,6 +3568,8 @@ class Minimap extends Control:
 		maxp = maxp.clamp(Vector2.ZERO, size)
 		if maxp.x > minp.x and maxp.y > minp.y:
 			draw_rect(Rect2(minp, maxp - minp), Color(1, 1, 1, 0.78), false, 1.4)
+		if OS.has_feature("windows"):
+			_draw_rally_flags(ws)
 		# 遭袭告警：红框闪烁 + 红点
 		if battle._alert_t > 0.0:
 			var fl := 0.5 + 0.5 * sin(battle._alert_t * 18.0)

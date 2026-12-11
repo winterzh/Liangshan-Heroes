@@ -1159,6 +1159,8 @@ func minimap_order(logic_pos: Vector2, amove: bool, queued := false) -> void:
 	if amove:
 		_order_amove_at(p, queued)
 		_disarm_amove()
+	elif OS.has_feature("windows") and hud != null and hud.minimap != null:
+		_issue_context_order(p, queued, false, hud.minimap.resource_marker_at(logic_pos))
 	else:
 		_issue_order(p, queued)
 
@@ -2466,8 +2468,8 @@ func on_unit_trained(bld: Unit, key: String) -> bool:
 		if bld.rally_node != null and is_instance_valid(bld.rally_node) and bld.rally_node.res_left > 0.0:
 			node = bld.rally_node
 		elif bld.rally_kind != "":
-			node = nearest_resource(bld.rally, bld.rally_kind)
-		elif bld.has_rally:
+			node = nearest_resource(bld.rally, bld.rally_kind, u if OS.has_feature("windows") else null)
+		elif bld.has_rally and not OS.has_feature("windows"):
 			var rn := nearest_resource(bld.rally, "")
 			if rn != null and rn.position.distance_to(bld.rally) < 70.0:
 				node = rn
@@ -11131,6 +11133,10 @@ func _stamp_mission_move(arr: Array, target: Vector2) -> void:
 
 
 func _issue_order(p: Vector2, queued := false, allow_pennant := false) -> void:
+	_issue_context_order(p, queued, allow_pennant, _resource_at(p))
+
+
+func _issue_context_order(p: Vector2, queued: bool, allow_pennant: bool, resource: Unit) -> void:
 	if not _gameplay_rng_issue.is_empty(): return
 	if allow_pennant and not queued and not _touch_mode and mission != null and OS.has_feature("windows"):
 		var selected := _selected_movers()
@@ -11165,14 +11171,13 @@ func _issue_order(p: Vector2, queued := false, allow_pennant := false) -> void:
 		# 继续处理部队移动或生产建筑集结点。
 	# 生产建筑：右键设集结点（rally）。设在资源上 → 记住该资源点(typed gather-point)，
 	# 新练的工人会自动去采该类资源，采空后就近补位（经典RTS式 TC 集结到金矿）。
-	var rally_res := _resource_at(p)
 	var rallied := false
 	for u in selection:
 		if is_instance_valid(u) and u.is_building and not u.is_constructing and u.setup_def.has("produces"):
 			u.rally = to_logic(p)
 			u.has_rally = true
-			u.rally_node = rally_res
-			u.rally_kind = rally_res.res_kind if rally_res != null else ""
+			u.rally_node = resource
+			u.rally_kind = resource.res_kind if resource != null else ""
 			rallied = true
 	if rallied:
 		_click_fx_pos = p
@@ -11188,7 +11193,6 @@ func _issue_order(p: Vector2, queued := false, allow_pennant := false) -> void:
 		_click_fx_attack = false
 		return
 	_stamp_manual(movers, queued)
-	var node := _resource_at(p)
 	var rep := _damaged_building_at(p)
 	# 驻军优先：右键自家有空位的箭楼/聚义厅 → 单位进驻——即使旁边正围着敌人也先进驻，
 	# 否则据守战里聚义厅被围攻时，右键它永远被判成「攻击近旁的敌人」，英雄/兵根本进不去。
@@ -11235,7 +11239,7 @@ func _issue_order(p: Vector2, queued := false, allow_pennant := false) -> void:
 		for u in movers:
 			u.order_attack(enemy, queued, true)
 		return
-	_issue_ground_order(movers, to_logic(p), queued, node, rep)
+	_issue_ground_order(movers, to_logic(p), queued, resource, rep)
 
 
 func _issue_ground_order(movers: Array, lp: Vector2, queued: bool, node: Unit, rep: Unit) -> void:
@@ -11401,6 +11405,8 @@ func _resource_at(p: Vector2) -> Unit:
 	var bd := INF
 	for u in units:
 		if not (is_instance_valid(u) and u.is_resource and u.res_left > 0.0):
+			continue
+		if OS.has_feature("windows") and fog and not is_explored_world(u.position):
 			continue
 		var o := to_screen(u.position)
 		var s: float = u.radius * 3.4

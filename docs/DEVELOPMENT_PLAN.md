@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 小地图集结旗与新工人去向
+
+已验证从多兵营设点、排队到新兵抵达的完整操作。点地和点资源对应的工人行为均已验证，正式版经典 30 波中途档可以继续生产并改设集结点。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_minimap_rally_20261211.json)
+
 ## 2026-12-11 Windows 双击兵营与编队补兵
 
 经典 30 波已验从地图双击兵营到批量训练的完整操作，也验过工地、敌方和屏外兵营的筛选，以及编队召回和镜头定位。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_barracks_double_click_20261211.json)
