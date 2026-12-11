@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-12-11 D0-A：登记 Build 27310426 双处存档来源与发布收据校验
+
+在 `scripts/run_campaign_save_version.gd` 的 `APPROVED_WINDOWS_ORIGINS` 与 `classic_from_release` 双处登记 Build `27310426`（`content_version` + `split_engine_sha256`），新增 `tools/verify_save_origin_registry.py` 校验全部发布收据与源码来源表一致性（`checked_builds: ["27290244","27310426"]`，`errors: []`）。Godot 无头 `SaveVersion.resolve()` 18/18 PASS（0 报错），覆盖 27310426 全 8 幕与经典 30 波正例及 6 类错误身份负例拒绝。玩家体感检验：防止 Build `27310426` 玩家升级至下一正式版时出现八幕中途档或经典 30 波旧档断档。
+
 ## 2026-12-11 Windows Steam 正式版（Build 27310426）
 
 从已合并同步的 `main` / `codex/sync-20260905-stable` 源码 `75ad8ab3` 冻结 Windows Steam Split 候选包（遵循 53 处 `.gdignore` 标记，`LiangshanHeroes.pck` `1,384,772,784` B，包内探针 `1,750/1,750` 与 3 DLL 实载短测通过，独立桌面真 Vulkan `1280×720` 全 8 幕 + 经典 30 波 + Build `27290244` 三组跨版本读档再保存重启 `18/18` / `253/253` 全绿），经 SteamPipe 预演 7 文件 SHA-1 核验后正式上传并切至 `default` 分支：Build `27310426`，Windows Depot `5088121`，清单 `2202650356560569256`（回滚基线 Build `27290244`）。SteamCMD `app_info` 回读、全新干净下载 7/7 文件 SHA-256 核对、900 帧隔离启动冒烟（退出码 0、0 报错）及四语补丁说明（Event ID `737064457493021364`，无登录 HTTP 200 四语逐项匹配）均已验收。 [Steam 补丁说明](https://store.steampowered.com/news/app/5088120/view/737064457493021364) [正式版收据](../qa/battle_entry_timing_20261116/windows_steam_release_27310426.json)

@@ -28,10 +28,11 @@
 
 ## 活跃任务队列（Build `27310426` 后质量与重玩主线 `D0 → D4`）
 
-- [ ] **D0-A｜登记 Build `27310426` 双处存档来源与发布前防漏检**
+- [x] **D0-A｜登记 Build `27310426` 双处存档来源与发布前防漏检**
   - 前置依赖：无
   - 范围：在 `scripts/run_campaign_save_version.gd` 同时向 `APPROVED_WINDOWS_ORIGINS` 与 `classic_from_release` 登记 Build `27310426`（`content_version` + `split_engine_sha256`）；补齐发布收据与来源表一致性校验脚本，核验正例与错误身份负例（不改写原档）。
   - 验收：源码专项正/负例回归全绿，核对 `27310426`/`27290244`/`27252273` 兼容规则一致。
+  - 完成记录（2026-12-11）：已在 `scripts/run_campaign_save_version.gd` 双处登记 `BUILD_27310426_CONTENT` 与 `BUILD_27310426_SPLIT_ID`，新增 `tools/verify_save_origin_registry.py`（兼容完整与 sparse-checkout 仓库自动核对所有 `windows_steam_release_*.json` 及其 `split_engine_sha256` 公式与双处列表）；`verify_save_origin_registry.py` 通过（`checked_builds: ["27290244","27310426"]`, `approved_origins: 11`, `classic_releases: 9`），Godot 无头 `SaveVersion.resolve()` 18/18 PASS（0 报错，覆盖 27310426 八幕 + 经典 30 波、27290244、27252273 及 6 类错误身份负例拒绝）。**玩家体感检验**：防止 Build `27310426` 玩家升级至下个正式版时发生八幕战役中途档或经典 30 波档无法续玩的断档事故。
 
 - [ ] **D0-B｜修复 `campaign_controls_regression_qa.gd` ContinueFlow 异步假失败**
   - 前置依赖：无
