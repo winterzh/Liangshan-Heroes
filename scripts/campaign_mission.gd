@@ -194,11 +194,12 @@ func _on_language_changed(_locale: String) -> void:
 	# The status binding refreshes before this signal; mirror feedback for diagnostics.
 	if _feedback_active:
 		_feedback_text = _status.text
-	for action in actions.values():
+	for action_id in actions:
+		var action: Dictionary = actions[action_id]
 		if is_instance_valid(action.button):
 			var template := "无法办理 · %s" if action.has("blocked_reason") else "查看 · %s"
 			action.button.text = Localize.format_text(template, action.label)
-			action.button.tooltip_text = Localize.text(String(action.blocked_reason)) if action.has("blocked_reason") else Localize.format_text("定位现场；移动、攻击和交互均由玩家下令。建议人物：%s", _actor_labels(action.actors))
+			action.button.tooltip_text = Localize.text(String(action.blocked_reason)) if action.has("blocked_reason") else _locator_tooltip(action_id, action.actors)
 		if is_instance_valid(action.marker): action.marker.queue_redraw()
 
 func configure_campaign(core_text: String, goals: Array, contract_version := 1) -> void:
@@ -504,6 +505,15 @@ func enable_scrolling() -> void:
 	_scroll_content = _details
 
 
+func _locator_tooltip(action_id: String, actors: Array) -> String:
+	var level = battle.get("level")
+	if level != null and level.has_method("action_locator_hint") and not battle.hud.touch_ui:
+		var hint: String = level.action_locator_hint(action_id)
+		if not hint.is_empty():
+			return Localize.text(hint)
+	return Localize.format_text("定位现场；移动、攻击和交互均由玩家下令。建议人物：%s", _actor_labels(actors))
+
+
 func add_action(action_id: String, label: String, cell: Vector2i, actors: Array, duration := 1.0, reach := 96.0, click_reach := 48.0, show_button := true) -> void:
 	if actions.has(action_id):
 		return
@@ -563,7 +573,7 @@ func update_action_actors(action_id: String, actor_keys: Array) -> void:
 	action["actors"] = actor_keys
 	var button = action.get("button")
 	if is_instance_valid(button):
-		button.tooltip_text = Localize.format_text("定位现场；移动、攻击和交互均由玩家下令。建议人物：%s", _actor_labels(actor_keys))
+		button.tooltip_text = _locator_tooltip(action_id, actor_keys)
 	_refresh_marker_captions()
 
 func focus_action(action_id: String) -> bool:

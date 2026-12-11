@@ -11,6 +11,14 @@ const WINDUP_HEAVY := 0.85
 const WINDUP_RUSH := 0.80
 const GUARD_STANCE_SOURCE := 7292
 const ROAD_DRINK_BUTTON := "forest_road_drink"
+const ROAD_DRINK_LABELS := {
+	"drink_0": "去喝烈酒（攻击+20%）",
+	"drink_1": "去喝缓酒（减伤20%）",
+	"drink_2": "去喝醒神酒（冷却-20%）",
+	"drink_3": "去第四家（回复50生命）",
+}
+const DRINK_ROW_HINT := "左键定位这家酒望，右键派武松前往饮酒。"
+const NEXT_DRINK_HINT := "左键前往下一家。也可右键任务栏中的酒望，自选酒势。"
 const ROAD_PROVOKE_BUTTON := "forest_road_provoke"
 const SHI_CHEER_BUTTON := "forest_shi_cheer"
 const DUEL_FOOTWORK_STATUS := "盯紧蒋门神起手预警：用玉环步滑步躲开后，趁破绽贴身使出鸳鸯脚重创破招！"
@@ -775,16 +783,51 @@ func refresh_road_controls(b) -> void:
 		challenge.get_parent().move_child(challenge, 0)
 		changed = true
 	var drink: Button = b.mission.find_level_button(ROAD_DRINK_BUTTON)
-	if _next_road_drink().is_empty():
+	var next_id := _next_road_drink()
+	if next_id.is_empty():
 		if drink != null:
 			drink.get_parent().remove_child(drink)
 			drink.queue_free()
-	elif drink == null:
-		drink = b.mission.add_level_button(ROAD_DRINK_BUTTON, "去下一家饮酒", "派武松前往下一处未饮过的酒望切换酒势或集齐无三不过望。")
-		drink.get_parent().move_child(drink, 0)
-		changed = true
+	else:
+		var windows := OS.get_name() == "Windows"
+		var label: String = ROAD_DRINK_LABELS[next_id] if windows else "去下一家饮酒"
+		var hint := NEXT_DRINK_HINT if windows else "派武松前往下一处未饮过的酒望切换酒势或集齐无三不过望。"
+		if drink == null:
+			drink = b.mission.add_level_button(ROAD_DRINK_BUTTON, label, hint)
+			drink.get_parent().move_child(drink, 0)
+			changed = true
+		elif windows:
+			var descriptor: Dictionary = drink.get_meta(b.mission.PRESENTATION_META)
+			descriptor.label = label
+			descriptor.tooltip = hint
+			Localize.bind_text(drink, label)
+			Localize.bind_text(drink, hint, &"tooltip_text")
+		if windows:
+			for id in ROAD_DRINK_LABELS:
+				var action: Dictionary = b.mission.actions.get(id, {})
+				var row: Button = action.get("button")
+				if not is_instance_valid(row) or action.done:
+					continue
+				if not action.has("blocked_reason"):
+					row.tooltip_text = Localize.text(DRINK_ROW_HINT)
+				var handler := _on_drink_row_input.bind(b, id, row)
+				if not row.gui_input.is_connected(handler):
+					row.gui_input.connect(handler)
 	if changed:
 		b.mission.reveal_primary_level_button()
+
+
+func action_locator_hint(action_id: String) -> String:
+	return DRINK_ROW_HINT if st == ROAD and OS.get_name() == "Windows" and ROAD_DRINK_LABELS.has(action_id) else ""
+
+
+func _on_drink_row_input(event: InputEvent, b, id: String, row: Button) -> void:
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_RIGHT:
+		return
+	row.accept_event()
+	if event.pressed and not row.disabled and not row.get_tree().paused and st == ROAD \
+			and b.phase == b.Phase.FIGHT and b._gameplay_rng_issue.is_empty():
+		_order_task(b, wu, id, "武松正前往选定的酒望。")
 
 
 func _has_task_order(b, actor: Unit, action_id: String) -> bool:

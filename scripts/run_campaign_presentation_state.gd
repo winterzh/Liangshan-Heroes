@@ -183,6 +183,15 @@ func _signals_valid(node: Node, source: Variant, prototype: Node, registry: Dict
 			if not callback.is_valid(): return false
 			var signal_name := str(signal_info.name)
 			_signal_issue = "%s -> %s.%s flags=%s mission=%s localize=%s native=%s" % [signal_name, target.get_class() if target != null else "null", callback.get_method(), row.flags, target == source, target == Localize, native.keys()]
+			if signal_name == "gui_input" and int(row.flags) == 0 and node is Button and node.get_parent() == source._buttons:
+				var descriptor: Dictionary = node.get_meta(Mission.PRESENTATION_META, {})
+				var id: String = descriptor.get("action_id", "")
+				if descriptor.get("kind") == "action" and id in ["drink_0", "drink_1", "drink_2", "drink_3"] \
+						and source.actions.get(id, {}).get("button") == node and target == source.battle.get("level") \
+						and target != null and target.has_method("_on_drink_row_input") and target.id() == "level7" \
+						and callback.get_method() == &"_on_drink_row_input" and callback.get_unbound_arguments_count() == 0 \
+						and callback.get_bound_arguments() == [source.battle, id, node]:
+					continue
 			if target == source:
 				if signal_name == "pressed" and int(row.flags) == 0 and node.has_meta(Mission.PRESENTATION_META) and callback == _callback(node.get_meta(Mission.PRESENTATION_META), source): continue
 				if node == source._toggle and signal_name == "toggled" and int(row.flags) == 0 and callback == Callable(source, "_set_expanded"): continue

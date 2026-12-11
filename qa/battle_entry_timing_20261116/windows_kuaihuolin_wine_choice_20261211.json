@@ -1,0 +1,929 @@
+{
+  "platform": "Windows x64, Godot 4.6.3, 1280x720, Vulkan Forward+",
+  "scope": "Offline packaged gameplay with OS-isolated desktop and user data. UI input drove tavern orders, pause-save and Continue. Negative case adds one mismatched runtime binding. No Steam Cloud or networked account exercise.",
+  "stock_build": 27290244,
+  "stock_download_receipt": "windows_steam_release_27290244.json",
+  "stock_depot_manifest": "5812992227439895222",
+  "stock_pck_sha256": "fc6868b2eb99065de4088cd4376d0dc2833592304174f61d04a5acaada79379c",
+  "candidate_base": "1cb7566a347174280a38a79ec9b4e06ba78241b4",
+  "candidate_files": {
+    "GODOTSTEAM_LICENSE.txt": {
+      "bytes": 1110,
+      "sha256": "4b72012dba000de1e0b4c0183e5ed99f4fe8e949f50e570442f692ce3995bae2"
+    },
+    "LiangshanHeroes.exe": {
+      "bytes": 104886784,
+      "sha256": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4"
+    },
+    "LiangshanHeroes.pck": {
+      "bytes": 1399448872,
+      "sha256": "bd699e594f9860fb9a9e7aa3ad16dc647635944e1e0ce713260ce59588b69bb0"
+    },
+    "libgodotsteam.windows.template_release.x86_64.dll": {
+      "bytes": 3961344,
+      "sha256": "b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26"
+    },
+    "steam_api64.dll": {
+      "bytes": 319128,
+      "sha256": "8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c"
+    },
+    "steam_stats_reader.dll": {
+      "bytes": 393728,
+      "sha256": "5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517"
+    },
+    "STEAM_STATS_READER_GODOT_CPP_LICENSE.txt": {
+      "bytes": 1093,
+      "sha256": "26a5b210d90760156ce886267ce9df235787dcc6cebfd7ecd95ef5b6fdcc95bf"
+    }
+  },
+  "runtime_sources": {
+    "scripts/run_campaign_presentation_state.gd": "27fa0276dd513dd1e4f0dcdb43529a531d8191b028c0209f170e9e58a01031d8",
+    "scripts/levels/level7_kuaihuolin_short.gd": "8b32f79457e242e30029a534736d042e07d6d9050054a3fd343c595b4871c8c9",
+    "scripts/campaign_mission.gd": "9e373230bcdb94dc56e194500d33d4679b2e95643cf7bfbb6137a3972e1d5d4d",
+    "assets/localization/en.json": "1221b93e2a2992040f304a06697751f8ed56f2905aadcff4fa9b08d40b26772c",
+    "assets/localization/zh_TW.json": "b20b76be70a766461efb6b7d3d68a782d9f280a205bc5cd47381973be7c7e4b2",
+    "assets/localization/ja.json": "75e7404253b312a2c4fbd16bf5ad805639750cc33f8fa9f06729a97d0200eee9",
+    "assets/localization/ko.json": "56df06ee64ee5c2921507b628d4185e962417baeb4c06ae83253f73a606c61dd",
+    "assets/localization/ru.json": "f190429f0b13540482b6f3997191bbed96baadab4d0110e14ffaef293f852757",
+    "assets/localization/de.json": "9739b2aa4c57fdad22c79b6f44caca0dada20187e1a694ccdcec944ddd412d67",
+    "assets/localization/es.json": "33ea93c356dcc48ddc92448e07af747f359eeb84456c9c8001954109838a5743"
+  },
+  "build_steps": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 12.413
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 28.649
+    }
+  ],
+  "cases": {
+    "packaged_stock_act3_wine_seed": {
+      "first_label": "去下一家饮酒",
+      "ordered": false,
+      "slot": "50ab78eeba94e77c703bdba662953c9f13229718dac43196b4e55dda7d0cf4fb",
+      "checks": [
+        {
+          "detail": "",
+          "passed": true,
+          "test": "menu ready"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available map_click"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available node_click"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available open_briefing"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "correct visible briefing"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available sortie_click"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "battle installed"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available opening_step_1"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "battle accepts player input"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "correct mission"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available show_objectives"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available locate_guard_tavern"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "left click locates without ordering a drink"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "chosen row is inside visible mission scroll"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available save_exit"
+        },
+        {
+          "detail": "",
+          "passed": true,
+          "test": "stock road save written"
+        }
+      ]
+    },
+    "packaged_new_act3_wine_verified_labels_fresh": {
+      "first_label": "去喝烈酒（攻击+20%）",
+      "ordered": true,
+      "guard": [
+        1,
+        "guard",
+        "{ 7292: { \"amount\": 0.2, \"t\": 998.983333333333 } }",
+        30.0,
+        "(765.4676, 761.0302)",
+        "(464.0, 624.0)",
+        "drink_0",
+        "去喝烈酒（攻击+20%）"
+      ],
+      "fierce": [
+        2,
+        "fierce",
+        "{  }",
+        36.0,
+        "(570.6116, 596.0745)",
+        "(464.0, 624.0)",
+        "drink_2",
+        "去喝醒神酒（冷却-20%）"
+      ],
+      "all": [
+        4,
+        "agile",
+        "{  }",
+        30.0,
+        "(1343.868, 724.5293)",
+        "(464.0, 624.0)",
+        "",
+        "gone"
+      ],
+      "checks": [
+        {
+          "detail": "",
+          "passed": true,
+          "test": "menu ready"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available map_click"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available node_click"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available open_briefing"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "correct visible briefing"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available sortie_click"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "battle installed"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available opening_step_1"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "battle accepts player input"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "correct mission"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available show_objectives"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available locate_guard_tavern"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "left click locates without ordering a drink"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "chosen row is inside visible mission scroll"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "right click orders specifically the guard wine without immediate effect"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "repeated order preserves movement intent"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "physically arrives at chosen second stop"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "guard wine obtained first; correct reduction and original stop available"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in zh_CN"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in zh_TW"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in en"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in ja"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in ko"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in ru"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in de"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in es"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "all eight next labels distinct"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available normal_next"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next still goes back to unvisited first stop"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "fierce replaces guard, grants attack and displays upcoming agile wine"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available drink_2"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "arrived at tavern 3"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "fourth tavern advertises heal"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available drink_3"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "arrived at tavern 4"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "all four complete and next button retired"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "campaign preferences durable"
+        }
+      ]
+    },
+    "packaged_new_act3_wine_verified_labels_restore": {
+      "first_label": "去喝烈酒（攻击+20%）",
+      "ordered": true,
+      "slot": "50ab78eeba94e77c703bdba662953c9f13229718dac43196b4e55dda7d0cf4fb",
+      "guard": [
+        1,
+        "guard",
+        "{ 7292: { \"amount\": 0.2, \"t\": 998.983333333333 } }",
+        30.0,
+        "(765.4676, 761.0302)",
+        "(464.0, 624.0)",
+        "drink_0",
+        "去喝烈酒（攻击+20%）"
+      ],
+      "fierce": [
+        2,
+        "fierce",
+        "{  }",
+        36.0,
+        "(570.6116, 596.0745)",
+        "(464.0, 624.0)",
+        "drink_2",
+        "去喝醒神酒（冷却-20%）"
+      ],
+      "all": [
+        4,
+        "agile",
+        "{  }",
+        30.0,
+        "(1343.868, 724.5293)",
+        "(464.0, 624.0)",
+        "",
+        "gone"
+      ],
+      "checks": [
+        {
+          "detail": "",
+          "passed": true,
+          "test": "menu ready"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "old road slot is present"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available continue_old_road"
+        },
+        {
+          "detail": "",
+          "passed": true,
+          "test": "old road continued"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "restored into road"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "restored primary label upgraded"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available locate_guard_tavern"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "left click locates without ordering a drink"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "chosen row is inside visible mission scroll"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "right click orders specifically the guard wine without immediate effect"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "repeated order preserves movement intent"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "physically arrives at chosen second stop"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "guard wine obtained first; correct reduction and original stop available"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in zh_CN"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in zh_TW"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in en"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in ja"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in ko"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in ru"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in de"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next wine label and shortcuts in es"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "all eight next labels distinct"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available normal_next"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "next still goes back to unvisited first stop"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "fierce replaces guard, grants attack and displays upcoming agile wine"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available drink_2"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "arrived at tavern 3"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "fourth tavern advertises heal"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available drink_3"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "arrived at tavern 4"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "all four complete and next button retired"
+        }
+      ]
+    },
+    "packaged_new_act3_wine_verified_pass2_mid_seed": {
+      "first_label": "去喝烈酒（攻击+20%）",
+      "ordered": true,
+      "slot": "ae48385e688ed61af65b9afefde56fef3ba583084c823fe1616fc2b47fed6c64",
+      "guard": [
+        1,
+        "guard",
+        "{ 7292: { \"amount\": 0.2, \"t\": 998.983333333333 } }",
+        30.0,
+        "(765.4676, 761.0302)",
+        "(464.0, 624.0)",
+        "drink_0",
+        "去喝烈酒（攻击+20%）"
+      ],
+      "checks": [
+        {
+          "detail": "",
+          "passed": true,
+          "test": "menu ready"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available map_click"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available node_click"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available open_briefing"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "correct visible briefing"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available sortie_click"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "battle installed"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available opening_step_1"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "battle accepts player input"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "correct mission"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available show_objectives"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available locate_guard_tavern"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "left click locates without ordering a drink"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "chosen row is inside visible mission scroll"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "right click orders specifically the guard wine without immediate effect"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "repeated order preserves movement intent"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "physically arrives at chosen second stop"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "guard wine obtained first; correct reduction and original stop available"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available save_exit"
+        },
+        {
+          "detail": "",
+          "passed": true,
+          "test": "road save written"
+        }
+      ]
+    },
+    "packaged_new_act3_wine_verified_pass2_mid_restore": {
+      "slot": "ae48385e688ed61af65b9afefde56fef3ba583084c823fe1616fc2b47fed6c64",
+      "checks": [
+        {
+          "detail": "",
+          "passed": true,
+          "test": "menu ready"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "old road slot is present"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available continue_old_road"
+        },
+        {
+          "detail": "",
+          "passed": true,
+          "test": "old road continued"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "restored into road"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "restored primary label upgraded"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "out-of-order guard stance and unvisited first tavern survive restart"
+        },
+        {
+          "detail": [
+            "(248.0, 536.5)",
+            58,
+            788.0
+          ],
+          "passed": true,
+          "test": "selected row is visible after scrolling the restored list"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "right click after restart changes to agile and leaves first wine untouched"
+        }
+      ]
+    },
+    "packaged_counter_verified2_restore": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock counter checkpoint exists",
+          "detail": "64146c9d155fd50f6c08f334a20c21e851eebf1f7cc7598b1c0e5e99611efc2a",
+          "passed": true
+        },
+        {
+          "check": "candidate Continue is visible",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "clicked Continue",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "candidate continued stock checkpoint",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "continued stock Kuaihuolin battle",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "original opening time and kick cooldown restored",
+          "detail": {
+            "counter_in_range": true,
+            "counter_radius": 88.0,
+            "counter_slot": 0,
+            "footwork": false,
+            "fraction": 1.0,
+            "in_range": true,
+            "kick_cooldown": 5.0,
+            "position": "(1616.0, 656.0)",
+            "remaining": 2.4
+          },
+          "passed": true
+        },
+        {
+          "check": "restored battle now directs player to usable punch",
+          "detail": "破绽 2.4秒 · Q 迎面直拳反击",
+          "passed": true
+        },
+        {
+          "check": "candidate kept existing stock checkpoint bytes",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "player can execute the advertised counter after resume",
+          "detail": {
+            "casting": true,
+            "counter_delta": 1,
+            "damage": 47.6,
+            "paused": false
+          },
+          "passed": true
+        }
+      ]
+    },
+    "packaged_new_act3_wine_verified_privatecopy_invalid_seed": {
+      "first_label": "去喝烈酒（攻击+20%）",
+      "ordered": true,
+      "slot": "0000000000000000000000000000000000000000000000000000000000000000",
+      "guard": [
+        1,
+        "guard",
+        "{ 7292: { \"amount\": 0.2, \"t\": 998.983333333333 } }",
+        30.0,
+        "(765.4676, 761.0302)",
+        "(464.0, 624.0)",
+        "drink_0",
+        "去喝烈酒（攻击+20%）"
+      ],
+      "checks": [
+        {
+          "detail": "",
+          "passed": true,
+          "test": "menu ready"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available map_click"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available node_click"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available open_briefing"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "correct visible briefing"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available sortie_click"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "battle installed"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available opening_step_1"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "battle accepts player input"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "correct mission"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available show_objectives"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available locate_guard_tavern"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "left click locates without ordering a drink"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "chosen row is inside visible mission scroll"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "right click orders specifically the guard wine without immediate effect"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "repeated order preserves movement intent"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "physically arrives at chosen second stop"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "guard wine obtained first; correct reduction and original stop available"
+        },
+        {
+          "detail": null,
+          "passed": true,
+          "test": "on-screen available save_exit"
+        },
+        {
+          "detail": "PRESENTATION_EXTRA_SIGNAL",
+          "passed": true,
+          "test": "mismatched tavern binding rejected"
+        }
+      ]
+    }
+  },
+  "test_conditions": [
+    "The new-game save seed used an initially empty isolated slot. Replacing a previously occupied slot from a new campaign was not verified in this run.",
+    "An overlapping launch on shared test package hard links hit SPLIT_PACK_CHANGED_RESTART. The affected tests were repeated against separate byte-identical package copies.",
+    "The receipt records final package runs. A normal campaign UI click into the objective list and scrolling precede selection of a row that is outside the visible list."
+  ]
+}
