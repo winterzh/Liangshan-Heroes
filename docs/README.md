@@ -4,7 +4,8 @@
 
 | 需要的信息 | 入口 |
 | --- | --- |
-| 现行战役重塑总计划（2026-12-10） | [八幕战役重塑总计划](CAMPAIGN_REWORK_PLAN_20261210.md) · [执行队列](NIGHTLY_QUEUE.md) |
+| 现行后续开发总计划（Build 27310426 后，2026-12-11） | [后续开发总计划](NEXT_STAGE_PLAN_20261211.md) · [执行队列](NIGHTLY_QUEUE.md) |
+| 历史八幕战役重塑计划（已收官，2026-12-10） | [八幕战役重塑总计划](CAMPAIGN_REWORK_PLAN_20261210.md) |
 | 当前版本、已交付与未完成项 | [项目总览](PROJECT_STATUS.md) |
 | 下一步与完整验收条件 | [开发计划](DEVELOPMENT_PLAN.md) |
 | 启动、换机、Godot路径与Git同步 | [源码设置](SOURCE_SETUP.md) |

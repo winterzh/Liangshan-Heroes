@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Build 27310426 后六周质量与重玩总计划落盘（D0 → D4）
+
+经两轮 ChatGPT（6 Pro）协同制作人评审并经用户批准，已将下阶段总计划写入 [NEXT_STAGE_PLAN_20261211.md](NEXT_STAGE_PLAN_20261211.md)，并将 [NIGHTLY_QUEUE.md](NIGHTLY_QUEUE.md) 切换为 `D0 → D4` 共 12 条原子队列（聚焦发版安全与线上缺陷止血、跨幕战前简报与情境提示、音频品质工程与授权台账、冻结候选全检与独占长测、单张 8 波止损挑战样板；严格执行 A1/A2/B 三级验收与 `1280×720` 真 Vulkan 8 语 UI/美术直审）。
+
 ## 2026-12-11 Windows Steam 正式版（Build 27310426）
 
 本轮已合并 `codex/sync-20260905-stable` 至 `main` 并上线 Steam Windows `default` Build `27310426`（清单 `2202650356560569256`，四语公告 Event ID `737064457493021364`）。下轮继续开发前需将 Build `27310426` 的 `content_version` 与 `split_engine_sha256` 成对登记入 `scripts/run_campaign_save_version.gd`，随后按需恢复排查第三幕立即出征首样本超 800 毫秒的两段耗时。 [Steam 补丁说明](https://store.steampowered.com/news/app/5088120/view/737064457493021364) [正式版收据](../qa/battle_entry_timing_20261116/windows_steam_release_27310426.json)
