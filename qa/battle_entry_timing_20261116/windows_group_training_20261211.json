@@ -1,0 +1,505 @@
+{
+  "date_local": "2026-12-11",
+  "base_commit": "7441481ed2c44b8d8f27e4f4ec91f8859410b7ac",
+  "scope": "Windows Classic 30 multi-building training, dispatch priority and stock continuation",
+  "method": {
+    "environment": "Frozen Windows EXE/PCK, Vulkan Forward+, 1280×720, isolated Win32 desktop and offline profiles",
+    "entry": "Ordinary menu, defense picker, Classic 30, real paid barracks placement. Building completion, funds, exit-stall flag and remaining queue clocks were staged to isolate dispatch choices.",
+    "baseline": "With the active barracks studying Tech Weapon and a second idle barracks selected, the live button showed available but neither barracks received the order. Shift issued one order, and the shorter list won over the list with the earlier estimated finish.",
+    "candidate": "Ran ordinary mouse, Shift mouse, Shift training key, mixed Hall/barracks selection, construction research, blocked exit priority, population and partial wallet. Group totals and Shift tooltips were checked in eight languages. Both new production orders finished via the native simulation.",
+    "continuation": "Public Windows Steam Build 27290244 saved a spearman in training with two barracks selected via the normal pause-menu path. The exact slot restored the same existing order. Shift appended one broadswordsman at each barracks."
+  },
+  "production_source_hashes": {
+    "scripts/battle.gd": "c0bfe4fa63367f049cdd9b37a1800153b1eed79b4a7f6c56080b6fefca89e254",
+    "scripts/hud.gd": "e38c03e43ce70b367d0da9fdc1fac235820d647b328b9dc9c9f7172cf4539a26",
+    "assets/localization/de.json": "eb98482f7f633e47083086711f10d2501a057b9fe7a2d736e7be64e245561002",
+    "assets/localization/en.json": "a8fdc0019a434fc9e83c51e7d117b39a40c36560c8e67d1dc37e4c236f675127",
+    "assets/localization/es.json": "88f546587c89202312ef6913d397c8e25893a8e11d18387aa38c545540ae3e35",
+    "assets/localization/ja.json": "e8078bb88c6e80005db9a150effdc7b344ffe469456c6698fe5e2adf0362a846",
+    "assets/localization/ko.json": "c8632beec8b02ccb309311083e1f63dd02be467bc24c1ab74874ceff61bf4345",
+    "assets/localization/ru.json": "5181e9b4534ce58a7af3031fb836ab2d55e6d65b4fe1af0c39bfaf1d33c9f453",
+    "assets/localization/zh_TW.json": "88c30e4e6efe7b99826c264d46a4fb349b06a9bf5a631e798eb9e2551561f9b1"
+  },
+  "package_hashes": {
+    "baseline": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "643db01ed29ae7ebba0bf841abaa7c9f3b56c7d4788103a2434e97c0eb34b7a9"
+    },
+    "candidate": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "63d2c004f89ac8f4724d8238e6d23b0575293ae746449e304949c02757c4fb67"
+    },
+    "steam_27290244": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "fc6868b2eb99065de4088cd4376d0dc2833592304174f61d04a5acaada79379c"
+    }
+  },
+  "candidate_import_and_export": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 12.209
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "errors": [],
+      "seconds": 36.934
+    }
+  ],
+  "checkpoint_sha256": "a764673306f630f6e8c5ea0c9d7396c050aa2f3c38883e3dbdacc7299e93bbcb",
+  "native_render_sha256": "b7c16a9f912994731ef6f83678ce9cfbd871cb7e67ff4be4ff79c5fb5314d7bf",
+  "runs": {
+    "baseline": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "two paid barracks entered production state",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "started licensed weapons research in active barracks",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "training button is available despite active barracks researching",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "same ordinary training command delivered through the command card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "ordinary click routes to sole available barracks only on candidate",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "ordinary click pays exactly one unit if it was queued",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Shift mouse trains in both selected matching barracks only in candidate",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Shift mouse pays real per-unit costs",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Shift with the remappable training hotkey follows the same path",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "ordinary click chooses shorter remaining time even with more queued jobs",
+          "detail": {
+            "active_jobs": [
+              "liang_qiang",
+              "liang_gong"
+            ],
+            "other_head_seconds": 0.15,
+            "other_jobs": [
+              "liang_dao",
+              "liang_dao"
+            ]
+          },
+          "passed": true
+        }
+      ],
+      "mode": "baseline_training",
+      "passed": true
+    },
+    "candidate": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "two paid barracks entered production state",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "started licensed weapons research in active barracks",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "training button is available despite active barracks researching",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "same ordinary training command delivered through the command card",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "ordinary click routes to sole available barracks only on candidate",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "ordinary click pays exactly one unit if it was queued",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Shift mouse trains in both selected matching barracks only in candidate",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Shift mouse pays real per-unit costs",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "HUD reports the actual aggregate across matching producers",
+          "detail": "2 座同类建筑 · 已排队 2 名",
+          "passed": true
+        },
+        {
+          "check": "localized batch tooltip and group total zh_CN",
+          "detail": {
+            "group": "2 座同类建筑 · 已排队 2 名",
+            "tooltip": "Shift 点击 · 同类建筑各训练一名"
+          },
+          "passed": true
+        },
+        {
+          "check": "localized batch tooltip and group total zh_TW",
+          "detail": {
+            "group": "2 座同類建築 · 已排隊 2 名",
+            "tooltip": "按住 Shift 點擊：同類建築各訓練一名"
+          },
+          "passed": true
+        },
+        {
+          "check": "localized batch tooltip and group total en",
+          "detail": {
+            "group": "2 matching buildings · 2 queued",
+            "tooltip": "Shift-click to train one at each selected building of this type"
+          },
+          "passed": true
+        },
+        {
+          "check": "localized batch tooltip and group total ja",
+          "detail": {
+            "group": "同種施設 2 棟 · 訓練待ち 2 体",
+            "tooltip": "Shift＋クリックで選択中の同種施設に1体ずつ追加"
+          },
+          "passed": true
+        },
+        {
+          "check": "localized batch tooltip and group total ko",
+          "detail": {
+            "group": "같은 종류의 건물 2곳 · 대기 2명",
+            "tooltip": "Shift+클릭으로 선택한 같은 종류의 건물마다 1명 훈련"
+          },
+          "passed": true
+        },
+        {
+          "check": "localized batch tooltip and group total ru",
+          "detail": {
+            "group": "Зданий этого типа: 2 · В очереди: 2",
+            "tooltip": "Shift+щелчок ставит по бойцу в очередь в каждом выбранном здании этого типа"
+          },
+          "passed": true
+        },
+        {
+          "check": "localized batch tooltip and group total de",
+          "detail": {
+            "group": "2 Gebäude desselben Typs · 2 in der Warteschlange",
+            "tooltip": "Umschalt-Klick bildet je eine Einheit pro ausgewähltem Gebäude dieses Typs aus"
+          },
+          "passed": true
+        },
+        {
+          "check": "localized batch tooltip and group total es",
+          "detail": {
+            "group": "2 edificios del mismo tipo · 2 en cola",
+            "tooltip": "Mayús + clic para entrenar una unidad en cada edificio seleccionado de este tipo"
+          },
+          "passed": true
+        },
+        {
+          "check": "Shift with the remappable training hotkey follows the same path",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "ordinary click chooses shorter remaining time even with more queued jobs",
+          "detail": {
+            "active_jobs": [
+              "liang_qiang"
+            ],
+            "other_head_seconds": 0.15,
+            "other_jobs": [
+              "liang_dao",
+              "liang_dao",
+              "liang_gong"
+            ]
+          },
+          "passed": true
+        },
+        {
+          "check": "unclear exit loses priority to a normally producing barracks",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "with one unit of resources only one order is placed",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "partial batch feedback shows the real success count",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "population reservation stops the second order",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "Shift on a single hero command only queues one copy",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "existing group rally still applies to both selected barracks",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "both paid orders spawn normal units from their barracks",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "packaged_training",
+      "passed": true
+    },
+    "steam_27290244_seed": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "opened defense picker",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "selected classic 30 waves",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "battle reached",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "classic 30 identity",
+          "detail": {
+            "level_id": "",
+            "mode": "defense",
+            "waves": 30
+          },
+          "passed": true
+        },
+        {
+          "check": "normal combat phase",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "public stock build has two paid barracks",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock training command creates a paid queue item",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "pressed Save and Exit on stock build",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "stock Save and Exit completed",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "stock checkpoint parses",
+          "detail": "a764673306f630f6e8c5ea0c9d7396c050aa2f3c38883e3dbdacc7299e93bbcb",
+          "passed": true
+        }
+      ],
+      "mode": "stock_training_seed",
+      "passed": true
+    },
+    "steam_27290244_continue": {
+      "checks": [
+        {
+          "check": "startup",
+          "detail": {
+            "ok": true,
+            "progress_recovered": 0,
+            "settlement_authorized": false,
+            "startup_checked": true
+          },
+          "passed": true
+        },
+        {
+          "check": "stock production checkpoint exists",
+          "detail": "a764673306f630f6e8c5ea0c9d7396c050aa2f3c38883e3dbdacc7299e93bbcb",
+          "passed": true
+        },
+        {
+          "check": "candidate Continue is visible and usable",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "clicked normal Continue button",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "candidate continued the stock slot",
+          "detail": "",
+          "passed": true
+        },
+        {
+          "check": "stock checkpoint bytes still unchanged",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "restored selection and in-progress order",
+          "detail": null,
+          "passed": true
+        },
+        {
+          "check": "new batch option follows restored buildings' existing queues",
+          "detail": null,
+          "passed": true
+        }
+      ],
+      "mode": "packaged_training_restore",
+      "passed": true
+    }
+  }
+}

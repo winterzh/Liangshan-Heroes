@@ -1,5 +1,9 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-11 Windows 多兵营训练与分派
+
+经典 30 波补兵已复验普通命令优先最快出兵和 Shift 批量训练。训练会按实际余额和人口限制下单，战报显示有多少座成功接单。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_group_training_20261211.json)
+
 ## 2026-12-11 Windows 取消施工与防误拆
 
 经典 30 波建造和集结操作已复验。取消施工释放占地并完整退款，排队中的其他工地继续按顺序建造。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_explicit_construction_cancel_20261211.json)

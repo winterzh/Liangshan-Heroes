@@ -2687,7 +2687,15 @@ func _refresh_panel() -> void:
 			_info_stats.text = ""
 		elif prim.setup_def.has("produces"):
 			var q: int = prim._train_queue.size()
-			if q > 0:
+			var producers: Array[Unit] = []
+			if multi and not touch_ui and OS.has_feature("windows"):
+				producers = battle._selected_producers_for(prim)
+			if producers.size() > 1:
+				var queued := 0
+				for producer in producers:
+					queued += producer._train_queue.size()
+				_info_stats.text = Localize.format_text("%d 座同类建筑 · 已排队 %d 名", [producers.size(), queued])
+			elif q > 0:
 				_info_stats.text = Localize.format_text("队列 %d · %s，请清开出口", [q,prim.production_wait_label()]) if prim.production_blocked else Localize.format_text("队列 %d · 剩 %d 秒 · 右键设集结点", [q, int(ceil(prim._train_t))])
 			else:
 				_info_stats.text = Localize.text("右键水面设集结点 · 留出下水口") if bool(prim.setup_def.get("requires_shore",false)) else Localize.text("右键设集结点 · 资源上=自动采")
@@ -3751,7 +3759,7 @@ class CmdButton extends Control:
 		var sub := Localize.text(String(spec.get("sub", "")))
 		if sub == "":
 			match kind:
-				"train": sub = Localize.text("左键训练（Shift 排队）")
+				"train": sub = Localize.text("左键训练")
 				"build": sub = Localize.text("左键选址放置")
 				"research": sub = Localize.text("左键研究科技")
 				"trade": sub = Localize.text("左键交易")
@@ -3762,6 +3770,11 @@ class CmdButton extends Control:
 			foot = Localize.format_text("花费　金 %d　木 %d", [cg, cw])
 		# 点将悬浮卡：训练英雄时附上该英雄 4 技能速览（名字·kind·一句说明），点将前先看清 kit
 		if kind == "train":
+			var key := String(spec.get("key", ""))
+			var source = spec.get("bld")
+			if not hud.touch_ui and is_instance_valid(source) and hud.battle._can_batch_train(key) \
+					and hud.battle._selected_producers_for(source, key).size() > 1:
+				sub = Localize.text("Shift 点击 · 同类建筑各训练一名")
 			var blocked := _blocked_reason()
 			if blocked != "":
 				foot += ("\n" if foot != "" else "") + Localize.text(blocked)
@@ -3968,12 +3981,12 @@ class CmdButton extends Control:
 			draw_string(f, Vector2(size.x - 14, 15), keyc, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("ffe9a8"))
 		draw_rect(Rect2(Vector2.ZERO, size), accent if aff else Color(0.4, 0.32, 0.24), false, 1.5)
 
-	func _execute() -> void:
+	func _execute(batch_requested := false) -> void:
 		if hud == null or hud.battle == null:
 			return
 		var kind := String(spec.get("kind", "build"))
 		if kind == "train":
-			hud.battle.queue_train_multi(spec.get("bld", null), String(spec.get("key", "")))
+			hud.battle.queue_train_multi(spec.get("bld", null), String(spec.get("key", "")), batch_requested)
 		elif kind == "research":
 			hud.battle.queue_research(spec.get("bld", null), String(spec.get("key", "")))
 			hud.refresh_command()
@@ -4012,7 +4025,7 @@ class CmdButton extends Control:
 		var is_btn: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT
 		if hud == null or not hud.touch_ui:
 			if is_btn and event.pressed:   # 桌面：按下即执行（hover 出说明；建造/陷阱随后点地图）
-				_execute()
+				_execute(event.shift_pressed)
 			if is_btn:
 				accept_event()
 			return

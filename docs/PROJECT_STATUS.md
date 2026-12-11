@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-11 Windows 多兵营训练与分派
+
+Windows 经典 30 波多兵营训练已实测。修正了当前兵营研究时绿色训练按钮却无法下单的问题，并验证两兵营批量下单、出兵和正式版旧档续玩。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_group_training_20261211.json)
+
 ## 2026-12-11 Windows 取消施工与防误拆
 
 Windows 候选已复验施工防误拆、显式退款和排队工地撤单。正式版在建民居可继续并弹出新的工地命令卡。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_explicit_construction_cancel_20261211.json)

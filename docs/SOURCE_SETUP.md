@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-11 Windows 多兵营训练与分派
+
+普通训练按预计剩余生产时间选择同类建筑，队列分派和批量训练继续使用 现有训练校验与付费流程。Shift 由 Windows 键鼠传入，每座可用建筑分别下单，存档继续采用原来各建筑自己的生产队列。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_group_training_20261211.json)
+
 ## 2026-12-11 Windows 取消施工与防误拆
 
 Windows 取消施工通过已选工地的命令卡或现有 Delete 操作。右键入口仍支持工人续建与生产建筑设集结点。公用取消逻辑移除被撤工地对应的排队建造命令，存档格式沿用现有结构。 [Windows 验收](../qa/battle_entry_timing_20261116/windows_explicit_construction_cancel_20261211.json)

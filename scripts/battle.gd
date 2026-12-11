@@ -2217,33 +2217,61 @@ func train_time_for(key: String) -> float:
 	return float(_defs.get(key, {}).get("train_time", 12.0))
 
 
-## 多生产建筑同选：从同类建筑里挑最短队列下单，形成 SC2 式宏操作；单建筑退回原逻辑。
-func queue_train_multi(bld: Unit, key: String) -> void:
+## 普通下单交给预计最快完工的建筑。桌面 Shift 批量时，每座可生产建筑排一名。
+func queue_train_multi(bld: Unit, key: String, batch_requested := false) -> void:
 	if not _gameplay_rng_issue.is_empty(): return
-	var pool := _selected_producers_for(bld, key)
-	if pool.size() <= 1:
+	var group := _selected_producers_for(bld, key)
+	var available := group.filter(func(candidate: Unit) -> bool: return _train_block_reason(candidate, key).is_empty())
+	if available.is_empty():
 		queue_train(bld, key)
 		return
-	pool = pool.filter(func(candidate: Unit) -> bool: return _train_block_reason(candidate, key).is_empty())
-	if pool.is_empty():
-		queue_train(bld, key)
+	available.sort_custom(_producer_finishes_first)
+	if not batch_requested or group.size() <= 1 or not _can_batch_train(key):
+		queue_train(available[0], key)
 		return
-	pool.sort_custom(func(a: Unit, b: Unit) -> bool:
-		if a._train_queue.size() == b._train_queue.size():
-			return a.entity_id < b.entity_id
-		return a._train_queue.size() < b._train_queue.size())
-	queue_train(pool[0], key)
+	var count := 0
+	for candidate: Unit in available:
+		# Each order rechecks shared population and resources after earlier orders.
+		if not queue_train(candidate, key, false):
+			break
+		count += 1
+	if count == 0:
+		return
+	var name := Localize.text(String(_defs[key].get("name", key)))
+	msg(Localize.format_text("%s · 已安排 %d/%d 座生产", [name, count, group.size()]), 2.0)
+	Sfx.play("click")
 
 
-func _selected_producers_for(bld: Unit, key: String) -> Array:
-	if bld == null or not is_instance_valid(bld):
-		return []
-	var out: Array = []
-	for u in selection:
-		if not (is_instance_valid(u) and u.is_building and not u.is_constructing and u._research_key == "" \
+func _producer_finishes_first(a: Unit, b: Unit) -> bool:
+	if a.production_blocked != b.production_blocked:
+		return not a.production_blocked
+	var wait_a := _queued_training_seconds(a)
+	var wait_b := _queued_training_seconds(b)
+	return wait_a < wait_b or (wait_a == wait_b and a.entity_id < b.entity_id)
+
+
+func _queued_training_seconds(bld: Unit) -> float:
+	if bld._train_queue.is_empty():
+		return 0.0
+	var seconds := bld._train_t
+	for index in range(1, bld._train_queue.size()):
+		seconds += train_time_for(bld._train_queue[index])
+	return seconds
+
+
+func _can_batch_train(key: String) -> bool:
+	return OS.has_feature("windows") and not _touch_mode and not bool(_defs.get(key, {}).get("hero_trainable", false))
+
+
+func _selected_producers_for(bld: Unit, key := "") -> Array[Unit]:
+	var out: Array[Unit] = []
+	if not is_instance_valid(bld):
+		return out
+	for u: Unit in selection:
+		if not (is_instance_valid(u) and u.is_building and u.hp > 0.0 and not u.is_constructing \
 				and u.faction == bld.faction and u.key == bld.key):
 			continue
-		if key in _trainable_keys(u):
+		if key.is_empty() or key in _trainable_keys(u):
 			out.append(u)
 	return out
 
@@ -6640,13 +6668,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			use_item_hotkey(item_slot)
 			if not _gameplay_rng_issue.is_empty(): return
 		elif Settings.key_matches(event, "command_0"):
-			_command_hotkey(0)
+			_command_hotkey(0, event.shift_pressed)
 		elif Settings.key_matches(event, "command_1"):
-			_command_hotkey(1)
+			_command_hotkey(1, event.shift_pressed)
 		elif Settings.key_matches(event, "command_2"):
-			_command_hotkey(2)
+			_command_hotkey(2, event.shift_pressed)
 		elif Settings.key_matches(event, "command_3"):
-			_command_hotkey(3)
+			_command_hotkey(3, event.shift_pressed)
 		elif Settings.key_matches(event, "subgroup"):
 			_cycle_subgroup()
 		elif Settings.key_matches(event, "idle_worker") \
@@ -7771,7 +7799,7 @@ func _show_cast_blocked(caster: Unit, slot: int) -> void:
 
 ## QWER：对「活动英雄」的第 slot 个技能（学习/施放/提示）
 ## QWER 命令热键：按活动单位上下文分派（英雄技能 / 工人建造 / 建筑训练）
-func _command_hotkey(slot: int) -> void:
+func _command_hotkey(slot: int, batch_requested := false) -> void:
 	var au := active_unit()
 	if au == null:
 		return
@@ -7782,7 +7810,7 @@ func _command_hotkey(slot: int) -> void:
 	elif economy and au.is_building and not au.is_constructing and au.setup_def.has("produces"):
 		var tm := train_menu(au)
 		if slot < tm.size():
-			queue_train_multi(au, String(tm[slot]["key"]))
+			queue_train_multi(au, String(tm[slot]["key"]), batch_requested)
 	elif economy and au.is_building and not au.is_constructing and au.setup_def.has("trades"):
 		var trm := trade_menu(au)
 		if slot < trm.size():
