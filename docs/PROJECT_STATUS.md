@@ -1,5 +1,9 @@
 # 当前项目总览
 
+## 2026-12-12 D3-B：独占 600 秒六入口 Vulkan 长测全绿（D0 → D4 12/12 队列清零）
+
+在宿主机独占窗口（0 并发引擎进程、空闲内存 `9.73 GB`）对 `D3-A` 冻结候选（`d50fe4fb`）完成 **600 秒六入口 Vulkan Forward+ 长测**（`passed: true` / `acceptance_eligible: true`，`604.78s`、`98` 次切换、0 报错、0 警告、0 孤儿节点，`max_minute_p95=6.91ms`、`max_minute_p99=9.25ms`，全项内存回收通过无泄漏），并建立 5 幕冷出征基线（第 3/4/6/7/8 幕首帧 `367–542ms`、贴图显存 `345–386 MiB`）与经典 30 波 218 单位（151 敌）密集交战压力基线（均值 `9.65–12.41ms`、热态 P95 `18.14–18.58ms`）。`D0 → D4` 全部 12 项均已在 `codex/sync-20260905-stable` 闭环推送（未合 `main`、未发 Steam；音频工程全绿，正式商业音频素材维持 `pending_external_supply`；待开发者 5 分钟冷跑与外部反馈决定后续发布/B 层扩张）。[Vulkan 长测与基线收据](../qa/battle_entry_timing_20261116/windows_vulkan_soak_d3b_20261212.json)
+
 ## 2026-12-12 D3-A：Windows Steam Split 冻结候选全量验收通过（44/44 跨版本闭环 + 27/27 包内 8 语）
 
 已从干净提交 `d50fe4fb` 冻结 `Windows Steam Split` 候选包（`LiangshanHeroes.pck` `1,384,871,140` B，53 处 `.gdignore` 0 泄露，包内探针 `1,756/1,756` + 3 DLL `exe_smoke` + 源码/打包内容身份 `10/10` 全绿）。孤立桌面真 Vulkan `1280×720` 跨版本读档/推进/再保存/独立重启闭环 **44/44（499 项检查 0 报错）** 全绿（覆盖 Build `27310426` 全 8 幕 + 经典 30 波波间与实交战、`27290244` 3 组、`27252273` 方案 A 拦截与经典 30 波续玩），包内 8 语 `D1-A` / `D1-B` / `D4-A` 矩阵 **27/27 PASS** 且实机截图直审通过（仅验收未上传 Steam；正式商业音频素材维持 `pending_external_supply`）。[候选验收收据](../qa/battle_entry_timing_20261116/windows_candidate_acceptance_d3a_20261212.json)
