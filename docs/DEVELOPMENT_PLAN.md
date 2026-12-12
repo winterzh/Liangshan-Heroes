@@ -1,5 +1,12 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-12 D0 → D4 十二项原子队列全量收官与后续门禁
+
+`codex/sync-20260905-stable` 已完成 [NEXT_STAGE_PLAN_20261211.md](NEXT_STAGE_PLAN_20261211.md) 与 [NIGHTLY_QUEUE.md](NIGHTLY_QUEUE.md) 全部 12 项任务（`D0-A/B/C/D`、`D1-A/B`、`D2-A/B/C`、`D4-A`、`D3-A`、`D3-B`）：
+- **工程与体验交付**：完成 Build `27310426` 双处来源登记与防漏检、`campaign_controls_regression_qa` 10/10 稳绿、自定义/工坊金矿隔离、统一 `.gdignore`（53 目录 0 泄露）与体积账单、跨幕完整战前简报（同步修宽语种底部裁切与第 3 幕原始技能 ID）、战役任务旗与双兵营情境提示（0 存档字段）、音频 45 MiB 法务打包门禁 / `8+2` 优先级声道零 RNG 污染 / 双情绪 BGM OGG 优先防串播淡出暂停、以及《梁山试炼·双滩告急》8 波固定试炼（7/7 外语 `6309/6309` 100.0%）。
+- **冻结候选全量验收（`d50fe4fb`）**：`LiangshanHeroes.pck` `1,384,871,140` B，包内探针 `1,756/1,756` + 3 DLL `exe_smoke` + 源码/打包内容身份 `10/10` 全绿；孤立桌面真 Vulkan 跨版本存读档闭环 **44/44（499 项检查 0 报错）** + 包内 8 语 **27/27**；宿主机独占 600 秒六入口 Vulkan 长测 **604.78s / 98 次切换 / 0 错 / 0 警告 / 0 孤儿节点**（`max P95=6.91ms`, `max P99=9.25ms`），5 幕冷出征全部 `< 0.59s`（显存贴图 `345–386 MiB`，现阶段无需激进全局 BC7 或分帧加载重构），218 单位三波合围均值 `9.65–12.41ms`。 [D3-A 候选验收收据](../qa/battle_entry_timing_20261116/windows_candidate_acceptance_d3a_20261212.json) · [D3-B 独占长测收据](../qa/battle_entry_timing_20261116/windows_vulkan_soak_d3b_20261212.json)
+- **下一步门禁**：1) 开发者 5 分钟实机冷跑确认手感后决定是否合并 `main` 发布下个 Steam Build；2) 正式商业音频素材交付维持 `pending_external_supply`（待商用 WAV/OGG 到位后按 [AUDIO_PROVENANCE.md](AUDIO_PROVENANCE.md) 登记入库）；3) B 层扩张（第 2 张试炼、1v1 新图/多性格 AI、第 9 幕等）按门禁继续冻结等待外部反馈与 Steamworks 数据。
+
 ## 2026-12-11 Build 27310426 后六周质量与重玩总计划落盘（D0 → D4）
 
 经两轮 ChatGPT（6 Pro）协同制作人评审并经用户批准，已将下阶段总计划写入 [NEXT_STAGE_PLAN_20261211.md](NEXT_STAGE_PLAN_20261211.md)，并将 [NIGHTLY_QUEUE.md](NIGHTLY_QUEUE.md) 切换为 `D0 → D4` 共 12 条原子队列（聚焦发版安全与线上缺陷止血、跨幕战前简报与情境提示、音频品质工程与授权台账、冻结候选全检与独占长测、单张 8 波止损挑战样板；严格执行 A1/A2/B 三级验收与 `1280×720` 真 Vulkan 8 语 UI/美术直审）。

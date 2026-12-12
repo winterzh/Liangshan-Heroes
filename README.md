@@ -4,15 +4,15 @@ Liangshan Heroes · 基于 Godot 4.6.3 的水浒题材即时战略项目。
 
 人物、兵器、服饰与剧情调整先核对《水浒传》百二十回本，具体动作编排、配色与招式数值属于游戏表现。**游戏已有发布版本，完整开发计划仍在进行。**
 
-## 当前版本（2026-12-09）
+## 当前版本（2026-12-12）
 
 | 入口 | 版本与用途 |
 | --- | --- |
-| [Steam Windows](https://store.steampowered.com/app/5088120/) | 正式 Build **27252273**（Depot `5088121` 清单 `7010446725003913873`）。[四语公告](https://store.steampowered.com/news/app/5088120/view/708916870625886245) |
-| [main](https://github.com/winterzh/Liangshan-Heroes/tree/main) · [开发分支](https://github.com/winterzh/Liangshan-Heroes/tree/codex/sync-20260905-stable) | 正式版生产源码为 `bc2e91ed`，版本说明和验收记录与源码一并维护。 |
+| [Steam Windows](https://store.steampowered.com/app/5088120/) | 正式 Build **27310426**（Depot `5088121` 清单 `2202650356560569256`）。[四语公告](https://store.steampowered.com/news/app/5088120/view/737064457493021364) · [发布收据](qa/battle_entry_timing_20261116/windows_steam_release_27310426.json) |
+| [main](https://github.com/winterzh/Liangshan-Heroes/tree/main) · [开发分支](https://github.com/winterzh/Liangshan-Heroes/tree/codex/sync-20260905-stable) | `main` 正式生产源码为 `75ad8ab3`（收尾 `bc72d851`）；开发分支已完成 Build `27310426` 后质量与重玩主线 `D0 → D4` 全部 12 项并通过冻结候选全量验收（`D3-A` 44/44 跨版本闭环、`D3-B` 独占 600 秒 Vulkan 长测全绿，尚未合并 `main` 或上传 Steam；音频工程全绿、正式商业音频维持 `pending_external_supply`）。 |
 | [GitHub Releases](https://github.com/winterzh/Liangshan-Heroes/releases) | GitHub 历史安装包，平台和版本见[更新记录](CHANGELOG.md)。 |
 
-当前试玩入口使用 Steam Windows 正式版 Build **27252273**；历史离线试玩候选包（`ee9f29f5`）需完整解压，保持 EXE 与 PCK 在同一目录后双击 `Start Local Playtest.cmd`。[试玩步骤](docs/PLAYTEST_CHECKLIST_20260906.md)
+当前试玩入口使用 Steam Windows 正式版 Build **27310426**；开发分支冻结候选验收与性能基线详见 [D3-A 候选验收收据](qa/battle_entry_timing_20261116/windows_candidate_acceptance_d3a_20261212.json) 与 [D3-B 独占长测收据](qa/battle_entry_timing_20261116/windows_vulkan_soak_d3b_20261212.json)。[试玩步骤](docs/PLAYTEST_CHECKLIST_20260906.md)
 
 Windows 战役多页开场可点「跳过对话」进入备战（自 Build 26915924 起已上线正式版）。回车每次继续一页，到备战后照常点「开战」。[操作验收记录](qa/battle_entry_timing_20261116/windows_dialogue_skip_04a227d6.json)
 

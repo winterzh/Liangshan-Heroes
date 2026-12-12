@@ -4,7 +4,7 @@
 
 | 需要的信息 | 入口 |
 | --- | --- |
-| 现行后续开发总计划（Build 27310426 后，2026-12-11） | [后续开发总计划](NEXT_STAGE_PLAN_20261211.md) · [执行队列](NIGHTLY_QUEUE.md) |
+| 现行后续开发总计划（Build 27310426 后 `D0 → D4`，12/12 已收官） | [后续开发总计划](NEXT_STAGE_PLAN_20261211.md) · [执行队列](NIGHTLY_QUEUE.md) |
 | 历史八幕战役重塑计划（已收官，2026-12-10） | [八幕战役重塑总计划](CAMPAIGN_REWORK_PLAN_20261210.md) |
 | 当前版本、已交付与未完成项 | [项目总览](PROJECT_STATUS.md) |
 | 下一步与完整验收条件 | [开发计划](DEVELOPMENT_PLAN.md) |
@@ -15,7 +15,8 @@
 | 文件和目录用途 | [目录索引](DIRECTORY_INDEX.md) |
 | 人物原著身份与实现依据 | [人物身份说明](CHARACTER_IDENTITY_CODEX_20260913.md)及人物专题 |
 | 美术缺口及逐批记录 | [美术台账](ART_COMPLETION_20260926.md)及当前总览；旧覆盖数字不直接当当前全库完成率 |
-| Steam Windows 正式更新 | [Build 26921663 发布收据](../qa/battle_entry_timing_20261116/windows_steam_release_26921663.json) · [历史更新记录](../CHANGELOG.md) |
+| 音频授权台账与双状态记账 | [音频授权台账](AUDIO_PROVENANCE.md) · [音频清单](../assets/audio/manifest.json) |
+| Steam Windows 正式更新与开发候选验收 | [Build 27310426 发布收据](../qa/battle_entry_timing_20261116/windows_steam_release_27310426.json) · [D3-A 候选验收](../qa/battle_entry_timing_20261116/windows_candidate_acceptance_d3a_20261212.json) · [D3-B 独占长测](../qa/battle_entry_timing_20261116/windows_vulkan_soak_d3b_20261212.json) · [历史更新记录](../CHANGELOG.md) |
 | Steam发布步骤 | [发布指南](STEAM_RELEASE_GUIDE.md) |
 | 平台功能顺序 | [Steam功能优先级](STEAM_FEATURE_PRIORITY_20260921.md) |
 | 实际验证、候选及失败证据 | [QA导航](../qa/README.md) |

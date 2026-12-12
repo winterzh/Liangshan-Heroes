@@ -1,6 +1,8 @@
 # 项目目录索引（2026-10-30）
 
-最新版 Steam 发布记录、机器验收和公告入口见 [2026-11-24 发布目录](../qa/steam_release_20261124/README.md)。
+当前最新 Steam Windows 正式版为 Build `27310426`（[发布收据](../qa/battle_entry_timing_20261116/windows_steam_release_27310426.json)）。开发分支 `codex/sync-20260905-stable` 的 `D0 → D4` 冻结候选验收与 600 秒独占 Vulkan 长测收据见 [D3-A 验收收据](../qa/battle_entry_timing_20261116/windows_candidate_acceptance_d3a_20261212.json) 与 [D3-B 长测收据](../qa/battle_entry_timing_20261116/windows_vulkan_soak_d3b_20261212.json)；本周期新增核心模块包括 `scripts/battle_hint_policy.gd`（情境提示表现层）、`scripts/battle_audio_presenter.gd`（音频清单与变体装配）、`scripts/trial_challenges.gd`（《梁山试炼·双滩告急》8 波固定挑战）、`assets/audio/manifest.json` + [AUDIO_PROVENANCE.md](AUDIO_PROVENANCE.md)（音频授权清单与台账）、`tools/verify_save_origin_registry.py`（发版存档来源校验）及 `tools/verify_audio_provenance.py`（音频准入校验）。
+
+历史 2026-11-24 Steam 发布目录、机器验收和公告入口见 [2026-11-24 发布目录](../qa/steam_release_20261124/README.md)。
 
 当前 Windows 离线试玩包位于 D:/AI项目/水浒/Windows候选/20261124-ee9f29f5/。ZIP 含配套 EXE、PCK、运行库、许可、启动器和说明。 [开场读取与进场数据](../qa/battle_entry_timing_20261116/windows_opening_portrait_entry_ee9f29f5.json)
 

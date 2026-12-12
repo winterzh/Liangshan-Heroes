@@ -1,5 +1,11 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-12 D3-A / D3-B 冻结候选、长测基线与运行期存储边界
+
+- **冻结候选指纹**（生产源提交 `d50fe4fbf3ae0d7de0627c3e4f2dce294a323d6d`，未合并 `main`、未上传 Steam）：`content_version`: `source-v1:fd9a57b4d72da3f5e71695aad4946ae522fc96c04cb25e07f8e175144d70e56e`，`split_engine_sha256`: `c5c2f882c30c5f29d6a37d7d0aedf7933e18d42304e19fd57abb42dfff5ed60a`，`LiangshanHeroes.pck` `1,384,871,140` B（SHA-256 `2fc960710e61c687c42ca71f51d1cb5ac1ba9c3dc95e393f0b4613430ca654f6`，53 处 `.gdignore` 0 泄露，选择性缓存预置跳过 110 份无引用旧文件）。
+- **验证收据**：[D3-A 跨版本与包内 8 语验收](../qa/battle_entry_timing_20261116/windows_candidate_acceptance_d3a_20261212.json)（44/44 跨版本闭环 + 27/27 包内 8 语 + `1,756/1,756` 包内探针）、[D3-B 独占 600 秒 Vulkan 长测与基线](../qa/battle_entry_timing_20261116/windows_vulkan_soak_d3b_20261212.json)（`604.78s` / `98` 次切换 / `max P95=6.91ms` / `max P99=9.25ms` / 5 幕冷出征 `<0.59s` / 218 单位均值 `9.65–12.41ms`）。
+- **新增运行期轻偏好与音频边界**：`scripts/battle_hint_policy.gd` 仅读写独立 `user://battle_hints.cfg`（可通过设置页「恢复操作提示」重置），不改动 `Battle` / `LevelState` / `MissionState` / `HUDState` / `Settings.cloud_text()` 结构；`scripts/battle_audio_presenter.gd` 读取 `assets/audio/manifest.json`（正式商业音频当前为 `pending_external_supply`，缺失时自动安全回退程序合成）。
+
 ## 2026-12-11 D2-A：音频授权与清单校验入口
 
 入库或打包前运行 `py -3 -X utf8 -B tools/verify_audio_provenance.py` 校验 `assets/audio/manifest.json` 授权字段、文件 SHA-256、Godot `.import` 侧车及 45 MiB 总预算；规则详见 [AUDIO_PROVENANCE.md](AUDIO_PROVENANCE.md)，配套单测为 `py -3 -X utf8 -B tools/test_audio_provenance.py`。
