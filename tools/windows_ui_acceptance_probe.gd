@@ -99,6 +99,7 @@ func _run() -> void:
 	await frames()
 	if kind == "briefing": await briefings(menu)
 	elif kind == "hints": await hints(menu)
+	elif kind == "hints_expanded": await hints_expanded(menu)
 	elif kind == "trial": await trial(menu)
 	elif kind == "transition": await transition(menu)
 	else: expect("known test kind", false)
@@ -191,6 +192,36 @@ func hints(menu: Node) -> void:
 	expect("pure presentation refresh preserves GameplayRNG", rng_before.ok and rng_after.ok and rng_before.record == rng_after.record)
 	expect("hint refresh preserves cloud settings and campaign records", Settings.cloud_text() == cloud_before and Campaign.records == records_before)
 	hint.refresh(b, false, true, b.hud.top_label.get_rect(), Rect2(), Rect2(), Vector4.ZERO)
+
+func hints_expanded(menu: Node) -> void:
+	Hint.reset_all()
+	var b := await enter(menu, "level7")
+	if b == null: return
+	report.fixture = "Two synthetic completed barracks; expanded objectives layout and pointer dismissal only."
+	await get_tree().create_timer(1.0).timeout
+	b.select_single(b.level.wu, false)
+	for cell in [Vector2i(20, 20), Vector2i(24, 20)]:
+		var unit = b.spawn_at("barracks", 0, cell)
+		unit.is_constructing = false
+	var hint: Control = b.hud._contextual_hint
+	report.objective_layouts = []
+	for expanded in [true, false]:
+		Hint.reset_all()
+		if not await click(b.mission._toggle, "toggle objectives " + str(expanded)): return
+		expect("objectives expansion applied", b.mission._expanded == expanded)
+		for hint_id in ["pennant_dispatch", "multi_barracks"]:
+			b.hud._refresh_contextual_hint(); await frames()
+			var label: String = hint_id + ("_expanded" if expanded else "_collapsed")
+			expect(label + " visible", hint.visible and hint.active_hint_id() == hint_id)
+			audit(hint, label)
+			var objectives: Rect2 = b.mission._panel.get_global_rect()
+			expect(label + " outside objectives", not hint.get_global_rect().intersects(objectives), [str(hint.get_global_rect()), str(objectives)])
+			expect(label + " outside top bar", not hint.get_global_rect().intersects(b.hud.top_label.get_global_rect()))
+			report.objective_layouts.append({"hint":hint_id,"expanded":expanded,"hint_rect":str(hint.get_global_rect()),"objectives_rect":str(objectives)})
+			await snap(label)
+			if not await click(hint.find_child("HintDismissBtn", true, false), label + " dismiss"): return
+			Hint.reload_prefs()
+			expect(label + " dismissal persisted", Hint.is_dismissed(hint_id))
 
 func trial(menu: Node) -> void:
 	menu._show_defense()

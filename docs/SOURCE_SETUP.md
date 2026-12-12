@@ -20,9 +20,9 @@
 
 标准离线流程仍用 tools/run_steam_integration_qa.py --native --run，再传入 tools/build_steam_candidate.py --qa-run <成功批次> --split-pck --run。此次 QA 为 .godot/steam_integration_qa/20261212_211314_1933b891，225 项通过；新包 1756 项与身份 10+10 项通过。均需空闲引擎槽、隔离用户目录和 STEAM_DISABLED=1。
 
-UI 复跑：python tools/run_windows_ui_acceptance.py --bundles <本机固定哈希清单> --output D:/CodexTemp/<全新批次>；支持重复 --locale en 和 --kind hints，kind 可选 briefing/hints/trial/transition。清单的 candidate.directory 与五个 files 的 bytes/sha256 必须指向上面的包。工具顺序创建独立 Windows 桌面，只向本测试进程注入 Godot 输入事件，不调用 SwitchDesktop；前后核验包哈希，每组保留 probe.gd、报告、日志及截图。首次提示须检查逐帧高度和按钮可达性，不能只检查文字有没有溢出。
+UI 复跑：python tools/run_windows_ui_acceptance.py --bundles <本机固定哈希清单> --output D:/CodexTemp/<全新批次>；支持重复 --locale en 和 --kind hints，kind 可选 briefing/hints/hints_expanded/trial/transition。清单的 candidate.directory 与五个 files 的 bytes/sha256 必须指向上面的包。工具顺序创建独立 Windows 桌面，只向本测试进程注入 Godot 输入事件，不调用 SwitchDesktop；前后核验包哈希，每组保留 probe.gd、报告、日志及截图。首次提示须检查逐帧高度和按钮可达性，不能只检查文字有没有溢出。
 
-32 组主矩阵通过不等于完整 A2。两兵营和跨幕结算使用明确的测试夹具；它们不代表自然经济流程、通关、难度平衡或真人冷跑。136 张截图中直接审阅 64 张代表画面；目标栏展开与其他分辨率尚未覆盖。原 b0d601b5 测试记录保留为历史证据；当前新包旧档、组件、试炼重开和性能机器检查已完成本页上方复验；亲手冷跑暂缓，偶发加载/压力长帧仍保留观察。
+32 组主矩阵通过不等于完整 A2。两兵营和跨幕结算使用明确的测试夹具；它们不代表自然经济流程、通关、难度平衡或真人冷跑。136 张截图中直接审阅 64 张代表画面；目标栏展开已完成[展开目标栏补测](../qa/battle_entry_timing_20261116/windows_expanded_hint_20261212.json)的简中 78 项/4 图，其余 7 语待引擎空闲后以 --kind hints_expanded --locale <语言> 在全新私有目录补跑；不可把不完整 matrix 标为通过。其他分辨率尚未覆盖。原 b0d601b5 测试记录保留为历史证据；当前新包旧档、组件、试炼重开和性能机器检查已完成本页上方复验；亲手冷跑暂缓，偶发加载/压力长帧仍保留观察。
 
 ## 2026-12-12 试炼结算复核方式
 
