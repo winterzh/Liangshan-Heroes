@@ -1,0 +1,189 @@
+{
+  "date": "2026-12-12",
+  "task_id": "D3-R",
+  "status": "frozen_for_acceptance",
+  "a2_complete": false,
+  "runtime_source_commit": "34966a751e1d526d490d67c51537f74636b9350a",
+  "runtime_source_sha256": "d041da5ca6a8e26d9022ec21c1260bfd5c1483d8f1bb97c9e18cde69f26efa07",
+  "same_runtime_identity_as_scouting_package": true,
+  "candidate_directory": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_candidates\\20261212_200733_b97ac81d",
+  "bundle_directory": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_candidates\\20261212_200733_b97ac81d\\windows",
+  "canonical_builder": "tools/build_steam_candidate.py",
+  "build_receipt_sha256": "7739e426ee89462df392d9c1306a25f4e1a4b783f72e16127042b8b44793028d",
+  "test_fixture_receipt": "windows_steam_qa_startup_20261212.json",
+  "test_fixture_sha256": "3be579bacee27f19791ab3b85431828936b70660adad75397454deab810f1d96",
+  "native_integration": {
+    "checks": 225,
+    "passed": true,
+    "receipt": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_integration_qa\\20261212_200510_a79e693b\\receipt.json"
+  },
+  "package": {
+    "passed": true,
+    "checks": 1756,
+    "script_count": 179,
+    "outputs": [
+      {
+        "path": "LiangshanHeroes.exe",
+        "bytes": 104886784,
+        "sha256": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4"
+      },
+      {
+        "path": "LiangshanHeroes.pck",
+        "bytes": 1384873620,
+        "sha256": "b0d601b59c2e8b06ba1fb12848930ecb4b3a18533d7d6953451f14148a96869b"
+      },
+      {
+        "path": "libgodotsteam.windows.template_release.x86_64.dll",
+        "bytes": 3961344,
+        "sha256": "b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26"
+      },
+      {
+        "path": "steam_api64.dll",
+        "bytes": 319128,
+        "sha256": "8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c"
+      },
+      {
+        "path": "steam_stats_reader.dll",
+        "bytes": 393728,
+        "sha256": "5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517"
+      }
+    ]
+  },
+  "native_modules": [
+    {
+      "ModuleName": "libgodotsteam.windows.template_release.x86_64.dll",
+      "FileName": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_candidates\\20261212_200733_b97ac81d\\windows\\libgodotsteam.windows.template_release.x86_64.dll",
+      "sha256": "b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26"
+    },
+    {
+      "ModuleName": "steam_api64.dll",
+      "FileName": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_candidates\\20261212_200733_b97ac81d\\windows\\steam_api64.dll",
+      "sha256": "8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c"
+    },
+    {
+      "ModuleName": "steam_stats_reader.dll",
+      "FileName": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_candidates\\20261212_200733_b97ac81d\\windows\\steam_stats_reader.dll",
+      "sha256": "5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517"
+    }
+  ],
+  "identity_probes": {
+    "source_identity_probe": {
+      "complete": true,
+      "check_count": 10,
+      "exit_code": 0,
+      "child_exit_confirmed": true,
+      "report_sha256": "83b1575ccd71c69653f904017c5cfd5cc55520b5abf2874063020f6a6592f177"
+    },
+    "content_identity_probe": {
+      "complete": true,
+      "check_count": 10,
+      "exit_code": 0,
+      "child_exit_confirmed": true,
+      "report_sha256": "8cb76a6d3a6e6fe8bfd96b3791cb608ca21ac416394db9d8725fcd7a06bcce81"
+    }
+  },
+  "engine_sha256": "ef90e929ba1a6a4322860285d97f40f4aa349c90329a91b0e8b55b8df0f4cb00",
+  "steps": [
+    {
+      "name": "import",
+      "exit_code": 0,
+      "seconds": 52.94
+    },
+    {
+      "name": "export",
+      "exit_code": 0,
+      "seconds": 83.92
+    },
+    {
+      "name": "package",
+      "exit_code": 0,
+      "seconds": 6.57,
+      "errors": []
+    },
+    {
+      "name": "exe_smoke",
+      "exit_code": 0,
+      "seconds": 14.32,
+      "errors": []
+    }
+  ],
+  "protected_checks": {
+    "real_player_tree_unchanged": true,
+    "runtime_sources_unchanged": true
+  },
+  "gdignore_directories": 53,
+  "imported_cache_seeding": {
+    "referenced_artifacts": 2242,
+    "copied_artifacts": 2242,
+    "copied_md5": 2242,
+    "missing_artifacts": 0,
+    "source_total_files": 4580,
+    "skipped_unreferenced_files": 96,
+    "copied_bytes": 1293737101
+  },
+  "audio": {
+    "manifest_passed": true,
+    "commercial_delivery_status": "pending_external_supply"
+  },
+  "pending": [
+    "8-act LevelState and MissionState checks for this frozen source",
+    "Build 27310426 / 27290244 / 27252273 actual cross-process save, resave and restart matrix",
+    "8-language Vulkan UI matrix on this PCK",
+    "600-second exclusive Vulkan soak, cold-entry and dense-unit baselines",
+    "Developer five-minute cold play"
+  ],
+  "limits": [
+    "This PCK hash differs from the earlier scouting package despite identical source identity; do not substitute earlier package-specific results.",
+    "Offline validation with Steam disabled; no live Steam stats writes, upload or branch activation."
+  ],
+  "published_to_steam": false,
+  "main_changed": false,
+  "frozen_vulkan_trial_replay": {
+    "passed": true,
+    "checks": 186,
+    "renderer": "Vulkan Forward+",
+    "resolution": [
+      1280,
+      720
+    ],
+    "steam_disabled": true,
+    "isolated_desktop": true,
+    "raw_directory": "D:\\CodexTemp\\lsh_freeze_1212\\replay\\packaged_replay",
+    "result_sha256": "bb2274b2efd5943cbf5921a68ad0b827deb802389462548d8c9b8509921e79f9",
+    "reviewed_screens_pixel_identical": [
+      "loss_zh_CN.png",
+      "loss_zh_TW.png",
+      "loss_en.png",
+      "loss_ja.png",
+      "loss_ko.png",
+      "loss_de.png",
+      "loss_es.png",
+      "loss_ru.png",
+      "win_zh_CN.png",
+      "win_zh_TW.png",
+      "win_en.png",
+      "win_ja.png",
+      "win_ko.png",
+      "win_de.png",
+      "win_es.png",
+      "win_ru.png"
+    ],
+    "scope": "Real pointer entry, synthetic defeat -> retry, synthetic victory -> main menu -> trial entry. Full A2 UI matrix remains pending."
+  },
+  "temporary_cleanup": {
+    "files_removed": 11811,
+    "logical_bytes": 3805756466,
+    "unique_files_retained": [
+      ".godot\\uid_cache.bin",
+      "tools\\steam_integration_suite.gd",
+      "tools\\steam_integration_suite.gd.uid",
+      ".godot\\editor\\filesystem_cache10",
+      ".godot\\editor\\NotoSansCJK-Regular.ttc-bf6a5134ec173401ff9bd69115e437ec.fontdata-folding-8f82b793101f91232f28eacc0dc00850.cfg"
+    ],
+    "retained_matching_source": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_integration_qa\\20261212_200510_a79e693b\\project",
+    "restore_by_copying_matching_files_from": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_integration_qa\\20261212_200510_a79e693b\\project",
+    "local_receipt": "D:\\CodexTemp\\lsh_freeze_1212\\retention.json",
+    "receipt_sha256": "1a8a126e071e4ad5cd1f34d03e490a7dc17e7b63310d03f0a1113ff2815399e8",
+    "current_bundle_reverified": true
+  }
+}

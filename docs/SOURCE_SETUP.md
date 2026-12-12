@@ -1,5 +1,13 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-12 当前冻结包与标准集成入口
+
+当前候选目录为 .godot/steam_candidates/20261212_200733_b97ac81d/windows，PCK SHA-256 为 b0d601b59c2e8b06ba1fb12848930ecb4b3a18533d7d6953451f14148a96869b。[本轮冻结收据](../qa/battle_entry_timing_20261116/windows_candidate_refresh_20261212.json)保留完整构建收据位置和包指纹，后续测试先核对哈希。
+
+标准离线流程仍使用 tools/run_steam_integration_qa.py --native --run，再将成功批次传给 tools/build_steam_candidate.py --qa-run <批次> --split-pck --run。两者均需空闲引擎槽、隔离的 D:/CodexTemp 用户目录和 STEAM_DISABLED=1。此次成功 QA 批次为 .godot/steam_integration_qa/20261212_200510_a79e693b，225 项通过。
+
+测试夹具现在等待 ContinueFlow 完成真实启动扫描，持久化发布经 prepare_campaign_startup / complete_campaign_startup 进入。不要直接调用旧 _adopt_publisher 作为成功入口，也不要清除启动错误来获得绿灯。适配器单元分支与持久化流程分别验证；[Steam 测试入口修复](../qa/battle_entry_timing_20261116/windows_steam_qa_startup_20261212.json)详列范围，不能代替真实账号统计或跨进程游戏存读档验收。
+
 ## 2026-12-12 试炼结算复核方式
 
 沿用侦报专项的 Windows 包（源码提交 1199163f），以独立桌面和用户目录运行，设置 STEAM_DISABLED=1。通过真实菜单和指针事件进入试炼，测试探针调用 Battle._end(false/true, "") 构造胜败结算，再操作重开、返回菜单和重新出征。默认偏好与隔离的 60 波/随机/困难偏好分别核验，后者不得写入玩家目录。

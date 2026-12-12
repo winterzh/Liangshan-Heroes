@@ -28,7 +28,20 @@ func _native_signal_args(native: Object, signal_name: String) -> Array:
 		return types
 	return []
 
+func _await_startup() -> bool:
+	var flow := root.get_node("ContinueFlow")
+	var deadline := Time.get_ticks_msec() + 60000
+	while not flow.can_launch() and flow.phase != flow.Phase.ERROR and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	check("startup finishes before fake SDK injection", flow.can_launch())
+	if not flow.can_launch():
+		print("STEAM_QA_STARTUP_FAILED ", flow.last_result)
+	return flow.can_launch()
+
 func _run() -> void:
+	if not await _await_startup():
+		get_tree().quit(1)
+		return
 	var campaign := root.get_node("Campaign")
 	var service := root.get_node("SteamService")
 	check("QA never initializes Steam", not service.available)
@@ -202,6 +215,10 @@ func _capture(name: String) -> void:
 	check("capture " + name, root.get_texture().get_image().save_png(output.path_join(name)) == OK)
 
 func _adapter_tests(service: Node) -> void:
+	# Exercise the non-ledger SDK adapter independently. The durable fixture below
+	# uses prepare/complete_campaign_startup instead of bypassing its gates.
+	service.set_process(false)
+	service._campaign_startup_ready = false
 	var api: RefCounted = load("res://tools/steam_fake_api.gd").new()
 	service.native = api
 	service.available = true
@@ -214,6 +231,13 @@ func _adapter_tests(service: Node) -> void:
 	service._read_initial_state()
 	check("adapter ready after schema load", service.stats_ready)
 	check("initial cache load uses no stat write probes", api.stat_writes == 0)
+	service.state.stats.TOTAL_KILLS = 7
+	service._sync_state()
+	service.flush()
+	check("adapter refuses writes before startup", api.stat_writes == 0 and api.stores == 0)
+	service.state.stats.TOTAL_KILLS = 0
+	check("adapter fixture has no local ledger", service._local_runs == null)
+	service._campaign_startup_ready = true
 	service._active_run = 10
 	service._context = {"mode":"ai"}
 	service.settle(10, true, {})
@@ -303,9 +327,9 @@ func _adapter_tests(service: Node) -> void:
 	check("unsubscribe preserves local source", ScenarioStore.list_saved().has(source.title))
 	var count_before: int = api.stats.TOTAL_KILLS
 	api.owner = 222
-	service._process(0.1)
+	service.ensure_account()
 	service.record_kill(11, 3)
-	check("corrected process detects account switch without replay", not service.available and api.stats.TOTAL_KILLS == count_before)
+	check("corrected account guard rejects a switch without replay", not service.available and api.stats.TOTAL_KILLS == count_before)
 	var normal: Node = load("res://scripts/steam_service.gd").new()
 	root.add_child(normal)
 	var normal_api: RefCounted = load("res://tools/steam_fake_api.gd").new()
@@ -343,12 +367,19 @@ func _publisher_fixture(api: RefCounted) -> Node:
 	service._sent_achievements = snapshot.unlocked.duplicate()
 	return service
 
+func _start_publisher(service: Node) -> Dictionary:
+	var prepared: Dictionary = service.prepare_campaign_startup([])
+	if not prepared.ok: return prepared
+	return service.complete_campaign_startup([])
+
 func _durable_publisher_tests() -> void:
 	var api: RefCounted = load("res://tools/steam_fake_api.gd").new()
 	api.owner = 55555
 	api.stats.TOTAL_KILLS = 40
 	var service := _publisher_fixture(api)
-	check("durable publisher adopts before gameplay", service._adopt_publisher().ok and service._publisher_enabled)
+	check("publisher rejects legacy adoption without startup", service._adopt_publisher().get("code") == "CAMPAIGN_STARTUP_REQUIRED")
+	check("publisher requires reference scan", service.complete_campaign_startup([]).get("code") == "CAMPAIGN_REFERENCE_SCAN_REQUIRED")
+	check("durable publisher adopts before gameplay", _start_publisher(service).ok and service._publisher_enabled)
 	var run_id: int = service._begin_persistent_run({"mode":"defense", "level_id":"", "waves":30})
 	check("durable publisher allocates official run", run_id > 0)
 	service.record_kill(run_id, 3)
@@ -357,6 +388,10 @@ func _durable_publisher_tests() -> void:
 	check("checkpoint publishes absolute total", api.stats.TOTAL_KILLS == 43 and api.stores == 1)
 	var binding: Dictionary = service._persistent_binding(run_id, service._context, 3)
 	check("save binds to durable run", binding.ok)
+	if not binding.ok:
+		print("STEAM_QA_BINDING_FAILED ", binding)
+		service.native = null; service.available = false; service.free()
+		return
 	service._on_stored(SteamAchievementCatalog.APP_ID, 1)
 	check("durable success never acknowledges receipt", service._dirty and service._store_busy)
 	service._process(31.0)
@@ -366,7 +401,7 @@ func _durable_publisher_tests() -> void:
 	# Restart with the same independent disk ledger and older world highwater.
 	api.stats.TOTAL_KILLS = 45
 	service = _publisher_fixture(api)
-	check("restart adopts ledger and remote floor", service._adopt_publisher().ok and service.state.stats.TOTAL_KILLS == 45)
+	check("restart adopts ledger and remote floor", _start_publisher(service).ok and service.state.stats.TOTAL_KILLS == 45)
 	var prepared: Dictionary = service._prepare_persistent_resume(binding.binding, {"mode":"defense", "level_id":"", "waves":30}, 3)
 	check("restart accepts saved run identity", prepared.ok)
 	if prepared.ok:
@@ -386,24 +421,28 @@ func _durable_publisher_tests() -> void:
 		check("terminal run cannot resume old slot", not service._prepare_persistent_resume(binding.binding, {"mode":"defense", "level_id":"", "waves":30}, 3).ok)
 	service.native = null; service.available = false; service.free()
 	service = _publisher_fixture(api)
-	check("settled publisher reopens in new process", service._adopt_publisher().ok and service._active_run == 0)
+	check("settled publisher reopens in new process", _start_publisher(service).ok and service._active_run == 0)
 	var old_slot: Dictionary = service._prepare_persistent_resume(binding.binding, {"mode":"defense", "level_id":"", "waves":30}, 3)
 	check("settled Steam run refused after restart", old_slot.get("code") == "RUN_TERMINAL")
 	var writes: int = api.stat_writes
+	# Keep correction unresolved until the next process obtains authoritative data.
+	api.read_ok = false
 	service._on_stored(SteamAchievementCatalog.APP_ID, 8)
 	service._on_stored(SteamAchievementCatalog.APP_ID, 1)
 	service._process(120.0)
 	check("durable correction stops further SDK writes", service._correction_required and not service.stats_ready and api.stat_writes == writes)
+	check("unreadable correction remains durable", service._local_runs.capture().record.requires_correction)
 	service.native = null; service.available = false; service.free()
+	api.read_ok = true # Fixture snapshot only; the actual startup read below fails.
 	service = _publisher_fixture(api)
 	api.read_ok = false
-	check("correction with failed read cannot publish", not service._adopt_publisher().ok and not service._publisher_enabled and api.stat_writes == writes)
+	check("correction with failed read cannot publish", not _start_publisher(service).ok and not service._publisher_enabled and api.stat_writes == writes)
 	api.read_ok = true
 	api.stats.TOTAL_KILLS = 2
 	api.stats.TOTAL_WINS = 0
 	api.stats.DEFENSE_WINS = 0
 	api.achievements.clear()
-	check("restart accepts corrected server values", service._adopt_publisher().ok and service._publisher_enabled and service.state.stats.TOTAL_KILLS == 2 and service.state.stats.TOTAL_WINS == 0)
+	check("restart accepts corrected server values", _start_publisher(service).ok and service._publisher_enabled and service.state.stats.TOTAL_KILLS == 2 and service.state.stats.TOTAL_WINS == 0)
 	check("correction keeps old run terminal", not service._prepare_persistent_resume(binding.binding, {"mode":"defense", "level_id":"", "waves":30}, 3).ok)
 	var fresh_run: int = service._begin_persistent_run({"mode":"defense", "level_id":"", "waves":30})
 	service.record_kill(fresh_run, 1)

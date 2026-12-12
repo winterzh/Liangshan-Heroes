@@ -1,0 +1,1018 @@
+{
+  "date": "2026-12-12",
+  "scope": "Restore the standard offline native Steam QA entry to current startup/correction contracts",
+  "runtime_baseline_commit": "34966a751e1d526d490d67c51537f74636b9350a",
+  "changed_test": "tools/steam_integration_suite.gd",
+  "changed_test_sha256": "3be579bacee27f19791ab3b85431828936b70660adad75397454deab810f1d96",
+  "gameplay_changed": false,
+  "original_failure": {
+    "checks_before_script_error": 207,
+    "failed_checks": [
+      "adapter duplicate victory writes once",
+      "success notice cannot acknowledge or release request",
+      "kills sent to Steam cache immediately",
+      "failed store retains dirty state",
+      "A late success cannot acknowledge B",
+      "duplicate A success cannot release B",
+      "new progress remains eligible for bounded retry",
+      "correction retains local pending evidence",
+      "corrected process detects account switch without replay",
+      "durable publisher adopts before gameplay",
+      "durable publisher allocates official run",
+      "durable checkpoint succeeds",
+      "checkpoint publishes absolute total",
+      "save binds to durable run",
+      "durable success never acknowledges receipt",
+      "durable publisher retries after timeout",
+      "restart adopts ledger and remote floor"
+    ],
+    "error": "Invalid access to binding after startup adoption was rejected"
+  },
+  "correction": "Wait for actual ContinueFlow readiness before fake SDK injection. Keep non-ledger adapter tests scoped and prove startup blocks writes. Use prepare_campaign_startup/complete_campaign_startup for durable tests. Keep authoritative reads unavailable when testing retained correction and retry. Guard failed binding before dependent checks; failure still marks the suite failed.",
+  "canonical_native_result": {
+    "complete": true,
+    "checks": 225,
+    "errors": 0,
+    "receipt": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_integration_qa\\20261212_200510_a79e693b\\receipt.json"
+  },
+  "negative_checks": [
+    "adapter refuses writes before startup",
+    "publisher rejects legacy adoption without startup",
+    "publisher requires reference scan",
+    "unreadable correction remains durable",
+    "correction with failed read cannot publish"
+  ],
+  "source_checks": [
+    {
+      "tool": "tools/verify_save_origin_registry.py",
+      "exit_code": 0,
+      "log": "D:\\CodexTemp\\lsh_freeze_1212\\verify_save_origin_registry.log",
+      "sha256": "55f1760473f26fa50bc010564b9499f8350303ce012177a8017b00a59f66afb0"
+    },
+    {
+      "tool": "tools/verify_audio_provenance.py",
+      "exit_code": 0,
+      "log": "D:\\CodexTemp\\lsh_freeze_1212\\verify_audio_provenance.log",
+      "sha256": "c3e7ba29eddbc983373c6402e245057bd82d3a40bc460356956d204581211304"
+    },
+    {
+      "tool": "tools/test_build_steam_candidate.py",
+      "exit_code": 0,
+      "log": "D:\\CodexTemp\\lsh_freeze_1212\\test_build_steam_candidate.log",
+      "sha256": "3e706a27242a4e70a2a78c465a3f975033d119435de3e99f83b3a61aa4f0e87e"
+    },
+    {
+      "tool": "tools/manage_locales.py",
+      "exit_code": 0,
+      "log": "D:\\CodexTemp\\lsh_freeze_1212\\manage_locales.log",
+      "sha256": "2df493129f4fb6f7c8e51d439b5295fb8e1004c74807a3f62a669d8305112e78"
+    }
+  ],
+  "checks": [
+    {
+      "name": "startup finishes before fake SDK injection",
+      "passed": true
+    },
+    {
+      "name": "QA never initializes Steam",
+      "passed": true
+    },
+    {
+      "name": "exactly 30 achievements",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_CLEAR_LEVEL_1",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_CLEAR_LEVEL_1",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_STORY_LEVEL_1",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_STORY_LEVEL_1",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_CLEAR_LEVEL_2",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_CLEAR_LEVEL_2",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_STORY_LEVEL_2",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_STORY_LEVEL_2",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_CLEAR_LEVEL_3",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_CLEAR_LEVEL_3",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_STORY_LEVEL_3",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_STORY_LEVEL_3",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_CLEAR_LEVEL_4",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_CLEAR_LEVEL_4",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_STORY_LEVEL_4",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_STORY_LEVEL_4",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_CLEAR_LEVEL_5",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_CLEAR_LEVEL_5",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_STORY_LEVEL_5",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_STORY_LEVEL_5",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_CLEAR_LEVEL_6",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_CLEAR_LEVEL_6",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_STORY_LEVEL_6",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_STORY_LEVEL_6",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_CLEAR_LEVEL_7",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_CLEAR_LEVEL_7",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_STORY_LEVEL_7",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_STORY_LEVEL_7",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_CLEAR_LEVEL_8",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_CLEAR_LEVEL_8",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_STORY_LEVEL_8",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_STORY_LEVEL_8",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_ALL_CLEAR",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_ALL_CLEAR",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_ALL_STORY",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_ALL_STORY",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_DEFENSE_30",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_DEFENSE_30",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_DEFENSE_60",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_DEFENSE_60",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_WINS_10",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_WINS_10",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_WINS_50",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_WINS_50",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_WINS_100",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_WINS_100",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_KILLS_1000",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_KILLS_1000",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_KILLS_10000",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_KILLS_10000",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_KILLS_100000",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_KILLS_100000",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_DEFENSE_WINS_10",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_DEFENSE_WINS_10",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_DEFENSE_WINS_50",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_DEFENSE_WINS_50",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_AI_WINS_1",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_AI_WINS_1",
+      "passed": true
+    },
+    {
+      "name": "unique ACH_AI_WINS_10",
+      "passed": true
+    },
+    {
+      "name": "localized ACH_AI_WINS_10",
+      "passed": true
+    },
+    {
+      "name": "kill threshold",
+      "passed": true
+    },
+    {
+      "name": "kill exactly once",
+      "passed": true
+    },
+    {
+      "name": "campaign settlement 1",
+      "passed": true
+    },
+    {
+      "name": "duplicate settlement 1",
+      "passed": true
+    },
+    {
+      "name": "campaign settlement 2",
+      "passed": true
+    },
+    {
+      "name": "duplicate settlement 2",
+      "passed": true
+    },
+    {
+      "name": "campaign settlement 3",
+      "passed": true
+    },
+    {
+      "name": "duplicate settlement 3",
+      "passed": true
+    },
+    {
+      "name": "campaign settlement 4",
+      "passed": true
+    },
+    {
+      "name": "duplicate settlement 4",
+      "passed": true
+    },
+    {
+      "name": "campaign settlement 5",
+      "passed": true
+    },
+    {
+      "name": "duplicate settlement 5",
+      "passed": true
+    },
+    {
+      "name": "campaign settlement 6",
+      "passed": true
+    },
+    {
+      "name": "duplicate settlement 6",
+      "passed": true
+    },
+    {
+      "name": "campaign settlement 7",
+      "passed": true
+    },
+    {
+      "name": "duplicate settlement 7",
+      "passed": true
+    },
+    {
+      "name": "campaign settlement 8",
+      "passed": true
+    },
+    {
+      "name": "duplicate settlement 8",
+      "passed": true
+    },
+    {
+      "name": "all clear",
+      "passed": true
+    },
+    {
+      "name": "all story",
+      "passed": true
+    },
+    {
+      "name": "eight wins",
+      "passed": true
+    },
+    {
+      "name": "defense preset 30",
+      "passed": true
+    },
+    {
+      "name": "defense preset 60",
+      "passed": true
+    },
+    {
+      "name": "AI victory",
+      "passed": true
+    },
+    {
+      "name": "custom and defeat not victories",
+      "passed": true
+    },
+    {
+      "name": "below ACH_WINS_10",
+      "passed": true
+    },
+    {
+      "name": "at ACH_WINS_10",
+      "passed": true
+    },
+    {
+      "name": "below ACH_WINS_50",
+      "passed": true
+    },
+    {
+      "name": "at ACH_WINS_50",
+      "passed": true
+    },
+    {
+      "name": "below ACH_WINS_100",
+      "passed": true
+    },
+    {
+      "name": "at ACH_WINS_100",
+      "passed": true
+    },
+    {
+      "name": "below ACH_KILLS_1000",
+      "passed": true
+    },
+    {
+      "name": "at ACH_KILLS_1000",
+      "passed": true
+    },
+    {
+      "name": "below ACH_KILLS_10000",
+      "passed": true
+    },
+    {
+      "name": "at ACH_KILLS_10000",
+      "passed": true
+    },
+    {
+      "name": "below ACH_KILLS_100000",
+      "passed": true
+    },
+    {
+      "name": "at ACH_KILLS_100000",
+      "passed": true
+    },
+    {
+      "name": "below ACH_DEFENSE_WINS_10",
+      "passed": true
+    },
+    {
+      "name": "at ACH_DEFENSE_WINS_10",
+      "passed": true
+    },
+    {
+      "name": "below ACH_DEFENSE_WINS_50",
+      "passed": true
+    },
+    {
+      "name": "at ACH_DEFENSE_WINS_50",
+      "passed": true
+    },
+    {
+      "name": "below ACH_AI_WINS_1",
+      "passed": true
+    },
+    {
+      "name": "at ACH_AI_WINS_1",
+      "passed": true
+    },
+    {
+      "name": "below ACH_AI_WINS_10",
+      "passed": true
+    },
+    {
+      "name": "at ACH_AI_WINS_10",
+      "passed": true
+    },
+    {
+      "name": "verified migration",
+      "passed": true
+    },
+    {
+      "name": "migration missing cleared",
+      "passed": true
+    },
+    {
+      "name": "migration missing story_complete",
+      "passed": true
+    },
+    {
+      "name": "migration missing contract_version",
+      "passed": true
+    },
+    {
+      "name": "migration missing story_total",
+      "passed": true
+    },
+    {
+      "name": "migration missing best_done",
+      "passed": true
+    },
+    {
+      "name": "migration missing best_goal_ids",
+      "passed": true
+    },
+    {
+      "name": "duplicate legacy goals rejected",
+      "passed": true
+    },
+    {
+      "name": "old clears never migrated",
+      "passed": true
+    },
+    {
+      "name": "scenario editor format accepted: ",
+      "passed": true
+    },
+    {
+      "name": "defense editor default accepted",
+      "passed": true
+    },
+    {
+      "name": "default editor saves",
+      "passed": true
+    },
+    {
+      "name": "saved editor can publish",
+      "passed": true
+    },
+    {
+      "name": "legacy editor color string restored",
+      "passed": true
+    },
+    {
+      "name": "invalid local color remains invalid",
+      "passed": true
+    },
+    {
+      "name": "scenario editor saves colors",
+      "passed": true
+    },
+    {
+      "name": "scenario color type restored",
+      "passed": true
+    },
+    {
+      "name": "reject unsafe content [\"script\"]",
+      "passed": true
+    },
+    {
+      "name": "reject unsafe content [\"map\"]",
+      "passed": true
+    },
+    {
+      "name": "reject unsafe content [\"deploy\"]",
+      "passed": true
+    },
+    {
+      "name": "reject unsafe content [\"terrain\"]",
+      "passed": true
+    },
+    {
+      "name": "reject unsafe content [\"waves\"]",
+      "passed": true
+    },
+    {
+      "name": "reject unsafe content [\"win\"]",
+      "passed": true
+    },
+    {
+      "name": "reject unsafe content [\"sprite_alias\"]",
+      "passed": true
+    },
+    {
+      "name": "reject unsafe content [\"win\"]",
+      "passed": true
+    },
+    {
+      "name": "editor cloned unit accepted",
+      "passed": true
+    },
+    {
+      "name": "map example",
+      "passed": true
+    },
+    {
+      "name": "defense example",
+      "passed": true
+    },
+    {
+      "name": "failed initial read never seeds or writes",
+      "passed": true
+    },
+    {
+      "name": "adapter ready after schema load",
+      "passed": true
+    },
+    {
+      "name": "initial cache load uses no stat write probes",
+      "passed": true
+    },
+    {
+      "name": "adapter refuses writes before startup",
+      "passed": true
+    },
+    {
+      "name": "adapter fixture has no local ledger",
+      "passed": true
+    },
+    {
+      "name": "adapter duplicate victory writes once",
+      "passed": true
+    },
+    {
+      "name": "success notice cannot acknowledge or release request",
+      "passed": true
+    },
+    {
+      "name": "kills sent to Steam cache immediately",
+      "passed": true
+    },
+    {
+      "name": "failed store retains dirty state",
+      "passed": true
+    },
+    {
+      "name": "A late success cannot acknowledge B",
+      "passed": true
+    },
+    {
+      "name": "duplicate A success cannot release B",
+      "passed": true
+    },
+    {
+      "name": "busy request cannot be bypassed by duplicate notice",
+      "passed": true
+    },
+    {
+      "name": "new progress remains eligible for bounded retry",
+      "passed": true
+    },
+    {
+      "name": "correction retains local pending evidence",
+      "passed": true
+    },
+    {
+      "name": "late success cannot reopen corrected process",
+      "passed": true
+    },
+    {
+      "name": "corrected server cache is never overwritten",
+      "passed": true
+    },
+    {
+      "name": "upload creates once",
+      "passed": true
+    },
+    {
+      "name": "duplicate submit blocked",
+      "passed": true
+    },
+    {
+      "name": "created id persisted before submit",
+      "passed": true
+    },
+    {
+      "name": "workshop tags use native Array signature",
+      "passed": true
+    },
+    {
+      "name": "failed update is retryable",
+      "passed": true
+    },
+    {
+      "name": "retry reuses created item",
+      "passed": true
+    },
+    {
+      "name": "agreement success opens mocked page",
+      "passed": true
+    },
+    {
+      "name": "defense workshop uses Defense tag",
+      "passed": true
+    },
+    {
+      "name": "installed package validates",
+      "passed": true
+    },
+    {
+      "name": "updating package cannot play",
+      "passed": true
+    },
+    {
+      "name": "foreign install leaves pending and listing unchanged",
+      "passed": true
+    },
+    {
+      "name": "four argument install refreshes playable package",
+      "passed": true
+    },
+    {
+      "name": "installed item clears download request",
+      "passed": true
+    },
+    {
+      "name": "declared two argument install remains compatible",
+      "passed": true
+    },
+    {
+      "name": "unsubscribe removes listing",
+      "passed": true
+    },
+    {
+      "name": "unsubscribe preserves local source",
+      "passed": true
+    },
+    {
+      "name": "corrected account guard rejects a switch without replay",
+      "passed": true
+    },
+    {
+      "name": "normal run account switch rejects old progress",
+      "passed": true
+    },
+    {
+      "name": "publisher rejects legacy adoption without startup",
+      "passed": true
+    },
+    {
+      "name": "publisher requires reference scan",
+      "passed": true
+    },
+    {
+      "name": "durable publisher adopts before gameplay",
+      "passed": true
+    },
+    {
+      "name": "durable publisher allocates official run",
+      "passed": true
+    },
+    {
+      "name": "kills wait for durable checkpoint",
+      "passed": true
+    },
+    {
+      "name": "durable checkpoint succeeds",
+      "passed": true
+    },
+    {
+      "name": "checkpoint publishes absolute total",
+      "passed": true
+    },
+    {
+      "name": "save binds to durable run",
+      "passed": true
+    },
+    {
+      "name": "durable success never acknowledges receipt",
+      "passed": true
+    },
+    {
+      "name": "durable publisher retries after timeout",
+      "passed": true
+    },
+    {
+      "name": "restart adopts ledger and remote floor",
+      "passed": true
+    },
+    {
+      "name": "restart accepts saved run identity",
+      "passed": true
+    },
+    {
+      "name": "replayed kills do not increment after restart",
+      "passed": true
+    },
+    {
+      "name": "new kill increments preserved remote floor",
+      "passed": true
+    },
+    {
+      "name": "durable duplicate terminal counts once",
+      "passed": true
+    },
+    {
+      "name": "terminal run cannot resume old slot",
+      "passed": true
+    },
+    {
+      "name": "settled publisher reopens in new process",
+      "passed": true
+    },
+    {
+      "name": "settled Steam run refused after restart",
+      "passed": true
+    },
+    {
+      "name": "durable correction stops further SDK writes",
+      "passed": true
+    },
+    {
+      "name": "unreadable correction remains durable",
+      "passed": true
+    },
+    {
+      "name": "correction with failed read cannot publish",
+      "passed": true
+    },
+    {
+      "name": "restart accepts corrected server values",
+      "passed": true
+    },
+    {
+      "name": "correction keeps old run terminal",
+      "passed": true
+    },
+    {
+      "name": "new run counts after correction",
+      "passed": true
+    },
+    {
+      "name": "official script classified",
+      "passed": true
+    },
+    {
+      "name": "built-in multipliers allowed",
+      "passed": true
+    },
+    {
+      "name": "spoofed id excluded",
+      "passed": true
+    },
+    {
+      "name": "custom actual Battle has no mission",
+      "passed": true
+    },
+    {
+      "name": "custom actual victory preserves campaign records",
+      "passed": true
+    },
+    {
+      "name": "native extension loads in Godot 4.6.3",
+      "passed": true
+    },
+    {
+      "name": "native method steamInitEx",
+      "passed": true
+    },
+    {
+      "name": "native method run_callbacks",
+      "passed": true
+    },
+    {
+      "name": "native method steamShutdown",
+      "passed": true
+    },
+    {
+      "name": "native method getAchievement",
+      "passed": true
+    },
+    {
+      "name": "native method getStatInt",
+      "passed": true
+    },
+    {
+      "name": "native method setStatInt",
+      "passed": true
+    },
+    {
+      "name": "native method storeStats",
+      "passed": true
+    },
+    {
+      "name": "native method getSubscribedItems",
+      "passed": true
+    },
+    {
+      "name": "native method getItemInstallInfo",
+      "passed": true
+    },
+    {
+      "name": "native method createItem",
+      "passed": true
+    },
+    {
+      "name": "native method setItemTags",
+      "passed": true
+    },
+    {
+      "name": "native method submitItemUpdate",
+      "passed": true
+    },
+    {
+      "name": "native method getItemUpdateProgress",
+      "passed": true
+    },
+    {
+      "name": "native getSubscribedItems(bool) signature",
+      "passed": true
+    },
+    {
+      "name": "native setItemTags(int, Array, bool) signature",
+      "passed": true
+    },
+    {
+      "name": "native signal item_created",
+      "passed": true
+    },
+    {
+      "name": "native signal argument types item_created",
+      "passed": true
+    },
+    {
+      "name": "native signal item_updated",
+      "passed": true
+    },
+    {
+      "name": "native signal argument types item_updated",
+      "passed": true
+    },
+    {
+      "name": "native signal item_downloaded",
+      "passed": true
+    },
+    {
+      "name": "native signal argument types item_downloaded",
+      "passed": true
+    },
+    {
+      "name": "native signal item_installed",
+      "passed": true
+    },
+    {
+      "name": "native signal argument types item_installed",
+      "passed": true
+    },
+    {
+      "name": "native signal user_stats_stored",
+      "passed": true
+    },
+    {
+      "name": "native signal argument types user_stats_stored",
+      "passed": true
+    }
+  ],
+  "raw_evidence": [
+    {
+      "path": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_integration_qa\\20261212_195821_9ff8e661\\receipt.json",
+      "sha256": "9b3095d8b7c07e24b855ed4fb492f3e7769f9d6a59289bf6ac9f526b03bffa40"
+    },
+    {
+      "path": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_integration_qa\\20261212_195821_9ff8e661\\report.json",
+      "sha256": "b05c87ffa42b866503e18ed4677fa913319b9d580d7c41e895f9c750431ea7b7"
+    },
+    {
+      "path": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_integration_qa\\20261212_195821_9ff8e661\\contracts.log",
+      "sha256": "c7d1e4778f5888503f3b7d6f367f1e313241b82f655b848f204133305910d0d5"
+    },
+    {
+      "path": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_integration_qa\\20261212_200510_a79e693b\\receipt.json",
+      "sha256": "0d2b88c0e27f5d4109cd4e4cb7faa382980705fb988e8754b86d91a7a92604f6"
+    },
+    {
+      "path": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_integration_qa\\20261212_200510_a79e693b\\report.json",
+      "sha256": "68b418441c0a4839412809b645e1b0b62dcd8391511a7b2483534b1048d6172b"
+    },
+    {
+      "path": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_integration_qa\\20261212_200510_a79e693b\\contracts.log",
+      "sha256": "a2492bd78e8f9be46b209608a12100f4843c3c06886c19fca51f77a1c8785424"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_freeze_1212\\diag1\\game.log",
+      "sha256": "1bb609f0c2a416a0f1ea4d5ead7ebe590082c7c7089ddbf07025682887ef1021"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_freeze_1212\\diag2\\game.log",
+      "sha256": "a2492bd78e8f9be46b209608a12100f4843c3c06886c19fca51f77a1c8785424"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_freeze_1212\\source_checks.json",
+      "sha256": "ee54b987f104a127c330df6ee958061b3b952ac8d4719f0c07f8d8d68b221423"
+    }
+  ],
+  "limits": [
+    "Fake Steam SDK with real native binding inspection; not live account publishing.",
+    "Candidate package validation and A2 remain separately recorded.",
+    "No production code, save schema, reward rule or Steam branch changes.",
+    "Durable publisher checks reconstruct service instances against the same isolated disk ledger; real cross-process gameplay save compatibility is a separate matrix."
+  ],
+  "player_effect": "Keeps candidate validation capable of detecting duplicate rewards, retry regressions, and corrected-stat replay without mistaking obsolete test setup for game behavior."
+}
