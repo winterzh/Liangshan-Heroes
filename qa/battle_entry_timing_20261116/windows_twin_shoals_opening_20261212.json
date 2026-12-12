@@ -1,0 +1,291 @@
+{
+  "date": "2026-12-12",
+  "scope": "Windows A1 · 《双滩告急》开局与第三幕立即出征复测",
+  "base_commit": "75f3caa768fe8bfb8a15f2da12fae78f48153a6a",
+  "method": "Windows Steam Split，Godot 4.6.3。独立桌面、独立用户目录、新进程、离线禁用 Steam，1280×720 Vulkan Forward+，90 FPS 上限。临时入口探针通过 Input.parse_input_event 点击游戏控件。未使用玩家档案。",
+  "references": [
+    "windows_candidate_acceptance_d3a_20261212.json",
+    "windows_kuaihuolin_immediate_sortie_20261211.json"
+  ],
+  "before": {
+    "source_sha256": "fd9a57b4d72da3f5e71695aad4946ae522fc96c04cb25e07f8e175144d70e56e",
+    "original_d3a_pck_sha256": "2fc960710e61c687c42ca71f51d1cb5ac1ba9c3dc95e393f0b4613430ca654f6",
+    "rebuilt_pck_sha256": "e4956f7e50d376becbee3df8a98de0598b73553bb160a3108d25edd3caa7be26",
+    "top": "忠义堂防线 ｜ 0/8波 ｜ 60秒·鸭嘴滩 ｜ 堂100% ｜ 敌0",
+    "tip": "自由经营：剧情结束即进入 120 秒备战，可立即采金伐木、整军建寨；两座寨门可承伤和修理，官军破门后才会涌入。"
+  },
+  "act3_rebuilt": {
+    "method": "首次绘制简报后立即出征并跳过对话。order 为从点击出征到选中武松并派发右键移动指令前，movement 为到武松移动至少 8 个世界单位。另列加载提示首帧到预建战场绘制、战场就绪到绘制前两个区间。单位毫秒。",
+    "samples_ms": [
+      {
+        "loading_to_detached": 175.456,
+        "ready_to_pre_draw": 123.749,
+        "order": 470.266,
+        "movement": 560.424
+      },
+      {
+        "loading_to_detached": 192.669,
+        "ready_to_pre_draw": 136.318,
+        "order": 526.636,
+        "movement": 606.975
+      },
+      {
+        "loading_to_detached": 170.441,
+        "ready_to_pre_draw": 121.045,
+        "order": 473.057,
+        "movement": 576.241
+      },
+      {
+        "loading_to_detached": 205.487,
+        "ready_to_pre_draw": 162.695,
+        "order": 601.382,
+        "movement": 714.348
+      },
+      {
+        "loading_to_detached": 171.941,
+        "ready_to_pre_draw": 118.227,
+        "order": 467.102,
+        "movement": 579.514
+      },
+      {
+        "loading_to_detached": 204.866,
+        "ready_to_pre_draw": 116.308,
+        "order": 481.944,
+        "movement": 583.204
+      },
+      {
+        "loading_to_detached": 167.466,
+        "ready_to_pre_draw": 128.686,
+        "order": 452.26,
+        "movement": 543.138
+      },
+      {
+        "loading_to_detached": 163.506,
+        "ready_to_pre_draw": 131.034,
+        "order": 458.901,
+        "movement": 538.475
+      }
+    ],
+    "median_ms": {
+      "loading_to_detached": 173.6985,
+      "ready_to_pre_draw": 126.2175,
+      "order": 471.6615,
+      "movement": 577.8775
+    },
+    "over_800_ms": 0
+  },
+  "checked": {
+    "source_sha256": "660f18e392918ea10bd903a4d44e700ec9da6b924aeb648fc3693511d6abf0b5",
+    "changed_sources": [
+      "assets/localization/de.json",
+      "assets/localization/en.json",
+      "assets/localization/es.json",
+      "assets/localization/ja.json",
+      "assets/localization/ko.json",
+      "assets/localization/ru.json",
+      "assets/localization/zh_TW.json",
+      "scripts/battle.gd",
+      "scripts/levels/custom_defense.gd",
+      "scripts/trial_challenges.gd"
+    ],
+    "bundle_sha256": {
+      "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+      "LiangshanHeroes.pck": "25064fb5e2a2ad7afdc1f26119a0aed43926b87e7208cef80427aaf4f7a427d1",
+      "libgodotsteam.windows.template_release.x86_64.dll": "b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26",
+      "steam_api64.dll": "8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c",
+      "steam_stats_reader.dll": "5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517"
+    },
+    "act3_smoke_ms": {
+      "loading_to_detached": 178.555,
+      "ready_to_pre_draw": 112.94,
+      "order": 449.8,
+      "movement": 562.866
+    },
+    "localization": "7 × 6311/6311，missing / extra / ph_mismatch / esc_nl 均为 0。",
+    "layout_method": "8 语从驻守战进入，检查旁白、首帧、顶栏与开场消息并直审截图。另在各语言用真实战报模板和 HUD 逐条显示 8 波文字以检查翻译与可见行数。未模拟 8 波通关。",
+    "layout": {
+      "zh_CN": {
+        "first_frame": "忠义堂防线 ｜ 0/8波 ｜ 60秒·鸭嘴滩 ｜ 堂100% ｜ 敌0",
+        "tip": "首波将在 60 秒后从鸭嘴滩来袭。 双击士兵选中同类，右键调防。",
+        "intro_lines": 3,
+        "tip_lines": 2,
+        "wave_lines": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "checks": 24,
+        "initial_png_sha256": "0049b268519c10c2906292db75901c44ce578021ddc530ab03e15f9cb036da56"
+      },
+      "en": {
+        "first_frame": "Hall defense | Wave 0/8 | 60 s · Duckbill Beach | Hall 100% | Enemies 0",
+        "tip": "First wave in 60 s via Duckbill Beach. Double-click a soldier to select the same type. Right-click to reposition.",
+        "intro_lines": 5,
+        "tip_lines": 2,
+        "wave_lines": [
+          2,
+          2,
+          3,
+          3,
+          3,
+          3,
+          2,
+          3
+        ],
+        "checks": 24,
+        "initial_png_sha256": "b4c281b817b70be6a74e29f2e062ba187a9a380f9a5d4d9148bc72f47b83f912"
+      },
+      "ja": {
+        "first_frame": "忠義堂防衛 | 第0/8波 | 60秒・鴨嘴灘 | 堂100% | 敵0",
+        "tip": "第1波まであと60秒。進軍路は鴨嘴灘。 兵をダブルクリックで同じ兵種を選択し、右クリックで移動。",
+        "intro_lines": 4,
+        "tip_lines": 2,
+        "wave_lines": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "checks": 24,
+        "initial_png_sha256": "66b63b2f1ba5444ef8f8b121e22f0f0b0d912bae403516cdcb9a6c50d37ddb99"
+      },
+      "zh_TW": {
+        "first_frame": "忠義堂防線 ｜ 0/8波 ｜ 60秒·鴨嘴灘 ｜ 堂100% ｜ 敵0",
+        "tip": "首波將在 60 秒後從鴨嘴灘來襲。 雙擊士兵選取同類，右鍵調防。",
+        "intro_lines": 3,
+        "tip_lines": 2,
+        "wave_lines": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "checks": 24,
+        "initial_png_sha256": "d5f8adc45c3022b7a35ba26e4d252bfe6af17250f3175306835f91c078d06d68"
+      },
+      "ko": {
+        "first_frame": "충의당 방어선 | 0/8파 | 60초 · 압취탄 | 당 100% | 적 0",
+        "tip": "60초 뒤 첫 공세가 시작됩니다. 진입로는 압취탄입니다. 병사를 두 번 클릭해 같은 병종을 선택하고 우클릭으로 이동하세요.",
+        "intro_lines": 3,
+        "tip_lines": 2,
+        "wave_lines": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "checks": 24,
+        "initial_png_sha256": "1d796f01c73b7190c9c2256d85bf1a0d0f1d43d906e2b313f175f27bd6c30c2a"
+      },
+      "es": {
+        "first_frame": "Defensa del Salón | Oleada 0/8 | 60 s · Playa Pico de Pato | Salón 100% | Enemigos 0",
+        "tip": "Primera oleada en 60 s por Playa Pico de Pato. Doble clic en un soldado para seleccionar los del mismo tipo. Clic derecho para moverlos.",
+        "intro_lines": 4,
+        "tip_lines": 3,
+        "wave_lines": [
+          3,
+          3,
+          2,
+          3,
+          3,
+          3,
+          2,
+          3
+        ],
+        "checks": 24,
+        "initial_png_sha256": "ba1536a8879e9660039eebfbb20a35dd8251aea53638aa861b9e7b1d78519bd2"
+      },
+      "de": {
+        "first_frame": "Hallenverteidigung | Welle 0/8 | 60 s · Entenschnabel-Ufer | Halle 100% | Feinde 0",
+        "tip": "Erste Welle in 60 Sek. über Entenschnabel-Ufer. Doppelklick auf einen Soldaten wählt alle desselben Typs aus. Rechtsklick verlegt sie.",
+        "intro_lines": 5,
+        "tip_lines": 3,
+        "wave_lines": [
+          2,
+          3,
+          2,
+          3,
+          3,
+          3,
+          2,
+          3
+        ],
+        "checks": 24,
+        "initial_png_sha256": "20387811b0110457875d2d5ec154bfe2272d3bd7af9c04a10908818e63c0ebda"
+      },
+      "ru": {
+        "first_frame": "Оборона Зала | Волна 0/8 | 60 с · Утиная отмель | Зал 100% | Врагов 0",
+        "tip": "До первой волны 60 с. Направление — Утиная отмель. Двойной щелчок по бойцу выберет бойцов того же типа. Правая кнопка мыши переместит их.",
+        "intro_lines": 5,
+        "tip_lines": 3,
+        "wave_lines": [
+          3,
+          3,
+          2,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "checks": 24,
+        "initial_png_sha256": "76626d3d4e71910ef7c05af95f46a8b76d955e00a02cd256d24ff4c32fae61b1"
+      }
+    },
+    "classic_30": {
+      "top": "忠义堂防线 ｜ 0/30波 ｜ 120秒 ｜ 堂100% ｜ 敌0",
+      "tip": "自由经营：剧情结束即进入 120 秒备战，可立即采金伐木、整军建寨；两座寨门可承伤和修理，官军破门后才会涌入。"
+    },
+    "synthetic_custom": {
+      "method": "仅在隔离测试内将首波替换为 17 秒双路，移除 trial_id。",
+      "top": "忠义堂防线 ｜ 0/1波 ｜ 17秒·山前大路/金沙滩 ｜ 堂100% ｜ 敌0",
+      "tip": "首波将在 17 秒后从山前大路/金沙滩来袭。 双击士兵选中同类，右键调防。"
+    },
+    "realtime_wave": {
+      "start": "结束旁白的点击",
+      "elapsed_ms": 59905.648,
+      "selected": 2,
+      "order_cell": "(28, 33)",
+      "before": [
+        "(560.0, 1264.0)",
+        "(624.0, 1264.0)"
+      ],
+      "after": [
+        "(581.8208, 1251.263)",
+        "(645.6003, 1251.999)"
+      ],
+      "enemies": 10,
+      "enemy_cells": [
+        "(34, 30)",
+        "(34, 33)",
+        "(28, 30)",
+        "(28, 35)",
+        "(30, 35)",
+        "(28, 30)",
+        "(28, 29)",
+        "(29, 35)",
+        "(30, 35)",
+        "(34, 31)"
+      ],
+      "next_top": "忠义堂防线 ｜ 1/8波 ｜ 52秒·金沙滩 ｜ 堂100% ｜ 敌10"
+    }
+  },
+  "limits": "本次为专项工程复测。未复现先前的慢样本，不代表已消除卡顿。旧候选的跨版本验收和独占长测不沿用至新包，未替代开发者手感验收，未发布。"
+}

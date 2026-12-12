@@ -2501,13 +2501,14 @@ func _on_intro_done() -> void:
 	if _run_capture_input_closed(): return
 	if not _gameplay_rng_issue.is_empty(): return
 	phase = Phase.DEPLOY
-	if level.deploy_hint() != "":
-		hud.show_message(level.deploy_hint(), 6.0)
+	var hint: String = level.deploy_hint()
+	if not hint.is_empty():
+		hud.show_message(hint, 6.0)
 	if level.auto_start_after_intro():
 		hud.hide_deploy()
-		if mission == null:
-			hud.set_top(Localize.text("备战开始 — 120 秒后首波来袭"))
 		_on_start_battle()
+		if mission == null and phase == Phase.FIGHT and _gameplay_rng_issue.is_empty():
+			hud.set_top(level.top_status(self))
 		if not _gameplay_rng_issue.is_empty(): return
 	else:
 		hud.show_deploy()

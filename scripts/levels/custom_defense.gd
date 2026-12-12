@@ -25,6 +25,18 @@ func _uses_extended_gold() -> bool: return false
 func ignores_defense_scale() -> bool: return bool(_cfg.get("fixed_scale", false))
 
 
+func deploy_hint() -> String:
+	var waves := _waves()
+	if waves.is_empty():
+		return ""
+	var message := Localize.format_text("首波将在 %d 秒后从%s来袭。", [
+		ceili(float(waves[0]["t"])), _next_attack_lanes()
+	])
+	if OS.get_name() == "Windows":
+		message += " " + Localize.text("双击士兵选中同类，右键调防。")
+	return message
+
+
 func intro_lines() -> Array:
 	var custom_intro := String(_cfg.get("intro_text", ""))
 	if not custom_intro.is_empty():

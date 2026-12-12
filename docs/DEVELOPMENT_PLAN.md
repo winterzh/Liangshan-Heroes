@@ -1,5 +1,10 @@
 # 当前开发计划（2026-10-30）
 
+## 2026-12-12 冻结后补测与下一次放行
+
+- 第三幕立即出征已按[原慢样本](../qa/battle_entry_timing_20261116/windows_kuaihuolin_immediate_sortie_20261211.json)的两个区间复查。8 次加载提示首帧到预建战场绘制为 164–205 毫秒，战场就绪到绘制前为 116–163 毫秒。出征到移动指令 452–601 毫秒，到武松实际移动 538–714 毫秒。本组未复现超过 800 毫秒的指令延迟，保留慢样本继续观察。[Windows 专项复测](../qa/battle_entry_timing_20261116/windows_twin_shoals_opening_20261212.json)
+- 如将试炼开局修正纳入下一版，需重新冻结同一份 Windows 包，复验跨版本读档、包内探针、三份 DLL、8 语界面与 600 秒独占长测，并由开发者冷跑 5 分钟。下方 12 项的结论只覆盖当时的冻结版本。
+
 ## 2026-12-12 D0 → D4 十二项原子队列全量收官与后续门禁
 
 `codex/sync-20260905-stable` 已完成 [NEXT_STAGE_PLAN_20261211.md](NEXT_STAGE_PLAN_20261211.md) 与 [NIGHTLY_QUEUE.md](NIGHTLY_QUEUE.md) 全部 12 项任务（`D0-A/B/C/D`、`D1-A/B`、`D2-A/B/C`、`D4-A`、`D3-A`、`D3-B`）：

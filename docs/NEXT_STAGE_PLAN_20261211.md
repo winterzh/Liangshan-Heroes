@@ -46,3 +46,4 @@
 - **完成度**：`D0 → D4` 全部 **12 / 12** 原子任务均已在 `codex/sync-20260905-stable` 闭环推送（逐条明细与「玩家体感检验」见 [NIGHTLY_QUEUE.md](NIGHTLY_QUEUE.md)）。
 - **A2 冻结候选收据**（源提交 `d50fe4fb`，未合并 `main`、未发布 Steam）：[D3-A 候选验收收据](../qa/battle_entry_timing_20261116/windows_candidate_acceptance_d3a_20261212.json)（包内探针 `1,756/1,756`、跨版本存读档 44/44、包内 8 语 27/27 全绿）与 [D3-B 独占 600 秒 Vulkan 长测收据](../qa/battle_entry_timing_20261116/windows_vulkan_soak_d3b_20261212.json)（`604.78s`、`max P95=6.91ms`、`max P99=9.25ms`、0 警告/0 孤儿节点、5 幕冷出征 `<0.59s`、218 单位均值 `9.65–12.41ms`）。
 - **保持冻结与待办边界**：音频工程能力（D2-A/B/C）全绿，正式商业音频素材交付维持 `pending_external_supply`；B 层扩张（第 2 张挑战、1v1 扩展、第 9 幕）继续冻结，待开发者 5 分钟实机冷跑与外部玩家数据反馈后决策。
+- **冻结后修正**：《双滩告急》开局改用实际波次时间与来路，并提示 Windows 调防操作。[Windows 专项复测](../qa/battle_entry_timing_20261116/windows_twin_shoals_opening_20261212.json)覆盖本次改动。若纳入发行，需要针对新包重新执行 A2。

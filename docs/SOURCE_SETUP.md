@@ -1,5 +1,11 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-12 Windows 试炼开局复测
+
+用 `Windows Steam Split` 离线包和独立用户目录，禁用 Steam。进入「驻守战 → 双滩告急」，结束军令后对照顶栏与右下提示，检查 60 秒、鸭嘴滩、双击选同类和右键调防。经典 30 波需继续两页旁白，应显示 120 秒。17 秒双路为隔离注入的回归用例。
+
+原 D3-A 包未在原路径找到。改动前重建包与其源码身份相同，PCK 哈希不同。修正包源码指纹 `660f18e392918ea10bd903a4d44e700ec9da6b924aeb648fc3693511d6abf0b5`，PCK SHA-256 `25064fb5e2a2ad7afdc1f26119a0aed43926b87e7208cef80427aaf4f7a427d1`。完整对照见[Windows 专项复测](../qa/battle_entry_timing_20261116/windows_twin_shoals_opening_20261212.json)。
+
 ## 2026-12-12 D3-A / D3-B 冻结候选、长测基线与运行期存储边界
 
 - **冻结候选指纹**（生产源提交 `d50fe4fbf3ae0d7de0627c3e4f2dce294a323d6d`，未合并 `main`、未上传 Steam）：`content_version`: `source-v1:fd9a57b4d72da3f5e71695aad4946ae522fc96c04cb25e07f8e175144d70e56e`，`split_engine_sha256`: `c5c2f882c30c5f29d6a37d7d0aedf7933e18d42304e19fd57abb42dfff5ed60a`，`LiangshanHeroes.pck` `1,384,871,140` B（SHA-256 `2fc960710e61c687c42ca71f51d1cb5ac1ba9c3dc95e393f0b4613430ca654f6`，53 处 `.gdignore` 0 泄露，选择性缓存预置跳过 110 份无引用旧文件）。
