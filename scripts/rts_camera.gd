@@ -29,6 +29,11 @@ var _pinch_d := 0.0        # 上一帧双指间距
 var _pinch_mid := Vector2.ZERO
 
 
+## 路线定位也是主动移镜，和拖拽一样暂时停下自动跟拍。
+func hold_manual_view() -> void:
+	_user_input_t = USER_HOLD
+
+
 func _ready() -> void:
 	if has_meta("_run_camera_prepared"):
 		return # The paused installation owns activation and preserves zoom.

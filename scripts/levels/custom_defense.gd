@@ -2,12 +2,23 @@ extends "res://scripts/levels/skirmish.gd"
 ## 自定义据守战：继承据守关卡，按 Campaign.custom_config 覆盖经济/波次/单位与技能数值。
 ## 地图/部署/出兵口/敌将自动学技能(_arm_boss) 全部继承据守本体。
 
+const Trials := preload("res://scripts/trial_challenges.gd")
+
 var _cfg: Dictionary = {}
 
 
 func _init() -> void:
 	if Campaign.custom_config is Dictionary:
 		_cfg = Campaign.custom_config
+	# Reuse the exact fixed schedule for scouting. A workshop file may reuse
+	# the same id, so don't opt in based on the name alone.
+	if _cfg.get("trial_id") == Trials.TWIN_SHOALS_ID \
+			and _cfg.get("waves") is Array and _cfg.waves == Trials.twin_shoals_config().waves:
+		_wavelist_cache = _cfg.waves
+
+
+func has_trial_forecast() -> bool:
+	return not _wavelist_cache.is_empty()
 
 
 func id() -> String: return "custom_defense"

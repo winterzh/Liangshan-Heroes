@@ -594,12 +594,11 @@ func _layout_top_status() -> void:
 	# The restored HUD receives the installed mode after its initial setup.
 	if _defense_forecast == null and OS.get_name() == "Windows" and is_instance_valid(battle) \
 			and not has_meta("_run_hud_prepared") \
-			and battle._official_context.get("mode") == "defense" \
-			and battle._official_context.get("waves") == 30:
+			and _uses_defense_forecast():
 		_defense_forecast = preload("res://scripts/defense_wave_forecast.gd").new()
 		add_child(_defense_forecast)
 	if is_instance_valid(_defense_forecast):
-		_defense_forecast.refresh(battle, top_label.get_rect(), shows_defense_forecast())
+		_defense_forecast.refresh(battle, top_label.get_rect(), not touch_ui)
 	_refresh_contextual_hint()
 
 
@@ -3186,8 +3185,15 @@ func show_message(text: String, _dur := 3.5, quiet_in_full_auto := false) -> voi
 	_append_info_message(text, quiet_in_full_auto)
 
 
+func _uses_defense_forecast() -> bool:
+	if battle._official_context.get("mode") == "defense":
+		return battle._official_context.get("waves") == 30
+	return is_instance_valid(battle.level) and battle.level.has_method("has_trial_forecast") \
+			and battle.level.has_trial_forecast()
+
+
 func shows_defense_forecast() -> bool:
-	return is_instance_valid(_defense_forecast) and not touch_ui
+	return is_instance_valid(_defense_forecast) and _defense_forecast.visible and not touch_ui
 
 
 func set_top(text: String) -> void:

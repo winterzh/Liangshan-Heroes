@@ -1,0 +1,674 @@
+{
+  "date": "2026-12-12",
+  "scope": "A1 · Windows 双滩告急与经典 30 波侦报定位",
+  "baseline_commit": "c06eb422a999b749070045a4b5eab8d089a370ef",
+  "runtime_source_sha256": "d041da5ca6a8e26d9022ec21c1260bfd5c1483d8f1bb97c9e18cde69f26efa07",
+  "bundle_sha256": {
+    "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+    "LiangshanHeroes.pck": "b22275962613da70346ac5e10fe33b0f36fc57d2fab9cd78550c4c3c9f4af589",
+    "libgodotsteam.windows.template_release.x86_64.dll": "b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26",
+    "steam_api64.dll": "8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c",
+    "steam_stats_reader.dll": "5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517"
+  },
+  "changed_runtime_inputs": [
+    "assets/localization/campaign.json",
+    "assets/localization/de.json",
+    "assets/localization/en.json",
+    "assets/localization/es.json",
+    "assets/localization/ja.json",
+    "assets/localization/ko.json",
+    "assets/localization/ru.json",
+    "scripts/defense_wave_forecast.gd",
+    "scripts/defense_wave_forecast.gd.uid",
+    "scripts/hud.gd",
+    "scripts/levels/custom_defense.gd",
+    "scripts/rts_camera.gd",
+    "scripts/trial_challenges.gd.uid"
+  ],
+  "method": "独立桌面，隔离用户目录，Windows Steam Split，1280×720 Vulkan Forward+，关闭 Steam。通过临时场景入口和 Input.parse_input_event 操作实际菜单、选兵、路线按钮与地面。核对 8 语顶栏、建议、按钮宽度、落点、开场消息及侦报截图。每次换波后采样 5 帧。",
+  "prior_issues": {
+    "trial": "此前只显示文字，没有可点击的路线按钮。",
+    "classic_wave12_height_px": 592,
+    "classic_de_opening_lines": 6,
+    "classic_de_visible_lines": 3
+  },
+  "localization": {
+    "entries_per_pack": 6311,
+    "translation_packs": 7,
+    "missing": 0,
+    "extra": 0,
+    "ph_mismatch": 0,
+    "esc_nl": 0
+  },
+  "trial": "每波读取原始计划并比对 12 次重复预览前后的 RNG 状态、调用次数与计划内容。测试仅缩短等待计时，实际刷出兵组，按出生点归入最近的入口。核对各路实际兵种和人数、按钮、悬停文字、点击后的镜头与选择、换波后标记清除、暂停与末波隐藏。本项为逐波回归，另见全托管对局。",
+  "trial_detail": [
+    {
+      "wave": 1,
+      "buttons": [
+        "鸭嘴滩 · 10"
+      ],
+      "actual_groups": [
+        {},
+        {
+          "guan_dao": 6,
+          "guan_gong": 4
+        },
+        {}
+      ]
+    },
+    {
+      "wave": 2,
+      "buttons": [
+        "金沙滩 · 13"
+      ],
+      "actual_groups": [
+        {},
+        {},
+        {
+          "guan_dao": 6,
+          "guan_gong": 3,
+          "guan_qi": 4
+        }
+      ]
+    },
+    {
+      "wave": 3,
+      "buttons": [
+        "山前大路 · 17"
+      ],
+      "actual_groups": [
+        {
+          "guan_dao": 8,
+          "guan_gong": 5,
+          "guan_qi": 4
+        },
+        {},
+        {}
+      ]
+    },
+    {
+      "wave": 4,
+      "buttons": [
+        "鸭嘴滩 · 8",
+        "金沙滩 · 9"
+      ],
+      "actual_groups": [
+        {},
+        {
+          "guan_dao": 7,
+          "luan_tingyu": 1
+        },
+        {
+          "guan_gong": 4,
+          "guan_qi": 5
+        }
+      ]
+    },
+    {
+      "wave": 5,
+      "buttons": [
+        "山前大路 · 5",
+        "鸭嘴滩 · 16"
+      ],
+      "actual_groups": [
+        {
+          "guan_gong": 5
+        },
+        {
+          "guan_bomber": 3,
+          "guan_dao": 8,
+          "guan_musket": 4,
+          "siege_cata": 1
+        },
+        {}
+      ]
+    },
+    {
+      "wave": 6,
+      "buttons": [
+        "鸭嘴滩 · 4",
+        "金沙滩 · 14"
+      ],
+      "actual_groups": [
+        {},
+        {
+          "camel_rider": 4
+        },
+        {
+          "guan_gong": 6,
+          "guan_jingqi": 6,
+          "hu_yanzhuo": 1,
+          "siege_cata": 1
+        }
+      ]
+    },
+    {
+      "wave": 7,
+      "buttons": [
+        "山前大路 · 8",
+        "鸭嘴滩 · 10",
+        "金沙滩 · 6"
+      ],
+      "actual_groups": [
+        {
+          "guan_jingqi": 6,
+          "siege_cata": 1,
+          "zhang_qing": 1
+        },
+        {
+          "guan_bomber": 4,
+          "guan_gong": 6
+        },
+        {
+          "guan_zhanzi": 6
+        }
+      ]
+    },
+    {
+      "wave": 8,
+      "buttons": [
+        "山前大路 · 5",
+        "鸭嘴滩 · 18",
+        "金沙滩 · 8"
+      ],
+      "actual_groups": [
+        {
+          "guan_musket": 5
+        },
+        {
+          "gao_qiu": 1,
+          "guan_gong": 8,
+          "guan_jingqi": 7,
+          "siege_cata": 2
+        },
+        {
+          "guan_zhanzi": 7,
+          "shi_wengong": 1
+        }
+      ]
+    }
+  ],
+  "first_order": {
+    "soldiers": 2,
+    "target": "(28, 33)",
+    "positions_before": [
+      "(560.0, 1264.0)",
+      "(624.0, 1264.0)"
+    ],
+    "positions_after": [
+      "(581.8208, 1251.263)",
+      "(645.6003, 1251.999)"
+    ]
+  },
+  "classic": "逐语定位第 1、3、12、24、30 波，直接切换准备波次。另核对全部 30 波兵组及投石车，在 8 语间切换验证 3、12、21、24 波，实发核对第 12、24 波。",
+  "classic_matrix_checks": 77,
+  "classic_spawn": {
+    "12": {
+      "guan_bomber": 4,
+      "guan_dao": 12,
+      "guan_gong": 8,
+      "guan_zhanzi": 6,
+      "siege_cata": 2
+    },
+    "24": {
+      "guan_gong": 12,
+      "guan_jingqi": 10,
+      "guan_qi": 6,
+      "guan_zhanzi": 10,
+      "siege_cata": 2
+    }
+  },
+  "languages": {
+    "zh_CN": {
+      "trial": {
+        "checks": 216,
+        "visible_messages": [
+          [
+            2,
+            2
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "classic": {
+        "checks": 133,
+        "visible_messages": [
+          [
+            3,
+            3
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "trial_max_height": 62.0,
+      "classic_max_height": 86.0,
+      "wave12_heights": [
+        86.0,
+        86.0,
+        86.0,
+        86.0,
+        86.0
+      ],
+      "wave7_routes": [
+        "山前大路 · 8",
+        "鸭嘴滩 · 10",
+        "金沙滩 · 6"
+      ],
+      "clicks": 28,
+      "trial_report_sha256": "ee4d4207c9deaf0df35d382b49d64a6ed2eacfcace981b8b4d4a49eb984b0e0a",
+      "classic_report_sha256": "bc6ca5e7f31b76a36694abbd241adb44058c0789235ab02e81edebc6bd577f1d"
+    },
+    "zh_TW": {
+      "trial": {
+        "checks": 216,
+        "visible_messages": [
+          [
+            2,
+            2
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "classic": {
+        "checks": 133,
+        "visible_messages": [
+          [
+            3,
+            3
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      },
+      "trial_max_height": 62.0,
+      "classic_max_height": 86.0,
+      "wave12_heights": [
+        86.0,
+        86.0,
+        86.0,
+        86.0,
+        86.0
+      ],
+      "wave7_routes": [
+        "山前大路 · 8",
+        "鴨嘴灘 · 10",
+        "金沙灘 · 6"
+      ],
+      "clicks": 28,
+      "trial_report_sha256": "743a232c59967b749e11698321ab3b0f63ccced214993b8def6532579c09ae8c",
+      "classic_report_sha256": "3ae2f07cccb4daa787bcd9050d37c3df920e9f58d83832a09fd161d1c20a98c4"
+    },
+    "en": {
+      "trial": {
+        "checks": 216,
+        "visible_messages": [
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "classic": {
+        "checks": 133,
+        "visible_messages": [
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "trial_max_height": 62.0,
+      "classic_max_height": 109.0,
+      "wave12_heights": [
+        109.0,
+        109.0,
+        109.0,
+        109.0,
+        109.0
+      ],
+      "wave7_routes": [
+        "Front Mountain Road · 8",
+        "Duckbill Beach · 10",
+        "Golden Sands Beach · 6"
+      ],
+      "clicks": 28,
+      "trial_report_sha256": "52589092fecdc935e9d920b2ef44a2a1c0d73736de673eb3645148ff6e493dfd",
+      "classic_report_sha256": "de719a2d5227678780a1dce18a0e676e92ab60df0f6d3b9f63f385587a57d9c1"
+    },
+    "ja": {
+      "trial": {
+        "checks": 216,
+        "visible_messages": [
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "classic": {
+        "checks": 133,
+        "visible_messages": [
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "trial_max_height": 63.0,
+      "classic_max_height": 88.0,
+      "wave12_heights": [
+        88.0,
+        88.0,
+        88.0,
+        88.0,
+        88.0
+      ],
+      "wave7_routes": [
+        "山前の大道 · 8",
+        "鴨嘴灘 · 10",
+        "金沙灘 · 6"
+      ],
+      "clicks": 28,
+      "trial_report_sha256": "1274205c9053359f8c17cd90bbcab94b5359874c41d119706e53d6c4a0358665",
+      "classic_report_sha256": "865bdd5689a49be001bfba53337bcc2ce3da08c7b8c1abb19e59e92c94642285"
+    },
+    "ko": {
+      "trial": {
+        "checks": 216,
+        "visible_messages": [
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "classic": {
+        "checks": 133,
+        "visible_messages": [
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "trial_max_height": 63.0,
+      "classic_max_height": 88.0,
+      "wave12_heights": [
+        88.0,
+        88.0,
+        88.0,
+        88.0,
+        88.0
+      ],
+      "wave7_routes": [
+        "산전 대로 · 8",
+        "압취탄 · 10",
+        "금사탄 · 6"
+      ],
+      "clicks": 28,
+      "trial_report_sha256": "894b7efc5960a0291efdcceacb2dea2e778ff5e69f38ce6df57743fe85a94bb6",
+      "classic_report_sha256": "a061990c58e4224cdbe3f6afbfe885fd996ff9aa4b76d94834c8ab008778516f"
+    },
+    "ru": {
+      "trial": {
+        "checks": 216,
+        "visible_messages": [
+          [
+            3,
+            3
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "classic": {
+        "checks": 133,
+        "visible_messages": [
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "trial_max_height": 62.0,
+      "classic_max_height": 109.0,
+      "wave12_heights": [
+        109.0,
+        109.0,
+        109.0,
+        109.0,
+        109.0
+      ],
+      "wave7_routes": [
+        "Передний тракт · 8",
+        "Утиная отмель · 10",
+        "Отмель Золотых Песков · 6"
+      ],
+      "clicks": 28,
+      "trial_report_sha256": "b6e6f9e94551d88b8395fae10705c2caf38ea9be5b9736cffbe7df5146e98b27",
+      "classic_report_sha256": "79a1567a4044d11e214b1c32bcc1a49746c1529405efdbe2091ca971569370cc"
+    },
+    "de": {
+      "trial": {
+        "checks": 216,
+        "visible_messages": [
+          [
+            3,
+            3
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "classic": {
+        "checks": 133,
+        "visible_messages": [
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "trial_max_height": 62.0,
+      "classic_max_height": 109.0,
+      "wave12_heights": [
+        109.0,
+        109.0,
+        109.0,
+        109.0,
+        109.0
+      ],
+      "wave7_routes": [
+        "Vordere Bergstraße · 8",
+        "Entenschnabel-Ufer · 10",
+        "Goldsand-Ufer · 6"
+      ],
+      "clicks": 28,
+      "trial_report_sha256": "95f9ca872db238a746b66501ebb21cf35ba58a07d8458544820b1f41e1c1b969",
+      "classic_report_sha256": "6c2f00de55f9c9291d69d920dc98fa8029d3dfc8647ff86c2d94acc22570622f"
+    },
+    "es": {
+      "trial": {
+        "checks": 216,
+        "visible_messages": [
+          [
+            3,
+            3
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "classic": {
+        "checks": 133,
+        "visible_messages": [
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "trial_max_height": 62.0,
+      "classic_max_height": 109.0,
+      "wave12_heights": [
+        109.0,
+        109.0,
+        109.0,
+        109.0,
+        109.0
+      ],
+      "wave7_routes": [
+        "Camino Frontal · 8",
+        "Playa Pico de Pato · 10",
+        "Playa Arenas Doradas · 6"
+      ],
+      "clicks": 28,
+      "trial_report_sha256": "912128dc641035c07d06f88b906442861be444021851a4eb1b5c237ffb27aa17",
+      "classic_report_sha256": "6d69051d1684f9ac8d03c486dc77f5d2ce86e7af8ee19590dd31dcf2a4df0bc2"
+    }
+  },
+  "route_clicks": 224,
+  "other_modes": {
+    "customshort": {
+      "checks": 13,
+      "top": "忠义堂防线 ｜ 0/1波 ｜ 17秒·山前大路/金沙滩 ｜ 堂100% ｜ 敌0"
+    },
+    "customshort_spoof": {
+      "checks": 13,
+      "top": "忠义堂防线 ｜ 0/1波 ｜ 17秒·山前大路/金沙滩 ｜ 堂100% ｜ 敌0"
+    },
+    "classic_other20": {
+      "checks": 14,
+      "top": "忠义堂防线 ｜ 0/20波 ｜ 120秒·山前大路 ｜ 堂100% ｜ 敌0"
+    },
+    "classic_other60": {
+      "checks": 14,
+      "top": "忠义堂防线 ｜ 0/60波 ｜ 120秒·山前大路 ｜ 堂100% ｜ 敌0"
+    },
+    "classic_otherrand": {
+      "checks": 14,
+      "top": "忠义堂防线 ｜ 0/30波 ｜ 120秒·鸭嘴滩/山前大路 ｜ 堂100% ｜ 敌0"
+    }
+  },
+  "other_scope": "20、60 波和随机波次走正式菜单，另在隔离配置注入 17 秒自定义双路计划及保留试炼 ID 的变体。均不显示固定试炼侦报。",
+  "restore": {
+    "source": "Build 27290244 经典第 12 波准备期 QA 样本副本",
+    "checks": 11,
+    "remaining_seconds": 22.0,
+    "first_panel_height": 86.0,
+    "marker_active": true,
+    "selection_and_fog_unchanged": true,
+    "original_and_copy_sha256_after": "23cfff057e08f9c57fa1fcc9f9ae0e48be62e58ae09f57443f6263db98511384"
+  },
+  "auto": {
+    "method": "菜单开启全托管。开场尚无托管英雄，先 4 倍速等到英雄出场且自动跟随已启用，修正包按正常速度检验点击后 1 秒仍保持位置、2.8 秒释放手动控制与标记，再以 4 倍速观察自然出兵至结算。无手动干预经济，非平衡结论。",
+    "before": {
+      "finished": true,
+      "wave": 4,
+      "hall_standing": false,
+      "observed_wave_panels": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ]
+    },
+    "after": {
+      "finished": true,
+      "wave": 8,
+      "hall_standing": true,
+      "observed_wave_panels": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "result": "8/8 波后侦报收起，结算画面为旗开得胜，共歼敌 151 人。",
+      "ending_png_sha256": "91d39d296dd2bd637311901513c28dfa37d511416b66805ef68470ef0888bab0"
+    },
+    "initial": [
+      false,
+      false
+    ],
+    "at_click": {
+      "camera": "(-384.0, 864.5057)",
+      "enabled": true,
+      "lane": 1,
+      "wave": 0
+    },
+    "after_one_second": [
+      true,
+      true,
+      1,
+      "(0.0, 1040.0)"
+    ],
+    "after_2_8_seconds": [
+      false,
+      true,
+      -1,
+      "(-324.461, 889.5987)"
+    ],
+    "early_check": "首轮在尚无英雄时检查自动跟随，先决条件不成立，该断言失败。此局仍跑到第 4 波失守。复查时先等英雄出场、确认自动镜头已启用，再实测让位与恢复。"
+  },
+  "regression": "tools/trial_forecast_qa.gd",
+  "limits": "仅覆盖操作与侦报专项。非真人试玩，未重做完整 A2 跨版本与独占长测，未发布。"
+}

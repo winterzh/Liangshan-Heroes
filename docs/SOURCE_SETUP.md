@@ -1,5 +1,11 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-12 Windows 侦报回归
+
+- 使用工程指定的 Godot 4.6.3 与独立用户目录，设置 `STEAM_DISABLED=1`、`LSH_TRIAL_QA=1`，运行 `--headless --path <工程目录> --script res://tools/trial_forecast_qa.gd`。通过标志为 `TRIAL_SCOUT_PASS`。检查 8 波各路总数、投石车、改表隔离和经典建议面板的首次布局。
+- `scripts/defense_wave_forecast.gd.uid` 和 `scripts/trial_challenges.gd.uid` 纳入版本管理并固定 LF。这两份资源标识参与包内源码指纹计算，沿用本次已验包的字节。未变更存档字段或 Steam 分类。
+- [Windows 侦报验收](../qa/battle_entry_timing_20261116/windows_trial_scouting_20261212.json)记录独立桌面实测和包指纹。试炼缩短等待验证实际出兵，经典 30 波另用隔离 QA 旧档检查续玩。
+
 ## 2026-12-12 Windows 试炼开局复测
 
 用 `Windows Steam Split` 离线包和独立用户目录，禁用 Steam。进入「驻守战 → 双滩告急」，结束军令后对照顶栏与右下提示，检查 60 秒、鸭嘴滩、双击选同类和右键调防。经典 30 波需继续两页旁白，应显示 120 秒。17 秒双路为隔离注入的回归用例。
