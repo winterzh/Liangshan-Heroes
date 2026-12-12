@@ -1,5 +1,11 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-12 试炼结算复核方式
+
+沿用侦报专项的 Windows 包（源码提交 1199163f），以独立桌面和用户目录运行，设置 STEAM_DISABLED=1。通过真实菜单和指针事件进入试炼，测试探针调用 Battle._end(false/true, "") 构造胜败结算，再操作重开、返回菜单和重新出征。默认偏好与隔离的 60 波/随机/困难偏好分别核验，后者不得写入玩家目录。
+
+[Windows 试炼重开核验](../qa/battle_entry_timing_20261116/windows_trial_replay_20261212.json)记录完整包哈希、探针和原始日志路径及其 SHA-256。外部测试入口与隔离用户目录不属于生产包。注入结算仅用于流程检查，不作为战斗平衡、自然通关或真实奖励证明。
+
 ## 2026-12-12 Windows 侦报回归
 
 - 使用工程指定的 Godot 4.6.3 与独立用户目录，设置 `STEAM_DISABLED=1`、`LSH_TRIAL_QA=1`，运行 `--headless --path <工程目录> --script res://tools/trial_forecast_qa.gd`。通过标志为 `TRIAL_SCOUT_PASS`。检查 8 波各路总数、投石车、改表隔离和经典建议面板的首次布局。

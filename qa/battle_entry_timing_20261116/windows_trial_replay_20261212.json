@@ -1,0 +1,1379 @@
+{
+  "date": "2026-12-12",
+  "scope": "Windows Twin Shoals settlement, retry, and menu reentry; no runtime change",
+  "tested_commit": "1199163fd848598beb4955426b3ac0195eb953f2",
+  "runtime_source_sha256": "d041da5ca6a8e26d9022ec21c1260bfd5c1483d8f1bb97c9e18cde69f26efa07",
+  "bundle_sha256": {
+    "LiangshanHeroes.exe": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4",
+    "LiangshanHeroes.pck": "b22275962613da70346ac5e10fe33b0f36fc57d2fab9cd78550c4c3c9f4af589",
+    "libgodotsteam.windows.template_release.x86_64.dll": "b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26",
+    "steam_api64.dll": "8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c",
+    "steam_stats_reader.dll": "5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517"
+  },
+  "method": "Windows Steam Split, offline, isolated Win32 desktop and user directories, 1280x720 Vulkan Forward+. Actual pointer events inside the game; no foreground mouse control. Real menu entry followed by synthetic defeat and victory using Battle._end().",
+  "cases": {
+    "default_preferences": {
+      "checks": 186,
+      "passed": true,
+      "raw_directory": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay2"
+    },
+    "nondefault_preferences": {
+      "defense_waves": 60,
+      "defense_random": true,
+      "campaign_difficulty": "hard",
+      "checks": 186,
+      "passed": true,
+      "raw_directory": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3"
+    }
+  },
+  "checked_flow": [
+    "main menu > defense > Twin Shoals > dismiss opening",
+    "synthetic loss > Retry Mission > fresh same 8-wave trial",
+    "synthetic victory > Main Menu > defense > Twin Shoals > combat"
+  ],
+  "visual_review": {
+    "locales": [
+      "zh_CN",
+      "zh_TW",
+      "en",
+      "ja",
+      "ko",
+      "de",
+      "es",
+      "ru"
+    ],
+    "screenshots": 16,
+    "result": "Titles, enemy tally and two action buttons fully visible; no action overlap or viewport clipping. Final nondefault images pixel-identical to directly reviewed default images.",
+    "chooser_review": "Reentry chooser and trial button visible."
+  },
+  "localization": {
+    "keys_per_pack": 6311,
+    "packs": 7,
+    "missing": 0,
+    "extra": 0,
+    "ph_mismatch": 0,
+    "esc_nl": 0
+  },
+  "limitations": [
+    "Synthetic settlement checks interactions, not challenge difficulty, real clear rewards, or full combat victory.",
+    "No populated hero report or campaign-specific next-chapter/lower-difficulty screen in this scope.",
+    "Old full release validation does not cover later runtime changes; fresh frozen-package A2 and developer cold play remain pending.",
+    "First private probe had a type-inference parse error and was corrected before successful checks. Legacy probe level label in default run is not an actual campaign launch; final nondefault run correctly records custom_defense."
+  ],
+  "raw_evidence": [
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\run.py",
+      "sha256": "72945629749a915851afd927bc306e466f971cee895bae109ea1c99a1d74f5bd"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\probe.gd",
+      "sha256": "e78dd9f65c14e04931811330855c608610fc8b0d949bc3960c32f892c1f13fd3"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\result.json",
+      "sha256": "683706566f0069ac792b11123fdb2b57882aeb1491868ae019bc799ce46dbbdc"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\game.log",
+      "sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\chooser_again.png",
+      "sha256": "b7883320d5ff6c45ba392d6f34e6fa007518b74adbf8bbe2e0b3030913e662c5"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\loss_de.png",
+      "sha256": "2d29b40b00ce20553581bb1c0bf70cd44d5fe0aad49b0ad48bae0a71e720dd13"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\loss_en.png",
+      "sha256": "d3e2b87f4378fa7d3338a4513588e6ee56f129dc1db0b114e2585c7ea7e2e849"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\loss_es.png",
+      "sha256": "e5d9a35822973d9020bbcf8a96181e97bcbc713341e58b248e0cb55a1126a2ce"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\loss_ja.png",
+      "sha256": "0463aa7e937b1c5eaf8529066c39bc8063b58607319c0afd117bb4c1a040801a"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\loss_ko.png",
+      "sha256": "c4be6105e09989e2a511d9222accd659f0bff0b5cc9bc3e16d74ee5f01da4de8"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\loss_ru.png",
+      "sha256": "d6a233f94bd1401ce9c5883a5993c5a255654b0d7b57d1f3411702695cd258cf"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\loss_zh_CN.png",
+      "sha256": "6e268a8ccb5e16636f8cd2805a65c8c0445e970ba192108a87d5ac921b79da30"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\loss_zh_TW.png",
+      "sha256": "9a19d3da601725881f0c4eac57edc32392047c83d3f3b4417f384541e4168f66"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\reentered.png",
+      "sha256": "5916300130f5b4b0510798112a95aa873dbc41cc65ccdc1375487cd4814d8f67"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\win_de.png",
+      "sha256": "ad0bc5217f47fb8df1dd6374c0982d136c8f64c42408e62e1e295efca0abeb09"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\win_en.png",
+      "sha256": "2e963cdb373b70563501441c2fddaa03efae16600911a7d1c4dbe2ce2c79cfdc"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\win_es.png",
+      "sha256": "efc525dcf081b2db6703bc346cd565ef83478722bfc6e2c4434ec37d3f9f07a9"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\win_ja.png",
+      "sha256": "a523c079e9f457d206c88766f14123de0a31bffbeb343605ba6a499fb3e4f3ac"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\win_ko.png",
+      "sha256": "1e30aac8487aeeb2a861e5bc0ff2183f8bb7afa5c52158a8e75746c057d50f58"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\win_ru.png",
+      "sha256": "ff50ccb5ad4413cc7a9cfee868be0b364093d2ba3a4d2f465b8ee6bf1f227430"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\win_zh_CN.png",
+      "sha256": "a25c1479161e8c3b588fd1cae7fb72576d4dda644f19f4bf63be3b73f8afa96f"
+    },
+    {
+      "path": "D:\\CodexTemp\\lsh_replay_1212\\packaged_replay3\\win_zh_TW.png",
+      "sha256": "0ef398da57e1f7ff8be95db9e4890eb6ebb18c0bbf6cc97ff8db0d9f2474bdfc"
+    }
+  ],
+  "checks": [
+    {
+      "detail": null,
+      "passed": true,
+      "test": "identity ready"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "on-screen available defense"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "on-screen available trial"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "trial mounted"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "on-screen available opening_241088595914"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "fight starts"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "defeat settlement"
+    },
+    {
+      "detail": [
+        "重打本关",
+        "[P: (519.0, 420.0), S: (104.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_zh_CN button inside"
+    },
+    {
+      "detail": [
+        "重打本关",
+        "(104.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_zh_CN button text fits"
+    },
+    {
+      "detail": [
+        "返回主菜单",
+        "[P: (637.0, 420.0), S: (124.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_zh_CN button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_zh_CN buttons separate"
+    },
+    {
+      "detail": [
+        "返回主菜单",
+        "(124.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_zh_CN button text fits"
+    },
+    {
+      "detail": [
+        "功败垂成……",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "loss_zh_CN text visible"
+    },
+    {
+      "detail": [
+        "\n此役歼灭敌军 0 人。",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "loss_zh_CN text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_zh_CN retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_zh_CN lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_zh_CN next chapter absent"
+    },
+    {
+      "detail": [
+        "重打本關",
+        "[P: (519.0, 420.0), S: (104.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_zh_TW button inside"
+    },
+    {
+      "detail": [
+        "重打本關",
+        "(104.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_zh_TW button text fits"
+    },
+    {
+      "detail": [
+        "返回主選單",
+        "[P: (637.0, 420.0), S: (124.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_zh_TW button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_zh_TW buttons separate"
+    },
+    {
+      "detail": [
+        "返回主選單",
+        "(124.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_zh_TW button text fits"
+    },
+    {
+      "detail": [
+        "功敗垂成……",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "loss_zh_TW text visible"
+    },
+    {
+      "detail": [
+        "\n此役殲滅敵軍 0 人。",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "loss_zh_TW text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_zh_TW retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_zh_TW lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_zh_TW next chapter absent"
+    },
+    {
+      "detail": [
+        "Retry Mission",
+        "[P: (495.0, 420.0), S: (149.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_en button inside"
+    },
+    {
+      "detail": [
+        "Retry Mission",
+        "(149.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_en button text fits"
+    },
+    {
+      "detail": [
+        "Main Menu",
+        "[P: (658.0, 420.0), S: (126.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_en button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_en buttons separate"
+    },
+    {
+      "detail": [
+        "Main Menu",
+        "(126.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_en button text fits"
+    },
+    {
+      "detail": [
+        "Defeat…",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "loss_en text visible"
+    },
+    {
+      "detail": [
+        "\nEnemies defeated: 0.",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "loss_en text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_en retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_en lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_en next chapter absent"
+    },
+    {
+      "detail": [
+        "この戦役をやり直す",
+        "[P: (449.0, 420.0), S: (204.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_ja button inside"
+    },
+    {
+      "detail": [
+        "この戦役をやり直す",
+        "(204.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_ja button text fits"
+    },
+    {
+      "detail": [
+        "メインメニュー",
+        "[P: (667.0, 420.0), S: (164.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_ja button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_ja buttons separate"
+    },
+    {
+      "detail": [
+        "メインメニュー",
+        "(164.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_ja button text fits"
+    },
+    {
+      "detail": [
+        "敗北……",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "loss_ja text visible"
+    },
+    {
+      "detail": [
+        "\nこの戦いで敵兵0人を討ち取りました。",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "loss_ja text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_ja retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_ja lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_ja next chapter absent"
+    },
+    {
+      "detail": [
+        "이번 관문 재도전",
+        "[P: (489.0, 420.0), S: (165.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_ko button inside"
+    },
+    {
+      "detail": [
+        "이번 관문 재도전",
+        "(165.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_ko button text fits"
+    },
+    {
+      "detail": [
+        "메인 메뉴로",
+        "[P: (668.0, 420.0), S: (122.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_ko button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_ko buttons separate"
+    },
+    {
+      "detail": [
+        "메인 메뉴로",
+        "(122.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_ko button text fits"
+    },
+    {
+      "detail": [
+        "아쉽게도 패배하였다……",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "loss_ko text visible"
+    },
+    {
+      "detail": [
+        "\n이번 전투에서 적군 0명을 섬멸했습니다.",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "loss_ko text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_ko retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_ko lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_ko next chapter absent"
+    },
+    {
+      "detail": [
+        "Mission wiederholen",
+        "[P: (457.0, 420.0), S: (216.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_de button inside"
+    },
+    {
+      "detail": [
+        "Mission wiederholen",
+        "(216.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_de button text fits"
+    },
+    {
+      "detail": [
+        "Hauptmenü",
+        "[P: (687.0, 420.0), S: (136.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_de button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_de buttons separate"
+    },
+    {
+      "detail": [
+        "Hauptmenü",
+        "(136.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_de button text fits"
+    },
+    {
+      "detail": [
+        "Niederlage…",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "loss_de text visible"
+    },
+    {
+      "detail": [
+        "\nBesiegte Feinde: 0.",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "loss_de text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_de retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_de lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_de next chapter absent"
+    },
+    {
+      "detail": [
+        "Reintentar misión",
+        "[P: (456.0, 420.0), S: (190.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_es button inside"
+    },
+    {
+      "detail": [
+        "Reintentar misión",
+        "(190.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_es button text fits"
+    },
+    {
+      "detail": [
+        "Menú principal",
+        "[P: (660.0, 420.0), S: (163.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_es button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_es buttons separate"
+    },
+    {
+      "detail": [
+        "Menú principal",
+        "(163.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_es button text fits"
+    },
+    {
+      "detail": [
+        "Derrota…",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "loss_es text visible"
+    },
+    {
+      "detail": [
+        "\nEnemigos derrotados: 0.",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "loss_es text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_es retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_es lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_es next chapter absent"
+    },
+    {
+      "detail": [
+        "Переиграть",
+        "[P: (482.0, 420.0), S: (140.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_ru button inside"
+    },
+    {
+      "detail": [
+        "Переиграть",
+        "(140.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_ru button text fits"
+    },
+    {
+      "detail": [
+        "Главное меню",
+        "[P: (636.0, 420.0), S: (162.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "loss_ru button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_ru buttons separate"
+    },
+    {
+      "detail": [
+        "Главное меню",
+        "(162.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "loss_ru button text fits"
+    },
+    {
+      "detail": [
+        "Поражение…",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "loss_ru text visible"
+    },
+    {
+      "detail": [
+        "\nУничтожено врагов: 0.",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "loss_ru text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_ru retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_ru lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "loss_ru next chapter absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "on-screen available retry"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "retry creates battle"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "retry retains exact challenge"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "retry retains mode"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "retry retains preferences"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "fresh progress"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "on-screen available opening_327155715401"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "fight starts"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "victory settlement"
+    },
+    {
+      "detail": [
+        "重打本关",
+        "[P: (519.0, 420.0), S: (104.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_zh_CN button inside"
+    },
+    {
+      "detail": [
+        "重打本关",
+        "(104.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_zh_CN button text fits"
+    },
+    {
+      "detail": [
+        "返回主菜单",
+        "[P: (637.0, 420.0), S: (124.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_zh_CN button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_zh_CN buttons separate"
+    },
+    {
+      "detail": [
+        "返回主菜单",
+        "(124.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_zh_CN button text fits"
+    },
+    {
+      "detail": [
+        "旗开得胜！",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "win_zh_CN text visible"
+    },
+    {
+      "detail": [
+        "\n此役歼灭敌军 0 人。",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "win_zh_CN text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_zh_CN retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_zh_CN lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_zh_CN next chapter absent"
+    },
+    {
+      "detail": [
+        "重打本關",
+        "[P: (519.0, 420.0), S: (104.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_zh_TW button inside"
+    },
+    {
+      "detail": [
+        "重打本關",
+        "(104.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_zh_TW button text fits"
+    },
+    {
+      "detail": [
+        "返回主選單",
+        "[P: (637.0, 420.0), S: (124.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_zh_TW button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_zh_TW buttons separate"
+    },
+    {
+      "detail": [
+        "返回主選單",
+        "(124.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_zh_TW button text fits"
+    },
+    {
+      "detail": [
+        "旗開得勝！",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "win_zh_TW text visible"
+    },
+    {
+      "detail": [
+        "\n此役殲滅敵軍 0 人。",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "win_zh_TW text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_zh_TW retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_zh_TW lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_zh_TW next chapter absent"
+    },
+    {
+      "detail": [
+        "Retry Mission",
+        "[P: (495.0, 420.0), S: (149.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_en button inside"
+    },
+    {
+      "detail": [
+        "Retry Mission",
+        "(149.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_en button text fits"
+    },
+    {
+      "detail": [
+        "Main Menu",
+        "[P: (658.0, 420.0), S: (126.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_en button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_en buttons separate"
+    },
+    {
+      "detail": [
+        "Main Menu",
+        "(126.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_en button text fits"
+    },
+    {
+      "detail": [
+        "Victory!",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "win_en text visible"
+    },
+    {
+      "detail": [
+        "\nEnemies defeated: 0.",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "win_en text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_en retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_en lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_en next chapter absent"
+    },
+    {
+      "detail": [
+        "この戦役をやり直す",
+        "[P: (449.0, 420.0), S: (204.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_ja button inside"
+    },
+    {
+      "detail": [
+        "この戦役をやり直す",
+        "(204.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_ja button text fits"
+    },
+    {
+      "detail": [
+        "メインメニュー",
+        "[P: (667.0, 420.0), S: (164.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_ja button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_ja buttons separate"
+    },
+    {
+      "detail": [
+        "メインメニュー",
+        "(164.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_ja button text fits"
+    },
+    {
+      "detail": [
+        "勝利！",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "win_ja text visible"
+    },
+    {
+      "detail": [
+        "\nこの戦いで敵兵0人を討ち取りました。",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "win_ja text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_ja retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_ja lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_ja next chapter absent"
+    },
+    {
+      "detail": [
+        "이번 관문 재도전",
+        "[P: (489.0, 420.0), S: (165.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_ko button inside"
+    },
+    {
+      "detail": [
+        "이번 관문 재도전",
+        "(165.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_ko button text fits"
+    },
+    {
+      "detail": [
+        "메인 메뉴로",
+        "[P: (668.0, 420.0), S: (122.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_ko button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_ko buttons separate"
+    },
+    {
+      "detail": [
+        "메인 메뉴로",
+        "(122.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_ko button text fits"
+    },
+    {
+      "detail": [
+        "대승을 거두었다!",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "win_ko text visible"
+    },
+    {
+      "detail": [
+        "\n이번 전투에서 적군 0명을 섬멸했습니다.",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "win_ko text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_ko retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_ko lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_ko next chapter absent"
+    },
+    {
+      "detail": [
+        "Mission wiederholen",
+        "[P: (457.0, 420.0), S: (216.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_de button inside"
+    },
+    {
+      "detail": [
+        "Mission wiederholen",
+        "(216.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_de button text fits"
+    },
+    {
+      "detail": [
+        "Hauptmenü",
+        "[P: (687.0, 420.0), S: (136.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_de button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_de buttons separate"
+    },
+    {
+      "detail": [
+        "Hauptmenü",
+        "(136.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_de button text fits"
+    },
+    {
+      "detail": [
+        "Sieg!",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "win_de text visible"
+    },
+    {
+      "detail": [
+        "\nBesiegte Feinde: 0.",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "win_de text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_de retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_de lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_de next chapter absent"
+    },
+    {
+      "detail": [
+        "Reintentar misión",
+        "[P: (456.0, 420.0), S: (190.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_es button inside"
+    },
+    {
+      "detail": [
+        "Reintentar misión",
+        "(190.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_es button text fits"
+    },
+    {
+      "detail": [
+        "Menú principal",
+        "[P: (660.0, 420.0), S: (163.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_es button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_es buttons separate"
+    },
+    {
+      "detail": [
+        "Menú principal",
+        "(163.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_es button text fits"
+    },
+    {
+      "detail": [
+        "¡Victoria!",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "win_es text visible"
+    },
+    {
+      "detail": [
+        "\nEnemigos derrotados: 0.",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "win_es text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_es retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_es lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_es next chapter absent"
+    },
+    {
+      "detail": [
+        "Переиграть",
+        "[P: (482.0, 420.0), S: (140.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_ru button inside"
+    },
+    {
+      "detail": [
+        "Переиграть",
+        "(140.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_ru button text fits"
+    },
+    {
+      "detail": [
+        "Главное меню",
+        "[P: (636.0, 420.0), S: (162.0, 44.0)]"
+      ],
+      "passed": true,
+      "test": "win_ru button inside"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_ru buttons separate"
+    },
+    {
+      "detail": [
+        "Главное меню",
+        "(162.0, 44.0)"
+      ],
+      "passed": true,
+      "test": "win_ru button text fits"
+    },
+    {
+      "detail": [
+        "Победа!",
+        "[P: (60.0, 255.0), S: (1160.0, 76.0)]"
+      ],
+      "passed": true,
+      "test": "win_ru text visible"
+    },
+    {
+      "detail": [
+        "\nУничтожено врагов: 0.",
+        "[P: (60.0, 347.0), S: (1160.0, 57.0)]"
+      ],
+      "passed": true,
+      "test": "win_ru text visible"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_ru retry available"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_ru lower difficulty absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "win_ru next chapter absent"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "on-screen available menu"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "returns main menu"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "menu not paused"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "on-screen available defense_again"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "on-screen available trial_again"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "second menu entry mounts"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "second menu entry exact challenge"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "preferences untouched"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "on-screen available opening_361867774993"
+    },
+    {
+      "detail": null,
+      "passed": true,
+      "test": "fight starts"
+    }
+  ],
+  "player_effect": "A lost trial can be restarted with one click without choosing its rules again; returning to menu does not break the next entry or overwrite unrelated defense settings.",
+  "release": {
+    "github_branch": "codex/sync-20260905-stable",
+    "main_changed": false,
+    "steam_uploaded": false
+  }
+}
