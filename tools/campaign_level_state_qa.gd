@@ -75,21 +75,33 @@ func test_level(level_id: String) -> void:
 				level.set(field, [node, null] if names[field] == "externals" else node)
 			"float": level.set(field, 1.25)
 	if level_id == "level1":
+		# Seven persistent carts carry eleven loads in the current chapter.
+		var carts: Array = []
+		for index in range(7):
+			var cart := external("jujube_carts")
+			var token := "ext:level1:jujube_carts:%d" % index
+			refs[cart] = token; inverse[token] = cart; carts.append(cart)
+		level.jujube_carts = carts
 		level.cargo_assignments = {0: "liu_tang", 2: "wu_yong"}
 		level.cargo_ready = {0: true}; level.force_attempts = {2: 3}
 		level.distraction_serial = 72; level.team_t = 1.5; level.delivered = 1
 		level.bai_arrival_auto = true; level.bai_arrival_serial = 37; level.bai_unload_t = 0.75
-	if level_id == "level3": level.sent_sun = true; level.prisoners_freed = true; level.raids_sent = 2
+	if level_id == "level3":
+		level.sent_sun = true; level.prisoners_freed = true; level.raids_sent = 2
+		u.faction = U.FACTION_LIANG; u.key = "infantry"; u.atk = 10.0
+		v.faction = U.FACTION_LIANG; v.key = "siege_ram"
+		level.ram_escorts = [[u, v]]
 	if level_id == "level4": level.waves[0].sent = true; level.waves[1].time += 45.0; level.broken_count = 3; level.lhm_killed = 2
 	if level_id == "level5": level.fire_prepared = true; level.fire_lit = true; level.recovered = true
-	if level_id == "level6": level.escort_orders = {1: 44, 2: 72}
+	if level_id == "level6":
+		level.escort_subdued = [true, false]; level.lookback_active = true; level.lookback_t = 0.75
 	if level_id == "level7": level.charge_running = true; level.opening_serial = 8; level.step_serial = 8
 	if level_id == "level8": level.signaled = true; level.signal_left = 31.25
 	# Fixed production layouts are authored explicitly, independently of State's
 	# validation table; remaining dynamic pools deliberately exercise empty/varied
 	# sizes and the same nullable alias registry.
 	var fixed: Dictionary = {
-		"level1": {"bundles": 3}, "level2": {"caches": 2, "executioners": 2, "pursuit": 6},
+		"level1": {"bundles": 11}, "level2": {"caches": 2, "executioners": 2},
 		"level3": {"prisoners": 7}, "level4": {"posts": 2, "riders": 12},
 		"level5": {"posts": 2, "water_groups": [3, 5, 6], "land_groups": [4, 6, 8]},
 		"level6": {"escorts": 2}, "level7": {"taverns": 4}, "level8": {"posts": 2}}
@@ -139,7 +151,7 @@ func test_level(level_id: String) -> void:
 		var dynamic_record := record.duplicate(true); dynamic_record.payload = codec.encode(payload).value
 		check(level_id + " empty dynamic escorts legal", state.restore(dynamic_record, level_id, "fixture:v1", ids, 3, inverse, BOUNDARY.mission_token).ok)
 	if level_id == "level1":
-		check("missing tribute bundle is not a resumable empty slot", not state.validate(wire_change(record, "references", "bundles", ["1", null, "2"]), level_id, "fixture:v1", ids, 3, inverse, BOUNDARY.mission_token).ok)
+		check("missing tribute bundle is not a resumable empty slot", not state.validate(wire_change(record, "references", "bundles", ["1", null, "2", "1", "2", "1", "2", "1", "2", "1", "2"]), level_id, "fixture:v1", ids, 3, inverse, BOUNDARY.mission_token).ok)
 	var restored := state.restore(record, level_id, "fixture:v1", ids, 3, inverse, BOUNDARY.mission_token)
 	check(level_id + " JSON roundtrip restores without deploy", restored.ok and not restored.get("deploy_or_start_called", true) and not restored.get("complete_world", true))
 	if restored.ok:
@@ -191,9 +203,25 @@ func test_level(level_id: String) -> void:
 		var bad_wave := wire_change(record, "values", "waves", [{"time": 1.0, "sent": true, "warned": false}])
 		check(level_id + " incomplete wave list rejected", not state.validate(bad_wave, level_id, "fixture:v1", ids, 3, inverse, BOUNDARY.mission_token).ok)
 	if level_id == "level6":
-		check("forest INF sentinel exact", restored.ok and restored.level.escort_player_target == Vector2.INF)
-		var wrong := wire_change(record, "values", "escort_orders", {3: 1})
-		check("historical escort order must precede allocator", not state.validate(wrong, level_id, "fixture:v1", ids, 3, inverse, BOUNDARY.mission_token).ok)
+		check("forest mercy and lookback progress roundtrip", restored.ok and restored.level.escort_subdued == [true, false] and restored.level.lookback_active and is_equal_approx(restored.level.lookback_t, 0.75))
+		var wrong := wire_change(record, "values", "escort_subdued", [true])
+		check("forest requires both escort decision slots", not state.validate(wrong, level_id, "fixture:v1", ids, 3, inverse, BOUNDARY.mission_token).ok)
+		var obsolete := wire_change(record, "values", "escort_orders", {1: 44})
+		check("removed forest order field rejected", not state.validate(obsolete, level_id, "fixture:v1", ids, 3, inverse, BOUNDARY.mission_token).ok)
+	if level_id == "level2":
+		for count in [0, 7]:
+			var pursuit: Array = []
+			for index in range(count): pursuit.append("1" if index % 2 == 0 else "2")
+			check("jiangzhou dynamic pursuit size %d restores" % count, state.restore(wire_change(record, "references", "pursuit", pursuit), level_id, "fixture:v1", ids, 3, inverse, BOUNDARY.mission_token).ok)
+		for field in ["pursuit_steps", "pursuit_contacts"]:
+			check("jiangzhou requires both pursuit lanes " + field, not state.validate(wire_change(record, "values", field, []), level_id, "fixture:v1", ids, 3, inverse, BOUNDARY.mission_token).ok)
+	if level_id == "level3":
+		var ram_key: String = v.key
+		v.key = "infantry"
+		check("ram escort requires actual siege ram", not state.restore(record, level_id, "fixture:v1", ids, 3, inverse, BOUNDARY.mission_token).ok)
+		v.key = ram_key
+		for pairs in [[["1"]], [["1", null]], [["1", "1"]], [["1", "2"], ["1", "2"]]]:
+			check("ram escort malformed pair rejected " + str(pairs), not state.validate(wire_change(record, "references", "ram_escorts", pairs), level_id, "fixture:v1", ids, 3, inverse, BOUNDARY.mission_token).ok)
 	if level_id == "level7":
 		var pending := BOUNDARY.duplicate(); pending.deferred_drained = false
 		check("duel deferred hit confirmation must drain", not state.capture(level, level_id, "fixture:v1", ids, 3, refs, pending).ok)

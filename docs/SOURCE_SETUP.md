@@ -1,5 +1,11 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-12 跨版本测试复跑入口
+
+[本包旧档与状态审计](../qa/battle_entry_timing_20261116/windows_save_compatibility_refresh_20261212.json)记录当前冻结包的三版旧档闭环与组件报告。Windows 复跑使用 python tools/run_windows_save_compatibility.py --bundles <本机固定哈希清单> --output D:/CodexTemp/<全新批次>，可重复提供 --chain 27310426:level6:opening 选择单链。清单顶层固定 candidate、27310426、27290244、27252273，每项 directory 指向真实包目录，files 记录五个核心二进制的 bytes/sha256；仅引用已验证且受保护的旧包，不从不明来源补档。
+
+工具核验前后包哈希，在不切换前台的独立 Windows 桌面启动；私有配置与测试存档只保留本机，按钮调用真实回调。每个成功阶段需报告及日志；合并批次时逐项核对报告 SHA、探针 SHA、包身份与完整链，不能把失败批次整体标为通过。组件测试继续使用 campaign_level_state_qa.gd / campaign_mission_state_qa.gd 的私有目录边界，本轮报告含 221、121、23 项。它们不代替实机整局或 Steam 云同步验收。
+
 ## 2026-12-12 当前冻结包与标准集成入口
 
 当前候选目录为 .godot/steam_candidates/20261212_200733_b97ac81d/windows，PCK SHA-256 为 b0d601b59c2e8b06ba1fb12848930ecb4b3a18533d7d6953451f14148a96869b。[本轮冻结收据](../qa/battle_entry_timing_20261116/windows_candidate_refresh_20261212.json)保留完整构建收据位置和包指纹，后续测试先核对哈希。

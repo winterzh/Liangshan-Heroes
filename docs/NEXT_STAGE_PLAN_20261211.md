@@ -44,7 +44,7 @@
 ## 4. 执行收官状态（2026-12-12）
 
 - **完成度**：`D0 → D4` 全部 **12 / 12** 原子任务均已在 `codex/sync-20260905-stable` 闭环推送（逐条明细与「玩家体感检验」见 [NIGHTLY_QUEUE.md](NIGHTLY_QUEUE.md)）。
-- **当前重新冻结（D3-R，2026-12-12）**：[新候选收据](../qa/battle_entry_timing_20261116/windows_candidate_refresh_20261212.json)记录 34966a75 运行时源码、PCK b0d601b5…及标准原生集成 225 项、包内 1756 项、身份 10+10 项和新包试炼重开 186 项通过。完整旧档、8 语矩阵、600 秒长测及开发者冷跑仍待执行，不能把下方旧候选成绩当作新包放行。
+- **当前重新冻结（D3-R，2026-12-12）**：[新候选收据](../qa/battle_entry_timing_20261116/windows_candidate_refresh_20261212.json)记录 34966a75 运行时源码、PCK b0d601b5…及标准原生集成 225 项、包内 1756 项、身份 10+10 项和新包试炼重开 186 项通过。[本包旧档与状态审计](../qa/battle_entry_timing_20261116/windows_save_compatibility_refresh_20261212.json)已完成 44 阶段/680 项及八幕组件审计；8 语矩阵、600 秒长测及开发者冷跑仍待执行，不能把下方旧候选成绩当作新包放行。
 - **A2 冻结候选收据**（源提交 `d50fe4fb`，未合并 `main`、未发布 Steam）：[D3-A 候选验收收据](../qa/battle_entry_timing_20261116/windows_candidate_acceptance_d3a_20261212.json)（包内探针 `1,756/1,756`、跨版本存读档 44/44、包内 8 语 27/27 全绿）与 [D3-B 独占 600 秒 Vulkan 长测收据](../qa/battle_entry_timing_20261116/windows_vulkan_soak_d3b_20261212.json)（`604.78s`、`max P95=6.91ms`、`max P99=9.25ms`、0 警告/0 孤儿节点、5 幕冷出征 `<0.59s`、218 单位均值 `9.65–12.41ms`）。
 - **保持冻结与待办边界**：音频工程能力（D2-A/B/C）全绿，正式商业音频素材交付维持 `pending_external_supply`；B 层扩张（第 2 张挑战、1v1 扩展、第 9 幕）继续冻结，待开发者 5 分钟实机冷跑与外部玩家数据反馈后决策。
 - **冻结后修正**：《双滩告急》开局改用实际波次时间与来路，后续接入[可点击侦报](../qa/battle_entry_timing_20261116/windows_trial_scouting_20261212.json)。[Windows 开局专项复测](../qa/battle_entry_timing_20261116/windows_twin_shoals_opening_20261212.json)记录首次修正。若纳入发行，需要针对新包重新执行 A2。

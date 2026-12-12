@@ -1,0 +1,247 @@
+{
+  "status": "passed_scoped_not_release_approved",
+  "date": "2026-12-12",
+  "scope": "D3-R current frozen Windows cross-version saves and state components",
+  "runtime_changed": false,
+  "source_commit_before_qa": "e18e01c09149c799d890e5f0592bc4288c8bddd1",
+  "candidate": {
+    "directory": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_candidates\\20261212_200733_b97ac81d\\windows",
+    "files": {
+      "LiangshanHeroes.exe": {
+        "bytes": 104886784,
+        "sha256": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4"
+      },
+      "LiangshanHeroes.pck": {
+        "bytes": 1384873620,
+        "sha256": "b0d601b59c2e8b06ba1fb12848930ecb4b3a18533d7d6953451f14148a96869b"
+      },
+      "libgodotsteam.windows.template_release.x86_64.dll": {
+        "bytes": 3961344,
+        "sha256": "b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26"
+      },
+      "steam_api64.dll": {
+        "bytes": 319128,
+        "sha256": "8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c"
+      },
+      "steam_stats_reader.dll": {
+        "bytes": 393728,
+        "sha256": "5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517"
+      }
+    }
+  },
+  "cross_version": {
+    "passed": true,
+    "stages": 44,
+    "checks": 680,
+    "chains": 15,
+    "warnings": [],
+    "aggregate": {
+      "path": "D:/CodexTemp/lsh_save_refresh_1212/verified_matrix.json",
+      "sha256": "704a848bbc97867df4cba251ce49e17cd812e01d5fe8a718e3ca80e1082bc0a1",
+      "bytes": 38660
+    },
+    "batches": [
+      {
+        "path": "D:\\CodexTemp\\lsh_save_refresh_1212\\matrix2\\matrix.json",
+        "accepted_cases": 27,
+        "failed_prep_excluded": true
+      },
+      {
+        "path": "D:\\CodexTemp\\lsh_save_refresh_1212\\remaining_orders\\matrix.json",
+        "accepted_cases": 17
+      }
+    ],
+    "coverage": {
+      "27310426": "All 8 acts and classic30 interwave/combat: 30 stages",
+      "27290244": "level7, level3, classic30: 9 stages",
+      "27252273": "level1 obsolete notice/restart with original slot and Campaign.records retained; classic30 resume/resave/restart: 5 stages"
+    },
+    "assertions": [
+      "Real source EXE/PCK generate fresh isolated saves",
+      "Candidate restores paused; tick/economy/actor count/kills/context and string-encoded int64 GameplayRNG match prior save",
+      "Simulation advances before resaving; independent process restores candidate save",
+      "All 15 original seed slot records remain byte-identical",
+      "All five binaries per source/candidate rehashed before and after runs"
+    ],
+    "limitations": [
+      "Snapshot comparison covers listed summary fields, not every Unit property; complementary LevelState/MissionState component audit follows",
+      "Menu buttons invoke real pressed callbacks; this matrix is not mouse-only cold play",
+      "matrix2 accepted first 27 stages only, excludes later combat preparation failure; remaining_orders supplies 17 stages",
+      "Combat fixture preparation changed between batches; retained per-case probe.gd and SHA identify each tested source",
+      "No logged-in Steam, cloud service, real-player data, natural campaign victory or full A2 claim"
+    ],
+    "combat": {
+      "build": "27310426",
+      "wave": 2,
+      "kills": 1,
+      "enemies": 23,
+      "tick_before_save": 2718,
+      "fixture": "Normal recruitment/gather/attack orders, no repeated attack resets; manual mode required by production save barrier; no spawn, damage or wave edits",
+      "screenshot": {
+        "path": "D:/CodexTemp/lsh_save_refresh_1212/remaining_orders/27310426_classic30_combat/seed/combat.png",
+        "sha256": "c960a36641755b805922565953b79782d3a44aa6796dbf0e93e89ec36b404204",
+        "bytes": 1043998
+      }
+    },
+    "obsolete_screenshot": {
+      "path": "D:/CodexTemp/lsh_save_refresh_1212/remaining_orders/27252273_level1_obsolete/obsolete/obsolete.png",
+      "sha256": "54943236018ddaa72fe02ba293a6e5946d6fb98ed8ba88efc1b0ff00773121cb",
+      "bytes": 196639
+    }
+  },
+  "components": {
+    "project": ".godot/steam_candidates/20261212_200733_b97ac81d/project",
+    "declarations": {
+      "level1": {
+        "fields": 50,
+        "ok": true
+      },
+      "level2": {
+        "fields": 42,
+        "ok": true
+      },
+      "level3": {
+        "fields": 53,
+        "ok": true
+      },
+      "level4": {
+        "fields": 40,
+        "ok": true
+      },
+      "level5": {
+        "fields": 41,
+        "ok": true
+      },
+      "level6": {
+        "fields": 29,
+        "ok": true
+      },
+      "level7": {
+        "fields": 41,
+        "ok": true
+      },
+      "level8": {
+        "fields": 39,
+        "ok": true
+      }
+    },
+    "field_count": 335,
+    "runs": [
+      {
+        "stage": "level",
+        "passed": true,
+        "exit_code": 0,
+        "errors": [],
+        "checks": 221,
+        "script": "D:\\AI项目\\水浒\\开发工程\\tools\\campaign_level_state_qa.gd",
+        "script_sha256": "39e3d9faab49e30827436b4fa1b6c3850c1fc7ea35bf9e34fa042c5a0fb839a3"
+      },
+      {
+        "stage": "component",
+        "passed": true,
+        "exit_code": 0,
+        "errors": [],
+        "checks": 121,
+        "script": "D:\\AI项目\\水浒\\开发工程\\tools\\campaign_mission_state_qa.gd",
+        "script_sha256": "7930baa0e671c4681483db46aba88577a6ec569d2ed573ec1de52220cfcf7488"
+      },
+      {
+        "stage": "restart",
+        "passed": true,
+        "exit_code": 0,
+        "errors": [],
+        "checks": 23,
+        "script": "D:\\AI项目\\水浒\\开发工程\\tools\\campaign_mission_state_qa.gd",
+        "script_sha256": "7930baa0e671c4681483db46aba88577a6ec569d2ed573ec1de52220cfcf7488"
+      }
+    ],
+    "component_only": true,
+    "reports": [
+      {
+        "path": "D:/CodexTemp/lsh_save_refresh_1212/components_final/declarations.json",
+        "sha256": "3d52327300909f005ac2570d00012b992de0b2f7fef91bdce74f01f67910cdfd",
+        "bytes": 265
+      },
+      {
+        "path": "D:/CodexTemp/lsh_save_refresh_1212/components_final/level_report.json",
+        "sha256": "904ce809d33f84aaf28c787a753ca3254c47a42101e8ae641495823966592144",
+        "bytes": 20690
+      },
+      {
+        "path": "D:/CodexTemp/lsh_save_refresh_1212/components_final/component_report.json",
+        "sha256": "fa2ecf0d47d57a36895aa668d8cb3d925c7a5e46a0e67ccd5f9b969d6151674e",
+        "bytes": 10630
+      },
+      {
+        "path": "D:/CodexTemp/lsh_save_refresh_1212/components_final/restart_report.json",
+        "sha256": "4a0269ec4e1f084d56395daaba34beeedff7abdce0c3fbca3bff21c5b9d7a44c",
+        "bytes": 2445
+      },
+      {
+        "path": "D:/CodexTemp/lsh_save_refresh_1212/components_final/summary.json",
+        "sha256": "4dc2408a88df685c6eea818f8d69b921fca7d00885c8c94542a982f3fdf243f6",
+        "bytes": 960
+      }
+    ]
+  },
+  "fixture_repairs": [
+    "Eleven tribute loads, seven stable cart references",
+    "Dynamic Jiangzhou pursuit list, fixed two-lane progress still enforced",
+    "Valid footman/ram pair plus malformed and wrong-unit negatives",
+    "Current forest mercy/lookback fields; removed escort_orders rejected"
+  ],
+  "prior_failed_attempts": {
+    "retained_at": "D:/CodexTemp/lsh_save_refresh_1212",
+    "batches": [
+      "matrix1",
+      "matrix2",
+      "combat_diag",
+      "remaining",
+      "remaining_manual",
+      "components",
+      "components2"
+    ],
+    "causes": [
+      "JSON Variant representation required normalized comparison; int64 RNG remains strings",
+      "Full-AI toggle and save environment unsupported; manual combat orders corrected",
+      "Old LevelState test fixture referenced pre-rework layouts and removed fields"
+    ],
+    "production_code_changed": false
+  },
+  "isolation": {
+    "desktop": "CreateDesktopW without SwitchDesktop",
+    "profiles": "Fresh private APPDATA/LOCALAPPDATA/TEMP/TMP",
+    "steam_disabled": true,
+    "real_player_data_used": false
+  },
+  "pending": [
+    "full current-package 8-language Vulkan UI matrix",
+    "exclusive 600-second Vulkan soak and cold-entry/dense-unit baselines",
+    "developer five-minute cold play"
+  ],
+  "publication": {
+    "main_changed": false,
+    "steam_uploaded": false
+  },
+  "runner_final_recheck": {
+    "report": "D:/CodexTemp/lsh_save_refresh_1212/runner_final/matrix.json",
+    "sha256": "4430ca2f16af2a1d7346437407c9ecb32d5633dd27cfe6fa876948523e416c5b",
+    "stages": 3,
+    "checks": 46,
+    "reason": "Own-process exception cleanup guard added after full matrix; same unchanged probe rerun on complete normal chain",
+    "not_added_to_44_stage_total": true
+  },
+  "locale_audit": {
+    "languages": 7,
+    "keys_per_language": 6311,
+    "missing": 0,
+    "extra": 0,
+    "ph_mismatch": 0,
+    "esc_nl": 0
+  },
+  "tools": {
+    "tools/run_windows_save_compatibility.py": "c695e405a307403aa3dd09f0d749eae5379e1dc659e174688366f146f8045651",
+    "tools/windows_save_compatibility_probe.gd": "901dabfac8c6b1dfa851f1282c1373ec4b98c71a37335fc980da233286736e0f",
+    "tools/campaign_level_state_qa.gd": "39e3d9faab49e30827436b4fa1b6c3850c1fc7ea35bf9e34fa042c5a0fb839a3"
+  }
+}

@@ -4,7 +4,7 @@
 
 [本轮冻结收据](../qa/battle_entry_timing_20261116/windows_candidate_refresh_20261212.json)对应 34966a75 运行时源码，保留试炼开场与侦报改进。标准原生集成 225 项、包内 1756 项、身份检查 10+10 项、三份 DLL 实载，以及新包试炼重开 186 项均通过。本轮只修复过期测试夹具，未改玩法或玩家数据。
 
-最新 PCK 为 b0d601b59c2e8b06ba1fb12848930ecb4b3a18533d7d6953451f14148a96869b。仍需按此包完成三版旧档读写重启、完整 8 语 Vulkan 矩阵、600 秒长测与压力/冷出征基线，并由开发者冷跑 5 分钟。原 d50fe4fb 的 A2 结果不转记为本包通过。main 与 Steam 本轮未变更。
+最新 PCK 为 b0d601b59c2e8b06ba1fb12848930ecb4b3a18533d7d6953451f14148a96869b。本包三版旧档 44 阶段/680 项、八幕 335 字段分类、LevelState 221 项及 MissionState 121+23 项已通过，见[本包旧档与状态审计](../qa/battle_entry_timing_20261116/windows_save_compatibility_refresh_20261212.json)。仍需完成完整 8 语 Vulkan 矩阵、600 秒长测与压力/冷出征基线，并由开发者冷跑 5 分钟。原 d50fe4fb 的 A2 结果不转记为本包通过。main 与 Steam 本轮未变更。
 
 ## 2026-12-12 试炼重开已核验
 

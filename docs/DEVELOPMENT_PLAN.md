@@ -2,7 +2,7 @@
 
 ## 2026-12-12 D3-R 进行中：以新冻结包完成剩余验收
 
-候选冻结和标准离线原生集成已完成，见[本轮冻结收据](../qa/battle_entry_timing_20261116/windows_candidate_refresh_20261212.json)。下一步固定使用 .godot/steam_candidates/20261212_200733_b97ac81d/windows，先做全 8 幕状态审计及 Build 27310426 / 27290244 / 27252273 的读档、再保存、重启闭环，再跑完整 8 语界面和独占 600 秒性能验收。开发者 5 分钟冷跑另列，不以脚本代替。
+候选冻结和标准离线原生集成已完成，见[本轮冻结收据](../qa/battle_entry_timing_20261116/windows_candidate_refresh_20261212.json)。下一步固定使用 .godot/steam_candidates/20261212_200733_b97ac81d/windows，全 8 幕状态审计与三版旧档闭环已通过（[本包旧档与状态审计](../qa/battle_entry_timing_20261116/windows_save_compatibility_refresh_20261212.json)：44 阶段/680 项，状态组件 221+121+23 项）。下一步跑完整 8 语界面和独占 600 秒性能验收及出征/压力基线。开发者 5 分钟冷跑另列，不以脚本代替。
 
 [Steam 测试入口修复](../qa/battle_entry_timing_20261116/windows_steam_qa_startup_20261212.json)恢复了标准集成入口对当前启动恢复与统计校正流程的覆盖。暂不增加新玩法；本轮候选未获完整 A2 放行，不合 main、不上传 Steam，B 层扩张继续冻结。
 
