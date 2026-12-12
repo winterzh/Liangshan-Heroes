@@ -1,0 +1,302 @@
+{
+  "date": "2026-12-12",
+  "task_id": "D3-R",
+  "status": "current_package_saves_states_and_trial_replay_passed",
+  "a2_complete": false,
+  "runtime_changed": false,
+  "tested_source_commit": "18a01266216ddc03702c4c58bfc6b81d79da3a07",
+  "runtime_identity_sha256": "d8c7d70dc1f02445c5d38011e0374a6d5a7316f05baec9640de6206e79605241",
+  "candidate": {
+    "directory": "D:/AI项目/水浒/开发工程/.godot/steam_candidates/20261212_211556_bb3611c9/windows",
+    "files": {
+      "LiangshanHeroes.exe": {
+        "bytes": 104886784,
+        "sha256": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4"
+      },
+      "LiangshanHeroes.pck": {
+        "bytes": 1384874100,
+        "sha256": "f5b1e82da649f30c9b0d7222dd8641145bd5e33ae575af5e404ee715c2bbd5b8"
+      },
+      "libgodotsteam.windows.template_release.x86_64.dll": {
+        "bytes": 3961344,
+        "sha256": "b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26"
+      },
+      "steam_api64.dll": {
+        "bytes": 319128,
+        "sha256": "8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c"
+      },
+      "steam_stats_reader.dll": {
+        "bytes": 393728,
+        "sha256": "5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517"
+      }
+    }
+  },
+  "prior_same_package_ui_receipt": "windows_hint_layout_20261212.json",
+  "player_outcome": "受支持的旧档可继续作战、重新保存并在独立进程恢复；更旧的不兼容战役档有明确同幕重打入口且保留原档；试炼失败可一次点击重开，其他模式偏好不被改写。",
+  "saves": {
+    "passed": true,
+    "stages": 44,
+    "checks": 680,
+    "chains": 15,
+    "matrix": {
+      "path": "D:\\CodexTemp\\lsh_accept_current_1212\\saves\\matrix.json",
+      "sha256": "2225786c778b9c994b3b67d757136982a8d58564e9906281489916fd4ab78317",
+      "bytes": 39290
+    },
+    "verified_reports": {
+      "path": "D:\\CodexTemp\\lsh_accept_current_1212\\verified_saves.json",
+      "sha256": "d2a1ca33bf21f1cfff30de5c36febcccd774efbd5910dd9cb2df36f9e2d9b37a",
+      "bytes": 37021
+    },
+    "probe_sha256": "901dabfac8c6b1dfa851f1282c1373ec4b98c71a37335fc980da233286736e0f",
+    "runner_sha256": "c695e405a307403aa3dd09f0d749eae5379e1dc659e174688366f146f8045651",
+    "seed_records_unchanged": true,
+    "warnings": 0,
+    "errors": 0,
+    "coverage": {
+      "27310426": "All eight act openings; classic30 interwave and combat; 30 stages",
+      "27290244": "level7, level3 and classic30 opening; nine stages",
+      "27252273": "Obsolete level1 campaign notice/restart preserves original slot and records; classic30 resume/resave/restart; five stages"
+    },
+    "comparisons": [
+      "Paused restore matches tick, gold, wood, actor count, kills, official context, wave when present and int64 GameplayRNG state",
+      "Simulation advances before candidate re-save and after independent process restore",
+      "All 15 original seed slots remain byte-identical",
+      "All four packages core hashes verified before/after"
+    ],
+    "combat": {
+      "enemies": 23,
+      "kills": 1,
+      "phase": 2,
+      "rng_fault": "",
+      "tick": 2689,
+      "wave": 2
+    }
+  },
+  "components": {
+    "passed": true,
+    "frozen_project": ".godot/steam_candidates/20261212_211556_bb3611c9/project",
+    "fields": 335,
+    "declarations": {
+      "level1": {
+        "fields": 50,
+        "ok": true
+      },
+      "level2": {
+        "fields": 42,
+        "ok": true
+      },
+      "level3": {
+        "fields": 53,
+        "ok": true
+      },
+      "level4": {
+        "fields": 40,
+        "ok": true
+      },
+      "level5": {
+        "fields": 41,
+        "ok": true
+      },
+      "level6": {
+        "fields": 29,
+        "ok": true
+      },
+      "level7": {
+        "fields": 41,
+        "ok": true
+      },
+      "level8": {
+        "fields": 39,
+        "ok": true
+      }
+    },
+    "runs": [
+      {
+        "stage": "level",
+        "passed": true,
+        "exit_code": 0,
+        "errors": [],
+        "checks": 221,
+        "script": "D:\\AI项目\\水浒\\开发工程\\tools\\campaign_level_state_qa.gd",
+        "script_sha256": "39e3d9faab49e30827436b4fa1b6c3850c1fc7ea35bf9e34fa042c5a0fb839a3"
+      },
+      {
+        "stage": "component",
+        "passed": true,
+        "exit_code": 0,
+        "errors": [],
+        "checks": 121,
+        "script": "D:\\AI项目\\水浒\\开发工程\\tools\\campaign_mission_state_qa.gd",
+        "script_sha256": "7930baa0e671c4681483db46aba88577a6ec569d2ed573ec1de52220cfcf7488"
+      },
+      {
+        "stage": "restart",
+        "passed": true,
+        "exit_code": 0,
+        "errors": [],
+        "checks": 23,
+        "script": "D:\\AI项目\\水浒\\开发工程\\tools\\campaign_mission_state_qa.gd",
+        "script_sha256": "7930baa0e671c4681483db46aba88577a6ec569d2ed573ec1de52220cfcf7488"
+      }
+    ],
+    "reports": [
+      {
+        "path": "D:\\CodexTemp\\lsh_accept_current_1212\\components\\declarations.json",
+        "sha256": "3d52327300909f005ac2570d00012b992de0b2f7fef91bdce74f01f67910cdfd",
+        "bytes": 265
+      },
+      {
+        "path": "D:\\CodexTemp\\lsh_accept_current_1212\\components\\level_report.json",
+        "sha256": "904ce809d33f84aaf28c787a753ca3254c47a42101e8ae641495823966592144",
+        "bytes": 20690
+      },
+      {
+        "path": "D:\\CodexTemp\\lsh_accept_current_1212\\components\\component_report.json",
+        "sha256": "fa2ecf0d47d57a36895aa668d8cb3d925c7a5e46a0e67ccd5f9b969d6151674e",
+        "bytes": 10630
+      },
+      {
+        "path": "D:\\CodexTemp\\lsh_accept_current_1212\\components\\restart_report.json",
+        "sha256": "4a0269ec4e1f084d56395daaba34beeedff7abdce0c3fbca3bff21c5b9d7a44c",
+        "bytes": 2445
+      },
+      {
+        "path": "D:\\CodexTemp\\lsh_accept_current_1212\\components\\summary.json",
+        "sha256": "4dc2408a88df685c6eea818f8d69b921fca7d00885c8c94542a982f3fdf243f6",
+        "bytes": 960
+      }
+    ],
+    "runner": {
+      "path": "D:\\CodexTemp\\lsh_accept_current_1212\\components.py",
+      "sha256": "a2f146458205b08414568ff2196e3e65efd072bf1cd0284eebadd0b6b5be6613",
+      "bytes": 3153
+    },
+    "component_only": true
+  },
+  "trial_replay": {
+    "passed": true,
+    "cases": [
+      {
+        "build": "candidate",
+        "level": "all",
+        "variant": "zh_CN",
+        "stage": "replay_default",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 190,
+        "errors": [],
+        "seconds": 9.99,
+        "report": "D:\\CodexTemp\\lsh_accept_current_1212\\replay\\replay_default\\run\\report.json",
+        "log": "D:\\CodexTemp\\lsh_accept_current_1212\\replay\\replay_default\\run\\game.log",
+        "report_sha256": "f515bea5e8a2c7de69a78f65612ca338820b074cef0d3fd28ecfee858299ea75",
+        "initial_preferences": [
+          30,
+          false,
+          "normal"
+        ],
+        "config_id": "twin_shoals_trial",
+        "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132"
+      },
+      {
+        "build": "candidate",
+        "level": "all",
+        "variant": "zh_CN",
+        "stage": "replay_nondefault",
+        "passed": true,
+        "exit_code": 0,
+        "checks": 190,
+        "errors": [],
+        "seconds": 9.27,
+        "report": "D:\\CodexTemp\\lsh_accept_current_1212\\replay\\replay_nondefault\\run\\report.json",
+        "log": "D:\\CodexTemp\\lsh_accept_current_1212\\replay\\replay_nondefault\\run\\game.log",
+        "report_sha256": "c986815530d917bf76e5c8178848120852fe949092fabcacf09075c331ad993e",
+        "initial_preferences": [
+          60,
+          true,
+          "hard"
+        ],
+        "config_id": "twin_shoals_trial",
+        "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132"
+      }
+    ],
+    "checks": 380,
+    "matrix": {
+      "path": "D:\\CodexTemp\\lsh_accept_current_1212\\replay\\summary.json",
+      "sha256": "ab6a5928ea8ee382f856f93f20aa76f99ee0c4e4c88008754b992c2e891ca15b",
+      "bytes": 2358
+    },
+    "probe_sha256": "e71468d10aba327e8c46f7f40ea00c87d67c3960b58ea8b623834360f5261a8e",
+    "runner_sha256": "f898448fc70777180fdb955f1096ce015c3cad49a80b07082978af735820ad79",
+    "native_runner_sha256": "c695e405a307403aa3dd09f0d749eae5379e1dc659e174688366f146f8045651",
+    "flow": [
+      "Pointer main menu -> defense -> fixed trial",
+      "Injected defeat -> pointer Retry Mission -> fresh same trial",
+      "Injected victory -> pointer Main Menu -> defense -> fixed trial -> fight"
+    ],
+    "preferences_checked": [
+      "Default 30 waves, nonrandom, normal",
+      "Existing 60 waves, random, hard"
+    ],
+    "assertions": [
+      "Entry retains preferences captured before opening defense",
+      "Exact TrialChallenges.twin_shoals_config and eight waves",
+      "Manual custom mode remains correct across retry",
+      "Fresh wave zero after retry",
+      "Preferences unchanged after retry and main-menu reentry"
+    ],
+    "visual": {
+      "path": "D:\\CodexTemp\\lsh_accept_current_1212\\visual_review.json",
+      "sha256": "42216fbc0b1d24effdce22b8e3277d9f2deb3174688fe8c6d4365e75b2792609",
+      "bytes": 12256
+    },
+    "direct_reviewed_settlement_images": 16,
+    "nondefault_pixel_identical_images": 16,
+    "warnings": 0,
+    "errors": 0
+  },
+  "guards": {
+    "actual_player_files_unchanged": true,
+    "actual_player_file_count": 261,
+    "private_before": {
+      "path": "D:\\CodexTemp\\lsh_accept_current_1212\\player_guard_before.json",
+      "sha256": "6c8360d353694164e23ba92cd8b0e6c67a3909e865f087bbd00214b997921e95",
+      "bytes": 78978
+    },
+    "private_after": {
+      "path": "D:\\CodexTemp\\lsh_accept_current_1212\\player_guard_after.json",
+      "sha256": "e3cb19fbb3e82f883ca1919620c9b6339a153d2e2189a0c3666508b1dd900f52",
+      "bytes": 78980
+    },
+    "all_core_package_hashes_unchanged": true,
+    "steam_disabled": true,
+    "isolated_profiles": true,
+    "physical_mouse_control": false,
+    "desktop_switched": false
+  },
+  "localization": {
+    "passed": true,
+    "translated_locales": 7,
+    "keys_per_locale": 6311,
+    "evidence": {
+      "path": "D:\\CodexTemp\\lsh_accept_current_1212\\localization.txt",
+      "sha256": "2df493129f4fb6f7c8e51d439b5295fb8e1004c74807a3f62a669d8305112e78",
+      "bytes": 695
+    }
+  },
+  "limits": [
+    "Generated isolated source-version test saves, not all possible player saves or every campaign progress point.",
+    "World snapshot compares enumerated fields; component QA covers declared state fields and rejection cases, not natural whole-campaign completion.",
+    "Save matrix invokes real button callbacks; trial replay uses Godot pointer events on isolated desktop.",
+    "Defeat/victory are injected to test retry/menu flow; no claim of natural trial completion or balance.",
+    "Offline only; no real Steam account/cloud/statistics service writes."
+  ],
+  "pending": [
+    "Current-package exclusive 600-second Vulkan soak",
+    "Cold-sortie and dense-unit performance baselines",
+    "Developer five-minute cold play"
+  ],
+  "main_changed": false,
+  "steam_uploaded": false,
+  "steam_published": false
+}

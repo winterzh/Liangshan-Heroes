@@ -1,10 +1,12 @@
 # 源码设置与换机（2026-10-30）
 
-## 2026-12-12 跨版本测试复跑入口（上一候选记录）
+## 2026-12-12 当前候选旧档与试炼重开复跑入口
 
-[本包旧档与状态审计](../qa/battle_entry_timing_20261116/windows_save_compatibility_refresh_20261212.json)记录上一候选 b0d601b5 的三版旧档闭环与组件报告；新包 f5b1e82d 须重新运行。Windows 复跑使用 python tools/run_windows_save_compatibility.py --bundles <本机固定哈希清单> --output D:/CodexTemp/<全新批次>，可重复提供 --chain 27310426:level6:opening 选择单链。清单顶层固定 candidate、27310426、27290244、27252273，每项 directory 指向真实包目录，files 记录五个核心二进制的 bytes/sha256；仅引用已验证且受保护的旧包，不从不明来源补档。
+[本包旧档、状态与重开验收](../qa/battle_entry_timing_20261116/windows_frozen_state_20261212.json)记录当前 f5b1e82d… 候选的 44 阶段/680 项三版旧档闭环与组件 221+121+23 项。Windows 复跑使用 python tools/run_windows_save_compatibility.py --bundles <本机固定哈希清单> --output D:/CodexTemp/<全新批次>，可重复提供 --chain 27310426:level6:opening 选择单链。清单顶层固定 candidate、27310426、27290244、27252273，每项 directory 指向真实包目录，files 记录五个核心二进制的 bytes/sha256；仅引用已验证且受保护的旧包，不从不明来源补档。
 
 工具核验前后包哈希，在不切换前台的独立 Windows 桌面启动；私有配置与测试存档只保留本机，按钮调用真实回调。每个成功阶段需报告及日志；合并批次时逐项核对报告 SHA、探针 SHA、包身份与完整链，不能把失败批次整体标为通过。组件测试继续使用 campaign_level_state_qa.gd / campaign_mission_state_qa.gd 的私有目录边界，本轮报告含 221、121、23 项。它们不代替实机整局或 Steam 云同步验收。
+
+试炼复跑使用 python tools/run_windows_trial_replay.py --bundles <同一清单> --output D:/CodexTemp/<全新批次>。工具顺序跑默认和 60 波/随机/困难两套隔离设置，通过游戏内指针事件走“失败→重打、胜利→主菜单→重进”，8 语胜败页面逐项检查；原生桌面/进程清理复用 run_windows_save_compatibility.py。胜败为注入夹具，不能计作自然通关。输出的报告、probe.gd、日志和图片只留本机，公开 QA 收据记录其指纹。
 
 ## 2026-12-12 当前冻结包与复跑入口
 
@@ -14,7 +16,7 @@
 
 UI 复跑：python tools/run_windows_ui_acceptance.py --bundles <本机固定哈希清单> --output D:/CodexTemp/<全新批次>；支持重复 --locale en 和 --kind hints，kind 可选 briefing/hints/trial/transition。清单的 candidate.directory 与五个 files 的 bytes/sha256 必须指向上面的包。工具顺序创建独立 Windows 桌面，只向本测试进程注入 Godot 输入事件，不调用 SwitchDesktop；前后核验包哈希，每组保留 probe.gd、报告、日志及截图。首次提示须检查逐帧高度和按钮可达性，不能只检查文字有没有溢出。
 
-32 组主矩阵通过不等于完整 A2。两兵营和跨幕结算使用明确的测试夹具；它们不代表自然经济流程、通关、难度平衡或真人冷跑。136 张截图中直接审阅 64 张代表画面；目标栏展开与其他分辨率尚未覆盖。原 b0d601b5 测试记录保留为历史证据，新包旧档/组件/完整试炼重开及性能复验仍待完成。
+32 组主矩阵通过不等于完整 A2。两兵营和跨幕结算使用明确的测试夹具；它们不代表自然经济流程、通关、难度平衡或真人冷跑。136 张截图中直接审阅 64 张代表画面；目标栏展开与其他分辨率尚未覆盖。原 b0d601b5 测试记录保留为历史证据；当前新包旧档、组件和试炼重开已完成本页上方复验，性能长测/冷出征/压力基线与开发者冷跑仍待完成。
 
 ## 2026-12-12 试炼结算复核方式
 
