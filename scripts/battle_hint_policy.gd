@@ -16,6 +16,7 @@ static var _cache_loaded := false
 static var _cache_user_dir := ""
 static var _dismissed: Dictionary = {}
 
+var _row: Control
 var _badge: Label
 var _text_label: Label
 var _dismiss_btn: Button
@@ -134,10 +135,11 @@ func _ready() -> void:
 	sb.shadow_size = 5
 	add_theme_stylebox_override("panel", sb)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	add_child(row)
+	# A wrapped Label inside an HBox reports a stale minimum height before its
+	# first width allocation. Lay out this small row from its final width before
+	# showing it, so first appearance cannot briefly cover the battlefield.
+	_row = Control.new()
+	add_child(_row)
 
 	_badge = Label.new()
 	_badge.name = "HintBadge"
@@ -145,7 +147,7 @@ func _ready() -> void:
 	_badge.add_theme_font_size_override("font_size", 13)
 	_badge.add_theme_color_override("font_color", Color("f0c66e"))
 	Localize.bind_text(_badge, "◆ 提示")
-	row.add_child(_badge)
+	_row.add_child(_badge)
 
 	_text_label = Label.new()
 	_text_label.name = "HintText"
@@ -154,7 +156,7 @@ func _ready() -> void:
 	_text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text_label.add_theme_font_size_override("font_size", 13 if Localize.is_wide_locale() else 14)
 	_text_label.add_theme_color_override("font_color", UITheme.PAPER)
-	row.add_child(_text_label)
+	_row.add_child(_text_label)
 
 	_dismiss_btn = Button.new()
 	_dismiss_btn.name = "HintDismissBtn"
@@ -177,7 +179,7 @@ func _ready() -> void:
 	_dismiss_btn.add_theme_stylebox_override("hover", btn_hov)
 	_dismiss_btn.add_theme_stylebox_override("pressed", btn_hov)
 	_dismiss_btn.pressed.connect(_on_dismiss_pressed)
-	row.add_child(_dismiss_btn)
+	_row.add_child(_dismiss_btn)
 
 
 func active_hint_id() -> String:
@@ -238,12 +240,25 @@ func refresh(battle, touch_ui: bool, ui_blocked: bool, status_rect: Rect2, forec
 	var ideal_w := ceilf(badge_w + text_w + 84.0)
 	var target_w := clampf(ideal_w, minf(260.0, avail_w), max_w)
 
+	var panel_style := get_theme_stylebox("panel")
+	var padding := panel_style.get_minimum_size()
+	var button_w := maxf(26.0, _dismiss_btn.get_combined_minimum_size().x)
+	var label_w := maxf(1.0, floorf(target_w - padding.x - badge_w - button_w - 20.0))
+	var font_size := _text_label.get_theme_font_size("font_size")
+	var text_h := text_font.get_multiline_string_size(_text_label.text, HORIZONTAL_ALIGNMENT_LEFT,
+			label_w, font_size, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE).y
+	var row_h := ceilf(maxf(text_h, maxf(_badge.get_minimum_size().y, _dismiss_btn.get_combined_minimum_size().y)))
+	_row.custom_minimum_size = Vector2(0.0, row_h)
+	_badge.position = Vector2.ZERO
+	_badge.size = Vector2(ceilf(badge_w), row_h)
+	_text_label.position = Vector2(ceilf(badge_w) + 10.0, 0.0)
+	_text_label.size = Vector2(label_w, row_h)
+	_dismiss_btn.position = Vector2(ceilf(badge_w) + 20.0 + label_w, 0.0)
+	_dismiss_btn.size = Vector2(button_w, row_h)
+
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
-	custom_minimum_size.x = target_w
-	size = Vector2(target_w, 0.0)
-	var min_sz := get_combined_minimum_size()
-	var final_w := minf(avail_w, maxf(target_w, min_sz.x))
-	var final_x := left_guard + maxf(0.0, (avail_w - final_w) * 0.5)
+	custom_minimum_size = Vector2(target_w, row_h + padding.y)
+	var final_x := left_guard + maxf(0.0, (avail_w - target_w) * 0.5)
 	position = Vector2(roundf(final_x), roundf(top_y))
-	size = Vector2(roundf(final_w), ceilf(min_sz.y))
+	size = Vector2(roundf(target_w), ceilf(row_h + padding.y))
 	show()

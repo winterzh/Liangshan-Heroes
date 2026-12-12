@@ -1,0 +1,265 @@
+{
+  "date": "2026-12-12",
+  "task_id": "D3-R",
+  "status": "ui_fix_and_current_package_ui_passed",
+  "a2_complete": false,
+  "player_change": "首次出现任务旗和双兵营提示时保持紧凑高度，避免遮挡战场或把关闭按钮挤出屏幕。",
+  "change": {
+    "source": "scripts/battle_hint_policy.gd",
+    "sha256": "78740a7fce65488df91ead557b2749a6f2c9e58706e1e9b5a904122bd345a8df",
+    "cause": "Wrapped Label/HBoxContainer initial minimum height was computed before final width allocation.",
+    "fix": "Compute wrapped text height from final label width and position badge, label and dismiss button before showing panel.",
+    "base_commit": "4ca63e049757ff339958c154315ee463a8fb1300",
+    "runtime_source_sha256": "d8c7d70dc1f02445c5d38011e0374a6d5a7316f05baec9640de6206e79605241",
+    "before": {
+      "path": "D:\\CodexTemp\\lsh_ui_refresh_1212\\before_review.json",
+      "sha256": "7752c34dbec5617f79bc96932563d22f03cfc74830f0a43d3335201e1e00401e"
+    },
+    "before_source": {
+      "path": "D:\\CodexTemp\\lsh_ui_refresh_1212\\before_hint_policy.gd",
+      "sha256": "de54c492b4fef91155fa3319d839b9dc8664372a3a46caadf24665b25f8690f7"
+    }
+  },
+  "candidate": {
+    "directory": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_candidates\\20261212_211556_bb3611c9",
+    "build_receipt": {
+      "path": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_candidates\\20261212_211556_bb3611c9\\receipt.json",
+      "sha256": "8658ae076230ee507bc7ed44e04410094bb0c5c02faf824eeee3b43a238e02ea"
+    },
+    "bundle": {
+      "directory": "D:/AI项目/水浒/开发工程/.godot/steam_candidates/20261212_211556_bb3611c9/windows",
+      "files": {
+        "LiangshanHeroes.exe": {
+          "bytes": 104886784,
+          "sha256": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4"
+        },
+        "LiangshanHeroes.pck": {
+          "bytes": 1384874100,
+          "sha256": "f5b1e82da649f30c9b0d7222dd8641145bd5e33ae575af5e404ee715c2bbd5b8"
+        },
+        "libgodotsteam.windows.template_release.x86_64.dll": {
+          "bytes": 3961344,
+          "sha256": "b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26"
+        },
+        "steam_api64.dll": {
+          "bytes": 319128,
+          "sha256": "8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c"
+        },
+        "steam_stats_reader.dll": {
+          "bytes": 393728,
+          "sha256": "5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517"
+        }
+      }
+    },
+    "integration_receipt": {
+      "path": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_integration_qa\\20261212_211314_1933b891\\receipt.json",
+      "sha256": "33664c12e46106dd99552f995d8326e89fa4c05dcc0ca40452c9b7e54a02dbf4"
+    },
+    "integration_checks": 225,
+    "package_checks": 1756,
+    "native_modules": [
+      {
+        "ModuleName": "libgodotsteam.windows.template_release.x86_64.dll",
+        "FileName": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_candidates\\20261212_211556_bb3611c9\\windows\\libgodotsteam.windows.template_release.x86_64.dll",
+        "sha256": "b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26"
+      },
+      {
+        "ModuleName": "steam_api64.dll",
+        "FileName": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_candidates\\20261212_211556_bb3611c9\\windows\\steam_api64.dll",
+        "sha256": "8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c"
+      },
+      {
+        "ModuleName": "steam_stats_reader.dll",
+        "FileName": "D:\\AI项目\\水浒\\开发工程\\.godot\\steam_candidates\\20261212_211556_bb3611c9\\windows\\steam_stats_reader.dll",
+        "sha256": "5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517"
+      }
+    ],
+    "identity_probes": {
+      "source_identity_probe": {
+        "complete": true,
+        "check_count": 10,
+        "exit_code": 0,
+        "child_exit_confirmed": true,
+        "report_sha256": "e4648dde4f18684a4320334e55ee54c0ee8ba3d3cd3c32dc95364d471d6cd340"
+      },
+      "content_identity_probe": {
+        "complete": true,
+        "check_count": 10,
+        "exit_code": 0,
+        "child_exit_confirmed": true,
+        "report_sha256": "fde9884a9af360ecd6296eefdda17764b77295f3a06f625d6080166ac2d36fcc"
+      }
+    },
+    "steps": [
+      {
+        "name": "import",
+        "exit_code": 0,
+        "seconds": 46.39
+      },
+      {
+        "name": "export",
+        "exit_code": 0,
+        "seconds": 78.5
+      },
+      {
+        "name": "package",
+        "exit_code": 0,
+        "seconds": 6.74,
+        "errors": []
+      },
+      {
+        "name": "exe_smoke",
+        "exit_code": 0,
+        "seconds": 14.03,
+        "errors": []
+      }
+    ],
+    "audio_provenance_passed": true,
+    "commercial_audio": "pending_external_supply"
+  },
+  "ui_matrix": {
+    "passed": true,
+    "cases": 32,
+    "checks": 91896,
+    "resolution": [
+      1280,
+      720
+    ],
+    "renderer": "Vulkan Forward+",
+    "locales": [
+      "zh_CN",
+      "zh_TW",
+      "en",
+      "ja",
+      "ko",
+      "ru",
+      "de",
+      "es"
+    ],
+    "briefing_act_difficulty_locale_layouts": 192,
+    "screens_captured": 136,
+    "screens_directly_reviewed": 64,
+    "warnings": 0,
+    "errors": 0,
+    "matrix": {
+      "path": "D:\\CodexTemp\\lsh_ui_refresh_1212\\fixed_full\\matrix.json",
+      "sha256": "7899e9bd5aead22fc6406d526055ac024617d27d1da9e22ad311bb094e1c4f6f"
+    },
+    "verified_evidence": {
+      "path": "D:\\CodexTemp\\lsh_ui_refresh_1212\\verified_ui_evidence.json",
+      "sha256": "059163e2bcdf194d887e0577c2d14a151cb43a6d5661907625f104a4f8ed536e"
+    },
+    "visual_review": {
+      "path": "D:\\CodexTemp\\lsh_ui_refresh_1212\\visual_review.json",
+      "sha256": "0f0b002f784cdca9414c6edc8d9e494f6dfdaed10f0c5f1a8b3fa384fffb018e"
+    },
+    "hint_frame_samples": [
+      {
+        "locale": "zh_CN",
+        "samples": 35,
+        "min_height": 38.0,
+        "max_height": 38.0,
+        "all_inside": true
+      },
+      {
+        "locale": "zh_TW",
+        "samples": 38,
+        "min_height": 38.0,
+        "max_height": 38.0,
+        "all_inside": true
+      },
+      {
+        "locale": "en",
+        "samples": 38,
+        "min_height": 38.0,
+        "max_height": 52.0,
+        "all_inside": true
+      },
+      {
+        "locale": "ja",
+        "samples": 35,
+        "min_height": 38.0,
+        "max_height": 56.0,
+        "all_inside": true
+      },
+      {
+        "locale": "ko",
+        "samples": 36,
+        "min_height": 38.0,
+        "max_height": 56.0,
+        "all_inside": true
+      },
+      {
+        "locale": "ru",
+        "samples": 35,
+        "min_height": 38.0,
+        "max_height": 52.0,
+        "all_inside": true
+      },
+      {
+        "locale": "de",
+        "samples": 35,
+        "min_height": 38.0,
+        "max_height": 52.0,
+        "all_inside": true
+      },
+      {
+        "locale": "es",
+        "samples": 36,
+        "min_height": 38.0,
+        "max_height": 52.0,
+        "all_inside": true
+      }
+    ],
+    "probe_sha256": "b6d709ae6b6252789cbb7c0ccc22179443dbbf79a4a5d789ab8386576d098be0",
+    "runner_sha256": "ba2dfeda643c3315ae8a076c1084d538940561a499c455ea9346db45a588d084",
+    "native_runner_sha256": "c695e405a307403aa3dd09f0d749eae5379e1dc659e174688366f146f8045651",
+    "checked_behaviors": [
+      "Eight-act briefing three difficulty buttons, Escape to map",
+      "Pennant and multi-barracks hint first appearance, dismiss/reload prefs, restore, pause hides",
+      "Forty paused hint refreshes preserve GameplayRNG record, Settings.cloud_text and Campaign.records",
+      "Trial picker -> intro -> first-wave forecast -> pointer scouting marker",
+      "Synthetic campaign win -> Next -> target briefing -> Escape retains map target -> pointer reopen -> Enter loads target act"
+    ]
+  },
+  "localization": {
+    "passed": true,
+    "translated_locales": 7,
+    "keys_per_locale": 6311,
+    "missing": 0,
+    "extra": 0,
+    "placeholder_mismatch": 0,
+    "escaped_newline": 0,
+    "evidence": {
+      "path": "D:\\CodexTemp\\lsh_ui_refresh_1212\\localization_status.txt",
+      "sha256": "2df493129f4fb6f7c8e51d439b5295fb8e1004c74807a3f62a669d8305112e78"
+    }
+  },
+  "safety": {
+    "isolated_windows_desktop": true,
+    "switch_desktop_called": false,
+    "physical_mouse_control": false,
+    "steam_disabled": true,
+    "private_profiles_below": "D:/CodexTemp/lsh_ui_refresh_1212",
+    "core_bundle_hashes_verified_before_and_after": true,
+    "runtime_fix_matches_frozen_source": true
+  },
+  "limits": [
+    "Automated Godot pointer/key events on an isolated Windows desktop; not a developer cold-play session.",
+    "Two barracks are spawned as a layout fixture; campaign win is injected to test transition. Neither proves natural construction, victory or balance.",
+    "Trial probe covers opening/first forecast, not all eight waves or complete retry loop.",
+    "Expanded objectives and other resolutions are not covered by this 1280x720 matrix.",
+    "Earlier failed preparation and original bug batches remain locally preserved and are not counted as acceptance.",
+    "The new runtime/PCK supersedes b0d601b5; its old-save, state-component and 186-check trial replay results are not carried over."
+  ],
+  "pending": [
+    "Current-package 44-stage three-release save compatibility matrix",
+    "Current frozen-source eight-act field/state component checks",
+    "Current-package complete trial replay and preferences regression",
+    "Exclusive 600-second Vulkan soak and cold-entry/dense-unit baselines",
+    "Developer five-minute cold play"
+  ],
+  "main_changed": false,
+  "published_to_steam": false,
+  "steam_upload_performed": false
+}
