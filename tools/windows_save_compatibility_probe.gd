@@ -167,6 +167,8 @@ func world_summary(b: Node) -> Dictionary:
 	var out := {"tick": b._run_clock._next_tick, "gold": b.gold, "wood": b.wood,
 		"unit_count": b.units.size(), "kills": b.kills, "rng": rng, "context": b._official_context.duplicate(true)}
 	if level_id == "classic30": out["wave"] = b.level._wave
+	if _support_checkpoint():
+		out.support = _support_sample(b)
 	return out
 
 func save_and_exit_battle(battle: Node, label: String) -> void:
@@ -242,17 +244,32 @@ func _run() -> void:
 		var before: Variant = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("LSH_EXPECTED_REPORT")))
 		var actual := world_summary(restored)
 		report["world_restored"] = actual
-		expect("restored economy, actors, progress and GameplayRNG match save", before is Dictionary and before.has("world_at_save") and JSON.parse_string(JSON.stringify(actual)) == before.world_at_save, {"actual":actual, "expected":before.get("world_at_save", {})})
+		expect("restored economy, actors, progress and GameplayRNG match save", before is Dictionary and before.has("world_at_save") and JSON.parse_string(JSON.stringify(actual, "", true, true)) == before.world_at_save, {"actual":actual, "expected":before.get("world_at_save", {})})
 		var tick: int = restored._run_clock._next_tick
 		if get_tree().paused:
 			restored._close_pause()
 		expect("restored simulation advances", await until(func(): return restored._run_clock._next_tick > tick + 20, 8000))
+		if _support_checkpoint() and OS.get_environment("LSH_SAVE_VARIANT")=="zhu_cover":
+			var unit = restored.units.filter(func(u):return u._damage_reduction_t>0).front()
+			if expect("protection resumed below five seconds", is_instance_valid(unit) and unit._damage_reduction_t<5):
+				var time_before: float = unit._damage_reduction_t
+				unit.take_damage(7.0,null,false,true)
+				restored.level._cover_advance(restored)
+				expect("new contact cannot refill spent protection", unit._damage_reduction_t == time_before)
+				expect("resumed protection expires",await until(func():return unit._damage_reduction_t<=0.0,7500))
+				restored.level._cover_advance(restored)
+				expect("single use remains spent",unit._damage_reduction_t<=0.0 and restored.mission.has_event("campaign_tactic_spent"))
 		if stage == "resume_resave":
 			await save_and_exit_battle(restored, "candidate re-save")
 			return
 		finish()
 		return
 
+	if stage == "seed" and _support_checkpoint() and level_id == "level3":
+		var special := OS.get_environment("LSH_SAVE_VARIANT") not in ["zhu_pre","zhu_cover"]
+		var rec := {"cleared":true, "story_complete":false, "contract_version":2,
+			"best_done":1, "story_total":4, "best_goal_ids":["bailong_meeting" if special else "free_both"]}
+		Campaign.records["level2"] = Campaign._normalize_record(rec,"level2")
 	if not await prepare_entry(menu):
 		finish()
 		return
@@ -304,6 +321,27 @@ func _run() -> void:
 			if not live_combat: finish(); return
 		var t0: int = battle._run_clock._next_tick
 		await until(func(): return battle._run_clock._next_tick > t0 + 30, 5000)
+		if _support_checkpoint():
+			var checkpoint := OS.get_environment("LSH_SAVE_VARIANT")
+			if level_id == "level2":
+				var l = battle.level
+				var leader = l._named_hero("chao_gai")
+				l._uprising(battle, leader)
+				for executioner in l.executioners:
+					if l.active(executioner): executioner.take_damage(100000.0,leader,false,true)
+				if not expect("execution actually stopped before releasing captives",await until(func():return l.execution_halted,5000)):
+					finish()
+					return
+			_support_seed(battle, checkpoint)
+			if level_id == "level2":
+				# Let the queued bound actors leave the scene before the save barrier.
+				await get_tree().process_frame
+				await get_tree().process_frame
+			if checkpoint == "zhu_cover":
+				var shield_tick: int = battle._run_clock._next_tick
+				await until(func(): return battle._run_clock._next_tick > shield_tick + 90, 8000)
+				expect("save during partially spent protection",battle.units.any(func(u):
+					return u._damage_reduction_t>0 and u._damage_reduction_t<5 and is_equal_approx(u._damage_reduction,0.2)))
 		await save_and_exit_battle(battle, OS.get_environment("LSH_SOURCE_BUILD") + " seed save")
 		return
 	if level_id != "classic30":
@@ -314,3 +352,84 @@ func _run() -> void:
 	expect("normal-speed battle advances cleanly", battle.phase == battle.Phase.END or battle._run_clock._next_tick >= sim_start + seconds * 60, battle._run_clock._next_tick - sim_start)
 	report["phase"] = battle.phase
 	finish()
+
+
+func _support_checkpoint() -> bool:
+	var variant := OS.get_environment("LSH_SAVE_VARIANT")
+	return (level_id == "level2" and variant in ["jiang_before","jiang_met","jiang_dock","jiang_wounded"]) \
+		or (level_id == "level3" and variant in ["zhu_pre","zhu_cover","zhu_scout","zhu_return","zhu_prison"])
+
+# For candidate campaign checkpoints only. Never synthesize progress when
+# verifying historical packages, or when continuing a previously saved slot.
+func _support_sample(b: Node) -> Dictionary:
+	var l = b.level
+	var state := {"events":b.mission.events.keys(), "units":[], "goals":[],
+		"stage":b.mission.stage_id, "elapsed":snappedf(l.elapsed,0.001)}
+	state.events.sort()
+	for u in b.units:
+		if not is_instance_valid(u): continue
+		state.units.append([str(u.entity_id), u.key, u.story_outcome, snappedf(u.hp,0.01),
+			snappedf(u.position.x,0.01),snappedf(u.position.y,0.01),snappedf(u._damage_reduction_t,0.01),
+			snappedf(u._damage_reduction,0.01),u._hold_order_active])
+	for goal in b.mission.story_goals: state.goals.append([goal,b.mission.story_goals[goal].state])
+	if level_id == "level3":
+		state.encounter = [l.defense_state,snappedf(l.defense_elapsed,0.001),snappedf(l.feint_window,0.001),
+			l.raids_sent,l.inside_open,l.prisoners_freed,l.manor_fallen]
+	elif level_id == "level2":
+		state.encounter = [l.meeting,l.rally,l.pursuit_wave,snappedf(l.pursuit_left,0.001),l.pursuit_sent]
+	return state
+
+
+func _support_seed(b: Node, variant: String) -> void:
+	var l = b.level
+	var m = b.mission
+	report.fixture = "Checkpoint boundary setup via stage actions, actor placement, or contact. Not a campaign victory."
+	if level_id == "level2":
+		expect("only dock guard", m.has_event("campaign_tactic:dock_guard"))
+		l._free(b,true)
+		l._free(b,false)
+		if variant == "jiang_before":
+			var courier = l._report_guard()
+			var before: float = l.pursuit_left
+			if expect("live courier dispatched", is_instance_valid(courier) and l._report_open(m)):
+				courier.take_damage(100000.0,null,false,true)
+				l._update_pursuit_report(b)
+				l._update_pursuit_report(b)
+				expect("interception delays pursuit exactly once", m.has_event(l.REPORT_CUT) and is_equal_approx(l.pursuit_left, before+12.0) and not m.has_event(l.REPORT_DELIVERED))
+		if variant == "jiang_wounded":
+			l._named_hero("zhang_heng").take_damage(100000.0,null,false,true)
+			expect("withdrawal changes route", m.has_event("jiangzhou_named_lost") and not l._can_order_bailong(b))
+		if variant in ["jiang_met","jiang_dock"]:
+			for u in l._bailong_party(): u.position = b.map.cell_to_world(l.BAILONG)
+			l.recheck_mission_state(b)
+			expect("temple meeting", l.meeting)
+		if variant == "jiang_dock":
+			for u in [l.song_freed,l.dai_freed]: u.position = b.map.cell_to_world(l.DOCK)
+			l.recheck_mission_state(b)
+			expect("both aboard with survivors still at large", l.rally and not l.victory)
+		return
+	var reinforcement := variant in ["zhu_pre","zhu_cover"]
+	var key := "south_camp" if reinforcement else "old_friends"
+	expect("only requested tactic", m.has_event("campaign_tactic:"+key))
+	if reinforcement:
+		if variant=="zhu_cover":
+			var squad: Array = b.units.filter(func(u): return m.has_event("zhu_advance_%d" % u.entity_id))
+			if not expect("six identified soldiers", squad.size()==6): return
+			squad[0].take_damage(7.0,null,false,true)
+			l._cover_advance(b)
+			expect("first contact has remaining time", squad.all(func(u): return u._damage_reduction_t>0.0) and m.has_event("campaign_tactic_spent"))
+		else:
+			expect("first contact still available", not m.has_event("campaign_tactic_spent"))
+		return
+	l._introduce_sun(b)
+	for u in [l.song,b.find_unit("lin_chong")]:
+		u.position = b.map.cell_to_world(l.MAIN_GATE + Vector2i(3,0))
+	for i in 12: l._feint_tick(b,0.5)
+	expect("extended feint active", l.feint_window==29.0 and m.has_event("campaign_tactic_spent"))
+	if variant=="zhu_return":
+		for u in [l.song,b.find_unit("lin_chong")]: u.position = b.map.cell_to_world(l.CAMP)
+		for i in 28: l._feint_tick(b,0.5)
+		expect("returning guards", l.defense_state=="returning")
+	if variant=="zhu_prison":
+		l.enemy_base.take_damage(100000.0,null,false,true)
+		expect("rescue still pending", l.manor_fallen and not l.prisoners_freed)

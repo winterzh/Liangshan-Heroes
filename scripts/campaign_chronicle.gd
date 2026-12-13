@@ -114,6 +114,10 @@ static func chapter_quote(level_id: String, record: Dictionary) -> String:
 	if not record.get("cleared", false):
 		return String(meta.get("locked_quote", ""))
 	var ids: Array = record.get("best_goal_ids", [])
+	if level_id == "level3":
+		if record.get("earned_tactic") == "shi_scout" or ids.has("zhu_inside"):
+			return "内应打开偏门，梁山破庄救出了时迁等人。"
+		return "梁山攻破祝家庄，时迁等人脱困。"
 	if level_id == "level2":
 		if record.get("earned_tactic") != "old_friends" and not ids.has("bailong_meeting") and not Campaign.has_jiangzhou_rescue_record(record):
 			return "众好汉劫了江州法场，护送宋江、戴宗登船脱险。"

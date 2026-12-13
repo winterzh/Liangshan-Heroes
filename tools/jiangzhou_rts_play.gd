@@ -1,10 +1,11 @@
 extends "res://tools/zhujiazhuang_rts_test.gd"
-## JZ_ROUTE=direct|story, JZ_VISUAL=1. Real orders/costs/combat, no fixtures.
+## JZ_ROUTE=direct|story|south|south_meet, JZ_VISUAL=1. Real orders/costs/combat, no fixtures.
 var phase := "approach"
 var recruited := 0
 var skill_orders := 0
 var pictures := {}
 var route_index := 0
+var board_at := -1.0
 var max_troops := 0
 var resting := {}
 func _run() -> void:
@@ -49,17 +50,23 @@ func _run() -> void:
 		while not b.hud._end_root.visible and Time.get_ticks_msec() < deadline:
 			await process_frame
 		check(b.hud._end_root.visible, "production settlement is visible")
-		var expected := "大闹江州城 · 白龙庙聚义！" if route == "story" else "江州脱险 · 扬帆离岸！"
-		check(b.level.meeting == (route == "story"), "actual route matches order plan")
+		var planned_meeting := route in ["story","south_meet"]
+		var expected := "大闹江州城 · 白龙庙聚义！" if planned_meeting else "江州脱险 · 扬帆离岸！"
+		check(b.level.meeting == planned_meeting, "actual route matches order plan")
 		check(b.hud._end_title.text == root.get_node("Localize").text(expected), "result reflects actual route")
 		play_metrics["title"] = b.hud._end_title.text
 		play_metrics["summary"] = b.hud._end_sub.text
 		play_metrics["record"] = root.get_node("Campaign").level_record("level2")
+		check((play_metrics.record.get("earned_tactic")=="old_friends")==planned_meeting,"only a meeting yields scouts")
+		if route=="south_meet":
+			check(not root.get_node("Campaign").has_jiangzhou_rescue_record(play_metrics.record) and b.mission.has_event("jiangzhou_named_lost"), "meeting still credits scouts but not all-six history")
+		if OS.get_environment("JZ_JOIN_NEXT") == "1" and DisplayServer.get_name() == "Windows":
+			await _follow_victory(b)
 	play_metrics["gameplay_seed"] = 5088120
 	var report={"route":route,"checks":checks,"passed":failures.is_empty(),"failures":failures,"metrics":play_metrics,"scope":"real player commands, money, queue time and combat; automated full-state planning, not human fun acceptance"}
 	FileAccess.open(out_dir+"/report.json",FileAccess.WRITE).store_string(JSON.stringify(report,"\t"))
 	print("[jiangzhou-play-result] ",JSON.stringify(report))
-	await _dispose(b)
+	if is_instance_valid(b): await _dispose(b)
 	quit(0 if failures.is_empty() else 1)
 func _shot(b,name: String,cell: Vector2i) -> void:
 	if OS.get_environment("JZ_VISUAL")!="1" or DisplayServer.get_name()=="headless" or pictures.has(name): return
@@ -171,6 +178,18 @@ func _play_rescue(b, stop_at_meeting := false) -> void:
 				_attack(b,army,l.towers[0],b.map.world_to_cell(l.towers[0].position))
 				_skills(b,army)
 				await _wait(1); t+=1; continue
+			if route in ["south","south_meet"] and alive(l.towers[1]):
+				# Secure the exit before exposing the rescued pair. The delay
+				# costs reinforcements but the pursuit has not started yet.
+				var path_cell := Vector2i(29,33)
+				var path_point: Vector2 = b.map.cell_to_world(path_cell)
+				var roadblock: Array = b.units.filter(func(u): return alive(u) and u.faction == 1 and not u.is_building and u.position.distance_to(path_point) < 238)
+				var target = roadblock[0] if not roadblock.is_empty() else l.towers[1]
+				_attack(b, army, target, path_cell)
+				_skills(b, army)
+				await _wait(1.0)
+				t += 1.0
+				continue
 			var rescuer=l.named_units.get("chao_gai")
 			if not alive(rescuer) or rescuer not in army: rescuer=army[0] if not army.is_empty() else null
 			if alive(rescuer):
@@ -195,6 +214,7 @@ func _play_rescue(b, stop_at_meeting := false) -> void:
 				for u in boatmen: army.erase(u)
 				if not boatmen.is_empty(): _click(b,boatmen,l.DOCK)
 			var points: Array=l.WEST_ROUTE if route=="story" else [Vector2i(22,28),Vector2i(18,34),Vector2i(9,38),Vector2i(7,44),l.DOCK]
+			if route in ["south","south_meet"]: points = l.SOUTH_ROUTE
 			var dest: Vector2i=points[mini(route_index,points.size()-1)]
 			var pair: Array=[l.song_freed,l.dai_freed].filter(func(u): return alive(u))
 			if pair.is_empty():
@@ -215,7 +235,7 @@ func _play_rescue(b, stop_at_meeting := false) -> void:
 				if pair.size()==2 and pair.all(func(u): return u.position.distance_to(center)<90): route_index+=1
 			else:
 				b.select_members(pair,false); b._order_stop()
-			if l.meeting or (route == "direct" and (l.rally or route_index >= points.size()-1)):
+			if l.meeting or (route != "story" and (l.rally or route_index >= points.size()-1)):
 				phase = "boarding"
 			if route_index>=points.size():
 				if route=="story" and not l.meeting and alive(l.named_units.zhang_shun) and alive(l.named_units.zhang_heng):
@@ -233,14 +253,34 @@ func _play_rescue(b, stop_at_meeting := false) -> void:
 			if route == "story":
 				var heroes: Array = l.named_units.values().filter(func(u): return alive(u))
 				if not heroes.is_empty(): _click(b, heroes, l.DOCK + Vector2i(0, -1))
-			# Both passengers board automatically. Use the actual HUD orders.
+			# Boarding and departure are optional shortcuts in the collapsed
+			# objective panel. Open it just as the player would before using them.
+			if not b.mission._expanded:
+				b.mission._toggle.button_pressed = true
+				await process_frame
+				check(b.mission._expanded, "open objectives to reach boarding controls")
+			if route=="south_meet" and not l.meeting:
+				var detour=b.mission.find_level_button("jiang_send_bailong")
+				if is_instance_valid(detour) and detour.is_visible_in_tree() and not detour.disabled:
+					b.mission._detail_scroll.ensure_control_visible(detour)
+					detour.pressed.emit()
+				await _wait(1.0)
+				t+=1
+				continue
 			var board = b.mission.find_level_button("jiang_board_rescued")
-			if is_instance_valid(board) and board.is_visible_in_tree():
+			if is_instance_valid(board) and board.is_visible_in_tree() and not board.disabled and board_at < 0.0:
+				b.mission._detail_scroll.ensure_control_visible(board)
 				board.pressed.emit()
+				board_at = t
+			if route=="south" and board_at >= 0.0 and int(t-board_at)%15 == 0:
+				for patient in [l.song_freed,l.dai_freed]:
+					if not alive(patient): continue
+					print("BOARD ",patient.key," t=",t," cell=",b.map.world_to_cell(patient.position)," step=",patient._path_i," path=",patient._path," moving=",patient.manual_order_active)
 			var recall = b.mission.find_level_button("jiang_return_rearguard")
 			if route=="story" and is_instance_valid(recall) and recall.is_visible_in_tree():
 				recall.pressed.emit()
-			if is_instance_valid(l.depart_button):
+			if is_instance_valid(l.depart_button) and l.depart_button.is_visible_in_tree() and not l.depart_button.disabled:
+				b.mission._detail_scroll.ensure_control_visible(l.depart_button)
 				var all_safe: bool=l.NAMED.all(func(key):
 					var u=l.named_units.get(key)
 					return is_instance_valid(u) and u.story_outcome=="embarked")
@@ -253,7 +293,74 @@ func _play_rescue(b, stop_at_meeting := false) -> void:
 	check(l.camps.map(func(u): return u.get_instance_id())==camp_ids,route+" keeps its original reinforcement camps throughout the mission")
 	if route=="story": check(b.mission.result_snapshot(l.victory).story_complete,"story completes all four optional goals through real movement and combat")
 	play_metrics={"game_seconds":l.elapsed,"controller_wait_seconds":t,"paid_recruits":recruited,"max_ordinary_troops":max_troops,"orders":orders,"skills":skill_orders,"enemy_paid_recruits":l.enemy_produced,"enemy_spent_gold":l.enemy_spent_gold,"enemy_spent_wood":l.enemy_spent_wood,"cache_taken":l.cache_taken,"events":b.mission.events.keys(),"result":b.mission.result_snapshot(l.victory)}
+	play_metrics["waypoints"] = route_index
+	play_metrics["boarding_first_order"] = board_at
+	if route in ["south","south_meet"]:
+		check(board_at >= 0, "south orders both passengers to the dock via the visible shortcut")
+		check(route_index >= 4 and not alive(l.towers[1]), "both survivors followed the cleared southern lane")
 	play_metrics["pursuit_sent"] = l.pursuit_sent
 	play_metrics["pursuit_survivors"] = l.pursuit.filter(func(u): return alive(u)).size()
 	play_metrics["search_steps"] = l.pursuit_steps.duplicate()
 	await _shot(b,"result",l.DOCK)
+
+
+func _follow_victory(b) -> void:
+	# Test the actual bridge, including the one-key launch path. No synthetic
+	# profile or campaign record is injected into either chapter.
+	var catalog = load("res://scripts/campaign_support.gd")
+	var campaign = root.get_node("Campaign")
+	var expected := "old_friends" if route == "story" else "south_camp"
+	var options: Array = catalog.available("level3")
+	var text: String = b.hud._end_tally.text
+	check(text.contains("前营接应") and text.contains("故人探路") == (route=="story"), "debrief lists support from actual route")
+	check(catalog.selected(b.mission) == "dock_guard", "new Jiangzhou game deployed its only unlocked option")
+	check(options.has("south_camp") and options.has("old_friends") == (route == "story"), "actual victory unlocks corresponding options")
+	check(b.hud._end_next.visible and not b.hud._end_next.disabled, "next chapter enabled")
+	b.hud._end_next.pressed.emit()
+	var until_ms := Time.get_ticks_msec() + 120000
+	var panel: Node
+	while Time.get_ticks_msec() < until_ms:
+		await process_frame
+		if not is_instance_valid(current_scene): continue
+		panel = current_scene.find_child("CampaignBriefing", true, false)
+		if is_instance_valid(panel): break
+	if not is_instance_valid(panel):
+		check(false,"next briefing")
+		return
+	for i in 6: await RenderingServer.frame_post_draw
+	check(panel._level_id == "level3" and panel.sortie_order().choice == expected, "automatic suggestion follows actual victory")
+	check(root.gui_get_focus_owner() == panel._launch_btn,"Enter starts immediately")
+	check(root.get_texture().get_image().save_png(out_dir+"/briefing.png")==OK,"capture linked briefing")
+	for down in [true,false]:
+		var e := InputEventKey.new()
+		e.keycode = KEY_ENTER
+		e.pressed = down
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+	until_ms = Time.get_ticks_msec() + 120000
+	var battle_script = load("res://scripts/battle.gd")
+	var z: Node
+	while Time.get_ticks_msec() < until_ms:
+		await process_frame
+		if is_instance_valid(current_scene) and current_scene.get_script() == battle_script:
+			z = current_scene
+			break
+	if not is_instance_valid(z):
+		check(false,"after Enter transition")
+		return
+	check(z.level.id() == "level3" and catalog.selected(z.mission) == expected, "next chapter deploys selected tactic")
+	var opening: String = z.level.intro_lines().front().text
+	check(opening.contains("白龙庙") == (route == "story") and opening.contains("宋江") and opening.contains("独龙冈"), "opening recalls only confirmed history")
+	var start := Vector2i(40,26) if route == "story" else Vector2i(48,37)
+	var units_seen := []
+	for unit in z.units:
+		if unit.faction != 0 or unit.key not in ["liang_dao","liang_qiang","liang_gong"]: continue
+		var cell: Vector2i = z.map.world_to_cell(unit.position)
+		check(Rect2i(start,Vector2i(3,2)).has_point(cell) and unit._hold_order_active, "vanguard in position and holding")
+		units_seen.append([unit.key, str(cell)])
+	check(units_seen.size()==6 and not z.level.inside_open and not z.mission.has_event("zhu_side_breached"), "six troops and no free breach")
+	check(campaign.remembered_support("level3").is_empty(), "default launch did not write permanent preference")
+	play_metrics.next = {"opening":opening, "available":options, "deployed":catalog.selected(z.mission), "units":units_seen, "level":z.level.id()}
+	for i in 3: await RenderingServer.frame_post_draw
+	check(root.get_texture().get_image().save_png(out_dir+"/deployed.png")==OK,"capture linked deployment")
+	await _dispose(z)

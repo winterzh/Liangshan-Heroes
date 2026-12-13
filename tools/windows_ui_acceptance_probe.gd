@@ -97,7 +97,9 @@ func _run() -> void:
 	if not expect("startup ready", await until(func(): return ContinueFlow.can_launch())): finish(); return
 	var menu := MENU.instantiate(); get_tree().root.add_child(menu); get_tree().current_scene = menu
 	await frames()
-	if kind == "briefing": await briefings(menu)
+	if kind == "retry_support": await retry_support(menu)
+	elif kind == "support": await support_ui(menu)
+	elif kind == "briefing": await briefings(menu)
 	elif kind == "hints": await hints(menu)
 	elif kind == "hints_expanded": await hints_expanded(menu)
 	elif kind == "trial": await trial(menu)
@@ -411,3 +413,173 @@ func chapter_route(menu: Node) -> void:
 	expect("balanced starting squad", team.filter(func(x): return x[0] == "liang_dao").size() == 2 and team.filter(func(x): return x[0] == "liang_qiang").size() == 2 and team.filter(func(x): return x[0] == "liang_gong").size() == 2)
 	expect("no gate auto-opening", not z.level.inside_open and not z.mission.has_event("zhu_gate_opened"))
 	await snap("zhu_start")
+
+
+func support_ui(menu: Node) -> void:
+	report.fixture = "Explicit victory records for picker tests. Options and focus checks only."
+	var initial := Campaign.records.duplicate(true)
+	menu._show_story()
+	await frames()
+	for id in ["level6", "level1", "level7", "level2", "level3"]:
+		menu._open_campaign_briefing(Campaign.index_for_id(id))
+		await frames()
+		var paper := menu.find_child("CampaignBriefing", true, false)
+		if not expect("fresh briefing " + id, paper != null): return
+		expect("no choice on fresh profile " + id, paper.find_child("ChangeTactic", true, false) == null)
+		expect("no support in hero chapters " + id, (paper.find_child("SelectedTactic", true, false) != null) == (id in ["level2", "level3"]))
+		if id == "level3":
+			expect("fresh north mine", paper.sortie_order().choice == "north_mine")
+		await key(KEY_ESCAPE)
+	Campaign.records["level2"] = {"cleared":true, "story_complete":false, "best_done":2, "story_total":4,
+		"contract_version":2, "earned_tactic":"old_friends", "best_goal_ids":["free_both","bailong_meeting"]}
+	var idx := Campaign.index_for_id("level3")
+	for language in ["zh_CN","zh_TW","en","ja","ko","ru","de","es"]:
+		Localize.set_language(language, false)
+		menu._open_campaign_briefing(idx)
+		await frames(6)
+		var panel := menu.find_child("CampaignBriefing", true, false)
+		if not expect("support briefing " + language, panel != null): return
+		var scroll: ScrollContainer = panel.find_child("BriefingScroll", true, false)
+		expect("single screen " + language, scroll.get_v_scroll_bar().max_value - scroll.get_v_scroll_bar().page <= 1.0)
+		expect("default launch focused " + language, get_viewport().gui_get_focus_owner() == panel._launch_btn)
+		expect("recommend unlocked scout " + language, panel.sortie_order().choice == "old_friends")
+		audit(panel, "summary_" + language)
+		await snap("summary_" + language)
+		var change := panel.find_child("ChangeTactic", true, false)
+		if not await click(change, "open picker"): return
+		expect("default tactic focused", get_viewport().gui_get_focus_owner() == panel.find_child("Tactic_old_friends", true, false))
+		audit(panel, "options_" + language)
+		await snap("options_" + language)
+		await key(KEY_ESCAPE)
+		expect("Escape keeps selection", is_instance_valid(panel) and panel.sortie_order().choice == "old_friends" and not panel._picker.is_open())
+		if not is_instance_valid(panel): return
+		if not await click(change, "reopen picker"): return
+		await key(KEY_UP)
+		var key_target := panel.find_child("Tactic_south_camp", true, false)
+		if not expect("change focus", get_viewport().gui_get_focus_owner() == key_target): return
+		await key(KEY_ENTER)
+		await frames()
+		if not expect("confirm does not launch", is_instance_valid(panel) and not panel._picker.is_open() and panel.sortie_order().choice == "south_camp" and panel.sortie_order().remember): return
+		expect("manual preview not yet saved", Campaign.remembered_support("level3").is_empty())
+		expect("launch focus restored", get_viewport().gui_get_focus_owner() == panel._launch_btn)
+		await key(KEY_ESCAPE)
+		expect("cancel leaves no preference", Campaign.remembered_support("level3").is_empty())
+	Localize.set_language(locale, false)
+	Campaign.records = initial
+	await frames()
+
+
+func _next_fight(old_id: int) -> Node:
+	if not expect("new battle entered", await until(func():
+		var scene := get_tree().current_scene
+		return is_instance_valid(scene) and scene.get_script() == BATTLE and scene.get_instance_id() != old_id, 100000)): return null
+	var b := get_tree().current_scene
+	for i in range(24):
+		if b.phase == b.Phase.FIGHT: break
+		if b.hud._intro_root.visible:
+			if not await click(b.hud._intro_btn,"continue briefing"): return null
+		elif b.phase == b.Phase.DEPLOY: b.hud._on_start_pressed()
+		await frames()
+	if not expect("commands available", await until(func():return b.phase == b.Phase.FIGHT, 8000)): return null
+	return b
+
+
+func _support_briefing(menu: Node) -> Node:
+	menu._open_campaign_briefing(Campaign.index_for_id("level3"))
+	await frames(6)
+	var panel := menu.find_child("CampaignBriefing",true,false)
+	if not expect("open fifth chapter",is_instance_valid(panel) and panel.sortie_order().choice=="old_friends"): return null
+	if not await click(panel.find_child("ChangeTactic",true,false),"change"):return null
+	await key(KEY_UP)
+	var down := InputEventKey.new()
+	down.keycode = KEY_ENTER
+	down.pressed = true
+	Input.parse_input_event(down)
+	Input.flush_buffered_events()
+	await frames()
+	for i in 3:
+		var repeated := down.duplicate() as InputEventKey
+		repeated.echo = true
+		Input.parse_input_event(repeated)
+		Input.flush_buffered_events()
+		await frames()
+	var up := InputEventKey.new()
+	up.keycode = KEY_ENTER
+	up.pressed = false
+	Input.parse_input_event(up)
+	Input.flush_buffered_events()
+	await frames(6)
+	if not expect("holding confirm does not start",is_instance_valid(panel) and not panel._launching and panel.sortie_order().choice=="south_camp"): return null
+	return panel
+
+
+func retry_support(menu: Node) -> void:
+	report.fixture = "Private earlier Jiangzhou win for unlocking. Trigger defeats by losing the forward camp."
+	var cfg := ConfigFile.new()
+	cfg.set_value("progress","schema",2)
+	cfg.set_value("progress","owner",Campaign.cloud_owner)
+	cfg.set_value("progress","records",{"level2":{"cleared":true,"story_complete":false,"contract_version":2,"best_done":2,"story_total":4,"best_goal_ids":["free_both","bailong_meeting"]}})
+	if not expect("private victory prepared",cfg.save(Campaign.SAVE_PATH)==OK): return
+	Campaign._load()
+	var initial := Campaign.records.duplicate(true)
+	menu._show_story()
+	await frames(5)
+	if await _support_briefing(menu)==null:return
+	# Inspect and cancel on the actual launch frame. The old menu may
+	# already be gone after four frames on a warm content cache.
+	for down in [true,false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_ENTER
+		event.pressed = down
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+	if not expect("entered loading",is_instance_valid(menu) and is_instance_valid(menu._entry_overlay)): return
+	await key(KEY_ESCAPE)
+	if not expect("cancel drops order",is_instance_valid(menu) and menu._entry_overlay == null and menu._campaign_orders.is_empty() and Campaign.remembered_support("level3")==""):return
+	if await _support_briefing(menu)==null:return
+	await key(KEY_ENTER)
+	var old_id := -1
+	for step in ["manual","retry","lower"]:
+		var b := await _next_fight(old_id)
+		if b==null:return
+		old_id = b.get_instance_id()
+		var deployed: Array = b.mission.events.keys().filter(func(key):return key.begins_with("campaign_tactic:"))
+		expect("one plan "+step,deployed == ["campaign_tactic:south_camp"],deployed)
+		expect("untouched gate "+step,not b.level.inside_open and not b.mission.has_event("zhu_side_breached"))
+		expect("correct difficulty "+step,Campaign.campaign_difficulty==("easy" if step=="lower" else "normal"),Campaign.campaign_difficulty)
+		await frames(10)
+		var disk := ConfigFile.new()
+		expect("manual preference on disk "+step, disk.load(Campaign.SAVE_PATH)==OK and disk.get_value("pref","support_preferences",{}).get(Campaign.cloud_owner+"/level3")=="south_camp")
+		expect("account-specific choice "+step,Campaign.remembered_support("level3")=="south_camp")
+		b.level.hall.take_damage(1000000.0,null,false,true)
+		if not expect("real defeat screen "+step,await until(func():return b.hud._end_root.visible,100000)):return
+		await frames()
+		expect("no grant on defeat "+step,Campaign.records==initial)
+		expect("captives are not already rescued", b.hud._end_tally.text.contains("牢院待救") and not b.hud._end_tally.text.contains("七位好汉在队"))
+		var root_panel: Control = b.hud._end_root
+		var row := root_panel.find_child("EndActions",true,false)
+		var lower := row.find_child("LowerDifficultyRetry",true,false) as Button
+		var adjust := row.find_child("AdjustSupport",true,false) as Button
+		expect("lower available only above easy",lower.visible==(step!="lower"))
+		expect("adjust available",adjust.visible)
+		if step=="manual":
+			for code in ["zh_CN","zh_TW","en","ja","ko","ru","de","es"]:
+				Localize.set_language(code,false)
+				await frames()
+				audit(row,"defeat_"+code)
+				await snap("defeat_"+code)
+			Localize.set_language(locale,false)
+			await frames()
+			if not await click(row.get_child(1),"one click retry"):return
+		elif step=="retry":
+			if not await click(lower,"lower and retry"):return
+		else:
+			if not await click(adjust,"adjust"):return
+	if not expect("back to briefing",await until(func():
+		var s:= get_tree().current_scene
+		return is_instance_valid(s) and is_instance_valid(s.find_child("CampaignBriefing",true,false)))):return
+	var paper := get_tree().current_scene.find_child("CampaignBriefing", true, false)
+	expect("reused selection",paper.sortie_order().choice=="south_camp")
+	if not await click(paper.find_child("ChangeTactic",true,false),"reselect at briefing"):return
+	if not await click(paper.find_child("Tactic_north_mine",true,false),"return to base deployment"):return
+	expect("reselection pending",paper.sortie_order().choice=="north_mine" and Campaign.remembered_support("level3")=="south_camp")

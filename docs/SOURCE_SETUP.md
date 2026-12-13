@@ -1,5 +1,15 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-13 江州与祝家庄实战、读档检查
+
+取已完成导入的 Godot 4.6.3 开发工程，将本机可执行文件路径填入被忽略的 `godot.local.txt`。在工程根运行 `python tools/run_campaign_sorties_qa.py --output D:/CodexTemp/<新目录> --case link_direct --case link_story`。脚本创建私有 Windows 桌面与测试存档，关闭 Steam，逐个启动引擎。江州的自动救援使用普通难度、固定种子 5088120 和正常交战指令。战斗自动化可以读取完整战况，不等同于真人体验。
+
+- `support` 在 1280×720 下轮换八语检查简报、焦点和改选。`retry_support` 以江州旧胜局作前置，模拟前营失守，检查取消、长按、直接重打、降难、调整和偏好落盘。
+- `play_south` 在南巷清路后直接发登船指令，`play_south_meet` 从同一位置改派白龙庙再登船。两项均核对过庙、胜局标题和支援资格。`link_direct`、`link_story` 从零开始，走真实结算、下一幕、回车出征，观察简报和布阵，窗口为 1440×900。
+- `zhu_idle` 只观察待命；`zhu_north`、`zhu_south` 让三种部署分别按相同命令进攻同一目标。将实际开局记录封存后才设置佯攻、离队和破门边界。`zhu_camp`、`zhu_inside`、`zhu_quiet` 分别经南营转正门、北矿佯攻后开偏门、北矿不佯攻开偏门。独立测试的江州前置记录只写入空白隔离目录。不得将前置记录和破门边界操作当作自然过关。
+- `jiang_before`、`jiang_met`、`jiang_dock`、`jiang_wounded`、`zhu_pre`、`zhu_cover`、`zhu_scout`、`zhu_return`、`zhu_prison` 走暂停菜单存档后另起进程。只在写入前构造对应节点，读回时不再写入前置战果。对比跨进程恢复前后的时钟、经济、单位、任务和随机序列。若使用外部测试目录，保存与恢复之间保持工程输入不变。
+- 恢复失败时查 `matrix.json`、各阶段 `game.log` 及 `report.json`。判定以当轮收据为准，存在入口不代表已测通过。源工程需核对全部输入文件，其加载时间不作为成品性能指标。
+
 ## 2026-12-13 旧档战果与模拟云档
 
 Windows 本机使用 Godot 4.6.3。运行 `python tools/run_campaign_tactics_qa.py --output D:/CodexTemp/<新目录>`。另加 `--seeds D:/CodexTemp/lsh_chapters_1213` 时用第 0 批的三份私有胜局，先校验原件 SHA-256 再复制到不同测试目录，并核对原件和副本未变。未提供样本时仅运行通用测试，不能算旧档复验。

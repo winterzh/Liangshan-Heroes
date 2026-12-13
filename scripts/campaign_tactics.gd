@@ -153,6 +153,30 @@ static func credit_victory(level_id: String, record: Dictionary, result: Diction
 		"story_total":result.get("story_total", 0)})
 
 
+static func valid_sortie(level_id: String, events: Array, next_id: int) -> bool:
+	var selected := ""
+	var squad := {}
+	for event: String in events:
+		if event.begins_with("campaign_tactic:"):
+			if selected != "": return false
+			selected = event.trim_prefix("campaign_tactic:")
+			if selected.is_empty(): return false
+		elif event.begins_with("zhu_advance_"):
+			var id := event.trim_prefix("zhu_advance_")
+			if not id.is_valid_int() or str(id.to_int()) != id or id.to_int() <= 0 or id.to_int() >= next_id: return false
+			squad[id] = true
+	var spent := events.has("campaign_tactic_spent")
+	if not squad.is_empty() and selected != "south_camp": return false
+	if events.has("zhu_scout_delay") and (selected != "old_friends" or not spent): return false
+	match selected:
+		"": return not spent
+		"dock_guard": return level_id == "level2" and not spent
+		"north_mine": return level_id == "level3" and not spent
+		"south_camp": return level_id == "level3" and squad.size() == 6
+		"old_friends": return level_id == "level3" and (not spent or events.has("zhu_feint_happened"))
+	return false
+
+
 static func options(level_id: String, records: Dictionary) -> Array[String]:
 	var available: Array[String] = []
 	if not BASE.has(level_id):

@@ -2,6 +2,9 @@ extends LevelBase
 ## 第 5 幕《三打祝家庄》（C3-5 重塑版）：非对称攻城与真实守军调度。
 ## 结合 ChatGPT 评审：正门持续佯攻调走偏门含栾廷玉在内的大部守军，创造孙立内应窗口；
 ## 启用祝龙（正门）、祝彪（机动出击）、栾廷玉（机动预备队）；破主庄并救出七人即直接凯旋。
+const Support := preload("res://scripts/campaign_support.gd")
+const EXTRA_FEINT := "zhu_scout_delay"
+const EXTRA_SECONDS := 4.0
 const T := GameMap.T
 const SquadOrders := preload("res://scripts/campaign_squad_orders.gd")
 const CAMP := Vector2i(55, 28)
@@ -126,7 +129,7 @@ func campaign_core_goal() -> String:
 func campaign_story_goals() -> Array[Dictionary]:
 	return [
 		{"id": "zhu_capture", "label": "生擒扈三娘，仍按敌将看押", "required_events": ["zhu_hu_captured"]},
-		{"id": "zhu_inside", "label": "正门佯攻牵制，孙立内应打开偏门", "required_events": ["zhu_gate_opened"], "forbidden_events": ["zhu_side_breached"]},
+		{"id": "zhu_inside", "label": "由孙立内应开偏门，不强破偏门", "required_events": ["zhu_gate_opened"], "forbidden_events": ["zhu_side_breached"]},
 		{"id": "zhu_seven", "label": "七名被囚好汉全部活着脱险", "required_events": ["zhu_seven_safe"], "forbidden_events": ["zhu_prisoner_lost"]},
 	]
 
@@ -136,8 +139,8 @@ func campaign_briefing() -> Dictionary:
 		"partner_key": "lin_chong",
 		"role_tag": "非对称攻城 · 佯攻调兵 · 内应破庄",
 		"core_goal": campaign_core_goal(),
-		"threat": "祝龙守正门、祝彪领南营奇袭（65秒首袭）、栾廷玉坐镇偏门与内院机动预备队。正门持续施压6秒可将栾廷玉与大部偏门守军南调，为孙立创造25秒空虚窗口！",
-		"fail_condition": "梁山前营被毁、宋江阵亡，或被囚的时迁遇难。",
+		"threat": "祝龙守正门，祝彪从南营出击。正门持续施压六秒可引开偏门守军。撤走佯攻部队，守军会提前回防。",
+		"fail_condition": "前营失守，或宋江、时迁重伤。",
 		"skills": ["song_rally", "song_banner", "song_fire", "song_lead"],
 	}
 
@@ -145,8 +148,15 @@ func deploy_hint() -> String:
 	return "开局即备小队与双雄1级武技，可抢北矿扩军或拔南营断祝彪袭扰。正门持续攻打6秒可调走偏门栾廷玉与大部守军，派孙立2.5秒速开偏门里应外合；摧毁祝家庄大营并解救牢院七人即直接凯旋。"
 
 func intro_lines() -> Array:
+	var opening := "时迁、石秀、秦明等七位好汉陷在祝家庄。宋江、林冲领前部扎下独龙冈前营，祝氏三杰与教头栾廷玉重兵据险而守。"
+	if OS.get_name() == "Windows":
+		var record := Campaign.level_record("level2")
+		if record.get("earned_tactic") == "old_friends":
+			opening = "宋江、戴宗在白龙庙会合水军，回到梁山。如今时迁等七人被困祝家庄，宋江与林冲已在独龙冈扎营。"
+		elif record.get("cleared", false):
+			opening = "江州脱险后，宋江又与旧部会师独龙冈。祝家庄扣下时迁等七人，林冲已在庄外扎营。"
 	return [
-		{"who": "旁白", "key": "narrator", "text": "时迁、石秀、秦明等七位好汉陷在祝家庄。宋江、林冲领前部扎下独龙冈前营，祝氏三杰与教头栾廷玉重兵据险而守。"},
+		{"who": "旁白", "key": "narrator", "text": opening},
 		{"who": "宋江", "key": "song_jiang", "text": "祝龙守正门、祝彪在南营蠢动、栾廷玉兼顾偏门。正门佯攻可将栾廷玉调离偏门，孙立兄弟便可乘虚换旗开门！"},
 		{"who": "林冲", "key": "lin_chong", "text": "北面有金矿可夺、南营拆毁可断来援。破掉祝家庄大营再进牢院救出七位弟兄，大局即定！"},
 	]
@@ -231,17 +241,33 @@ func deploy(b) -> void:
 	if lin == null:
 		b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 		return
+	song.defeat_outcome = "retreated"
+	lin.defeat_outcome = "retreated"
 	# 开局即备完整 6 兵先遣小队（2刀2枪2弓），立即可以侦察、争矿或佯攻，零干等。
 	var start_specs := [
 		["liang_dao", Vector2i(48, 28)], ["liang_dao", Vector2i(48, 30)],
 		["liang_qiang", Vector2i(49, 32)], ["liang_qiang", Vector2i(50, 32)],
 		["liang_gong", Vector2i(51, 32)], ["liang_gong", Vector2i(52, 32)],
 	]
-	for sp in start_specs:
-		var s: Unit = b.spawn_at(sp[0], Unit.FACTION_LIANG, sp[1])
+	# Same six soldiers. Their first orders and approach are up to the player.
+	var tactic := Support.selected(b.mission)
+	var anchor := Vector2i.ZERO
+	match tactic:
+		"north_mine": anchor = Vector2i(45, 19)
+		"south_camp": anchor = Vector2i(48, 37)
+		"old_friends": anchor = Vector2i(40, 26)
+	for i in range(start_specs.size()):
+		var sp: Array = start_specs[i]
+		var cell: Vector2i = sp[1]
+		if anchor != Vector2i.ZERO: cell = anchor + Vector2i(i / 2, i % 2)
+		var s: Unit = b.spawn_at(sp[0], Unit.FACTION_LIANG, cell)
 		if s == null:
 			b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 			return
+		if anchor != Vector2i.ZERO:
+			s.order_hold_position()
+			if tactic == "south_camp":
+				b.mission.events["zhu_advance_%d" % s.entity_id] = true
 	for i in range(6):
 		var w: Unit = b.spawn_at("lou_luo", Unit.FACTION_LIANG, Vector2i(53 + i, 23))
 		if w == null:
@@ -354,6 +380,7 @@ func deploy(b) -> void:
 		u.atk = 0.0
 		u.ability = ""
 		u.ability_slots.clear()
+		u.defeat_outcome = "retreated"
 		u.art_variant = "bound_" + u.key
 		prisoners.append(u)
 
@@ -369,6 +396,7 @@ func on_start(b) -> void:
 		enemy_workers[i].order_gather(enemy_nodes[i])
 	b.mission.begin("zhu_rts", "第一打 · 扎营探路", "可抢北矿扩军或拔南营断祝彪来援；正门持续佯攻6秒可调走偏门栾廷玉，助孙立乘虚开偏门！")
 	b.mission.events[FEINT_RULE] = true
+	Support.announce(b.mission)
 	b.mission.events[ESCORT_RULE] = true
 	b.mission.enable_scrolling()
 	b.mission.add_action("zhu_rts_recon", "探路 · 呼应孙立", Vector2i(42, 22), FIELD_ACTORS, 0.8, 72.0)
@@ -386,14 +414,15 @@ func _introduce_sun(b) -> void:
 	if sun == null:
 		b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 		return
+	sun.defeat_outcome = "retreated"
 	sun.order_hold_position()
-	b.mission.add_action(INSIDE_ACTION, "孙立内应 · 打开偏门", INNER_CONTACT, ["sun_li", "song_jiang", "lin_chong", "hua_rong"], 5.0, 96.0, 64.0)
+	b.mission.add_action(INSIDE_ACTION, "孙立内应 · 打开偏门", INNER_CONTACT, ["sun_li"], 5.0, 96.0, 64.0)
 	b.mission.actions[INSIDE_ACTION]["quiet_complete"] = true
 	b.mission.add_actor_locator(INSIDE_ACTION, "sun_li")
 	if not _alive(side_gate):
 		b.mission.block_action(INSIDE_ACTION, "偏门已被攻破，可直接入庄破营救人。")
 	_update_inside_shortcut(b)
-	b.msg("孙立已到前营！偏门现有栾廷玉重兵把守——先派小队佯攻正门6秒调走守军，再令孙立速开偏门！", 9.0)
+	b.msg("孙立与栾廷玉同门。他带登州众人来做内应，可趁正门佯攻打开偏门。", 9.0)
 
 func _free_all_prisoners(b) -> void:
 	if prisoners_freed:
@@ -431,7 +460,12 @@ func _try_finish(b) -> void:
 	if prisoners.size() == PRISONERS.size() and prisoners.all(_alive):
 		b.mission.mark("zhu_seven_safe", "七名被囚好汉全部活着脱险！")
 	b.mission.mark("zhu_victory", "祝家庄大营已破，时迁等众好汉全部脱困！")
-	b.win("祝家庄大营已毁，时迁等众好汉尽数脱困！佯攻调兵、里应外合大获全胜。")
+	if b.mission.has_event(FEINT_AT_SIDE):
+		b.win("祝家庄大营已毁，时迁等众好汉尽数脱困！佯攻调兵、里应外合大获全胜。")
+	elif inside_open:
+		b.win("内应打开偏门，梁山破庄救出了时迁等人。")
+	else:
+		b.win("梁山攻破祝家庄，时迁等人脱困。")
 
 func on_mission_action(b, action_id: String, _actor) -> void:
 	match action_id:
@@ -450,7 +484,7 @@ func on_mission_action(b, action_id: String, _actor) -> void:
 			side_gate.resolve_story("retreated")
 			if b.hud != null and b.hud.has_method("_clear_info_toasts"):
 				b.hud._clear_info_toasts()
-			var during_feint := _feint_seconds_until_return() > 0.0 and _has_feint_guards(b.mission)
+			var during_feint := _feint_seconds_until_return(b) > 0.0 and _has_feint_guards(b.mission)
 			if during_feint:
 				b.mission.mark("zhu_gate_opened", "正门佯攻牵制生效！孙立趁虚打开偏门，内院门户洞开！")
 				b.mission.mark(FEINT_AT_SIDE, "孙立打开偏门时，正门佯攻正牵制栾廷玉等守军。")
@@ -524,7 +558,7 @@ func _update_inside_shortcut(b) -> void:
 	var action: Dictionary = b.mission.actions.get(INSIDE_ACTION, {})
 	if not action.is_empty() and not action.done:
 		# 正门佯攻的有效窗口内，孙立开门加速至 2.5 秒。
-		action["duration"] = 2.5 if _feint_seconds_until_return() > 0.0 else 5.0
+		action["duration"] = 2.5 if _feint_seconds_until_return(b) > 0.0 else 5.0
 	var button: Button = b.mission.find_level_button(SEND_SUN_BUTTON)
 	if opened or not _inside_action_available(b, action):
 		if button != null:
@@ -798,12 +832,13 @@ func _observe_expansion(b) -> void:
 				return
 
 func _commit_gate_defense(b, entrance: Vector2i) -> void:
-	if _feint_seconds_until_return() > 0.0 and entrance == SIDE_GATE:
+	if _feint_seconds_until_return(b) > 0.0 and entrance == SIDE_GATE:
 		return
 	if defense_state not in ["watch", "feint", "returning"]:
 		return
 	if defense_state != "watch":
 		_clear_feint_shifts(b.mission)
+	b.mission.events.erase(EXTRA_FEINT)
 	feint_window = 0.0
 	gate_defenders.assign(SquadOrders.survivors(gate_defenders))
 	if gate_defenders.is_empty():
@@ -860,11 +895,12 @@ func _clear_feint_shifts(mission) -> void:
 	for key: String in FEINT_SHIFTS:
 		mission.events.erase(key)
 
-func _feint_seconds_until_return() -> float:
+func _feint_seconds_until_return(b = null) -> float:
 	if defense_state != "feint":
 		return 0.0
 	if defense_elapsed > 0.0:
-		return minf(feint_window, maxf(0.0, FEINT_RETREAT_SECONDS - defense_elapsed))
+		var delay := EXTRA_SECONDS if b != null and b.mission.has_event(EXTRA_FEINT) else 0.0
+		return minf(feint_window, maxf(0.0, FEINT_RETREAT_SECONDS + delay - defense_elapsed))
 	return feint_window
 
 func _feint_tick(b, seconds: float) -> void:
@@ -893,9 +929,14 @@ func _feint_tick(b, seconds: float) -> void:
 	if defense_state == "feint":
 		feint_window = maxf(0.0, feint_window - seconds)
 		defense_elapsed = 0.0 if pressured else defense_elapsed + seconds
-		if _feint_seconds_until_return() > 0.0:
+		var left := _feint_seconds_until_return(b)
+		if left > 0.0:
+			if left <= 4.0 and not b.mission.has_event("zhu_return_warning") and not _side_gate_is_open(b) and _has_feint_guards(b.mission):
+				b.mission.events["zhu_return_warning"] = true
+				b.msg("正门旗队准备回撤，留意偏门！", 4.0)
 			return
 		var window_expired := feint_window <= 0.0
+		b.mission.events.erase(EXTRA_FEINT)
 		defense_state = "returning"
 		defense_elapsed = 0.0
 		feint_window = 0.0
@@ -912,8 +953,14 @@ func _feint_tick(b, seconds: float) -> void:
 		return
 	# 真实守军调度：调走偏门 60%~75% 守军（必含槽0 栾廷玉！）驰援正门，创造 25 秒偏门空虚窗！
 	defense_state = "feint"
+	b.mission.events.erase("zhu_return_warning")
 	defense_elapsed = 0.0
 	feint_window = FEINT_WINDOW_SECONDS
+	var delayed: bool = b.mission.has_event(Support.PREFIX + "old_friends") and not b.mission.has_event(Support.SPENT)
+	if delayed:
+		b.mission.events[Support.SPENT] = true
+		b.mission.events[EXTRA_FEINT] = true
+		feint_window += EXTRA_SECONDS
 	defense_target = b.map.cell_to_world(MAIN_GATE + Vector2i(-3, 0))
 	var shift_count := maxi(1, available.size() - 1)
 	for i in range(shift_count):
@@ -923,7 +970,9 @@ func _feint_tick(b, seconds: float) -> void:
 			b.mission.events[FEINT_SHIFTS[index]] = true
 		var offset := Vector2(0.0, (float(i) - 1.0) * 28.0)
 		SquadOrders.advance([member], defense_target + offset)
-	if not b.mission.mark(FEINT_HAPPENED, "正门佯攻奏效！栾廷玉率偏门大部守军南调增援，孙立速趁25秒空虚窗打开偏门！"):
+	if delayed:
+		b.mission.mark(FEINT_HAPPENED, "故人引开守军，偏门回防延后四秒。孙立可趁机开门！")
+	elif not b.mission.mark(FEINT_HAPPENED, "正门佯攻奏效！栾廷玉率偏门大部守军南调增援，孙立速趁25秒空虚窗打开偏门！"):
 		b.msg("正门佯攻再次奏效！偏门守备空虚25秒，速令孙立开偏门！", 6.0)
 
 static func escort_footman(u: Unit) -> bool:
@@ -1024,7 +1073,7 @@ func unit_tactical_hint(b, u: Unit) -> String:
 		return Localize.text("拆掉外营可断新援与祝彪出击；已出击的庄客仍在场。")
 	if u in resource_guards:
 		return Localize.text("北矿守军。击退后可占领两座富金矿扩军。")
-	var seconds_left := _feint_seconds_until_return()
+	var seconds_left := _feint_seconds_until_return(b)
 	if u == gate:
 		if b.mission.has_event(FEINT_RULE):
 			if seconds_left > 0.0 and _has_feint_guards(b.mission):
@@ -1048,20 +1097,22 @@ func unit_tactical_hint(b, u: Unit) -> String:
 
 func _refresh_stage(b) -> void:
 	var side_open := _side_gate_is_open(b)
-	stage = "siege" if main_breached or side_open or supply_cut or manor_fallen or prisoners_freed else "contest" if expansion_secured or sent_sun else "scout"
+	stage = "siege" if main_breached or side_open or manor_fallen or prisoners_freed else "contest" if expansion_secured or supply_cut or sent_sun else "scout"
 	var heading := "第一打 · 扎营探路"
 	var objective := "先遣小队可夺北矿或拔南营断祝彪来援；也可直接压向正门佯攻调兵。"
 	if stage == "contest":
 		heading = "第二打 · 调兵破局"
-		objective = "正门持续施压6秒可将栾廷玉与偏门大部守军南调，为孙立创造25秒空虚窗口！"
+		objective = "正门持续施压六秒可引开偏门守军。撤走佯攻部队，守军会提前回防。"
 	elif stage == "siege":
 		heading = "第三打 · 破营救人"
 		objective = "摧毁祝家庄大营并进入牢院救出七位好汉（先后顺序不限），完成即直接凯旋！"
 	if not main_breached and not side_open and _alive(sun):
-		var seconds_left := _feint_seconds_until_return()
+		var seconds_left := _feint_seconds_until_return(b)
 		if seconds_left > 0.0 and _has_feint_guards(b.mission):
 			heading = "佯攻生效 · 偏门空虚"
 			objective = Localize.format_text("栾廷玉等偏门守军已被引向正门（余%d秒）！速派孙立2.5秒内应开偏门！", ceili(seconds_left))
+	if sent_sun and not _alive(sun) and not main_breached and not side_open:
+		objective = "孙立负伤，请改攻正门或强破偏门。"
 	if manor_fallen and not prisoners_freed:
 		heading = "营救 · 直奔牢院"
 		objective = "祝家庄大营已毁！带兵清开牢院近身即可自动解救七位好汉并直接凯旋！"
@@ -1085,6 +1136,22 @@ func recheck_mission_state(b) -> void:
 	if not victory:
 		_refresh_stage(b)
 
+func _cover_advance(b) -> void:
+	if not b.mission.has_event(Support.PREFIX + "south_camp") or b.mission.has_event(Support.SPENT): return
+	var team: Array[Unit] = []
+	var engaged := false
+	for u in b.units:
+		if not _alive(u) or u.faction != Unit.FACTION_LIANG or u.key not in ["liang_dao", "liang_qiang", "liang_gong"]: continue
+		if not b.mission.has_event("zhu_advance_%d" % u.entity_id): continue
+		team.append(u)
+		if u._combat_cool > 0.0: engaged = true
+	if not engaged: return
+	b.mission.events[Support.SPENT] = true
+	for u in team:
+		u.apply_damage_reduction(0.20, 6.0)
+	b.msg("前营接应，先遣队六秒内受到的伤害降低两成。", 5.0)
+
+
 func process(b, delta: float) -> void:
 	elapsed += delta
 	_enemy_economy(b, delta)
@@ -1096,6 +1163,7 @@ func process(b, delta: float) -> void:
 	if strategic_clock > 0.0:
 		return
 	strategic_clock = 0.5
+	_cover_advance(b)
 	_feint_tick(b, 0.5)
 	_update_inside_shortcut(b)
 	if not ram_escorts.is_empty():
@@ -1117,10 +1185,16 @@ func process(b, delta: float) -> void:
 		_refresh_stage(b)
 
 func on_unit_resolved(b, u, outcome: String) -> void:
-	if u == hu and outcome == "captured":
+	if outcome == "retreated" and (u == song or u == sun or u in prisoners):
+		_remove_from_battle(b, u)
+	elif u == hu and outcome == "captured":
 		b.mission.mark("zhu_hu_captured", "扈三娘已被生擒看押！")
 
 func on_unit_died(b, u) -> void:
+	_remove_from_battle(b, u)
+
+
+func _remove_from_battle(b, u) -> void:
 	for index in range(ram_escorts.size() - 1, -1, -1):
 		var pair: Array = ram_escorts[index]
 		if is_instance_valid(pair[1]) and pair[1] == u:
@@ -1133,10 +1207,10 @@ func on_unit_died(b, u) -> void:
 		b.lose("梁山前营被攻破，本次攻庄失败。下次请留意祝彪南营出击并及时回防。")
 		return
 	if u == song:
-		b.lose("宋江阵亡，本次攻庄失败。先令步兵前顶，英雄后排支援与放技。")
+		b.lose("宋江重伤，攻庄失败。可让步兵先行。")
 		return
 	if not prisoners.is_empty() and u == prisoners[0]:
-		b.lose("时迁遇难，本次营救失败。请先清开牢院周围敌军再解救。")
+		b.lose("时迁重伤，营救失败。先清开牢院守军再救人。")
 		return
 	if u == outpost:
 		supply_cut = true
@@ -1160,7 +1234,9 @@ func on_unit_died(b, u) -> void:
 		b.mission.block_action(INSIDE_ACTION, "偏门已被攻破，可直接入庄破营救人。")
 		_commit_gate_defense(b, SIDE_GATE)
 	elif u == sun:
-		b.mission.block_action(INSIDE_ACTION, "孙立已阵亡，内应路线关闭；请用器械强攻庄门。")
+		b.mission.block_action(INSIDE_ACTION, "孙立负伤，请改攻正门或强破偏门。")
+		_update_inside_shortcut(b)
+		b.msg("孙立负伤，请改攻正门或强破偏门。", 7.0)
 	elif u == enemy_base:
 		manor_fallen = true
 		b.mission.mark("zhu_manor_fallen", "祝家庄大营已毁，敌军停止补兵！")
@@ -1169,7 +1245,7 @@ func on_unit_died(b, u) -> void:
 		else:
 			b.msg("祝家庄大营已毁！直奔牢院救出七位好汉即可直接凯旋！", 7.0)
 	elif u in prisoners:
-		b.mission.mark("zhu_prisoner_lost", "部分被囚好汉未能生还。")
+		b.mission.mark("zhu_prisoner_lost", "有好汉负伤离队。")
 
 func campaign_debrief(mission) -> Array[Dictionary]:
 	var side_result := "偏门未开"
@@ -1180,8 +1256,9 @@ func campaign_debrief(mission) -> Array[Dictionary]:
 	var seconds := floori(mission.total_game_seconds)
 	var alive_p := prisoners.filter(_alive).size()
 	var lost := PRISONERS.size() - alive_p
+	var count_label := "用时 %d:%02d · 七位好汉在队 %d/%d · 离队 %d" if prisoners_freed else "用时 %d:%02d · 牢院待救 %d/%d · 离队 %d"
 	var rows: Array[Dictionary] = [
-		{"source": "用时 %d:%02d · 七位好汉生还 %d/%d · 阵亡 %d", "args": [floori(seconds / 60.0), seconds % 60, alive_p, PRISONERS.size(), lost]},
+		{"source": count_label, "args": [floori(seconds / 60.0), seconds % 60, alive_p, PRISONERS.size(), lost]},
 		{"source": "北矿 · %s · 南营 · %s（出击 %d 队）", "args": ["已夺下" if expansion_secured else "未夺下", "已断援" if supply_cut else "未拆", raids_sent]},
 		{"source": "破庄方式 · %s · %s", "args": ["正门已破" if main_breached else "正门未破", side_result]},
 	]
@@ -1198,7 +1275,7 @@ func top_status(b) -> String:
 	if _evacuation_in_danger and not b.mission._expanded:
 		return Localize.text("祝家庄 · 获救好汉遇险 · 查看任务目标")
 	if not _side_gate_is_open(b) and not main_breached:
-		var seconds_left := _feint_seconds_until_return()
+		var seconds_left := _feint_seconds_until_return(b)
 		if seconds_left > 0.0:
 			return Localize.format_text("祝家庄 · 正门佯攻生效！偏门空虚余%d秒", ceili(seconds_left))
 		if defense_state == "returning" and _has_feint_guards(b.mission):

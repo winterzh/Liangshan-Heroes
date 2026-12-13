@@ -1228,8 +1228,12 @@ func _check_chapter_values(v: Dictionary) -> Dictionary:
 
 	var role: Dictionary = _chapter_roles.get(str(v.entity_id), {})
 	if role.is_empty():
-		if v.defeat_outcome != "" or v.story_outcome != "" or v.is_captive or v.faction == 2: return _failure("LEVEL3_UNREGISTERED_CHAPTER_UNIT")
-		return {"ok": true}
+		if v.defeat_outcome == "retreated" and v.key in ["song_jiang", "lin_chong", "sun_li"] and v.faction == 0 and v.is_hero \
+				and not v.is_building and not v.is_captive and not v.is_summon and not v.is_worker and v.story_outcome in ["", "retreated"]:
+			role = {"role":"ally", "key":v.key}
+		else:
+			if v.defeat_outcome != "" or v.story_outcome != "" or v.is_captive or v.faction == 2: return _failure("LEVEL3_UNREGISTERED_CHAPTER_UNIT")
+			return {"ok": true}
 	if v.key != role.key: return _failure("LEVEL3_ROLE_KEY", role.role)
 	if v.is_worker or v.is_summon: return _failure("LEVEL3_ROLE_IDENTITY", role.role)
 	match role.role:
@@ -1242,7 +1246,8 @@ func _check_chapter_values(v: Dictionary) -> Dictionary:
 				return _failure("LEVEL3_GATE_STATE")
 			if v.story_outcome != "" and not (role.role == "side_gate" and v.story_outcome == "retreated"): return _failure("LEVEL3_GATE_OUTCOME")
 		"prisoner":
-			if v.is_building or v.is_resource or not v.is_noncombat or v.defeat_outcome != "" or v.story_outcome != "": return _failure("LEVEL3_PRISONER_STATE")
+			if v.is_building or v.is_resource or not v.is_noncombat or v.defeat_outcome not in ["", "retreated"] \
+					or v.story_outcome not in ["", v.defeat_outcome]: return _failure("LEVEL3_PRISONER_STATE")
 			if v.is_captive:
 				# take_damage clears passive after an enemy hit even for captives.
 				if v.faction != 2 or not v.is_hero or v.stance != 3 or v.base_speed != 0.0 or v.atk != 0.0 or v.ability != "" or not v.ability_slots.is_empty() or v.art_variant != "bound_" + v.key:
@@ -1275,6 +1280,7 @@ func _check_chapter_parts(v: Dictionary, refs: Dictionary, meta: Dictionary, nod
 	if _unit_schema == LEVEL2_SCHEMA: return _check_level2_parts(v, refs, meta, node)
 	if _unit_schema == LEVEL7_SCHEMA: return _check_level7_parts(v, refs, meta, node)
 	if meta.has("story_pose"): return _failure("LEVEL3_STORY_POSE_UNSUPPORTED")
+	if v.story_outcome == "retreated" and node.visible: return _failure("LEVEL3_RETIRED_VISIBLE")
 
 	for field: String in ["story_assist_partner", "story_assist_owner"]:
 		if refs[field].state != "none": return _failure("LEVEL3_ASSISTANCE_UNSUPPORTED", field)
@@ -1288,7 +1294,6 @@ func _check_chapter_parts(v: Dictionary, refs: Dictionary, meta: Dictionary, nod
 	elif meta.has("footprint_blocked"):
 		if typeof(meta.footprint_blocked) != TYPE_BOOL or meta.footprint_blocked: return _failure("LEVEL3_ACTOR_FOOTPRINT")
 	if v.is_captive and v.garrisoned: return _failure("LEVEL3_CAPTIVE_GARRISON")
-	if v.story_outcome == "retreated" and node.visible: return _failure("LEVEL3_RETIRED_GATE_VISIBLE")
 	if v.story_outcome != "":
 		if refs._pending_target.state != "none": return _failure("LEVEL3_RESOLVED_PENDING_TARGET")
 		if not v.is_building:
@@ -1428,7 +1433,8 @@ func validate_level7_membership(states: Dictionary, active_ids: Array) -> Dictio
 func _check_level2_values(v: Dictionary) -> Dictionary:
 	var role: Dictionary = _chapter_roles.get(str(v.entity_id), {})
 	if v._story_pose_t != 0.0 or v._pose_previous_variant != "": return _failure("LEVEL2_STORY_POSE_UNSUPPORTED")
-	if v.defeat_outcome != "" or v.is_worker or v.is_resource or v.is_constructing or v._pending_build or v.movement_profile != "land":
+	var can_withdraw: bool = role.get("role") == "named" and v.defeat_outcome == "retreated"
+	if (v.defeat_outcome != "" and not can_withdraw) or v.is_worker or v.is_resource or v.is_constructing or v._pending_build or v.movement_profile != "land":
 		return _failure("LEVEL2_UNIT_IDENTITY")
 	if (v.hp <= 0.0) != v._dying: return _failure("LEVEL2_UNIT_LIFETIME")
 	if v._research_key != "" or v._research_t != 0.0: return _failure("LEVEL2_RESEARCH_UNSUPPORTED")
@@ -1473,9 +1479,10 @@ func _check_level2_values(v: Dictionary) -> Dictionary:
 		if v.base_speed != (64.0 if is_freed else 70.0) or v.max_hp != (200.0 if role.role.begins_with("song_") else 150.0):
 			return _failure("LEVEL2_PRISONER_STATS")
 	if v.story_outcome != "":
-		if v.story_outcome != "embarked" or (not is_freed and role.role != "named"):
+		var withdrew: bool = can_withdraw and v.story_outcome == "retreated"
+		if not withdrew and (v.story_outcome != "embarked" or (not is_freed and role.role != "named")):
 			return _failure("LEVEL2_STORY_OUTCOME")
-		if role.role == "named" and not _jiang_roles.rally: return _failure("LEVEL2_NAMED_EMBARK_STAGE")
+		if not withdrew and role.role == "named" and not _jiang_roles.rally: return _failure("LEVEL2_NAMED_EMBARK_STAGE")
 		if not v.passive or v.stance != 3 or v.selected or v.garrisoned or v.hp < 1.0 or v._dying:
 			return _failure("LEVEL2_EMBARKED_LIFETIME")
 		if not v._pending_done or v._lunge != 0.0 or v._cast_t != 0.0 or v._stepped or v._move_blend != 0.0:
@@ -1505,7 +1512,7 @@ func _check_level2_parts(v: Dictionary, refs: Dictionary, meta: Dictionary, node
 	if not role.is_empty() and role.role == "caches":
 		var expected_name: String = "补给棚 · 已领取" if _jiang_roles.cache_taken[role.index] else "补给棚 · 100金60木"
 		if v.display_name != expected_name: return _failure("LEVEL2_CACHE_CLAIM_STATE")
-	if v.story_outcome == "embarked":
+	if v.story_outcome in ["embarked", "retreated"]:
 		if node.visible or refs._pending_target.state != "none" or refs._target.state != "none" or refs._hua_lock_target.state != "none" or not refs._queue.is_empty():
 			return _failure("LEVEL2_EMBARKED_PRESENTATION_OR_TARGET")
 	return {"ok": true}

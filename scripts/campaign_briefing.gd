@@ -34,6 +34,7 @@ var _diff_hint: Label
 var _launch_btn: Button
 var _back_btn: Button
 var _launching := false
+var _picker
 var _opened_frame := 0
 var _rendered_once := false
 var _wait_accept_release := false
@@ -94,7 +95,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
-		_close()
+		if _picker != null and _picker.is_open():
+			_picker.close()
+		else:
+			_close()
 	elif event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER:
 		get_viewport().set_input_as_handled()
 		if _accept_bleed_blocked():
@@ -108,12 +112,17 @@ func _close() -> void:
 
 
 func _confirm_launch() -> void:
-	if _launching or _level_id.is_empty() or _accept_bleed_blocked():
+	if _launching or _level_id.is_empty() or _accept_bleed_blocked() or (_picker != null and _picker.is_open()):
 		return
 	_launching = true
 	var target := _level_id
 	queue_free()
 	launch_requested.emit(target)
+
+
+func sortie_order() -> Dictionary:
+	if _picker == null: return {}
+	return {"level":_level_id, "choice":_picker.chosen, "owner":Campaign.cloud_owner, "remember":_picker.manual}
 
 
 func _build() -> void:
@@ -279,12 +288,22 @@ func _build() -> void:
 	_back_btn.pressed.connect(_close)
 	actions.add_child(_back_btn)
 
+	if OS.get_name() == "Windows" and not preload("res://scripts/campaign_support.gd").available(_level_id).is_empty():
+		_picker = preload("res://scripts/campaign_tactic_picker.gd").new()
+		actions.add_child(_picker)
+		_picker.setup(self, _level_id)
+		actions.offset_top = -88
+		actions.offset_bottom = -14
+		scroll.offset_bottom = -94
+		_back_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
 	_launch_btn = Button.new()
 	_launch_btn.name = "BriefingLaunch"
 	Localize.bind_text(_launch_btn, "⚔ 立即出征")
 	_launch_btn.custom_minimum_size = Vector2(220, 42)
 	_launch_btn.add_theme_font_size_override("font_size", 18)
 	_launch_btn.add_theme_color_override("font_color", UITheme.COMPLETE)
+	if _picker != null: _launch_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_launch_btn.pressed.connect(_confirm_launch)
 	actions.add_child(_launch_btn)
 	_launch_btn.grab_focus()

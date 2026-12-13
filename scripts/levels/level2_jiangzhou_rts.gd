@@ -1,5 +1,6 @@
 extends LevelBase
 ## 江州劫法场（C3-4 重塑版）：有限补给、分路劫救、北门三波有限骑步追兵、单码头自动登船与自动凯旋。
+const Support := preload("res://scripts/campaign_support.gd")
 const T := GameMap.T
 const SquadOrders := preload("res://scripts/campaign_squad_orders.gd")
 const SCAFFOLD := Vector2i(30, 18)
@@ -261,10 +262,14 @@ func deploy(b) -> void:
 			b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 			return
 		named_units[u.key] = u
+		u.defeat_outcome = "retreated"
 		if u.key == "li_kui":
 			u.art_variant = "li_kui_jiangzhou"
 		u.set_stance(Unit.STANCE_PASSIVE)
-	for record in [["liang_dao", Vector2i(12, 29)], ["liang_dao", Vector2i(12, 30)], ["liang_gong", Vector2i(10, 30)], ["liang_qiang", Vector2i(25, 39)], ["liang_dao", Vector2i(23, 39)], ["liang_gong", Vector2i(24, 40)]]:
+	var relief := [["liang_qiang", Vector2i(25, 39)], ["liang_dao", Vector2i(23, 39)], ["liang_gong", Vector2i(24, 40)]]
+	if Support.selected(b.mission) == "dock_guard":
+		relief = [["liang_qiang", Vector2i(14, 46)], ["liang_dao", Vector2i(15, 46)], ["liang_gong", Vector2i(14, 47)]]
+	for record in [["liang_dao", Vector2i(12, 29)], ["liang_dao", Vector2i(12, 30)], ["liang_gong", Vector2i(10, 30)]] + relief:
 		var u: Unit = b.spawn_at(record[0], 0, record[1])
 		if u == null:
 			b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
@@ -327,6 +332,7 @@ func on_start(b) -> void:
 	b.faction_res[1] = {"gold": 160.0, "wood": 100.0}
 	b.mission.begin("jiangzhou_rts", "分路劫场 · 抢占先机", "限时内打倒两名刽子手并救出宋江、戴宗。李逵与燕顺可同步就位，或直接强攻刑台。")
 	b.mission.events[REPORT_RULE] = true
+	Support.announce(b.mission)
 	b.mission.enable_scrolling()
 	for cell in [WEST_CAMP, DOCK_CAMP, SCAFFOLD, CITY_POST, DOCK]:
 		b.lit_cells[cell] = 9999.0
@@ -445,8 +451,17 @@ func _bailong_party() -> Array[Unit]:
 		members.append(unit if is_instance_valid(unit) else null)
 	return members
 
+func _direct_to_dock(b, member: Unit) -> bool:
+	# The southern approach skims the temple circle. A dock-bound actor is
+	# passing through, not waiting to meet the boatmen. Use the saved movement
+	# order itself so a new destination or a stop takes effect immediately.
+	return active(member) and member.manual_order_active and member._state in [Unit.ST_MOVE, Unit.ST_AMOVE] \
+		and member._path_i < member._path.size() \
+		and member._path[-1].distance_to(b.map.cell_to_world(DOCK)) < DOCK_BOARDING_RADIUS
+
+
 func _at_bailong(b, member: Unit) -> bool:
-	return _near(b, member, BAILONG, BAILONG_RADIUS)
+	return _near(b, member, BAILONG, BAILONG_RADIUS) and not _direct_to_dock(b, member)
 
 func _view_bailong(b) -> void:
 	b.center_camera_cell(BAILONG)
@@ -571,7 +586,7 @@ func _update_pursuit_report(b) -> void:
 		courier.order_stop()
 		courier.set_stance(Unit.STANCE_DEFEND)
 	if active(courier) and pursuit_left > 0.0:
-		b.mission.mark(REPORT_DELIVERED, "报信官差已抵北哨，北门骑步追兵即将压出！")
+		b.mission.mark(REPORT_DELIVERED, "报信人赶到北哨，追兵主力将沿西巷追来！")
 	else:
 		b.mission.mark(REPORT_CLOSED, "拦截时机已过，准备迎战北门追兵。")
 
@@ -809,7 +824,7 @@ func _dock_roster(b) -> Dictionary:
 	var farthest_distance := -1.0
 	for key in NAMED:
 		var ally = _named_hero(key)
-		if not living(ally):
+		if not living(ally) or ally.story_outcome == "retreated":
 			lost += 1
 		elif ally.story_outcome == "embarked":
 			aboard += 1
@@ -871,6 +886,8 @@ func _tick_escort_follow(b) -> void:
 func _tick_bailong_greeting(b) -> void:
 	if meeting or not active(song_freed) or not active(dai_freed):
 		return
+	if _direct_to_dock(b,song_freed) or _direct_to_dock(b,dai_freed):
+		return
 	var temple_w: Vector2 = b.map.cell_to_world(BAILONG)
 	if song_freed.position.distance_to(temple_w) > 260.0 and dai_freed.position.distance_to(temple_w) > 260.0:
 		return
@@ -892,7 +909,7 @@ func _tick_auto_embark(b) -> void:
 	if _rescued_pair_aboard():
 		if not rally:
 			rally = true
-			b.mission.mark("rally_dock", "宋江、戴宗均已登船！进入码头安全区的好汉会自动登船，收齐在世好汉即自动凯旋。")
+			b.mission.mark("rally_dock", "宋江、戴宗均已登船！进入码头安全区的好汉会自动登船，收齐在队好汉即自动凯旋。")
 		for key in NAMED:
 			var u: Unit = _named_hero(key)
 			if active(u) and _near(b, u, DOCK, DOCK_BOARDING_RADIUS) and not _enemy_near(b, u.position, BOARDING_THREAT_RADIUS):
@@ -906,7 +923,7 @@ func _tick_auto_embark(b) -> void:
 			b.mission.set_title("二人已登船 · 收队或立刻开船")
 			depart_button = b.mission.add_level_button("jiang_depart", "立刻开船通关 · 宋江戴宗已登船")
 			if b.mission.find_level_button("jiang_find_rearguard") == null:
-				b.mission.add_level_button("jiang_find_rearguard", "查看 · 岸上好汉", "移镜头到离码头最远的在世好汉。")
+				b.mission.add_level_button("jiang_find_rearguard", "查看 · 岸上好汉", "移镜头到离码头最远的在队好汉。")
 
 func _update_rescue_controls(b) -> void:
 	var added := false
@@ -1079,9 +1096,9 @@ func _update_dock_guidance(b) -> void:
 	for ally in roster.ashore:
 		names.append(Localize.text(ally.display_name))
 	if names.is_empty():
-		b.mission.set_guidance(Localize.format_text("码头收队 · 好汉已登船%d/6，阵亡%d。", [roster.aboard, roster.lost]))
+		b.mission.set_guidance(Localize.format_text("码头收队 · 好汉已登船%d/6，离队%d。", [roster.aboard, roster.lost]))
 	else:
-		b.mission.set_guidance(Localize.format_text("码头收队 · 好汉已登船%d/6，阵亡%d。仍在岸上：%s。", [roster.aboard, roster.lost, ", ".join(names)]))
+		b.mission.set_guidance(Localize.format_text("码头收队 · 好汉已登船%d/6，离队%d。仍在岸上：%s。", [roster.aboard, roster.lost, ", ".join(names)]))
 
 func _awaiting_player_order(b, actor: Unit) -> bool:
 	return actor != b.mission._actor and actor._state == Unit.ST_IDLE and not actor._hold_order_active \
@@ -1094,7 +1111,7 @@ func _order_shore_return(b) -> void:
 	var dock: Vector2 = b.map.cell_to_world(DOCK)
 	var pending: Array = _selectable_shore_party(_dock_roster(b).ashore)
 	if pending.is_empty():
-		b.mission.set_feedback("在世好汉均已登船。")
+		b.mission.set_feedback("在队好汉均已登船。")
 		return
 	if _enemy_near(b, dock, BOARDING_THREAT_RADIUS, true):
 		b.center_camera_cell(DOCK)
@@ -1225,10 +1242,24 @@ func activate_mission_button(b, button_id: String) -> void:
 	var ally: Unit = _dock_roster(b).farthest
 	if not active(ally):
 		b.center_camera_cell(DOCK)
-		b.mission.set_feedback("在世好汉均已登船。")
+		b.mission.set_feedback("在队好汉均已登船。")
 		return
 	b.center_camera_cell(b.map.world_to_cell(ally.position))
 	b.mission.set_feedback(Localize.format_text("已定位岸上的%s，可召回码头自动登船。", Localize.text(ally.display_name)))
+
+func on_unit_resolved(b, u, outcome: String) -> void:
+	if outcome == "retreated" and u == _named_hero(u.key):
+		_mark_absent(b, u)
+
+
+func _mark_absent(b, u) -> void:
+	b.mission.mark("jiangzhou_named_lost", Localize.text(u.display_name) + Localize.text("负伤离队，仍可护送宋江、戴宗撤离。"))
+	b.mission.miss_story_goal("named_survive", "已有好汉负伤离队。")
+	if u.key in ["zhang_shun", "zhang_heng"] and not meeting:
+		b.mission.miss_story_goal("bailong_meeting", "接应人手不足，直接护送二人到码头。")
+		_update_escort_objective(b)
+		b.mission.set_feedback("接应人手不足，直接护送二人到码头。", 6.0)
+
 
 func on_unit_died(b, u) -> void:
 	if u == _report_guard() and _report_open(b.mission):
@@ -1242,10 +1273,7 @@ func on_unit_died(b, u) -> void:
 	if u == post:
 		b.mission.mark("jiangzhou_post_destroyed", "东街巡防营已拆，敌方不再从东街增兵。")
 	if u == _named_hero(u.key):
-		b.mission.mark("jiangzhou_named_lost", Localize.text(u.display_name) + Localize.text("阵亡，仍可护送宋江、戴宗完成核心营救。"))
-		b.mission.miss_story_goal("named_survive", "已有具名好汉阵亡。")
-		if u.key in ["zhang_shun", "zhang_heng"] and not meeting:
-			b.mission.miss_story_goal("bailong_meeting", "接应水军好汉阵亡，可直接护送宋江戴宗进码头登船。")
+		_mark_absent(b, u)
 
 func unit_tactical_hint(b, actor) -> String:
 	if b.mission != null and active(actor) and actor == _report_guard() and _report_open(b.mission):
@@ -1264,12 +1292,12 @@ func campaign_debrief(mission) -> Array[Dictionary]:
 		{"source": "登船 · 宋江 %s · 戴宗 %s", "args": [
 			_boarding_result(song_bound, song_freed, mission.has_event("free_song")),
 			_boarding_result(dai_bound, dai_freed, mission.has_event("free_dai"))]},
-		{"source": "同行好汉 · 登船 %d/6 · 阵亡 %d", "args": [roster.aboard, roster.lost]},
+		{"source": "同行好汉 · 登船 %d/6 · 离队 %d", "args": [roster.aboard, roster.lost]},
 	]
 	if mission.has_event(REPORT_CUT):
 		rows.append({"source": "北哨报信 · 已拦截，推迟追兵12秒"})
 	elif mission.has_event(REPORT_DELIVERED):
-		rows.append({"source": "北哨报信 · 官差已抵达"})
+		rows.append({"source": "北哨报信 · 追兵主力往西巷"})
 	elif mission.has_event(REPORT_CLOSED):
 		rows.append({"source": "北哨报信 · 拦截时机已过"})
 	return rows

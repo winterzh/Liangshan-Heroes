@@ -1,5 +1,9 @@
 # 项目目录索引（2026-10-30）
 
+## 2026-12-13 Windows 出征与跨幕联动
+
+战果资格见 `scripts/campaign_tactics.gd`。可用部署和推荐逻辑在 `scripts/campaign_support.gd`，简报控件在 `scripts/campaign_tactic_picker.gd`。真实出征、命令和存档测试从 `tools/run_campaign_sorties_qa.py` 进入。设计及关卡用例见[江州和祝家庄](CAMPAIGN_ROUTES_20261213.md)。
+
 ## 2026-12-13 战果记录与读档
 
 `scripts/campaign_tactics.gd` 维护八幕目标版本、两类奖励及适用幕次。战役本地进度、结算事务、云档及聚义录复用同一份证据。入口见 [复验说明](SOURCE_SETUP.md) 和 [分项收据](../qa/campaign_routes_20261213/records.json)。

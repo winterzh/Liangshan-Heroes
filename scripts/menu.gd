@@ -9,6 +9,7 @@ const BATTLE_LOADING_TIMEOUT_MSEC := 25_000
 var _update_label: Label
 var _update_overlay: Control
 var _entry_overlay: ColorRect
+var _campaign_orders: Dictionary = {}
 var _entry_attempt := 0
 var _entry_message: Label
 var _entry_progress: ProgressBar
@@ -24,7 +25,9 @@ var _campaign_reentry_level_id := ""
 var _campaign_reentry_show_briefing := false
 
 
-func prepare_campaign_reentry(level_id: String, show_briefing := false) -> void:
+func prepare_campaign_reentry(level_id: String, show_briefing := false, retry_choice := "") -> void:
+	if not retry_choice.is_empty():
+		_campaign_orders = {"level":level_id, "choice":retry_choice, "owner":Campaign.cloud_owner, "remember":false}
 	_campaign_reentry_level_id = level_id
 	_campaign_reentry_show_briefing = show_briefing
 
@@ -230,6 +233,7 @@ func _watch_battle_loading(attempt: int, deadline_msec: int) -> void:
 
 
 func _stop_battle_preparation() -> void:
+	_campaign_orders = {}
 	_entry_attempt += 1
 	if is_instance_valid(_entry_prepared_battle):
 		_entry_prepared_battle.free()
@@ -408,6 +412,8 @@ func _install_battle(identity: Dictionary, environment_textures: Array[Texture2D
 		if scene != null:
 			var battle := scene.instantiate()
 			battle.prepare_new_gameplay_identity(identity)
+			if not _campaign_orders.is_empty():
+				battle.set_meta(&"campaign_orders", _campaign_orders.duplicate())
 			if not environment_textures.is_empty():
 				# Keep Godot's cached textures alive through the battle's _ready.
 				battle.ready.connect(func(): environment_textures.clear(), CONNECT_ONE_SHOT)
@@ -915,7 +921,10 @@ func _open_campaign_briefing(i: int) -> void:
 				var fallback_focus: Control = current_map.selected_focus_control()
 				if fallback_focus != null and is_instance_valid(fallback_focus) and fallback_focus.is_visible_in_tree():
 					fallback_focus.grab_focus()
+		_campaign_orders = briefing.sortie_order()
 		_launch(level_id)
+		if _entry_overlay == null:
+			_campaign_orders = {}
 		Campaign.save_prefs(_entry_overlay != null))
 
 

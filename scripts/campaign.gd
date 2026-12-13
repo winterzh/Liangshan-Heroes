@@ -47,6 +47,7 @@ var scenario := false       # 启动「数据驱动自定义关卡」（用 scen
 var scenario_data := {}     # 自定义关卡的 JSON 字典（编辑器试玩 / 分享码 / SCENARIO 环境变量）
 var ai_difficulty := "normal"   # AI 对战难度：easy / normal / hard
 const CAMPAIGN_DIFFICULTIES := ["easy", "normal", "hard"]
+var support_preferences: Dictionary = {}
 var campaign_difficulty := "normal"  # 战役三档难度：easy 简单 / normal 普通 / hard 困难
 var victory_mode := "conquest"  # 1v1 胜利条件：conquest 征服 / regicide 斩首 / koth 占山为王
 var defense_waves := 30         # 驻守战波数：20 速战 / 30 经典 / 60 史诗
@@ -306,14 +307,26 @@ func _normalized_records(raw_value: Variant) -> Dictionary:
 	return out
 
 
+func remembered_support(level_id: String) -> String:
+	var key := cloud_owner + "/" + level_id
+	var value: Variant = support_preferences.get(key)
+	return value if value is String else ""
+
+
+func remember_support(level_id: String, tactic: String) -> void:
+	if tactic not in Tactics.options(level_id, records) or tactic == remembered_support(level_id): return
+	support_preferences[cloud_owner + "/" + level_id] = tactic
+	save_prefs(true)
+
+
 func save_prefs(after_draw := false) -> void:
 	if OS.get_environment("CAMPAIGN_QA") == "1": return
 	if not SteamRunPolicy.uses_campaign_transactions():
 		_save()
 		return
 	_prefs_requested.clear()
-	for key in ["ai_difficulty", "campaign_difficulty", "victory_mode", "scale_on", "enemy_mult", "hero_mult", "hero_mult_touched", "defense_rand_waves", "defense_interval"]:
-		_prefs_requested[key] = get(key)
+	for key in ["ai_difficulty", "campaign_difficulty", "victory_mode", "scale_on", "enemy_mult", "hero_mult", "hero_mult_touched", "defense_rand_waves", "defense_interval", "support_preferences"]:
+		_prefs_requested[key] = support_preferences.duplicate() if key == "support_preferences" else get(key)
 	if not _prefs_deferred:
 		_prefs_deferred = true
 		if after_draw:
@@ -374,6 +387,7 @@ func _save_basic_profile() -> bool:
 	cfg.set_value("pref", "hero_mult_touched", hero_mult_touched)
 	cfg.set_value("pref", "defense_rand_waves", defense_rand_waves)
 	cfg.set_value("pref", "defense_interval", defense_interval)
+	cfg.set_value("pref", "support_preferences", support_preferences)
 	if cfg.save(SAVE_PATH) != OK:
 		return false
 	var cloud := get_node_or_null("/root/SteamCloud")
@@ -404,7 +418,7 @@ func _write_values(operation: String, progress: Dictionary, owner: String) -> Di
 		cfg.set_value("progress", "records", progress.records.duplicate(true))
 		cfg.set_value("progress", "owner", owner)
 	else:
-		for key in ["ai_difficulty", "campaign_difficulty", "victory_mode", "scale_on", "enemy_mult", "hero_mult", "hero_mult_touched", "defense_rand_waves", "defense_interval"]:
+		for key in ["ai_difficulty", "campaign_difficulty", "victory_mode", "scale_on", "enemy_mult", "hero_mult", "hero_mult_touched", "defense_rand_waves", "defense_interval", "support_preferences"]:
 			cfg.set_value("pref", key, progress.get(key, get(key)))
 	var saved: Dictionary = _cfg_writer.commit_prepared(cfg)
 	if not saved.ok: return _retain_writer_error(saved)
@@ -497,6 +511,8 @@ func _load() -> void:
 		unlocked = maxi(1, int(cfg.get_value("progress", "unlocked", 1)))
 		records = _normalized_records(cfg.get_value("progress", "records", {}))
 		ai_difficulty = String(cfg.get_value("pref", "ai_difficulty", ai_difficulty))
+		var stored_preferences: Variant = cfg.get_value("pref", "support_preferences", {})
+		support_preferences = stored_preferences.duplicate() if stored_preferences is Dictionary else {}
 		campaign_difficulty = normalize_campaign_difficulty(String(cfg.get_value("pref", "campaign_difficulty", campaign_difficulty)))
 		victory_mode = String(cfg.get_value("pref", "victory_mode", victory_mode))
 		scale_on = bool(cfg.get_value("pref", "scale_on", scale_on))

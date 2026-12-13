@@ -238,6 +238,8 @@ func validate(record: Variant, context: Dictionary, known_unit_ids: Dictionary, 
 		if typeof(value) == TYPE_INT and not _integer(value, 1 if field == "story_contract_version" else 0): return _bad("COUNTER_VALUE", field)
 	if not _integer(values.stage_age_ms) or values.elapsed > values.total_game_seconds: return _bad("CLOCK_VALUE")
 	if not _strings(data.events, true) or not _strings(data.report, false, true): return _bad("EVENTS_OR_REPORT")
+	if not preload("res://scripts/campaign_tactics.gd").valid_sortie(context.level_id, data.events, next_entity_id):
+		return _bad("SORTIE_EVENTS")
 	var goals := _goals(data.story_goals, data.events, values._result_frozen)
 	if not goals.ok: return goals
 	if not values._campaign_configured and (not goals.value.is_empty() or values.core_goal != ""): return _bad("CAMPAIGN_CONTRACT")

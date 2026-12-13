@@ -3038,6 +3038,16 @@ func _ensure_end_controls() -> void:
 			restart.emit())
 	row.add_child(lbtn)
 
+	var adjust := Button.new()
+	adjust.name = "AdjustSupport"
+	Localize.bind_text(adjust, "调整支援")
+	adjust.add_theme_font_size_override("font_size", 17)
+	adjust.hide()
+	adjust.pressed.connect(func() -> void:
+		if battle != null and battle._official_context.get("mode") == "campaign":
+			battle._begin_campaign_reentry(String(battle.level.id()), true))
+	row.add_child(adjust)
+
 	var mbtn := Button.new()
 	Localize.bind_render(mbtn, func() -> String:
 		var is_campaign: bool = battle != null and battle._official_context.get("mode") == "campaign"
@@ -3330,6 +3340,9 @@ func show_end(victory: bool, line: String, kills: int, has_next := false, hero_t
 	_end_tally.visible = hero_tally != ""
 	_end_tally_scroll.visible = hero_tally != ""
 	_end_next.visible = victory and has_next
+	var adjust := _end_root.find_child("AdjustSupport", true, false) as Button
+	if adjust != null:
+		adjust.visible = is_campaign and OS.get_name() == "Windows" and preload("res://scripts/campaign_support.gd").available(level_id).size() > 1
 	var lower_btn := _end_root.find_child("LowerDifficultyRetry", true, false) as Button
 	if lower_btn != null:
 		var lower_diff := Campaign.lower_campaign_difficulty(Campaign.campaign_difficulty)

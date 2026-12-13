@@ -566,6 +566,8 @@ func _ready() -> void:
 
 	if _official_context.get("mode") == "campaign":
 		mission = preload("res://scripts/campaign_mission.gd").new(self)
+		if OS.get_name() == "Windows":
+			preload("res://scripts/campaign_support.gd").bind_sortie(self, level.id())
 	level.deploy(self)
 	if not _gameplay_rng_issue.is_empty(): return
 
@@ -4700,6 +4702,8 @@ func _end_report_text(result: Dictionary, rows: Array, heroes: Dictionary, has_m
 	if not has_mission:
 		return hero_report
 	var report_sections: Array[String] = [mission.result_report(result)]
+	if OS.get_name() == "Windows" and _official_context.get("mode") == "campaign":
+		report_sections.append_array(preload("res://scripts/campaign_support.gd").victory_lines(String(_official_context.level_id), result))
 	if not debrief_rows.is_empty():
 		var debrief: Array[String] = [Localize.text("本局战果")]
 		for row in debrief_rows:
@@ -18372,7 +18376,10 @@ func _begin_campaign_reentry(level_id: String, show_briefing := false) -> bool:
 	var scene := get_tree()
 	var was_paused := scene.paused
 	var loader := (load("res://scenes/menu.tscn") as PackedScene).instantiate()
-	loader.prepare_campaign_reentry(level_id, show_briefing)
+	var retry_choice := ""
+	if not show_briefing and level_id == _official_context.get("level_id", ""):
+		retry_choice = preload("res://scripts/campaign_support.gd").selected(mission)
+	loader.prepare_campaign_reentry(level_id, show_briefing, retry_choice)
 	scene.paused = false
 	if scene.change_scene_to_node(loader) == OK:
 		return true

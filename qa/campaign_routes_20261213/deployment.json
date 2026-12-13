@@ -1,0 +1,1859 @@
+{
+  "base_commit": "dd49228e6c3a493e710b513884a4cdf9fb47defa",
+  "environment": "Godot 4.6.3, Windows 11 offline private profiles, isolated Vulkan desktop for GUI, no live SDK",
+  "current_inputs": {
+    "assets/localization/de.json": "c261a88383f5a49fec046fb54ddf04705811384bc5b818668765aec49dbdfcd3",
+    "assets/localization/en.json": "855329b6a87e313f4f8330eea50a185f3352bd7a866eed8e9887f181f3c95385",
+    "assets/localization/es.json": "4229d8fd960e30cc05a6dea79dd6b59916cc84e050c42b89eac029de3c3b5fe7",
+    "assets/localization/ja.json": "b5b0cf87188454d62de825d0683bbdee618f5d2fafaaab51593221ca01c4ac42",
+    "assets/localization/ko.json": "e8d3e9213b4e62ad827e0d8cb6364fa8e9cb1b156f646d96457ec477c1e4b6ef",
+    "assets/localization/ru.json": "b40b19d0c767afb4e8f164fff9e6723c0262f29df3d253b3d9f8e7199ac00f78",
+    "assets/localization/zh_TW.json": "0449139011092c8d27054f294bf8da5fc72eee1f3971ebf217a41d3eafe7f980",
+    "scripts/battle.gd": "a1e5fcf71f082ed8318b7a42a88164738463aa2dcc322f7176792832077b7384",
+    "scripts/campaign.gd": "81eaf947446b1c1cfcdc33e6ef1d836a1d5ef725e991fd7f5f5e9ee2f20c1516",
+    "scripts/campaign_briefing.gd": "8a364a16685c614c6f2c6ebafe0a9bfe7f4992ac8cf3a7301045ed8ad2bf3790",
+    "scripts/campaign_chronicle.gd": "8b95ba63264e63e51d344cb6cf5b287aa0b7d1f241fefdb25828e9e317d035c2",
+    "scripts/campaign_support.gd": "8c86efe2a421b5d36c1867a30daac0b07c9383241e4492f28c5d6137bbef5a00",
+    "scripts/campaign_tactic_picker.gd": "2c6f33ae68521798c24593dc487473619471c26902448878605a23d5626c80ac",
+    "scripts/campaign_tactics.gd": "6e5b36948c7bffecf2e5a5df1f06236b09dcdb35be19afb423f09a54f53b12db",
+    "scripts/hud.gd": "c7710248dd1f31be0cfd39b1216d29411ab1f69d67752490f736ee4a49fe1430",
+    "scripts/levels/level2_jiangzhou_rts.gd": "52c2060d8df4feb9310d7528b56f608ee91501a53c5fbeefe5354d93b8e2c36a",
+    "scripts/levels/level3_zhujiazhuang_rts.gd": "601d525568b01bad9191142175cba21dc6ecd4393f0dae354f63e4d9489c7251",
+    "scripts/menu.gd": "6d641471613c0445fe767ced9aea7804df7b0cb95903c9bb009e1734353e9388",
+    "scripts/run_campaign_mission_state.gd": "b2d9597c1ff3e7c5ff028d5f9cd3380c3addc8e2b64ea632b4501682999ac042",
+    "scripts/run_unit_state.gd": "e1a2074e7c26998fd0bc2470ef995ff6186d3561bb09d39ae89380249b2359c8",
+    "tools/campaign_siege_qa.gd": "c7ba6e172f3e36fdd1494ffd4359882dec9020c1a71b3df573d4a24f22952508",
+    "tools/jiangzhou_rts_play.gd": "c168ddc5e08f47a91f933c99c2ec1ca38a782432863cd1cc02fbc979cbcc1eed",
+    "tools/run_campaign_sorties_qa.py": "28da37ba0928aa8200db200420889a0f1cedcb4582cdda33c584268b68ef24a7",
+    "tools/run_windows_ui_acceptance.py": "e383d4b50e9fed3205e62a989fc08b20512c8a668e66927c6904ba9eed57f6c3",
+    "tools/windows_save_compatibility_probe.gd": "92d4f97d253363e03d8ea568a6157a1e0b631094cd2a819e7b5065a9a0a92c7c",
+    "tools/windows_ui_acceptance_probe.gd": "d7f68460df32d384cde05d883f8d75ca2142005a8e65210cc5cf3dd1c712e69a"
+  },
+  "translations_per_language": 6358,
+  "private_evidence": "D:/CodexTemp/lsh_chapters_1213. Profiles, saves, logs and images stay local.",
+  "results": [
+    {
+      "source": "saves13",
+      "case": "zhu_cover/zh_CN_seed",
+      "checks": 24,
+      "passed": true,
+      "report_sha256": "5760b8f411e3aed9dca6850b751a29bc0b08bd709bf38316199df6e9e1d1cb02",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0
+    },
+    {
+      "source": "saves13",
+      "case": "zhu_cover/zh_CN_resume_verify",
+      "checks": 15,
+      "passed": true,
+      "report_sha256": "822468ae31f54b7cdc6a71fa0d7cd5a1303467e12a0c03dd9daa4a798b7ebedd",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "identical_states": true,
+      "units": 68,
+      "active_protection": [
+        [
+          4.48,
+          0.2
+        ],
+        [
+          4.48,
+          0.2
+        ],
+        [
+          4.48,
+          0.2
+        ],
+        [
+          4.48,
+          0.2
+        ],
+        [
+          4.48,
+          0.2
+        ],
+        [
+          4.48,
+          0.2
+        ]
+      ],
+      "events": [
+        "campaign_tactic:south_camp",
+        "campaign_tactic_spent",
+        "zhu_advance_10",
+        "zhu_advance_5",
+        "zhu_advance_6",
+        "zhu_advance_7",
+        "zhu_advance_8",
+        "zhu_advance_9",
+        "zhu_feint_rule",
+        "zhu_ram_escort_rule"
+      ],
+      "encounter": [
+        "watch",
+        0.0,
+        0.0,
+        0,
+        false,
+        false,
+        false
+      ],
+      "tick": 136,
+      "rng_calls": "0"
+    },
+    {
+      "source": "saves13",
+      "case": "zhu_scout/zh_CN_seed",
+      "checks": 22,
+      "passed": true,
+      "report_sha256": "92f185de27145bd97bc4946ef011c140254a63c4e5013f1a0ff12f017534dcff",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0
+    },
+    {
+      "source": "saves13",
+      "case": "zhu_scout/zh_CN_resume_verify",
+      "checks": 11,
+      "passed": true,
+      "report_sha256": "202161dc61bb11c24362268d3b4b7e8a2f2b2bdfc5c347528ebd41582261aeca",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "identical_states": true,
+      "units": 69,
+      "active_protection": [],
+      "events": [
+        "campaign_tactic:old_friends",
+        "campaign_tactic_spent",
+        "zhu_feint_guard_0",
+        "zhu_feint_guard_1",
+        "zhu_feint_guard_2",
+        "zhu_feint_happened",
+        "zhu_feint_rule",
+        "zhu_ram_escort_rule",
+        "zhu_scout_delay"
+      ],
+      "encounter": [
+        "feint",
+        0.0,
+        29.0,
+        0,
+        false,
+        false,
+        false
+      ],
+      "tick": 44,
+      "rng_calls": "0"
+    },
+    {
+      "source": "sequence14",
+      "case": "jiang_before/zh_CN_seed",
+      "checks": 24,
+      "passed": true,
+      "report_sha256": "91f0fe7ab42aa15440be77a866320017112d8ee8c6c639a61fd10013e98bfa54",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0
+    },
+    {
+      "source": "sequence14",
+      "case": "jiang_before/zh_CN_resume_verify",
+      "checks": 11,
+      "passed": true,
+      "report_sha256": "f7253c272ecb0869afa45929ccac6de61c3ccb8175d8ff386be5acf57c9257a8",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "identical_states": true,
+      "units": 50,
+      "active_protection": [],
+      "events": [
+        "campaign_tactic:dock_guard",
+        "execution_halted",
+        "free_dai",
+        "free_song",
+        "jiangzhou_other_first",
+        "jiangzhou_report_cut",
+        "jiangzhou_report_rule",
+        "jiangzhou_report_sent"
+      ],
+      "encounter": [
+        false,
+        false,
+        0,
+        31.783,
+        false
+      ],
+      "tick": 62,
+      "rng_calls": "0"
+    },
+    {
+      "source": "sequence14",
+      "case": "zhu_return/zh_CN_seed",
+      "checks": 23,
+      "passed": true,
+      "report_sha256": "dd543e791fa5a49d390a829fed0fabe21a4c0f6e9e7104322c48a7767c6525d6",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0
+    },
+    {
+      "source": "sequence14",
+      "case": "zhu_return/zh_CN_resume_verify",
+      "checks": 11,
+      "passed": true,
+      "report_sha256": "5b236636f762ecbdadbd372bef3ebd4356f88859d6b8620317cb05fe5f9233b3",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "identical_states": true,
+      "units": 69,
+      "active_protection": [],
+      "events": [
+        "campaign_tactic:old_friends",
+        "campaign_tactic_spent",
+        "zhu_feint_guard_0",
+        "zhu_feint_guard_1",
+        "zhu_feint_guard_2",
+        "zhu_feint_happened",
+        "zhu_feint_rule",
+        "zhu_ram_escort_rule",
+        "zhu_return_warning"
+      ],
+      "encounter": [
+        "returning",
+        0.0,
+        0.0,
+        0,
+        false,
+        false,
+        false
+      ],
+      "tick": 43,
+      "rng_calls": "0"
+    },
+    {
+      "source": "bridges15",
+      "case": "jiang_met/zh_CN_seed",
+      "checks": 23,
+      "passed": true,
+      "report_sha256": "e5aeda9e50cfa17148d939a19a03fafb0427ccb5303b9452ceffa8da97aed6fb",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0
+    },
+    {
+      "source": "bridges15",
+      "case": "jiang_met/zh_CN_resume_verify",
+      "checks": 11,
+      "passed": true,
+      "report_sha256": "8b6b873a526a27251db503a8a06f2a355295500bdcdec05dee10637cf35f11f6",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "identical_states": true,
+      "units": 51,
+      "active_protection": [],
+      "events": [
+        "bailong",
+        "campaign_tactic:dock_guard",
+        "execution_halted",
+        "free_dai",
+        "free_song",
+        "jiangzhou_other_first",
+        "jiangzhou_report_rule",
+        "jiangzhou_report_sent"
+      ],
+      "encounter": [
+        true,
+        false,
+        0,
+        19.733,
+        false
+      ],
+      "tick": 66,
+      "rng_calls": "4"
+    },
+    {
+      "source": "bridges15",
+      "case": "jiang_wounded/zh_CN_seed",
+      "checks": 23,
+      "passed": true,
+      "report_sha256": "e6b2f0202e2fd84a23b54aeb84090da58eeac0c8dc33f521b332a1beb48ec930",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0
+    },
+    {
+      "source": "bridges15",
+      "case": "jiang_wounded/zh_CN_resume_verify",
+      "checks": 11,
+      "passed": true,
+      "report_sha256": "9f59b4fdf134d39453e5274d6e430c31465c097b83e735deb1dac66bf957f371",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "identical_states": true,
+      "units": 51,
+      "active_protection": [],
+      "events": [
+        "campaign_tactic:dock_guard",
+        "execution_halted",
+        "free_dai",
+        "free_song",
+        "jiangzhou_named_lost",
+        "jiangzhou_other_first",
+        "jiangzhou_report_rule",
+        "jiangzhou_report_sent"
+      ],
+      "encounter": [
+        false,
+        false,
+        0,
+        19.8,
+        false
+      ],
+      "tick": 61,
+      "rng_calls": "0"
+    },
+    {
+      "source": "bridges15",
+      "case": "jiang_dock/zh_CN_seed",
+      "checks": 24,
+      "passed": true,
+      "report_sha256": "a9c6de9bb52b36380c136f01889b7233263400f47e734ec3f79aea90a1d6b27e",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0
+    },
+    {
+      "source": "bridges15",
+      "case": "jiang_dock/zh_CN_resume_verify",
+      "checks": 11,
+      "passed": true,
+      "report_sha256": "339f85c9802731ee0ce85ee9e26b2edbec0ca6dbcfb416ed81730091bb216672",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "identical_states": true,
+      "units": 51,
+      "active_protection": [],
+      "events": [
+        "bailong",
+        "board_dai",
+        "board_song",
+        "campaign_tactic:dock_guard",
+        "execution_halted",
+        "free_dai",
+        "free_song",
+        "jiangzhou_other_first",
+        "jiangzhou_report_rule",
+        "jiangzhou_report_sent",
+        "rally_dock"
+      ],
+      "encounter": [
+        true,
+        true,
+        0,
+        19.817,
+        false
+      ],
+      "tick": 60,
+      "rng_calls": "0"
+    },
+    {
+      "source": "bridges15",
+      "case": "zh_CN_zhu_inside",
+      "checks": 6,
+      "passed": true,
+      "report_sha256": "e6573a607a7c92ca5893662c6d42ba6a0191886eaacb62e07e5159059c30a2a9",
+      "log_sha256": "0fb6c16eb3b2c16ccd8aa98a4519109d8bf205c2b72a7a2b654a45ff10c1fbae",
+      "exit_code": 0,
+      "route": {
+        "buildings_started": 9,
+        "debrief": [
+          {
+            "args": [
+              9,
+              32,
+              7,
+              7,
+              0
+            ],
+            "source": "用时 %d:%02d · 七位好汉在队 %d/%d · 离队 %d"
+          },
+          {
+            "args": [
+              "已夺下",
+              "已断援",
+              4
+            ],
+            "source": "北矿 · %s · 南营 · %s（出击 %d 队）"
+          },
+          {
+            "args": [
+              "正门未破",
+              "孙立内应打开偏门"
+            ],
+            "source": "破庄方式 · %s · %s"
+          },
+          {
+            "source": "战法评析 · 正门佯攻成功调走栾廷玉，孙立乘虚打开偏门，经典声东击西！"
+          }
+        ],
+        "elapsed": 572.866666666691,
+        "events": [
+          "campaign_tactic:old_friends",
+          "zhu_feint_rule",
+          "zhu_ram_escort_rule",
+          "zhu_resource_secured",
+          "zhu_supply_cut",
+          "campaign_tactic_spent",
+          "zhu_feint_happened",
+          "action:zhu_rts:zhu_rts_inside",
+          "zhu_gate_opened",
+          "zhu_feint_at_side",
+          "zhu_manor_fallen",
+          "action:zhu_rts:zhu_rts_rescue",
+          "zhu_prisoners_freed",
+          "zhu_seven_safe",
+          "zhu_victory"
+        ],
+        "first_gold": 4.6,
+        "first_order": 1.53333333333333,
+        "gate_times": {
+          "expansion": 13.8,
+          "feint": 394.066666666649,
+          "gate": 409.399999999982,
+          "hall": 564.266666666684,
+          "prisoners": 572.866666666691,
+          "sun": 13.8,
+          "supply_cut": 349.599999999985
+        },
+        "orders": 111,
+        "raids_sent": 4,
+        "result": {
+          "contract_version": 2,
+          "core_cleared": true,
+          "core_goal": "摧毁祝家庄大营并救出牢院中的时迁等好汉（两目标先后顺序不限），保住宋江、时迁与梁山前营即可凯旋。",
+          "done_ids": [
+            "zhu_inside",
+            "zhu_seven"
+          ],
+          "goals": [
+            {
+              "id": "zhu_capture",
+              "label": "生擒扈三娘，仍按敌将看押",
+              "note": "",
+              "reason": "本局未完成",
+              "state": "missed"
+            },
+            {
+              "id": "zhu_inside",
+              "label": "由孙立内应开偏门，不强破偏门",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            },
+            {
+              "id": "zhu_seven",
+              "label": "七名被囚好汉全部活着脱险",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            }
+          ],
+          "missed_ids": [
+            "zhu_capture"
+          ],
+          "pending_ids": [],
+          "story_complete": false,
+          "story_done": 2,
+          "story_total": 3
+        },
+        "side_entry_with_main_intact": true,
+        "stages": [
+          [
+            "mine",
+            1.53333333333333,
+            7,
+            0
+          ],
+          [
+            "gather",
+            15.3333333333333,
+            7,
+            0
+          ],
+          [
+            "camp",
+            320.466666666654,
+            15,
+            4
+          ],
+          [
+            "prepare",
+            351.133333333319,
+            14,
+            4
+          ],
+          [
+            "feint",
+            381.799999999983,
+            16,
+            4
+          ],
+          [
+            "agent",
+            395.599999999983,
+            15,
+            4
+          ],
+          [
+            "tower",
+            410.933333333315,
+            14,
+            4
+          ],
+          [
+            "cross",
+            432.399999999981,
+            12,
+            4
+          ],
+          [
+            "manor",
+            533.599999999993,
+            22,
+            4
+          ],
+          [
+            "rescue",
+            565.800000000019,
+            20,
+            4
+          ]
+        ],
+        "tactic": "old_friends",
+        "trained": {
+          "hua_rong": 1,
+          "liang_dao": 15,
+          "liang_gong": 31,
+          "liang_qiang": 13,
+          "lou_luo": 7,
+          "siege_cata": 3,
+          "siege_ram": 2
+        }
+      },
+      "seed": 5088120
+    },
+    {
+      "source": "routes16",
+      "case": "zh_CN_zhu_camp",
+      "checks": 5,
+      "passed": true,
+      "report_sha256": "bc4dc48bb384a9f622209551320e3f7e3c0891124cc4c08c57ebd78a69c088e7",
+      "log_sha256": "65bd5bdcf794fdbac046fc41f685728d54b286ba709140f6f0bd037797ac236d",
+      "exit_code": 0,
+      "route": {
+        "buildings_started": 7,
+        "debrief": [
+          {
+            "args": [
+              6,
+              56,
+              7,
+              7,
+              0
+            ],
+            "source": "用时 %d:%02d · 七位好汉在队 %d/%d · 离队 %d"
+          },
+          {
+            "args": [
+              "已夺下",
+              "已断援",
+              3
+            ],
+            "source": "北矿 · %s · 南营 · %s（出击 %d 队）"
+          },
+          {
+            "args": [
+              "正门已破",
+              "偏门未开"
+            ],
+            "source": "破庄方式 · %s · %s"
+          },
+          {
+            "source": "重玩建议 · 下次可尝试以小队持续施压正门6秒调走栾廷玉，再派孙立速开偏门。"
+          }
+        ],
+        "elapsed": 416.799999999981,
+        "events": [
+          "campaign_tactic:south_camp",
+          "zhu_advance_5",
+          "zhu_advance_6",
+          "zhu_advance_7",
+          "zhu_advance_8",
+          "zhu_advance_9",
+          "zhu_advance_10",
+          "zhu_feint_rule",
+          "zhu_ram_escort_rule",
+          "campaign_tactic_spent",
+          "zhu_supply_cut",
+          "zhu_hu_captured",
+          "zhu_resource_secured",
+          "zhu_feint_happened",
+          "zhu_return_warning",
+          "zhu_gate_breached",
+          "zhu_manor_fallen",
+          "action:zhu_rts:zhu_rts_rescue",
+          "zhu_prisoners_freed",
+          "zhu_seven_safe",
+          "zhu_victory"
+        ],
+        "first_gold": 4.6,
+        "first_order": 1.53333333333333,
+        "gate_times": {
+          "expansion": 272.933333333323,
+          "feint": 297.466666666655,
+          "gate": 329.666666666653,
+          "hall": 410.933333333315,
+          "prisoners": 416.799999999981,
+          "sun": 249.933333333324,
+          "supply_cut": 249.933333333324
+        },
+        "orders": 121,
+        "raids_sent": 3,
+        "result": {
+          "contract_version": 2,
+          "core_cleared": true,
+          "core_goal": "摧毁祝家庄大营并救出牢院中的时迁等好汉（两目标先后顺序不限），保住宋江、时迁与梁山前营即可凯旋。",
+          "done_ids": [
+            "zhu_capture",
+            "zhu_seven"
+          ],
+          "goals": [
+            {
+              "id": "zhu_capture",
+              "label": "生擒扈三娘，仍按敌将看押",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            },
+            {
+              "id": "zhu_inside",
+              "label": "由孙立内应开偏门，不强破偏门",
+              "note": "",
+              "reason": "本局未完成",
+              "state": "missed"
+            },
+            {
+              "id": "zhu_seven",
+              "label": "七名被囚好汉全部活着脱险",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            }
+          ],
+          "missed_ids": [
+            "zhu_inside"
+          ],
+          "pending_ids": [],
+          "story_complete": false,
+          "story_done": 2,
+          "story_total": 3
+        },
+        "side_entry_with_main_intact": false,
+        "stages": [
+          [
+            "gather",
+            1.53333333333333,
+            7,
+            0
+          ],
+          [
+            "camp",
+            236.133333333325,
+            15,
+            3
+          ],
+          [
+            "mine",
+            251.466666666658,
+            14,
+            3
+          ],
+          [
+            "prepare",
+            274.466666666656,
+            17,
+            3
+          ],
+          [
+            "tower",
+            282.133333333322,
+            17,
+            3
+          ],
+          [
+            "gate",
+            311.266666666654,
+            18,
+            3
+          ],
+          [
+            "cross",
+            331.199999999986,
+            18,
+            3
+          ],
+          [
+            "manor",
+            384.86666666665,
+            18,
+            3
+          ],
+          [
+            "rescue",
+            412.466666666648,
+            12,
+            3
+          ]
+        ],
+        "tactic": "south_camp",
+        "trained": {
+          "hua_rong": 1,
+          "liang_dao": 7,
+          "liang_gong": 22,
+          "liang_qiang": 11,
+          "lou_luo": 5,
+          "siege_cata": 2,
+          "siege_ram": 4
+        }
+      },
+      "seed": 5088120
+    },
+    {
+      "source": "routes16",
+      "case": "zhu_prison/zh_CN_seed",
+      "checks": 23,
+      "passed": true,
+      "report_sha256": "ac29846dd721154f5f2466549bd937222cab145d13eb4e2d1f715078b157dbbd",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0
+    },
+    {
+      "source": "routes16",
+      "case": "zhu_prison/zh_CN_resume_verify",
+      "checks": 11,
+      "passed": true,
+      "report_sha256": "5b53067215797f17e9f05b4b4124fda83d544939f07729360f3edb595b875733",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "identical_states": true,
+      "units": 68,
+      "active_protection": [],
+      "events": [
+        "campaign_tactic:old_friends",
+        "campaign_tactic_spent",
+        "zhu_feint_guard_0",
+        "zhu_feint_guard_1",
+        "zhu_feint_guard_2",
+        "zhu_feint_happened",
+        "zhu_feint_rule",
+        "zhu_manor_fallen",
+        "zhu_ram_escort_rule",
+        "zhu_scout_delay"
+      ],
+      "encounter": [
+        "feint",
+        0.0,
+        29.0,
+        0,
+        false,
+        false,
+        true
+      ],
+      "tick": 43,
+      "rng_calls": "0"
+    },
+    {
+      "source": "resume17",
+      "case": "zhu_pre/zh_CN_seed",
+      "checks": 22,
+      "passed": true,
+      "report_sha256": "084443e53b299aa331c760ee37b1f14b1fe143927077cda3115c642a41f0df9f",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0
+    },
+    {
+      "source": "resume17",
+      "case": "zhu_pre/zh_CN_resume_verify",
+      "checks": 11,
+      "passed": true,
+      "report_sha256": "7b06a40202b3bf9df21bfbe9fb15ea443a57eb9db0b5a53b73be9800c7f6acd4",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "identical_states": true,
+      "units": 68,
+      "active_protection": [],
+      "events": [
+        "campaign_tactic:south_camp",
+        "zhu_advance_10",
+        "zhu_advance_5",
+        "zhu_advance_6",
+        "zhu_advance_7",
+        "zhu_advance_8",
+        "zhu_advance_9",
+        "zhu_feint_rule",
+        "zhu_ram_escort_rule"
+      ],
+      "encounter": [
+        "watch",
+        0.0,
+        0.0,
+        0,
+        false,
+        false,
+        false
+      ],
+      "tick": 43,
+      "rng_calls": "0"
+    },
+    {
+      "source": "resume17",
+      "case": "zh_CN_zhu_quiet",
+      "checks": 6,
+      "passed": true,
+      "report_sha256": "864bd37c6b0116786ea2251bf626b1a6772ed9ac4057bb669a3fe9776dbf273a",
+      "log_sha256": "825ca660a9978f2717bbb2609eef8f56e3b148712c2d03094256e726a7246dfa",
+      "exit_code": 0,
+      "route": {
+        "buildings_started": 9,
+        "debrief": [
+          {
+            "args": [
+              9,
+              28,
+              7,
+              7,
+              0
+            ],
+            "source": "用时 %d:%02d · 七位好汉在队 %d/%d · 离队 %d"
+          },
+          {
+            "args": [
+              "已夺下",
+              "已断援",
+              4
+            ],
+            "source": "北矿 · %s · 南营 · %s（出击 %d 队）"
+          },
+          {
+            "args": [
+              "正门未破",
+              "孙立内应打开偏门"
+            ],
+            "source": "破庄方式 · %s · %s"
+          }
+        ],
+        "elapsed": 568.333333333354,
+        "events": [
+          "campaign_tactic:old_friends",
+          "zhu_feint_rule",
+          "zhu_ram_escort_rule",
+          "zhu_resource_secured",
+          "zhu_supply_cut",
+          "zhu_hu_captured",
+          "action:zhu_rts:zhu_rts_inside",
+          "zhu_gate_opened",
+          "zhu_manor_fallen",
+          "action:zhu_rts:zhu_rts_rescue",
+          "zhu_prisoners_freed",
+          "zhu_seven_safe",
+          "zhu_victory"
+        ],
+        "first_gold": 4.6,
+        "first_order": 1.53333333333333,
+        "gate_times": {
+          "expansion": 13.8,
+          "gate": 397.133333333316,
+          "hall": 538.199999999997,
+          "prisoners": 568.333333333354,
+          "sun": 13.8,
+          "supply_cut": 349.599999999985
+        },
+        "orders": 129,
+        "raids_sent": 4,
+        "result": {
+          "contract_version": 2,
+          "core_cleared": true,
+          "core_goal": "摧毁祝家庄大营并救出牢院中的时迁等好汉（两目标先后顺序不限），保住宋江、时迁与梁山前营即可凯旋。",
+          "done_ids": [
+            "zhu_capture",
+            "zhu_inside",
+            "zhu_seven"
+          ],
+          "goals": [
+            {
+              "id": "zhu_capture",
+              "label": "生擒扈三娘，仍按敌将看押",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            },
+            {
+              "id": "zhu_inside",
+              "label": "由孙立内应开偏门，不强破偏门",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            },
+            {
+              "id": "zhu_seven",
+              "label": "七名被囚好汉全部活着脱险",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            }
+          ],
+          "missed_ids": [],
+          "pending_ids": [],
+          "story_complete": true,
+          "story_done": 3,
+          "story_total": 3
+        },
+        "side_entry_with_main_intact": true,
+        "stages": [
+          [
+            "mine",
+            1.53333333333333,
+            7,
+            0
+          ],
+          [
+            "gather",
+            15.3333333333333,
+            7,
+            0
+          ],
+          [
+            "camp",
+            320.466666666654,
+            15,
+            4
+          ],
+          [
+            "prepare",
+            351.133333333319,
+            14,
+            4
+          ],
+          [
+            "agent",
+            381.799999999983,
+            16,
+            4
+          ],
+          [
+            "tower",
+            398.666666666649,
+            17,
+            4
+          ],
+          [
+            "cross",
+            417.066666666648,
+            11,
+            4
+          ],
+          [
+            "manor",
+            505.999999999976,
+            20,
+            4
+          ],
+          [
+            "rescue",
+            539.733333333331,
+            16,
+            4
+          ]
+        ],
+        "tactic": "old_friends",
+        "trained": {
+          "hua_rong": 1,
+          "liang_dao": 15,
+          "liang_gong": 31,
+          "liang_qiang": 13,
+          "lou_luo": 7,
+          "siege_cata": 3,
+          "siege_ram": 4
+        }
+      },
+      "seed": 5088120
+    },
+    {
+      "source": "sequence14",
+      "case": "zh_CN_support",
+      "checks": 4530,
+      "passed": true,
+      "report_sha256": "c8397b7b031781c5e774c1d852e40fefcd04880502b99cecc85d617fcb12fadc",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "options_de.png": "6d28899d57920639d947e12a89aed2fc11b567906a7cdf4a3bcdfcfa851a17f4",
+        "options_en.png": "c0ad68ef09a5883b09b815f9f7e11464e5d8a3a01e58dfe42c8bc7012df47581",
+        "options_es.png": "d320172a5ad7518ad85007f2faf309bcf15597ed25a7935323d9130754be0d75",
+        "options_ja.png": "fae565dc73eac39f918e34a0ae68ac3e12280f6ad790db3259e66b5c02eb1875",
+        "options_ko.png": "ce0274c0aa9b082e3cbfdc5ade6783783ed4563ae6fb01b16381d864f255d5df",
+        "options_ru.png": "039f51bd4ebe59dc67b4b0963ab44dddc5a522a529f67a642948ffc7a7955ee4",
+        "options_zh_CN.png": "b9eccb608716116546b64bb5b77f5c61654a43dd4ec452aa226c049dac1054fa",
+        "options_zh_TW.png": "0ed91cc0f7b15726b560086deeeac015f46aaf332b8580bda6d42aba63bc9b03",
+        "summary_de.png": "36ff50c56e3ed886ed9f241618b0be2635331ea423857ec30fa22cd1141930ef",
+        "summary_en.png": "d8fd7369c420091703d7182c5d5ddb0a9c9a1b6de696451a514015c8e4291073",
+        "summary_es.png": "e9ed1e1297fe667ceff95f60c91d6edc65fe43eb7402fd27f0ca05cf29e742b5",
+        "summary_ja.png": "037ca6b92246e6498ebfff5c409130b84f70f3e0e11e1ed9950ad9b10ed61423",
+        "summary_ko.png": "91e034f2c6205e9b9625fe2267da8dac5a72809fe5c796af8423418ccd359816",
+        "summary_ru.png": "30d15b97d2d4440f9048ef015187c3d768d0b045c89e8653cc606636b9ef1cd6",
+        "summary_zh_CN.png": "26c1ec388f36a994bba2d8c6b9c3ad4c1b8cca1a0ea1f53afd43b29c8b41a37d",
+        "summary_zh_TW.png": "ce4c87cef24c7ffa6dacc9fc693060fea7e8325d4c88265baf5f86033f00120f"
+      }
+    },
+    {
+      "source": "orders17",
+      "case": "zh_CN_retry_support",
+      "checks": 240,
+      "passed": true,
+      "report_sha256": "c15b93fcb8dc8a9d0ebae25bc342ed8b9d76b57e9701c2dfe1c3955f1fb2bbc4",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "defeat_de.png": "a8a289dfca2bc670ecd95fe5f443e5980ea2940e872f46c489100b08e9b45248",
+        "defeat_en.png": "f3ec23079045375f17aab1c1924e8db324cbc1ff4080a8849e8aa3533a359f4e",
+        "defeat_es.png": "c8514f9dd9426de1425f6ac876b432c627a7665a0c0104b8df315fc8be9a4048",
+        "defeat_ja.png": "941a20d9966bfc8db961e89ff8ad6b32ce3d7402a7b7dfe21675d207fd1f82b6",
+        "defeat_ko.png": "ac32632758d50ff93ead95ad7e23a15cca51c092b2e1cde8291d337de7e27413",
+        "defeat_ru.png": "2d7d4ea1f44d3a07414bc57010e2401366d28bd2ba220ff0447e972da09f336b",
+        "defeat_zh_CN.png": "c7335e10112d8846b429dce7c97982518b6cdef5725af9ddef7e004ed53e91fe",
+        "defeat_zh_TW.png": "6fba066b0cb8ae4ef1dc1e1ae4dea96bbaa18f8a69c4f7125748c854a526a87e"
+      }
+    },
+    {
+      "source": "stages12",
+      "case": "zh_CN_zhu_idle",
+      "checks": 6,
+      "passed": true,
+      "report_sha256": "2b6f2671c3b3f124908f412b9358e9340084b2186009eb813175ff80554f4401",
+      "log_sha256": "1eabc0350b037ce5609f84008c04c4fd32c44fca3dcc3e98750f63517326fe99",
+      "exit_code": 0,
+      "seed": 5088120,
+      "rows": {
+        "north_mine": {
+          "enemies": [],
+          "engaged": [],
+          "first_contact": -1.0,
+          "initial": {
+            "10": {
+              "cell": "(47, 20)",
+              "hp": 65.0
+            },
+            "5": {
+              "cell": "(45, 19)",
+              "hp": 110.0
+            },
+            "6": {
+              "cell": "(45, 20)",
+              "hp": 110.0
+            },
+            "7": {
+              "cell": "(46, 19)",
+              "hp": 115.0
+            },
+            "8": {
+              "cell": "(46, 20)",
+              "hp": 115.0
+            },
+            "9": {
+              "cell": "(47, 19)",
+              "hp": 65.0
+            }
+          },
+          "lost": 0
+        },
+        "old_friends": {
+          "enemies": [],
+          "engaged": [],
+          "first_contact": -1.0,
+          "initial": {
+            "10": {
+              "cell": "(42, 27)",
+              "hp": 65.0
+            },
+            "5": {
+              "cell": "(40, 26)",
+              "hp": 110.0
+            },
+            "6": {
+              "cell": "(40, 27)",
+              "hp": 110.0
+            },
+            "7": {
+              "cell": "(41, 26)",
+              "hp": 115.0
+            },
+            "8": {
+              "cell": "(41, 27)",
+              "hp": 115.0
+            },
+            "9": {
+              "cell": "(42, 26)",
+              "hp": 65.0
+            }
+          },
+          "lost": 0
+        },
+        "south_camp": {
+          "enemies": [],
+          "engaged": [],
+          "first_contact": -1.0,
+          "initial": {
+            "10": {
+              "cell": "(50, 38)",
+              "hp": 65.0
+            },
+            "5": {
+              "cell": "(48, 37)",
+              "hp": 110.0
+            },
+            "6": {
+              "cell": "(48, 38)",
+              "hp": 110.0
+            },
+            "7": {
+              "cell": "(49, 37)",
+              "hp": 115.0
+            },
+            "8": {
+              "cell": "(49, 38)",
+              "hp": 115.0
+            },
+            "9": {
+              "cell": "(50, 37)",
+              "hp": 65.0
+            }
+          },
+          "lost": 0
+        }
+      }
+    },
+    {
+      "source": "settle19",
+      "case": "zh_CN_zhu_north",
+      "checks": 100,
+      "passed": true,
+      "report_sha256": "7b6f6ddbe528d2d7dc292ac972736d46957802439f81c35070a0d0d886168189",
+      "log_sha256": "ec57b5cbd43c9d1180f520d9f8c1cb10c88dd794d0544b8deadd6a42d1dd59a8",
+      "exit_code": 0,
+      "seed": 5088120,
+      "rows": {
+        "north_mine": {
+          "arrival": 2.86666666666667,
+          "cells": [
+            "(45, 19)",
+            "(45, 20)",
+            "(46, 19)",
+            "(46, 20)",
+            "(47, 19)",
+            "(47, 20)"
+          ],
+          "command": 1.0,
+          "contact": 2.33333333333333,
+          "events": [
+            "campaign_tactic:north_mine",
+            "zhu_feint_rule",
+            "zhu_ram_escort_rule",
+            "zhu_resource_secured"
+          ],
+          "gold": 320,
+          "income": 4.46666666666667,
+          "lost": 0,
+          "mitigation": 0.0,
+          "outpost_hp": 900.0,
+          "raids": 1,
+          "secured": 11.9333333333333,
+          "wood": 220
+        },
+        "old_friends": {
+          "arrival": 3.66666666666667,
+          "cells": [
+            "(40, 26)",
+            "(40, 27)",
+            "(41, 26)",
+            "(41, 27)",
+            "(42, 26)",
+            "(42, 27)"
+          ],
+          "command": 1.0,
+          "contact": 2.6,
+          "events": [
+            "campaign_tactic:old_friends",
+            "zhu_feint_rule",
+            "zhu_ram_escort_rule",
+            "zhu_resource_secured"
+          ],
+          "gold": 320,
+          "income": 4.46666666666667,
+          "lost": 0,
+          "mitigation": 0.0,
+          "outpost_hp": 900.0,
+          "raids": 1,
+          "secured": 12.4666666666666,
+          "wood": 220
+        },
+        "south_camp": {
+          "arrival": 17.0,
+          "cells": [
+            "(48, 37)",
+            "(48, 38)",
+            "(49, 37)",
+            "(49, 38)",
+            "(50, 37)",
+            "(50, 38)"
+          ],
+          "command": 1.0,
+          "contact": 2.33333333333333,
+          "events": [
+            "campaign_tactic:south_camp",
+            "zhu_advance_5",
+            "zhu_advance_6",
+            "zhu_advance_7",
+            "zhu_advance_8",
+            "zhu_advance_9",
+            "zhu_advance_10",
+            "zhu_feint_rule",
+            "zhu_ram_escort_rule",
+            "campaign_tactic_spent",
+            "zhu_resource_secured"
+          ],
+          "gold": 320,
+          "income": 4.46666666666667,
+          "lost": 1,
+          "mitigation": 0.2,
+          "outpost_hp": 900.0,
+          "raids": 1,
+          "secured": 26.8666666666666,
+          "wood": 220
+        }
+      }
+    },
+    {
+      "source": "settle18",
+      "case": "zh_CN_zhu_south",
+      "checks": 99,
+      "passed": true,
+      "report_sha256": "65ee73b589bf42c117bb9640c12062e2efa49e570719b8b96a3df0619793e602",
+      "log_sha256": "1559bcbbd3800a01b51dadb1ef20081a50cd8c6335b0f67ea781aa1b630e5ecc",
+      "exit_code": 0,
+      "seed": 5088120,
+      "rows": {
+        "north_mine": {
+          "arrival": 7.66666666666666,
+          "cells": [
+            "(45, 19)",
+            "(45, 20)",
+            "(46, 19)",
+            "(46, 20)",
+            "(47, 19)",
+            "(47, 20)"
+          ],
+          "command": 1.0,
+          "contact": 7.66666666666666,
+          "events": [
+            "campaign_tactic:north_mine",
+            "zhu_feint_rule",
+            "zhu_ram_escort_rule"
+          ],
+          "gold": 320,
+          "income": 4.46666666666667,
+          "lost": 6,
+          "mitigation": 0.0,
+          "outpost_hp": 900.0,
+          "raids": 1,
+          "secured": -1.0,
+          "wood": 220
+        },
+        "old_friends": {
+          "arrival": 2.06666666666667,
+          "cells": [
+            "(40, 26)",
+            "(40, 27)",
+            "(41, 26)",
+            "(41, 27)",
+            "(42, 26)",
+            "(42, 27)"
+          ],
+          "command": 1.0,
+          "contact": 2.06666666666667,
+          "events": [
+            "campaign_tactic:old_friends",
+            "zhu_feint_rule",
+            "zhu_ram_escort_rule"
+          ],
+          "gold": 320,
+          "income": 4.46666666666667,
+          "lost": 6,
+          "mitigation": 0.0,
+          "outpost_hp": 900.0,
+          "raids": 1,
+          "secured": -1.0,
+          "wood": 220
+        },
+        "south_camp": {
+          "arrival": 1.8,
+          "cells": [
+            "(48, 37)",
+            "(48, 38)",
+            "(49, 37)",
+            "(49, 38)",
+            "(50, 37)",
+            "(50, 38)"
+          ],
+          "command": 1.0,
+          "contact": 1.8,
+          "events": [
+            "campaign_tactic:south_camp",
+            "zhu_advance_5",
+            "zhu_advance_6",
+            "zhu_advance_7",
+            "zhu_advance_8",
+            "zhu_advance_9",
+            "zhu_advance_10",
+            "zhu_feint_rule",
+            "zhu_ram_escort_rule",
+            "campaign_tactic_spent"
+          ],
+          "gold": 320,
+          "income": 4.46666666666667,
+          "lost": 6,
+          "mitigation": 0.2,
+          "outpost_hp": 800.0,
+          "raids": 1,
+          "secured": -1.0,
+          "wood": 220
+        }
+      }
+    },
+    {
+      "source": "temple18",
+      "case": "zh_CN_link_direct",
+      "checks": 27,
+      "passed": true,
+      "report_sha256": "0e4a18c6f618c679b36103e58779d44955f27e3d4bcf7810939703ae001fa553",
+      "log_sha256": "8b92a672a767531ddb3abfee1d547d7d3357e663a0d256aafd5ed4cc02f9f9d4",
+      "exit_code": 0,
+      "screens": {
+        "briefing.png": "9e18d947f4f5a7330b38f520b85943020ac7a82f5552f9bef436619a3959547f",
+        "deployed.png": "b39ca7f8e6061787cfe636dc647b2f6ba32f806075058eff432a84250199de1c"
+      },
+      "gameplay_seed": 5088120,
+      "game_seconds": 116.199999999999,
+      "events": [
+        "campaign_tactic:dock_guard",
+        "jiangzhou_report_rule",
+        "action:jiangzhou_rts:cache_0",
+        "cache_0",
+        "action:jiangzhou_rts:west_street",
+        "west_street",
+        "action:jiangzhou_rts:south_lane",
+        "south_lane",
+        "jiangzhou_other_first",
+        "execution_halted",
+        "action:jiangzhou_rts:free_song",
+        "free_song",
+        "jiangzhou_report_sent",
+        "action:jiangzhou_rts:free_dai",
+        "free_dai",
+        "jiangzhou_report_delivered",
+        "jiangzhou_rear_pursuit",
+        "jiangzhou_pursuit_wave2",
+        "jiangzhou_named_lost",
+        "board_song",
+        "rally_dock",
+        "board_dai",
+        "all_embarked"
+      ],
+      "record": {
+        "best_done": 1,
+        "best_goal_ids": [
+          "free_both"
+        ],
+        "cleared": true,
+        "contract_version": 2,
+        "story_complete": false,
+        "story_total": 4
+      },
+      "orders": 190,
+      "skills": 33,
+      "waypoints": 4,
+      "paid_recruits": 14,
+      "title": "江州脱险 · 扬帆离岸！",
+      "next": {
+        "available": [
+          "north_mine",
+          "south_camp"
+        ],
+        "deployed": "south_camp",
+        "level": "level3",
+        "opening": "江州脱险后，宋江又与旧部会师独龙冈。祝家庄扣下时迁等七人，林冲已在庄外扎营。",
+        "units": [
+          [
+            "liang_dao",
+            "(48, 37)"
+          ],
+          [
+            "liang_dao",
+            "(48, 38)"
+          ],
+          [
+            "liang_qiang",
+            "(49, 37)"
+          ],
+          [
+            "liang_qiang",
+            "(49, 38)"
+          ],
+          [
+            "liang_gong",
+            "(50, 37)"
+          ],
+          [
+            "liang_gong",
+            "(50, 38)"
+          ]
+        ]
+      },
+      "boarding_first_order": 105.0,
+      "pursuit_sent": true,
+      "pursuit_survivors": 0,
+      "result": {
+        "contract_version": 2,
+        "core_cleared": true,
+        "core_goal": "限时内打倒两名刽子手，平行解缚宋江、戴宗，护送二人进入江边码头自动登船即可脱险。",
+        "done_ids": [
+          "free_both"
+        ],
+        "goals": [
+          {
+            "id": "li_kui_first",
+            "label": "两路就位后，由李逵排头打断行刑",
+            "note": "",
+            "reason": "本局已偏离“两路就位后，由李逵排头打断行刑”的原著条件",
+            "state": "missed"
+          },
+          {
+            "id": "free_both",
+            "label": "在法场分别救下宋江、戴宗",
+            "note": "",
+            "reason": "",
+            "state": "done"
+          },
+          {
+            "id": "bailong_meeting",
+            "label": "护送二人到白龙庙，与水军相会",
+            "note": "",
+            "reason": "本局未完成",
+            "state": "missed"
+          },
+          {
+            "id": "named_survive",
+            "label": "六名具名好汉全部活着撤回码头",
+            "note": "",
+            "reason": "本局已偏离“六名具名好汉全部活着撤回码头”的原著条件",
+            "state": "missed"
+          }
+        ],
+        "missed_ids": [
+          "li_kui_first",
+          "bailong_meeting",
+          "named_survive"
+        ],
+        "pending_ids": [],
+        "story_complete": false,
+        "story_done": 1,
+        "story_total": 4
+      }
+    },
+    {
+      "source": "temple18",
+      "case": "zh_CN_link_story",
+      "checks": 28,
+      "passed": true,
+      "report_sha256": "8fb119275a73110a0ccf4068d21c253e6c359508177ec7667b651ee439fbb1bc",
+      "log_sha256": "fe1094b09a9a8ae21517d643580aaaaa88b5b82925e75893af2b4f46de3215e5",
+      "exit_code": 0,
+      "screens": {
+        "briefing.png": "5d973936ca70e65453d8a67ad403f964e9d2e5b7f0368d8a6bcae0aa06f4a483",
+        "deployed.png": "7dab554cfb018bd3121786b8f56159b2951b39bb8a2f47cc54e5c55fc2d4ebc4"
+      },
+      "gameplay_seed": 5088120,
+      "game_seconds": 98.9999999999995,
+      "events": [
+        "campaign_tactic:dock_guard",
+        "jiangzhou_report_rule",
+        "action:jiangzhou_rts:cache_0",
+        "cache_0",
+        "action:jiangzhou_rts:west_street",
+        "west_street",
+        "action:jiangzhou_rts:south_lane",
+        "south_lane",
+        "action:jiangzhou_rts:first_axes",
+        "jiangzhou_li_first",
+        "execution_halted",
+        "action:jiangzhou_rts:free_song",
+        "free_song",
+        "jiangzhou_report_sent",
+        "action:jiangzhou_rts:free_dai",
+        "free_dai",
+        "jiangzhou_report_delivered",
+        "jiangzhou_rear_pursuit",
+        "bailong",
+        "board_song",
+        "rally_dock",
+        "board_dai",
+        "jiangzhou_named_survive",
+        "all_embarked"
+      ],
+      "record": {
+        "best_done": 4,
+        "best_goal_ids": [
+          "li_kui_first",
+          "free_both",
+          "bailong_meeting",
+          "named_survive"
+        ],
+        "cleared": true,
+        "contract_version": 2,
+        "earned_tactic": "old_friends",
+        "jiangzhou_rescue_memory": true,
+        "story_complete": true,
+        "story_total": 4
+      },
+      "orders": 160,
+      "skills": 14,
+      "waypoints": 3,
+      "paid_recruits": 12,
+      "title": "大闹江州城 · 白龙庙聚义！",
+      "next": {
+        "available": [
+          "north_mine",
+          "south_camp",
+          "old_friends"
+        ],
+        "deployed": "old_friends",
+        "level": "level3",
+        "opening": "宋江、戴宗在白龙庙会合水军，回到梁山。如今时迁等七人被困祝家庄，宋江与林冲已在独龙冈扎营。",
+        "units": [
+          [
+            "liang_dao",
+            "(40, 26)"
+          ],
+          [
+            "liang_dao",
+            "(40, 27)"
+          ],
+          [
+            "liang_qiang",
+            "(41, 26)"
+          ],
+          [
+            "liang_qiang",
+            "(41, 27)"
+          ],
+          [
+            "liang_gong",
+            "(42, 26)"
+          ],
+          [
+            "liang_gong",
+            "(42, 27)"
+          ]
+        ]
+      },
+      "boarding_first_order": 83.0,
+      "pursuit_sent": true,
+      "pursuit_survivors": 6,
+      "result": {
+        "contract_version": 2,
+        "core_cleared": true,
+        "core_goal": "限时内打倒两名刽子手，平行解缚宋江、戴宗，护送二人进入江边码头自动登船即可脱险。",
+        "done_ids": [
+          "li_kui_first",
+          "free_both",
+          "bailong_meeting",
+          "named_survive"
+        ],
+        "goals": [
+          {
+            "id": "li_kui_first",
+            "label": "两路就位后，由李逵排头打断行刑",
+            "note": "",
+            "reason": "",
+            "state": "done"
+          },
+          {
+            "id": "free_both",
+            "label": "在法场分别救下宋江、戴宗",
+            "note": "",
+            "reason": "",
+            "state": "done"
+          },
+          {
+            "id": "bailong_meeting",
+            "label": "护送二人到白龙庙，与水军相会",
+            "note": "",
+            "reason": "",
+            "state": "done"
+          },
+          {
+            "id": "named_survive",
+            "label": "六名具名好汉全部活着撤回码头",
+            "note": "",
+            "reason": "",
+            "state": "done"
+          }
+        ],
+        "missed_ids": [],
+        "pending_ids": [],
+        "story_complete": true,
+        "story_done": 4,
+        "story_total": 4
+      }
+    },
+    {
+      "source": "temple18",
+      "case": "zh_CN_play_south",
+      "checks": 11,
+      "passed": true,
+      "report_sha256": "bd691999600723093e0e8b09254ef7be24d899e51171566c6c7d4869ebb19f27",
+      "log_sha256": "033c2e88faeada876e7ae08fa6f78afef233121b8329a5074a718f431afa029f",
+      "exit_code": 0,
+      "gameplay_seed": 5088120,
+      "game_seconds": 170.599999999995,
+      "events": [
+        "campaign_tactic:dock_guard",
+        "jiangzhou_report_rule",
+        "action:jiangzhou_rts:cache_0",
+        "cache_0",
+        "action:jiangzhou_rts:west_street",
+        "west_street",
+        "action:jiangzhou_rts:south_lane",
+        "south_lane",
+        "jiangzhou_other_first",
+        "execution_halted",
+        "action:jiangzhou_rts:free_song",
+        "free_song",
+        "jiangzhou_report_sent",
+        "action:jiangzhou_rts:free_dai",
+        "free_dai",
+        "jiangzhou_report_delivered",
+        "jiangzhou_rear_pursuit",
+        "jiangzhou_named_lost",
+        "jiangzhou_pursuit_wave2",
+        "jiangzhou_pursuit_wave3",
+        "board_dai",
+        "rally_dock",
+        "board_song",
+        "all_embarked"
+      ],
+      "record": {
+        "best_done": 1,
+        "best_goal_ids": [
+          "free_both"
+        ],
+        "cleared": true,
+        "contract_version": 2,
+        "story_complete": false,
+        "story_total": 4
+      },
+      "orders": 417,
+      "skills": 42,
+      "waypoints": 4,
+      "paid_recruits": 15,
+      "title": "江州脱险 · 扬帆离岸！",
+      "boarding_first_order": 152.0,
+      "pursuit_sent": true,
+      "pursuit_survivors": 0,
+      "result": {
+        "contract_version": 2,
+        "core_cleared": true,
+        "core_goal": "限时内打倒两名刽子手，平行解缚宋江、戴宗，护送二人进入江边码头自动登船即可脱险。",
+        "done_ids": [
+          "free_both"
+        ],
+        "goals": [
+          {
+            "id": "li_kui_first",
+            "label": "两路就位后，由李逵排头打断行刑",
+            "note": "",
+            "reason": "本局已偏离“两路就位后，由李逵排头打断行刑”的原著条件",
+            "state": "missed"
+          },
+          {
+            "id": "free_both",
+            "label": "在法场分别救下宋江、戴宗",
+            "note": "",
+            "reason": "",
+            "state": "done"
+          },
+          {
+            "id": "bailong_meeting",
+            "label": "护送二人到白龙庙，与水军相会",
+            "note": "",
+            "reason": "本局未完成",
+            "state": "missed"
+          },
+          {
+            "id": "named_survive",
+            "label": "六名具名好汉全部活着撤回码头",
+            "note": "",
+            "reason": "本局已偏离“六名具名好汉全部活着撤回码头”的原著条件",
+            "state": "missed"
+          }
+        ],
+        "missed_ids": [
+          "li_kui_first",
+          "bailong_meeting",
+          "named_survive"
+        ],
+        "pending_ids": [],
+        "story_complete": false,
+        "story_done": 1,
+        "story_total": 4
+      }
+    },
+    {
+      "source": "temple18",
+      "case": "zh_CN_play_south_meet",
+      "checks": 12,
+      "passed": true,
+      "report_sha256": "de42ba34ed90429cbd0a913d906c84edd00ab504d99f6a9ec308977652de834f",
+      "log_sha256": "3723298cbac9af386c706dc6d014e45a85cdbd2cb4cea54b1de5d2fae9c8db07",
+      "exit_code": 0,
+      "gameplay_seed": 5088120,
+      "game_seconds": 168.466666666662,
+      "events": [
+        "campaign_tactic:dock_guard",
+        "jiangzhou_report_rule",
+        "action:jiangzhou_rts:cache_0",
+        "cache_0",
+        "action:jiangzhou_rts:west_street",
+        "west_street",
+        "action:jiangzhou_rts:south_lane",
+        "south_lane",
+        "jiangzhou_other_first",
+        "execution_halted",
+        "action:jiangzhou_rts:free_song",
+        "free_song",
+        "jiangzhou_report_sent",
+        "action:jiangzhou_rts:free_dai",
+        "free_dai",
+        "jiangzhou_report_delivered",
+        "jiangzhou_rear_pursuit",
+        "jiangzhou_named_lost",
+        "jiangzhou_pursuit_wave2",
+        "jiangzhou_pursuit_wave3",
+        "bailong",
+        "board_dai",
+        "rally_dock",
+        "board_song",
+        "all_embarked"
+      ],
+      "record": {
+        "best_done": 2,
+        "best_goal_ids": [
+          "free_both",
+          "bailong_meeting"
+        ],
+        "cleared": true,
+        "contract_version": 2,
+        "earned_tactic": "old_friends",
+        "story_complete": false,
+        "story_total": 4
+      },
+      "orders": 411,
+      "skills": 42,
+      "waypoints": 4,
+      "paid_recruits": 15,
+      "title": "大闹江州城 · 白龙庙聚义！",
+      "boarding_first_order": 155.0,
+      "pursuit_sent": true,
+      "pursuit_survivors": 0,
+      "result": {
+        "contract_version": 2,
+        "core_cleared": true,
+        "core_goal": "限时内打倒两名刽子手，平行解缚宋江、戴宗，护送二人进入江边码头自动登船即可脱险。",
+        "done_ids": [
+          "free_both",
+          "bailong_meeting"
+        ],
+        "goals": [
+          {
+            "id": "li_kui_first",
+            "label": "两路就位后，由李逵排头打断行刑",
+            "note": "",
+            "reason": "本局已偏离“两路就位后，由李逵排头打断行刑”的原著条件",
+            "state": "missed"
+          },
+          {
+            "id": "free_both",
+            "label": "在法场分别救下宋江、戴宗",
+            "note": "",
+            "reason": "",
+            "state": "done"
+          },
+          {
+            "id": "bailong_meeting",
+            "label": "护送二人到白龙庙，与水军相会",
+            "note": "",
+            "reason": "",
+            "state": "done"
+          },
+          {
+            "id": "named_survive",
+            "label": "六名具名好汉全部活着撤回码头",
+            "note": "",
+            "reason": "本局已偏离“六名具名好汉全部活着撤回码头”的原著条件",
+            "state": "missed"
+          }
+        ],
+        "missed_ids": [
+          "li_kui_first",
+          "named_survive"
+        ],
+        "pending_ids": [],
+        "story_complete": false,
+        "story_done": 2,
+        "story_total": 4
+      }
+    }
+  ],
+  "test_scope": {
+    "ui": "support and defeat checks use 1280x720. Support checks include 8 locales and layout geometry (many paired labels), not 4530 distinct gameplay cases. Victory records are fixtures in the picker and defeat/retry suites.",
+    "bridge": "link_* uses a 1440x900 window and normal economy, movement, battle and automatic planning from a fresh profile. Press the production next button followed by Enter. No injected progress or event credits.",
+    "openings": "zhu_idle/north/south each use the same 6 units and normal difficulty, seeded in fresh battles. The unlock is a fixture, the opening sample uses live units and orders. The 74 second sample does not require victory. Guard maneuvers, wounds and destruction are boundary fixtures only after the recorded observation.",
+    "checkpoints": "Real pause -> save and exit -> launch a new process -> Continue -> inspect the paused state and verify simulation advances. Specific action, damage and placement fixtures prepare each checkpoint. World comparison includes unit positions, HP, remaining mitigation, mission goals, events, encounter timers, tick, economy and RNG.",
+    "scope_exclusions": [
+      "real Steam Cloud and account service",
+      "full Windows release matrix",
+      "manual user research",
+      "representative release frame times"
+    ],
+    "siege": "The two live assault routes use normal harvesting, construction, production, siege and rescue with six initial vanguard units and the same seed. Their prerequisite Jiangzhou record is set before each battle. The costs of the two routes differ. Guard and prisoner boundary injections run separately."
+  },
+  "changes_and_retests": [
+    "First UI sample clipped the footer by 3px in four long locales. Wider reason area and repositioned fixed actions passed the revised 1280x720 matrix.",
+    "Initial north focus was weaker than the scout (13.0 vs 10.87 s). Moving the scout too far south started unintended combat and consumed the relief buff for the southern opening. Final three idle samples passed without encounters or losses.",
+    "The first compact save probe treated the goal map as an array, then compared two JSON representations at different precision. Equal raw reports did not count as a pass. Uniform full-precision comparisons and a partial-time freeze passed in saves13.",
+    "The first Jiangzhou save fixture freed both men without stopping the execution. The slot validator refused the impossible state. The corrected test completes that step before preparing the checkpoint.",
+    "The original siege driver opened the gate and crossed it, then refused to move on until a second distant tower was gone. It did not obtain a victory in 1600 simulated seconds. The revised strategy targets the chosen entrance and prioritizes ranged siege production.",
+    "The original warm-launch test inspected a menu after it had been freed. The cancellation probe now interrupts on the launch frame.",
+    "orders17 removed its first loss fixture before the scene could finish writing the result. The other comparisons recorded zero game time and are excluded. settle18 then exposed CFG_QA_NOT_DURABLE on the first victory. The dry-run mode refuses a disk transaction. Use a verified fresh offline profile with an isolated prerequisite file and await every result. No changes to the production guard.",
+    "In sequence14 the camp-first AI sent small groups through the breach before the follow-up army had formed. A larger worker force, escorting the siege engines and regrouping at the entrance succeeded in routes16. The live route data exclude the failed driver.",
+    "The first two southern-lane runs stopped after four waypoints. The control probe skipped a hidden button while the objective panel was collapsed. The second report had boarding_first_order=-1 and no BOARD entries. Repeat with a visible objective toggle before using the production shortcut.",
+    "In orders17, an explicit boarding order at second 152 did reach the dock. The southern path touched the edge of the meeting circle. The wrong title and extra tactic made that run fail despite a win. Both the live and recheck paths now honor an active dock order by reading the existing movement state. Changing destination to the temple permits a meeting again.",
+    "The final intro adds exactly two conditional lines to Zhu Manor, based on recorded wins. Earlier saved checkpoint and opening samples cover the same mechanics before those lines. The linked victory reruns verify the new briefing selection, spoken history and actual placement.",
+    "The full victory scripts are automated and can see game state. The runs are suitable for verifying event order, options and completion. They do not estimate how long a player needs or predict a win rate."
+  ],
+  "check_total": 5381,
+  "processes": 30
+}
