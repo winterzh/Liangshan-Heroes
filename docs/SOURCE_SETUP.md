@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-13 Windows 出征检查
+
+源码用 `python tools/run_campaign_sorties_qa.py --output D:/CodexTemp/LSH_SortieNew --case timed_level8 --case retry_support`。每次用新目录。冻结包用 `python tools/run_windows_campaign_entries.py --bundles <本机清单> --output D:/CodexTemp/LSH_EntryNew`。沿用跨版读档的 bundles.json 格式，candidate 内按文件校验字节数与 SHA-256。单跑一场可加 `--label timed_level5_1`。完整执行覆盖八幕和两种模式，附截图、日志、采样序列与原始报告哈希。使用隔离桌面与独立用户目录，禁止连接正式档案。
+
 ## 2026-12-13 终幕与演出
 
 `python -X utf8 tools/run_campaign_sorties_qa.py --output D:/CodexTemp/lsh_coda --case gao_orders --case gao_assault --case gao_story --case endings --case all_options`。首次运行使用空闲目录名。第一项为动作、战损和结算边界，随后两项从开局下令。末两项检查八语聚义录、尾声与全部战术选项。恢复后单独验证主动收兵、一键押送、清除末批敌军和重复提交。此组在存读档前后布置临界场景，完整打法另以实战用例核对。

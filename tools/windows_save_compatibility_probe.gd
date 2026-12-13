@@ -219,6 +219,7 @@ func _run() -> void:
 		expect("obsolete campaign receives correct chapter notice", flow.phase == flow.Phase.ERROR and flow.last_result.get("code") == "CAMPAIGN_REWORK_SLOT_OBSOLETE" and flow.last_result.get("level_id") == level_id, flow.last_result.get("code"))
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(report_path.get_base_dir().path_join("obsolete.png"))
+		await _obsolete_languages(slot_file,before,records)
 		expect("obsolete slot bytes unchanged", before.length() == 64 and FileAccess.get_sha256(slot_file) == before)
 		expect("chapter progress retained", Campaign.records == records)
 		if press(flow.find_child("RestartReworkedChapter", true, false), "restart same chapter"):
@@ -496,7 +497,9 @@ func _hero_history(variant:String) -> void:
 	var rec := {"cleared":true, "story_complete":false, "contract_version":version,
 		"best_done":1 if earned else 0, "story_total":3 if source=="level6" else 4, "best_goal_ids":["wine_scheme"] if earned else []}
 	Campaign.records[source]=Campaign._normalize_record(rec,source)
-	if variant=="zhu_lin": Campaign.support_preferences[Campaign.cloud_owner+"/level3"]="lin_guard"
+	if variant=="zhu_lin":
+		var prefs:Dictionary=Campaign.get("support_preferences")
+		prefs[Campaign.cloud_owner+"/level3"]="lin_guard"
 
 
 func _hero_seed(b:Node, variant:String) -> void:
@@ -544,7 +547,9 @@ func _hero_seed(b:Node, variant:String) -> void:
 	if level_id=="level1":
 		if not expect("real inquiry",await until(func():return l.st==l.INQUIRY and mission.has_event("yang_inquired"),75000)):return
 		if variant=="wine_check":
-			var captions:=preload("res://scripts/campaign_cart_captions.gd")
+			# Historical executables also parse this file to seed old slots.
+			# Only the new campaign checkpoint tests need cart captions.
+			var captions=load("res://scripts/campaign_cart_captions.gd")
 			var overlay=b.hud.get_node(captions.NODE_NAME)
 			expect("resting tribute has no stacked labels",l.bundles.size()==11 and l.bundles.all(func(u):return captions.world_labels_owned(u) and not captions.wants_info(u)))
 			var item=l.bundles[0]
@@ -576,7 +581,7 @@ func _hero_seed(b:Node, variant:String) -> void:
 			if not expect("carrying a real cart",cart>=0 and l.cargo.get(cart)==last):return
 			last.take_damage(1000000.0,null,false,true)
 			expect("owner withdrew, original cart on ground",last.story_outcome=="retreated" and not last.visible and not l.cargo.has(cart) and l.cargo_ready.has(cart) and b.units.has(l.bundles[cart]))
-			expect("relay cart stays identified",preload("res://scripts/campaign_cart_captions.gd").wants_info(l.bundles[cart]))
+			expect("relay cart stays identified",load("res://scripts/campaign_cart_captions.gd").wants_info(l.bundles[cart]))
 			expect("a single injury changes only the evacuation goal",l.drug_done and not l.force_started and mission.has_event("huangnigang_actor_lost"))
 			return
 		b.select_single(last,false)
@@ -705,7 +710,8 @@ func _battle_history(variant:String) -> void:
 		if selected not in [r.clear,r.special]:continue
 		var c:Dictionary=catalog.CONTRACTS[id]
 		Campaign.records[id]=Campaign._normalize_record({"cleared":true,"story_complete":true,"best_done":c.ids.size(),"story_total":c.ids.size(),"contract_version":c.version,"best_goal_ids":c.ids.duplicate()},id)
-	Campaign.support_preferences[Campaign.cloud_owner+"/"+level_id]=selected
+	var prefs:Dictionary=Campaign.get("support_preferences")
+	prefs[Campaign.cloud_owner+"/"+level_id]=selected
 
 
 func _front_seed(b:Node,variant:String) -> void:
@@ -946,3 +952,31 @@ func _closing_resume(b:Node,variant:String) -> void:
 	l.activate_mission_button(b,"gao_end")
 	for i in 5:await RenderingServer.frame_post_draw
 	expect("settled once on resume",saved.length()==64 and saved==FileAccess.get_sha256(Campaign.SAVE_PATH) and record==Campaign.level_record("level5"))
+
+
+func _obsolete_languages(path: String, previous: String, history: Dictionary) -> void:
+	var label:=flow.find_child("Status",true,false) as Label
+	var restart:=flow.find_child("RestartReworkedChapter",true,false) as Button
+	var close:=flow.find_child("CloseError",true,false) as Button
+	if not expect("recovery controls", is_instance_valid(label) and is_instance_valid(restart) and is_instance_valid(close)):return
+	var original:String=Localize.locale
+	var vp:=get_viewport().get_visible_rect().grow(1.0)
+	var source:="本幕战役玩法已升级重塑，旧版中途战斗存档无法继续；你的章节通关记录与演义印已完整保留。"
+	for lang in ["zh_CN","zh_TW","en","ja","ko","ru","de","es"]:
+		expect("language "+lang,Localize.set_language(lang,false))
+		for i in 5:await RenderingServer.frame_post_draw
+		var last:float=0
+		for node:Control in [label,restart,close]:
+			var r:=node.get_global_rect()
+			expect("readable "+lang+str(node.name),node.is_visible_in_tree() and vp.encloses(r) and r.position.y>=last,str(r))
+			last=r.end.y
+			if node is Button:
+				var font:=node.get_theme_font("font")
+				var width:=font.get_string_size(node.text,HORIZONTAL_ALIGNMENT_LEFT,-1,node.get_theme_font_size("font_size")).x
+				expect("full action "+lang+str(node.name),width+8<=r.size.x and not node.disabled)
+		expect("translated notice "+lang,label.text.contains(Localize.text(source)) and restart.text==Localize.text("重新出征本幕") and close.text==Localize.text("返回"))
+		expect("no clipping "+lang,label.get_visible_line_count()>=label.get_line_count() and restart.has_focus())
+		expect("language does not write slot or progress "+lang,FileAccess.get_sha256(path)==previous and Campaign.records==history)
+		expect("capture "+lang,get_viewport().get_texture().get_image().save_png(report_path.get_base_dir().path_join("obsolete_"+lang+".png"))==OK)
+	Localize.set_language(original,false)
+	for i in 3:await RenderingServer.frame_post_draw

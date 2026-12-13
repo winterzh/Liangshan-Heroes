@@ -100,7 +100,7 @@ static func opening_scenery_texture_paths(id: String) -> Array[String]:
 				_append_scenery_texture(paths, "object", id, key)
 		_append_scenery_texture(paths, "object", id, "kuaihuolin_main_tavern")
 		_append_scenery_texture(paths, "object", id, "heyang_wine_sign")
-	else:
+	elif id not in LEVELS:
 		return paths
 	for overlay in overlay_layout(id):
 		_append_scenery_texture(paths, "overlay", id, String(overlay[3]))

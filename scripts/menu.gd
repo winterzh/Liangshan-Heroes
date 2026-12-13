@@ -300,7 +300,7 @@ func _request_battle_environment(campaign_level_id: String) -> void:
 	if OS.get_environment(baseline) == "1":
 		return
 	var paths := CampaignEnvironmentArt.surface_texture_paths(surface_level)
-	if surface_level in ["level1", "level3", "level5", "level6", "level7"]:
+	if Campaign.index_for_id(surface_level) >= 0:
 		var environment := load("res://scripts/campaign_environment.gd")
 		paths.append_array(environment.opening_scenery_texture_paths(surface_level))
 	if surface_level == "level1":
@@ -383,7 +383,7 @@ func _finish_battle_launch(campaign_level_id: String, attempt: int) -> void:
 			prepared_level_id = "skirmish"
 		elif Campaign.skirmish_ai:
 			prepared_level_id = "skirmish_ai"
-		elif campaign_level_id in ["level1", "level3", "level5", "level6", "level7"]:
+		elif Campaign.index_for_id(campaign_level_id) >= 0:
 			prepared_level_id = campaign_level_id
 	if prepared_level_id.is_empty():
 		await RenderingServer.frame_post_draw
@@ -925,7 +925,7 @@ func _open_campaign_briefing(i: int) -> void:
 		_launch(level_id)
 		if _entry_overlay == null:
 			_campaign_orders = {}
-		Campaign.save_prefs(_entry_overlay != null))
+		Campaign.save_sortie_preferences(_entry_overlay != null))
 
 
 func _show_story(selected_index := -1, prefetch_ids: Array = []) -> void:

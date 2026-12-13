@@ -1,0 +1,1412 @@
+{
+  "before": {
+    "source_commit": "6069543cb8eb8e8a8f0ee1078f99313d8f7dcd5a",
+    "candidate": "20261213_203522_94b7e3b0",
+    "qa": "20261213_203253_30789576",
+    "recorded": "2026-12-13T21:01:54",
+    "local": "release_FIRST",
+    "qa_sha256": "4bed650ce14387381e3c37b11573e2b5484f25c5c472416faa819cf540075c6e",
+    "build_receipt_sha256": "7239b82e572ff0d2d34bb3ef086d228f3316cc52af01e469e41b75834015b769",
+    "runtime_identity": "731b3dd75913a152953784b05aa2f583f57a19bb744aa7d289956a4a8873045b",
+    "files": {
+      "LiangshanHeroes.exe": {
+        "bytes": 104886784,
+        "sha256": "d172e407132282594f00322cf2fb648c43eeb408ab48d7d600f8b2c151e284a4"
+      },
+      "LiangshanHeroes.pck": {
+        "bytes": 1385026004,
+        "sha256": "7abfc318603ec7a7ce6c2805bdab6124c0b1d3b0abdbbfd0d8ad8d09e5b4b47b"
+      },
+      "libgodotsteam.windows.template_release.x86_64.dll": {
+        "bytes": 3961344,
+        "sha256": "b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26"
+      },
+      "steam_api64.dll": {
+        "bytes": 319128,
+        "sha256": "8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c"
+      },
+      "steam_stats_reader.dll": {
+        "bytes": 393728,
+        "sha256": "5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517"
+      }
+    },
+    "archive": {
+      "bytes": 1348103640,
+      "sha256": "a2711d3c19b9cac0653c0862f6a08682b4b288da1b7b1db8d5c49a79a6c8e90b",
+      "passed": true
+    },
+    "modules_loaded": {
+      "libgodotsteam.windows.template_release.x86_64.dll": "b7a6316bb866691d01d311e181b76b0fe0c38602913725d1589083bee1db7f26",
+      "steam_api64.dll": "8de54d32508e216c9135b8bf025749243d44e404c1c22a8e5fe35acecabe7a9c",
+      "steam_stats_reader.dll": "5a79a77b5b6e2cff21b285c785118352805a09d91876f89276af119ee1702517"
+    },
+    "integration_checks": 225,
+    "package_checks": 1764,
+    "verification_checks": 1764,
+    "audio": {
+      "passed": true,
+      "commercial_delivery_status": "pending_external_supply",
+      "declared_assets": 0,
+      "sfx_slots": {},
+      "bgm_moods": {},
+      "total_bytes": 0
+    },
+    "delivery": {
+      "published": false,
+      "uploaded": false,
+      "live_steam_tested": false,
+      "playtested_by_humans": false
+    },
+    "tools": {
+      "baseline.py": "c7f62dff06fbfa41db1b9cbb5b57079d7aad5c9e454e59ef6d368acad1f5b68d",
+      "baseline_probe.gd": "12f095232a06e092cac5c324823d6fcc09b3980680877096484b37706e671bd9",
+      "components.py": "14f508db74fc89b894cf8cff5b882923f3748f2f90a20140d1754c161f0e1ceb",
+      "pressure_cpu_probe.gd": "4e2ce8f167275e153020b988db828d773ab4a4dbfdb3e4ee6ef84eb4aac240cc",
+      "pressure_diagnostic.py": "ef61191a43af94731bc3fe72cbadf01d440530bcd964790992d8267cc61db802",
+      "soak.py": "91b9b2b2142f78df816a5768ec834667b70d411652acc828d4013311abf4eb5c",
+      "soak_driver.gd": "da50c9bfc08837915ab6a2f0706b2e53472515015f2e12fdb621afb1d7b811ef"
+    },
+    "batches": {
+      "e2": {
+        "probe_sha256": "19d7187a3cb5d9eee4e55e821653d6eff1c1c3e7001925933150f3c8f65fa0ba",
+        "runner_sha256": "dcd20d5518d14310fa752e964f9d202cf80a0e6c0d4072c87a269cabb5404a49",
+        "native_runner_sha256": "c695e405a307403aa3dd09f0d749eae5379e1dc659e174688366f146f8045651",
+        "complete": true,
+        "manifest_sha256": "557aecd47ccebec5d6d37b04c39855b1579f18ee102901447897c26d8ffafdf2",
+        "cases": [
+          {
+            "build": "candidate",
+            "level": "level3",
+            "stage": "wide",
+            "variant": "zh_CN",
+            "checks": 24,
+            "report_sha256": "b069e95706e60d2dfc6778458830b18ee268801e4d385f1aa09394aa351363ef",
+            "exit_code": 0,
+            "seconds": 10.51,
+            "label": "wide_level3",
+            "attempt": 1,
+            "exclusive": true,
+            "samples": 26,
+            "case": "e2/wide_level3_1/run",
+            "log_sha256": "eb0619a8e7b5ec8f50079079c893414697818d9b218b7d3da4b06f7af7439016",
+            "screens": {
+              "level3_wide.png": "1f5742f641a6599930d590b5eb8e0913223ede54431efae55572a0aa0c90f831"
+            },
+            "timings": [
+              {
+                "battle": 316.303,
+                "feedback": 16.891,
+                "first_order": 491.717,
+                "frames": 45,
+                "hero": "song_jiang",
+                "long_frames": [
+                  [
+                    "loading",
+                    149.923,
+                    133.032
+                  ],
+                  [
+                    "loading",
+                    188.098,
+                    38.175
+                  ],
+                  [
+                    "intro",
+                    316.303,
+                    128.205
+                  ]
+                ],
+                "max_ms": 133.032,
+                "motion": 602.387,
+                "phase": "loading",
+                "prefs_start": 22.752,
+                "ready": 488.464,
+                "step": "wide",
+                "worst_at_ms": 149.923
+              }
+            ],
+            "viewport": "[P: (0.0, 0.0), S: (1280.0, 720.0)]",
+            "window": "(1920, 1080)"
+          },
+          {
+            "build": "candidate",
+            "level": "level5",
+            "stage": "timed",
+            "variant": "zh_CN",
+            "checks": 59,
+            "report_sha256": "ef0d4ede27c3ebb855f980c4cd39ff19f27adf9fcfe155e9e9ec2c08de093dc0",
+            "exit_code": 0,
+            "seconds": 39.87,
+            "label": "timed_level5_1",
+            "attempt": 1,
+            "exclusive": true,
+            "samples": 96,
+            "case": "e2/timed_level5_1_1/run",
+            "log_sha256": "3dd80f4c7465151a2e417d6fbe984bcaee506362980a3b7473b6ea297b67891f",
+            "screens": {
+              "level5_cold.png": "f7f2f2dbb282283f8964b26e2cb1397601f2baea0d0c56d36d916e2706c3edff",
+              "level5_lower.png": "e2c7f0ac52cddd6eb7ae9f99517aa2d714cb5bcc95930e429dca73e791a3cf6e",
+              "level5_retry.png": "a87cca87d08510babfb3b150aa90db5f12ebd3bcdf4e1b93916c9b6621e1f929"
+            },
+            "timings": [
+              {
+                "battle": 483.82,
+                "feedback": 22.285,
+                "first_order": 831.593,
+                "frames": 52,
+                "hero": "song_jiang",
+                "long_frames": [
+                  [
+                    "loading",
+                    199.955,
+                    177.67
+                  ],
+                  [
+                    "loading",
+                    321.13,
+                    67.295
+                  ],
+                  [
+                    "intro",
+                    483.82,
+                    162.69
+                  ],
+                  [
+                    "intro",
+                    539.282,
+                    55.462
+                  ]
+                ],
+                "max_ms": 177.67,
+                "motion": 939.696,
+                "phase": "loading",
+                "prefs_ms": 167.541,
+                "prefs_start": 24.974,
+                "ready": 827.878,
+                "step": "cold",
+                "worst_at_ms": 199.955
+              },
+              {
+                "battle": 140.349,
+                "feedback": 13.729,
+                "first_order": 391.713,
+                "frames": 57,
+                "hero": "song_jiang",
+                "long_frames": [
+                  [
+                    "loading",
+                    71.588,
+                    57.859
+                  ],
+                  [
+                    "intro",
+                    140.349,
+                    68.761
+                  ]
+                ],
+                "max_ms": 68.761,
+                "motion": 530.791,
+                "phase": "intro",
+                "ready": 388.535,
+                "step": "retry",
+                "worst_at_ms": 140.349
+              },
+              {
+                "battle": 234.531,
+                "feedback": 127.792,
+                "first_order": 512.25,
+                "frames": 72,
+                "hero": "song_jiang",
+                "long_frames": [
+                  [
+                    "loading",
+                    127.792,
+                    127.792
+                  ],
+                  [
+                    "loading",
+                    172.109,
+                    44.317
+                  ],
+                  [
+                    "intro",
+                    234.531,
+                    62.422
+                  ]
+                ],
+                "max_ms": 127.792,
+                "motion": 639.247,
+                "phase": "loading",
+                "prefs_ms": 115.374,
+                "prefs_start": 2.588,
+                "ready": 509.415,
+                "step": "lower",
+                "worst_at_ms": 127.792
+              }
+            ],
+            "viewport": "[P: (0.0, 0.0), S: (1280.0, 720.0)]",
+            "window": "(1280, 720)"
+          },
+          {
+            "build": "candidate",
+            "level": "level8",
+            "stage": "timed",
+            "variant": "zh_CN",
+            "checks": 56,
+            "report_sha256": "ec991008308d5f8201bc6608b04a682effc95a102b271e0ed4c6545d10375de2",
+            "exit_code": 0,
+            "seconds": 40.24,
+            "label": "timed_level8_1",
+            "attempt": 1,
+            "exclusive": true,
+            "samples": 97,
+            "case": "e2/timed_level8_1_1/run",
+            "log_sha256": "6b0e3ede8bcb2808c1cf3575ff7b66fed6c36b731e34f6eeab21f0b696b5207a",
+            "screens": {
+              "level8_cold.png": "be3969eb2e9ad6a979eab8fede9359c893fc521207ce582c95c8e1fa56c0cfd9",
+              "level8_lower.png": "42d2c6ff4dcd07bcc6db0f34136604246b184d78b2281c52919cc3adddb09723",
+              "level8_retry.png": "9cc1832002472f322e94015fea69d4d3213a10214dfa7a4212af4944ae34aede"
+            },
+            "timings": [
+              {
+                "battle": 546.402,
+                "feedback": 21.302,
+                "first_order": 804.621,
+                "frames": 41,
+                "hero": "wu_yong",
+                "long_frames": [
+                  [
+                    "loading",
+                    155.364,
+                    134.062
+                  ],
+                  [
+                    "intro",
+                    546.402,
+                    391.038
+                  ],
+                  [
+                    "combat",
+                    738.682,
+                    40.311
+                  ],
+                  [
+                    "combat",
+                    894.291,
+                    52.031
+                  ]
+                ],
+                "max_ms": 391.038,
+                "motion": 946.048,
+                "phase": "intro",
+                "prefs_ms": 132.214,
+                "prefs_start": 21.524,
+                "ready": 801.714,
+                "step": "cold",
+                "worst_at_ms": 546.402
+              },
+              {
+                "battle": 152.827,
+                "feedback": 12.801,
+                "first_order": 328.348,
+                "frames": 73,
+                "hero": "wu_yong",
+                "long_frames": [
+                  [
+                    "intro",
+                    152.827,
+                    122.296
+                  ]
+                ],
+                "max_ms": 122.296,
+                "motion": 470.203,
+                "phase": "intro",
+                "ready": 325.557,
+                "step": "retry",
+                "worst_at_ms": 152.827
+              },
+              {
+                "battle": 303.815,
+                "feedback": 151.839,
+                "first_order": 477.954,
+                "frames": 73,
+                "hero": "wu_yong",
+                "long_frames": [
+                  [
+                    "loading",
+                    151.839,
+                    151.839
+                  ],
+                  [
+                    "intro",
+                    303.815,
+                    131.315
+                  ]
+                ],
+                "max_ms": 151.839,
+                "motion": 616.535,
+                "phase": "loading",
+                "prefs_ms": 141.152,
+                "prefs_start": 2.04,
+                "ready": 475.681,
+                "step": "lower",
+                "worst_at_ms": 151.839
+              }
+            ],
+            "viewport": "[P: (0.0, 0.0), S: (1280.0, 720.0)]",
+            "window": "(1280, 720)"
+          },
+          {
+            "build": "candidate",
+            "level": "level7",
+            "stage": "timed",
+            "variant": "zh_CN",
+            "checks": 53,
+            "report_sha256": "97ceaf0a63bc4533af11a3f8982e8508fbf41cd23187e3594de91763dcea2301",
+            "exit_code": 0,
+            "seconds": 38.72,
+            "label": "timed_level7_1",
+            "attempt": 1,
+            "exclusive": true,
+            "samples": 93,
+            "case": "e2/timed_level7_1_1/run",
+            "log_sha256": "d9f91349c543b9d44ff63192cd3af03b2a3b8db00c108a27ea9cef4061ecb308",
+            "screens": {
+              "level7_cold.png": "0218a8d9024663f6577b42cb54943250f31e0df85cde10d5a4c52de0565cccda",
+              "level7_lower.png": "811672c6a67f9d134120065d01e23aecc1142d4dd163db5c4ce74d6c8714ac43",
+              "level7_retry.png": "6d1cf4f972614261a92a147053d8117cd5e8d729549de56541686f50c87036bb"
+            },
+            "timings": [
+              {
+                "battle": 473.377,
+                "feedback": 22.68,
+                "first_order": 643.863,
+                "frames": 31,
+                "hero": "wu_song",
+                "long_frames": [
+                  [
+                    "loading",
+                    189.254,
+                    166.574
+                  ],
+                  [
+                    "loading",
+                    260.216,
+                    70.962
+                  ],
+                  [
+                    "intro",
+                    473.377,
+                    213.161
+                  ],
+                  [
+                    "intro",
+                    529.838,
+                    56.461
+                  ]
+                ],
+                "max_ms": 213.161,
+                "motion": 722.806,
+                "phase": "intro",
+                "prefs_ms": 162.978,
+                "prefs_start": 24.405,
+                "ready": 640.9,
+                "step": "cold",
+                "worst_at_ms": 473.377
+              },
+              {
+                "battle": 86.546,
+                "feedback": 10.034,
+                "first_order": 207.335,
+                "frames": 33,
+                "hero": "wu_song",
+                "long_frames": [
+                  [
+                    "intro",
+                    86.546,
+                    45.586
+                  ]
+                ],
+                "max_ms": 45.586,
+                "motion": 289.333,
+                "phase": "intro",
+                "ready": 204.746,
+                "step": "retry",
+                "worst_at_ms": 86.546
+              },
+              {
+                "battle": 230.501,
+                "feedback": 141.414,
+                "first_order": 362.337,
+                "frames": 31,
+                "hero": "wu_song",
+                "long_frames": [
+                  [
+                    "loading",
+                    141.414,
+                    141.414
+                  ],
+                  [
+                    "loading",
+                    177.326,
+                    35.912
+                  ],
+                  [
+                    "intro",
+                    230.501,
+                    53.175
+                  ]
+                ],
+                "max_ms": 141.414,
+                "motion": 445.302,
+                "phase": "loading",
+                "prefs_ms": 128.324,
+                "prefs_start": 3.333,
+                "ready": 359.175,
+                "step": "lower",
+                "worst_at_ms": 141.414
+              }
+            ],
+            "viewport": "[P: (0.0, 0.0), S: (1280.0, 720.0)]",
+            "window": "(1280, 720)"
+          }
+        ],
+        "total_checks": 192,
+        "screens": 10
+      },
+      "u0": {
+        "probe_sha256": "046edc32a6338b470ea8082257bb15ffa8b6536c2827c37ded80632784698bc7",
+        "runner_sha256": "38c3aa9465b6a24f83daa3b33db48af5eb285b0a9e913fcfcb02fa7315fc0015",
+        "native_runner_sha256": "c695e405a307403aa3dd09f0d749eae5379e1dc659e174688366f146f8045651",
+        "complete": true,
+        "manifest_sha256": "063246eb812907936f0deff6ef31ce0726fd88a2421bec7388c6164ba117c8d3",
+        "cases": [
+          {
+            "build": "candidate",
+            "level": "all",
+            "stage": "route_direct",
+            "variant": "zh_CN",
+            "checks": 185,
+            "report_sha256": "21e6601ec44de92910c90c03a755f72ad2996263f42a932d11de6604fc7af87c",
+            "exit_code": 0,
+            "seconds": 32.58,
+            "case": "u0/zh_CN_route_direct/run",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {
+              "book_de.png": "04c82a3ded0a4575d036b0cf375b8455c91f2efa0e2b7893585d3fa932ff96e7",
+              "book_en.png": "138b9864d5bd68ee475ed9fb5af720db64b162fe007e14cc9d84c42d2a7e580b",
+              "book_es.png": "15d9ca57edf241635885ab0bad2e4f54f8ec15138dd4eeef19f2eddf67e6a5a3",
+              "book_ja.png": "0deaca798af2a06a6aec44c3f056127fecd197d058bb9e9573d0b98825718171",
+              "book_ko.png": "e94e95feebb874bbd68941416777aba7b816e0fb1f4dcc2dc436120bc78ab54e",
+              "book_ru.png": "d109fa0419569509e04fdd25f26c6384cd1232b2ec4c04570472bbac894beb66",
+              "book_zh_CN.png": "1567901db6b45c5cccd8986b61ba976257e2f311a6fed66f638a4494afbaba2b",
+              "book_zh_TW.png": "b7ccc68e8826d5202b955aab84359e584f8be649349c8bb1b78ec6c02b247650",
+              "jiangzhou_result.png": "0505bdac31ec84ce1e95bc3b1b57e6a7dbc306bcf2a06ec75a96123a094ac0ff",
+              "result_de.png": "0b2331a184a13989ca9a400d4bfda79859decabaad50b9bd5082026d7fe62d5c",
+              "result_en.png": "6395f2ff3fec8f011c49b63c41cd1d42b1f5e1d10a0ba63d32f3ba3a7d963c17",
+              "result_es.png": "7ef4d54f594549701e0acbb548b10aa1a05046ae9a2e74c6683e7ef9a3fad274",
+              "result_ja.png": "32309df307126b7f4e8c4d3e750606036802072417e8338a72b560eea68221a1",
+              "result_ko.png": "833a36cfe06d3f62f83929a1e8d93cf08697d5b0bec45b56195187e729021e1d",
+              "result_ru.png": "1a1851b63c3a316eb30de0c5c0b3fd2b24a1f0a1df98c94088b772710b51e0a5",
+              "result_zh_CN.png": "0505bdac31ec84ce1e95bc3b1b57e6a7dbc306bcf2a06ec75a96123a094ac0ff",
+              "result_zh_TW.png": "0f690e70c08d80abb338a550571d6ec189a8b3f65ba3b3b2f389a916f9f65de2",
+              "zhu_briefing.png": "74750419795e5d09f4b75ded08b9fd36b8de9dceef10d9a3064d1b35c141be54",
+              "zhu_start.png": "810342eb42b2620dd6d3fb75311cfceffc09af40774c12f0c9aeba91116a3b4f"
+            }
+          },
+          {
+            "build": "candidate",
+            "level": "all",
+            "stage": "route_meeting",
+            "variant": "zh_CN",
+            "checks": 185,
+            "report_sha256": "e71031dda8bcb6d8fd678cd8c5844ba26f9e9da10fd794e2f93da8a0eba53cfd",
+            "exit_code": 0,
+            "seconds": 32.06,
+            "case": "u0/zh_CN_route_meeting/run",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {
+              "book_de.png": "5362c915055e9fea5541c319bb5c6de88aecb4173a97afe28494c00d812bbd3f",
+              "book_en.png": "0e6df1e736f42b88ddb3069ba93edbfda002c406cb58f2ce4172a20b974d9bc1",
+              "book_es.png": "7668a9789208d24ba225af1ea6b8477a48d18738ac2919c89cef66d0164d151d",
+              "book_ja.png": "aa0e64534de98d2ed02111b7b4dc40ad695d8816547242f62aa9f6938ce93c24",
+              "book_ko.png": "8fff43a08bafb34dae6ab2c9a3d17b2d9ade364c7bbe2b83bdfb4474cc8c183b",
+              "book_ru.png": "033527f3b8e64824e95f555ee67fba65d927d1f36cb4a329455fb4f11d91b840",
+              "book_zh_CN.png": "3c66910ab3f8274e41d0020bef686b08229528e5c5c319735b49149585de14da",
+              "book_zh_TW.png": "4d2c4b464006681a244751606add31168ee370424b20250e9116c615da867b7d",
+              "jiangzhou_result.png": "ecff63e24dc297b1579080c45ff50e53b29feb758795ecf9a3adbe58fb8b1f91",
+              "result_de.png": "e019b5fc25840b548e8adbc2d003c40b70e50b6ea0bca5a4a46c289beba57114",
+              "result_en.png": "f46a94055d3f6fea15fd3a2220fc0164f0fc7e4f98b4a1b1fa5437787cc90344",
+              "result_es.png": "188c7438781f4096a32f4c1758ed25af5f7a09658081f0e64df9797d2caa349f",
+              "result_ja.png": "a630d9f277e62dd775bc2f809b5ddbcd9db97e4f72f144cb1a708deed06d333c",
+              "result_ko.png": "36049f8700b977ab4ac33fec8f2e2375b97ed5b18f689167986895827b8d3fae",
+              "result_ru.png": "5ac188b28fa638920a1e146709a526a27739d1aa3747c72a028e707e22af99d6",
+              "result_zh_CN.png": "ecff63e24dc297b1579080c45ff50e53b29feb758795ecf9a3adbe58fb8b1f91",
+              "result_zh_TW.png": "5580cf2e3afc50364a6241004d71160b9e77d43ddd2ab3472d096cec8c451515",
+              "zhu_briefing.png": "ec6093abba950b5c8f366fcab1322044f4b0644dac616f0c05ccef628037dd95",
+              "zhu_start.png": "5bc47a85df29838816d73ea9b27516e3b91620560893b61f72acce8bae95a991"
+            }
+          },
+          {
+            "build": "candidate",
+            "level": "all",
+            "stage": "support",
+            "variant": "zh_CN",
+            "checks": 4539,
+            "report_sha256": "762ebf864e6b175e3a5cf4c11d465c905ba0003756b6238ae9d10d0c24bb9639",
+            "exit_code": 0,
+            "seconds": 14.86,
+            "case": "u0/zh_CN_support/run",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {
+              "options_de.png": "6d28899d57920639d947e12a89aed2fc11b567906a7cdf4a3bcdfcfa851a17f4",
+              "options_en.png": "c0ad68ef09a5883b09b815f9f7e11464e5d8a3a01e58dfe42c8bc7012df47581",
+              "options_es.png": "d320172a5ad7518ad85007f2faf309bcf15597ed25a7935323d9130754be0d75",
+              "options_ja.png": "fae565dc73eac39f918e34a0ae68ac3e12280f6ad790db3259e66b5c02eb1875",
+              "options_ko.png": "ce0274c0aa9b082e3cbfdc5ade6783783ed4563ae6fb01b16381d864f255d5df",
+              "options_ru.png": "039f51bd4ebe59dc67b4b0963ab44dddc5a522a529f67a642948ffc7a7955ee4",
+              "options_zh_CN.png": "b9eccb608716116546b64bb5b77f5c61654a43dd4ec452aa226c049dac1054fa",
+              "options_zh_TW.png": "0ed91cc0f7b15726b560086deeeac015f46aaf332b8580bda6d42aba63bc9b03",
+              "summary_de.png": "36ff50c56e3ed886ed9f241618b0be2635331ea423857ec30fa22cd1141930ef",
+              "summary_en.png": "d8fd7369c420091703d7182c5d5ddb0a9c9a1b6de696451a514015c8e4291073",
+              "summary_es.png": "e9ed1e1297fe667ceff95f60c91d6edc65fe43eb7402fd27f0ca05cf29e742b5",
+              "summary_ja.png": "037ca6b92246e6498ebfff5c409130b84f70f3e0e11e1ed9950ad9b10ed61423",
+              "summary_ko.png": "7bfc8f559e96ec510672d674657f1b669af38d56d722c84f7315bc5b966af46f",
+              "summary_ru.png": "30d15b97d2d4440f9048ef015187c3d768d0b045c89e8653cc606636b9ef1cd6",
+              "summary_zh_CN.png": "26c1ec388f36a994bba2d8c6b9c3ad4c1b8cca1a0ea1f53afd43b29c8b41a37d",
+              "summary_zh_TW.png": "ce4c87cef24c7ffa6dacc9fc693060fea7e8325d4c88265baf5f86033f00120f"
+            }
+          },
+          {
+            "build": "candidate",
+            "level": "all",
+            "stage": "retry_support",
+            "variant": "zh_CN",
+            "checks": 240,
+            "report_sha256": "347579ed27633b15539083b252e9efbc017f0badabd68e21db98ff05b7de7a2c",
+            "exit_code": 0,
+            "seconds": 56.98,
+            "case": "u0/zh_CN_retry_support/run",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {
+              "defeat_de.png": "a8a289dfca2bc670ecd95fe5f443e5980ea2940e872f46c489100b08e9b45248",
+              "defeat_en.png": "f3ec23079045375f17aab1c1924e8db324cbc1ff4080a8849e8aa3533a359f4e",
+              "defeat_es.png": "c8514f9dd9426de1425f6ac876b432c627a7665a0c0104b8df315fc8be9a4048",
+              "defeat_ja.png": "941a20d9966bfc8db961e89ff8ad6b32ce3d7402a7b7dfe21675d207fd1f82b6",
+              "defeat_ko.png": "ac32632758d50ff93ead95ad7e23a15cca51c092b2e1cde8291d337de7e27413",
+              "defeat_ru.png": "2d7d4ea1f44d3a07414bc57010e2401366d28bd2ba220ff0447e972da09f336b",
+              "defeat_zh_CN.png": "c7335e10112d8846b429dce7c97982518b6cdef5725af9ddef7e004ed53e91fe",
+              "defeat_zh_TW.png": "6fba066b0cb8ae4ef1dc1e1ae4dea96bbaa18f8a69c4f7125748c854a526a87e"
+            }
+          },
+          {
+            "build": "candidate",
+            "level": "all",
+            "stage": "all_options",
+            "variant": "zh_CN",
+            "checks": 33082,
+            "report_sha256": "407794bb22e13e068c6ce69d768a808edeb6ebefe32921b20d53bab426d8b825",
+            "exit_code": 0,
+            "seconds": 36.69,
+            "case": "u0/zh_CN_all_options/run",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {
+              "all_de_level2.png": "8015aecce1469c6eb912d2808504fef4f593f63e5024bc284e80cfb2d785d543",
+              "all_de_level3.png": "39834fa56b83cf108f55cc638a008a8649cd3f52a54206c19cd120b2d56b4e40",
+              "all_de_level4.png": "c0c5b914dbbefdcaeece721a23309f9a54795766e59f208e377e12ad704241c2",
+              "all_de_level5.png": "80895da8b1f6119feb8f031c77a16b0a5f7fd7bee3e6d8a50cd36797d8cf29a8",
+              "all_de_level8.png": "17954aae446ce045ff3933ea89dc19557c280395e19b93bfe07f446b9af24729",
+              "all_en_level2.png": "a693f959748d019f87a2e2a8e4e9ed2276048ccd1a850150c1616ab3bf1cb343",
+              "all_en_level3.png": "acc7bc16d45723f3ae723b738f9099af3efc48c7f5e4258a928411690fdea0cb",
+              "all_en_level4.png": "a140e34c48e2b02ea486a82f2c41260aa6e9b450a6f9ac889f89b7e666d197e5",
+              "all_en_level5.png": "fc4ffaad3243c6c62bae9fd0443aa88bced97bad01b94f1c1a3cb774180af9d2",
+              "all_en_level8.png": "99d78a9a0f16d1059ec8ef4825e1c326e320b70e4d2954dabb1b02cca6a4a9e6",
+              "all_es_level2.png": "f6c9def29a38f86232580e5f1d7bdfcfed1b818b9a1cc54413df8715d8b5390a",
+              "all_es_level3.png": "7eb5b34885d751b18ccbad7abbd6d1e23742ef76cccac12adcfd9d69020da58c",
+              "all_es_level4.png": "0d4efc5601fc8f43a2eaa6a6886989aa809d46e7f3ab4a6d9bd70e00c019faf7",
+              "all_es_level5.png": "ad8a7610dfd02784c51157d160780ea7b468ea363796ae30354bcf0d5622042c",
+              "all_es_level8.png": "d917cabe954b16392f71488bb52fbb97b3aea9c8d7ad6fcb73c525441b6ff4a7",
+              "all_ja_level2.png": "ccc9cfff9810fcb10506ce21e21e3c9666b632fdd9349c4a79a47b6f6dd9e2a3",
+              "all_ja_level3.png": "37b188222ac71fbdeddee5177c4d7830012e52adb4cd5c5414b30efe57ec2aab",
+              "all_ja_level4.png": "f4a2f336bd6dc0e1b67dd4157a42ce0199c3116c6e06535c9774fd4d88de61fa",
+              "all_ja_level5.png": "165b251a77f13845556aa20f83285e9d893375fe25d85cdcf0bc9b1650dbedcd",
+              "all_ja_level8.png": "318cad730514af620e0b0316a9ee1d8715a9a433dae11a19c45e7bc97b3f640f",
+              "all_ko_level2.png": "0a7f94747877713f5f3d91db218f912c639088338a1ff8c6169549b56acc22a1",
+              "all_ko_level3.png": "00b3be00abd8ad8f7b9ede6c6e2ec351cee4244d85cdc6e121eca17139de6016",
+              "all_ko_level4.png": "1497663e629f920445ee45e9665417fbd6c6823a261c9afcd3b09328edc5c089",
+              "all_ko_level5.png": "60d40890df6a4afcea97b45007f85744ebb64e3c1d70725d1cd26427700b0ba2",
+              "all_ko_level8.png": "0b572c02220955d07d79e7092e14113561c6d0dfaa205d2ec81f9ca516cc0470",
+              "all_ru_level2.png": "48f1149230ec6f0e33521341ded62a23a37534a1f21056dcbd76355be766bf69",
+              "all_ru_level3.png": "51692c3b775dbd10bea3caf8470a292186ca219e3470ae9578c4b22a53198deb",
+              "all_ru_level4.png": "67a4d5924c23ed7c8100e28e3279ece7703527c2853a2e40b3617239aea01ff3",
+              "all_ru_level5.png": "199f6e3eee224236cae70cfe606727b88fd7248813f058bd809b4fedd049b860",
+              "all_ru_level8.png": "f7554a278f9bc78b1075adef23ff0ebf60cc0b7f27c0b18aaf77237523bf9f9d",
+              "all_zh_CN_level2.png": "af0f80f421d91b1abdca438df3194efb07d94f50e3f6e9d452a1b10d61e67e91",
+              "all_zh_CN_level3.png": "430270804edd8ab7a9923642e72ecfe2c3bd98e956f109397773633b2c8bac15",
+              "all_zh_CN_level4.png": "66f8604f74f6e0b6ca6413e9f586a46baf68f2a034fc0e635e725130d064d9da",
+              "all_zh_CN_level5.png": "7981d7ab3b6f2085b1a78d87f3c11229917ddffa436d6636b34e01b6255441a1",
+              "all_zh_CN_level8.png": "d0f6a49939e0697f4871a074b274272d06b2a0a3bec4e2dc46724369966aaac0",
+              "all_zh_TW_level2.png": "260f945e137afa3e9dddd686bf6dbc5fdc19c4557b25381340ea5ba11d5dccb7",
+              "all_zh_TW_level3.png": "826f5ece79f2566c4a28029f8e410ece7be66540caacc39e19edb14adcc04fd1",
+              "all_zh_TW_level4.png": "a464e53af23753a7c75e5b2102ef6bf34c51a441608adef7d785aa86c1107928",
+              "all_zh_TW_level5.png": "2cd010438d72d8ed52bc01f853c440d78145e33187f03667ab2e6d6959a495fc",
+              "all_zh_TW_level8.png": "e93dcdfecdb65f465276caeda8ec549a17fb49e2cb1f4885254ba5bdc23ee1d1"
+            }
+          },
+          {
+            "build": "candidate",
+            "level": "all",
+            "stage": "endings",
+            "variant": "zh_CN",
+            "checks": 1901,
+            "report_sha256": "943f803556717704e10eccc894d51f3408ffaa0f9f8393d093402c4159398300",
+            "exit_code": 0,
+            "seconds": 38.93,
+            "case": "u0/zh_CN_endings/run",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {
+              "actual_regular.png": "d45053daf5f600f51790cf55fdb6d440dcf5a813c8a5b34a977e2079c74ba701",
+              "exit_boat.png": "b40c53dbbec7a76b75917df312308161b94fc7a2cb1c073dc5736037e50b07b7",
+              "exit_interrupted.png": "0bfa0c405c7ee143a2befcd822005f9f1fe053168eec48ced5215d95e3a9e85d",
+              "exit_regular.png": "84e3975434cbbb9ab021103c6319b520e5c109786ee6ab5fb8f9f83b95843ed7",
+              "exit_shore.png": "63c5ec5ef48f99947ae365417a62e662d91edaccb5ca9e2ee44ff4154dc356bd",
+              "final_report_de.png": "7dca78f6738d3fa34979e4f8fe6fd8462a4bae9ea8c78ee0599d1be9f27d02fc",
+              "final_report_en.png": "4e3aa3da50eff8a57433c24289a1f73a3b3c2aef51485b2b0bbaba29d1bf3b2c",
+              "final_report_es.png": "be4a6f53812cd9af67167384e888e5bdb2cd93b9a96bfed1eaddffea862f4c3f",
+              "final_report_ja.png": "435efea20b50f7493786867f966cc6457f350c1f5c8abda397537ee871a61195",
+              "final_report_ko.png": "c25f09e2918f440a91d9f97da30333e2188d497437617b38e69a60c181f9eeba",
+              "final_report_ru.png": "5b7a33178823d5321582698c417b71624dd7fd610903e7fda639640698798fba",
+              "final_report_zh_CN.png": "4cfb3b03996061180f86f836bd90997723c9e5f310dc232e2bc62409d86e0848",
+              "final_report_zh_TW.png": "845d1afcb1e2e9998fabb41e9d9d762f7c102c63faf1dfc8f9cd935a14dd69aa",
+              "honors_de.png": "ad8b94d0127f5318be40a944734b2b15ce128a086470dbedc59143b57cca2fb4",
+              "honors_en.png": "345504f7dd8b21c1965706a191c491184b915466b20c9311de87da23c2131fa2",
+              "honors_es.png": "8fc1fb0ef1c23fd86502352fda4ba9701192b71774eb03b7b18b637a176d37f5",
+              "honors_ja.png": "3aec5794d322fdce1a3b14a9c95ec30ed548cdb01d9e82a5c57c410b67af5318",
+              "honors_ko.png": "a92dcc7ed35179bc5603c68c2126fcf9673c830fbf106f8304c4c88099e8710e",
+              "honors_ru.png": "071ba5b1f23dd0317f7491b395c0d1f12b9716c3ce609afa77652b5ad9d21f23",
+              "honors_zh_CN.png": "09cbdbb30c392a8ee02cda49aa3d08b2582c8f0709d56b8e6076218ec60ade7b",
+              "honors_zh_TW.png": "50d95427b7bcd71fe330fb4259931894cac4b9b685f6e2b75222388d07e6ec1f",
+              "personal_de_2.png": "94e1ae103a1843f3338d16f8ae9300eb3d7c9fd71a77799d0fe26b0589b2137e",
+              "personal_en_2.png": "e33363b48ea5b4715b05376b1bc1614539b04d728c0ce9ac145443dd9e12e0a7",
+              "personal_es_2.png": "f270ad027eb758194ff1fe67d6b6f714a3e66a611d3bb9dacedce77d5d663dea",
+              "personal_ja_2.png": "f8673bf386d6106a6bb0443abe22c092e88c48aaa0aa2ae3cc32dc3414b4cafb",
+              "personal_ko_2.png": "c4c3f726b96e77fda0a1fc2c5796c6a4d05a42cd4f2c1e54506afac8a7a0f023",
+              "personal_ru_2.png": "f2dc429486dbddaf961b68e16a8d180e25657ecbe882b86019c9983c25bb43e9",
+              "personal_zh_CN_0.png": "4997e75ae4650856cfe84e3dceb66e1fb457467650538f1c49e281c49c406a70",
+              "personal_zh_CN_1.png": "ae3fac5d0d779b7f3509f95e85399e08da8523cc26ce991861032b7f2c85b721",
+              "personal_zh_CN_2.png": "1289d86e8ebac9f246f170c38b6fd6ea68e32f57b5e91757cd9cfade229ad316",
+              "personal_zh_CN_3.png": "dc05acd8621b3ad58f22ecc151e45810524bf3a42740db30511c6731e0a38a43",
+              "personal_zh_CN_4.png": "d4e262cf54abc1e58ced57f1fe447958d83bde2868de1065223c307b163c3969",
+              "personal_zh_TW_2.png": "9ca554ee0425e166fef3a971be4136c6e35caf6cff27df6242cbaab7d3c34d1e"
+            }
+          }
+        ],
+        "total_checks": 40132,
+        "screens": 135
+      },
+      "c0": {
+        "probe_sha256": "0868b15d29a2338bfc0fa0853962b6959b097cec45c5ee62cfe1027b0a793e80",
+        "runner_sha256": "c695e405a307403aa3dd09f0d749eae5379e1dc659e174688366f146f8045651",
+        "planned_chains": [
+          [
+            "27310426",
+            "level6",
+            "opening"
+          ],
+          [
+            "27310426",
+            "level1",
+            "opening"
+          ],
+          [
+            "27310426",
+            "level8",
+            "opening"
+          ],
+          [
+            "27310426",
+            "level5",
+            "opening"
+          ],
+          [
+            "27252273",
+            "level1",
+            "obsolete"
+          ]
+        ],
+        "complete": true,
+        "manifest_sha256": "fef8fa504041a3c0ffdb13844973bf7c67af29383b5e9dd9243bf4cc79cd5731",
+        "cases": [
+          {
+            "build": "27310426",
+            "level": "level6",
+            "stage": "seed",
+            "variant": "opening",
+            "checks": 18,
+            "report_sha256": "5434af057a2d3034e91372f312aed74814d270e3815f84d9ff724e001d79030a",
+            "exit_code": 0,
+            "seconds": 18.73,
+            "case": "c0/27310426_level6_opening/seed",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {}
+          },
+          {
+            "build": "27310426",
+            "level": "level6",
+            "stage": "resume_resave",
+            "variant": "opening",
+            "checks": 17,
+            "report_sha256": "aef4575915be9ef42bd076d900942c0501ac5fc928c02319c4f404ab0bf32ef6",
+            "exit_code": 0,
+            "seconds": 22.79,
+            "case": "c0/27310426_level6_opening/resume_resave",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {}
+          },
+          {
+            "build": "27310426",
+            "level": "level6",
+            "stage": "resume_verify",
+            "variant": "opening",
+            "checks": 11,
+            "report_sha256": "be83b1bcb2f9a35560bcf5421edab4aec57336af30dc42a74a4a719d38e5412f",
+            "exit_code": 0,
+            "seconds": 14.37,
+            "case": "c0/27310426_level6_opening/resume_verify",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {}
+          },
+          {
+            "build": "27310426",
+            "level": "level1",
+            "stage": "seed",
+            "variant": "opening",
+            "checks": 19,
+            "report_sha256": "4b7b147c495a1820d2631ab298b72351c799dd12bd7319b8161b72052ad3136d",
+            "exit_code": 0,
+            "seconds": 16.99,
+            "case": "c0/27310426_level1_opening/seed",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {}
+          },
+          {
+            "build": "27310426",
+            "level": "level1",
+            "stage": "resume_resave",
+            "variant": "opening",
+            "checks": 17,
+            "report_sha256": "dcc3fbcb3676c81315ada3df0f86ef8aa5c31c13e322286100c0f9c2817551d1",
+            "exit_code": 0,
+            "seconds": 24.99,
+            "case": "c0/27310426_level1_opening/resume_resave",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {}
+          },
+          {
+            "build": "27310426",
+            "level": "level1",
+            "stage": "resume_verify",
+            "variant": "opening",
+            "checks": 11,
+            "report_sha256": "ff594fa7b77df23be85a135733ea0eef440620c0aa8369728ba319d3da45defc",
+            "exit_code": 0,
+            "seconds": 14.42,
+            "case": "c0/27310426_level1_opening/resume_verify",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {}
+          },
+          {
+            "build": "27310426",
+            "level": "level8",
+            "stage": "seed",
+            "variant": "opening",
+            "checks": 20,
+            "report_sha256": "35dde34d6be17b26be6bd995a3b797e6e0b081e264d13a3984c1bc073129dac2",
+            "exit_code": 0,
+            "seconds": 25.64,
+            "case": "c0/27310426_level8_opening/seed",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {}
+          },
+          {
+            "build": "27310426",
+            "level": "level8",
+            "stage": "resume_resave",
+            "variant": "opening",
+            "checks": 17,
+            "report_sha256": "ea69b168a0eecc09ff05a38424aa693614a741d0ca3a65d496a5167df7e42eb3",
+            "exit_code": 0,
+            "seconds": 45.8,
+            "case": "c0/27310426_level8_opening/resume_resave",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {}
+          },
+          {
+            "build": "27310426",
+            "level": "level8",
+            "stage": "resume_verify",
+            "variant": "opening",
+            "checks": 11,
+            "report_sha256": "7f0f912bea4064f892f0e196d39132a70fa6c008c1735e834f2600f8ba9e4d7a",
+            "exit_code": 0,
+            "seconds": 19.83,
+            "case": "c0/27310426_level8_opening/resume_verify",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {}
+          },
+          {
+            "build": "27310426",
+            "level": "level5",
+            "stage": "seed",
+            "variant": "opening",
+            "checks": 21,
+            "report_sha256": "59c61da6cff2faa2cebdeaeeb797c85a45f56dc36f839042f14f097442b8bdf3",
+            "exit_code": 0,
+            "seconds": 24.92,
+            "case": "c0/27310426_level5_opening/seed",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {}
+          },
+          {
+            "build": "27310426",
+            "level": "level5",
+            "stage": "resume_resave",
+            "variant": "opening",
+            "checks": 17,
+            "report_sha256": "976d3cee17d55c530503e4c15723717a362fcdac2f16af424d247e560f485089",
+            "exit_code": 0,
+            "seconds": 48.24,
+            "case": "c0/27310426_level5_opening/resume_resave",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {}
+          },
+          {
+            "build": "27310426",
+            "level": "level5",
+            "stage": "resume_verify",
+            "variant": "opening",
+            "checks": 11,
+            "report_sha256": "abfb5126a28e309dfb92dcfba38e9bdef6ffe174e36c8d4111ea42b09ee6d8b9",
+            "exit_code": 0,
+            "seconds": 24.5,
+            "case": "c0/27310426_level5_opening/resume_verify",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {}
+          },
+          {
+            "build": "27252273",
+            "level": "level1",
+            "stage": "seed",
+            "variant": "obsolete",
+            "checks": 16,
+            "report_sha256": "a7a484187a9c4638d8b08c8bef55e12689f032fc714535edbcf97e2ad217225c",
+            "exit_code": 0,
+            "seconds": 18.28,
+            "case": "c0/27252273_level1_obsolete/seed",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {}
+          },
+          {
+            "build": "27252273",
+            "level": "level1",
+            "stage": "obsolete",
+            "variant": "obsolete",
+            "checks": 94,
+            "report_sha256": "787a10be90c9057928aaae8d3c48f5c2793039a62da62f0baa34794b06bfed11",
+            "exit_code": 0,
+            "seconds": 9.96,
+            "case": "c0/27252273_level1_obsolete/obsolete",
+            "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+            "screens": {
+              "obsolete.png": "54943236018ddaa72fe02ba293a6e5946d6fb98ed8ba88efc1b0ff00773121cb",
+              "obsolete_de.png": "29b615ff74922a05e2eb4bf415d970c0ca1518418e6ae2d1237b76695d11699b",
+              "obsolete_en.png": "269fa929d388a90e62df9794533193a395c811574bfd3bf8838cbae4871f75af",
+              "obsolete_es.png": "8dbc298961554f5fc404a537786d246c0971089bc058ff7e54f197589a6b9a21",
+              "obsolete_ja.png": "595768d37c09d1958f8ff05305042c4cbcbb36c7ad2c17b9b198441dedf02095",
+              "obsolete_ko.png": "a75562e7d934f1545854132b8bb3b15522256ece145a03cb7464bd9689c7407a",
+              "obsolete_ru.png": "b124d38a1037bda001b4bfaaebffca9a0d1b503e33fca2b041f5d475efd6d825",
+              "obsolete_zh_CN.png": "54943236018ddaa72fe02ba293a6e5946d6fb98ed8ba88efc1b0ff00773121cb",
+              "obsolete_zh_TW.png": "efd177434ed73859d8706ca1f51a6b44ba7945e6160169afe3e89767d0139dd9"
+            }
+          }
+        ],
+        "total_checks": 300,
+        "screens": 9
+      }
+    },
+    "player_root_unchanged": true
+  },
+  "status": "Diagnostic package superseded. Full Windows campaign verification requires a fresh build.",
+  "excluded": [
+    "e0 measured a scaled texture property, not PNG resolution.",
+    "e1 reused a signal Callable after binding new arguments. Godot refused the duplicate signal connection."
+  ],
+  "after_source": {
+    "recorded": "2026-12-13T21:13:49",
+    "editor": true,
+    "offline": true,
+    "checks": 483,
+    "cases": [
+      {
+        "case": "timed_level8",
+        "stage": "timed_level8",
+        "passed": true,
+        "code": 0,
+        "checks": 60,
+        "report_sha256": "6aaa298977b5e2f6e069e4b4789621d7c33a1947c2a4fe416121595fb98f95d2",
+        "log_sha256": "60c92c7a16749be27a045510bd93cda075cf18fea3b82e50feb60501e36b0e60",
+        "run": "tune1",
+        "screens": {
+          "level8_cold.png": "c1b351ff31b4d7a752249d829fe555290e8bca6a9fdcd3c64739538777381cd8",
+          "level8_lower.png": "5197a886c6e55040218c4d554d34ddf038f9421162a094c6731037e888c675fe",
+          "level8_retry.png": "ca7c598d3a523ce7e383afabea3660e878024c8002671faf588135e1dae0ec17"
+        },
+        "timings": [
+          {
+            "battle": 13609.091,
+            "feedback": 21.277,
+            "first_order": 13920.719,
+            "frames": 968,
+            "hero": "wu_yong",
+            "long_frames": [
+              [
+                "loading",
+                13211.459,
+                243.781
+              ],
+              [
+                "intro",
+                13609.091,
+                397.632
+              ],
+              [
+                "intro",
+                13656.267,
+                47.176
+              ],
+              [
+                "combat",
+                13887.326,
+                38.937
+              ],
+              [
+                "combat",
+                14033.723,
+                75.898
+              ]
+            ],
+            "max_ms": 397.632,
+            "motion": 14060.014,
+            "phase": "intro",
+            "ready": 13915.451,
+            "step": "cold",
+            "worst_at_ms": 13609.091
+          },
+          {
+            "battle": 10971.365,
+            "feedback": 16.944,
+            "first_order": 11145.136,
+            "frames": 836,
+            "hero": "wu_yong",
+            "long_frames": [
+              [
+                "loading",
+                10913.395,
+                117.951
+              ],
+              [
+                "intro",
+                10971.365,
+                57.97
+              ]
+            ],
+            "max_ms": 117.951,
+            "motion": 11278.794,
+            "phase": "loading",
+            "ready": 11142.067,
+            "step": "retry",
+            "worst_at_ms": 10913.395
+          },
+          {
+            "battle": 12660.427,
+            "feedback": 14.912,
+            "first_order": 12824.663,
+            "frames": 54,
+            "hero": "wu_yong",
+            "long_frames": [
+              [
+                "loading",
+                12604.714,
+                12589.802
+              ],
+              [
+                "intro",
+                12660.427,
+                55.713
+              ]
+            ],
+            "max_ms": 12589.802,
+            "motion": 12966.06,
+            "phase": "loading",
+            "prefs_start": 15.526,
+            "ready": 12821.695,
+            "step": "lower",
+            "worst_at_ms": 12604.714
+          }
+        ]
+      },
+      {
+        "case": "timed_level4",
+        "stage": "timed_level4",
+        "passed": true,
+        "code": 0,
+        "checks": 60,
+        "report_sha256": "7098e1439c7ed32af473d09577bb8c2f249ab0be10ca2677bfebd694674ffe8c",
+        "log_sha256": "36b6251ff9bb4bf9233e6b2c0a97c9ac598fb0459927c434d642ec4a2063ab6c",
+        "run": "tune1",
+        "screens": {
+          "level4_cold.png": "9756431d5699df11dc920ecdabb21622fe876c57672a72210448327dddd33d27",
+          "level4_lower.png": "56dc3b562064f2cd07bf94e5b824c0e7b33aacf4f48806e29a85a0123714787d",
+          "level4_retry.png": "b283afc2a20648b3bb9de9acf8c46757739f70296fb06ceac00633b40b14cb0e"
+        },
+        "timings": [
+          {
+            "battle": 12279.588,
+            "feedback": 24.23,
+            "first_order": 12518.989,
+            "frames": 907,
+            "hero": "song_jiang",
+            "long_frames": [
+              [
+                "loading",
+                12078.115,
+                79.626
+              ],
+              [
+                "intro",
+                12279.588,
+                201.473
+              ],
+              [
+                "combat",
+                12559.135,
+                43.269
+              ]
+            ],
+            "max_ms": 201.473,
+            "motion": 12641.248,
+            "phase": "intro",
+            "ready": 12515.918,
+            "step": "cold",
+            "worst_at_ms": 12279.588
+          },
+          {
+            "battle": 11873.563,
+            "feedback": 15.714,
+            "first_order": 12045.216,
+            "frames": 892,
+            "hero": "song_jiang",
+            "long_frames": [
+              [
+                "loading",
+                11815.671,
+                63.038
+              ],
+              [
+                "intro",
+                11873.563,
+                57.892
+              ]
+            ],
+            "max_ms": 63.038,
+            "motion": 12159.382,
+            "phase": "loading",
+            "ready": 12041.599,
+            "step": "retry",
+            "worst_at_ms": 11815.671
+          },
+          {
+            "battle": 24386.226,
+            "feedback": 16.64,
+            "first_order": 24549.767,
+            "frames": 915,
+            "hero": "song_jiang",
+            "long_frames": [
+              [
+                "loading",
+                12309.079,
+                12292.439
+              ],
+              [
+                "loading",
+                24332.959,
+                65.467
+              ],
+              [
+                "intro",
+                24386.226,
+                53.267
+              ]
+            ],
+            "max_ms": 12292.439,
+            "motion": 24690.719,
+            "phase": "loading",
+            "prefs_ms": 12289.903,
+            "prefs_start": 17.368,
+            "ready": 24547.021,
+            "step": "lower",
+            "worst_at_ms": 12309.079
+          }
+        ]
+      },
+      {
+        "case": "timed_level2",
+        "stage": "timed_level2",
+        "passed": true,
+        "code": 0,
+        "checks": 60,
+        "report_sha256": "73a1dfb18c8adcfd65fa4a031d0bd0e33a021c89a4c9d29e860116276ce960ae",
+        "log_sha256": "4c5a81e68b755122df925f7a63c0726b1ea8a2ba65c997e9edf5763856ca86de",
+        "run": "tune1",
+        "screens": {
+          "level2_cold.png": "7746ed9927119c14500f0e7dc14866a6866f43415e5aea6e81fe4832ffb953fd",
+          "level2_lower.png": "ad11fd621b83981536518573b750af67a617e4165132c74e90c56595853fbf0c",
+          "level2_retry.png": "20d8559b486e0fd825d8541d882e3f7704853022e31e3d26e869a87b641f2d9d"
+        },
+        "timings": [
+          {
+            "battle": 12941.776,
+            "feedback": 22.584,
+            "first_order": 13187.266,
+            "frames": 932,
+            "hero": "chao_gai",
+            "long_frames": [
+              [
+                "loading",
+                12600.057,
+                144.777
+              ],
+              [
+                "intro",
+                12941.776,
+                341.719
+              ],
+              [
+                "intro",
+                12999.28,
+                57.504
+              ],
+              [
+                "combat",
+                13297.654,
+                70.7
+              ],
+              [
+                "combat",
+                13334.775,
+                37.121
+              ]
+            ],
+            "max_ms": 341.719,
+            "motion": 13339.421,
+            "phase": "intro",
+            "ready": 13183.43,
+            "step": "cold",
+            "worst_at_ms": 12941.776
+          },
+          {
+            "battle": 12930.007,
+            "feedback": 12.318,
+            "first_order": 13109.336,
+            "frames": 984,
+            "hero": "chao_gai",
+            "long_frames": [
+              [
+                "loading",
+                12865.235,
+                60.154
+              ],
+              [
+                "intro",
+                12930.007,
+                64.772
+              ]
+            ],
+            "max_ms": 64.772,
+            "motion": 13230.947,
+            "phase": "intro",
+            "ready": 13105.941,
+            "step": "retry",
+            "worst_at_ms": 12930.007
+          },
+          {
+            "battle": 23167.477,
+            "feedback": 14.404,
+            "first_order": 23341.607,
+            "frames": 974,
+            "hero": "chao_gai",
+            "long_frames": [
+              [
+                "loading",
+                10187.943,
+                10173.539
+              ],
+              [
+                "loading",
+                23105.692,
+                56.281
+              ],
+              [
+                "intro",
+                23167.477,
+                61.785
+              ]
+            ],
+            "max_ms": 10173.539,
+            "motion": 23455.577,
+            "phase": "loading",
+            "prefs_ms": 10169.942,
+            "prefs_start": 15.331,
+            "ready": 23337.971,
+            "step": "lower",
+            "worst_at_ms": 10187.943
+          }
+        ]
+      },
+      {
+        "case": "timed_level5",
+        "stage": "timed_level5",
+        "passed": true,
+        "code": 0,
+        "checks": 63,
+        "report_sha256": "afab5e35b76e9d8b7681f461b8f10c28a3909bed85d026af81c609f7351c4ff3",
+        "log_sha256": "dd797b523e25b77e1c4da90df3621b2ce463f8dc333c98019b1f4cd1241fcb9a",
+        "run": "tune1",
+        "screens": {
+          "level5_cold.png": "670c91416b39cbd0c505bf51e1f5dd545547bb100b705b73d1fdfa528fbe6479",
+          "level5_lower.png": "3686b58a0125730310b0ad738ec0e43026c166a1ae294a97f212232202ea2716",
+          "level5_retry.png": "58ab65d7e956449bf422bf599f91b5a1295397df8c07fa8bd52b02bcbc131c44"
+        },
+        "timings": [
+          {
+            "battle": 13858.067,
+            "feedback": 21.814,
+            "first_order": 14160.83,
+            "frames": 1011,
+            "hero": "song_jiang",
+            "long_frames": [
+              [
+                "loading",
+                13494.245,
+                66.631
+              ],
+              [
+                "loading",
+                13633.897,
+                85.696
+              ],
+              [
+                "intro",
+                13858.067,
+                224.17
+              ],
+              [
+                "intro",
+                13892.899,
+                34.832
+              ]
+            ],
+            "max_ms": 224.17,
+            "motion": 14266.535,
+            "phase": "intro",
+            "ready": 14157.129,
+            "step": "cold",
+            "worst_at_ms": 13858.067
+          },
+          {
+            "battle": 11118.061,
+            "feedback": 16.366,
+            "first_order": 11404.965,
+            "frames": 844,
+            "hero": "song_jiang",
+            "long_frames": [
+              [
+                "loading",
+                11040.919,
+                79.568
+              ],
+              [
+                "intro",
+                11118.061,
+                77.142
+              ]
+            ],
+            "max_ms": 79.568,
+            "motion": 11525.423,
+            "phase": "loading",
+            "ready": 11402.44,
+            "step": "retry",
+            "worst_at_ms": 11040.919
+          },
+          {
+            "battle": 12891.69,
+            "feedback": 15.367,
+            "first_order": 13214.872,
+            "frames": 49,
+            "hero": "song_jiang",
+            "long_frames": [
+              [
+                "loading",
+                12802.85,
+                12787.483
+              ],
+              [
+                "intro",
+                12891.69,
+                88.84
+              ]
+            ],
+            "max_ms": 12787.483,
+            "motion": 13331.182,
+            "phase": "loading",
+            "prefs_start": 15.754,
+            "ready": 13211.235,
+            "step": "lower",
+            "worst_at_ms": 12802.85
+          }
+        ]
+      },
+      {
+        "case": "retry_support",
+        "stage": "retry_support",
+        "passed": true,
+        "code": 0,
+        "checks": 240,
+        "report_sha256": "a85fc7955cc50a9c8c11974334a755fa7021f16b4686d69bb4367dcc69fbf514",
+        "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+        "run": "tune1",
+        "screens": {
+          "defeat_de.png": "a8a289dfca2bc670ecd95fe5f443e5980ea2940e872f46c489100b08e9b45248",
+          "defeat_en.png": "f3ec23079045375f17aab1c1924e8db324cbc1ff4080a8849e8aa3533a359f4e",
+          "defeat_es.png": "c8514f9dd9426de1425f6ac876b432c627a7665a0c0104b8df315fc8be9a4048",
+          "defeat_ja.png": "941a20d9966bfc8db961e89ff8ad6b32ce3d7402a7b7dfe21675d207fd1f82b6",
+          "defeat_ko.png": "ac32632758d50ff93ead95ad7e23a15cca51c092b2e1cde8291d337de7e27413",
+          "defeat_ru.png": "2d7d4ea1f44d3a07414bc57010e2401366d28bd2ba220ff0447e972da09f336b",
+          "defeat_zh_CN.png": "c7335e10112d8846b429dce7c97982518b6cdef5725af9ddef7e004ed53e91fe",
+          "defeat_zh_TW.png": "6fba066b0cb8ae4ef1dc1e1ae4dea96bbaa18f8a69c4f7125748c854a526a87e"
+        }
+      }
+    ],
+    "sha256": {
+      "scripts/campaign.gd": "296029d3fb1b5cccca9b16e129e97648cbd3c8842e31627111694f798329ce28",
+      "scripts/campaign_environment.gd": "775f6ea16a56c4017d91c9e3cb85971706b4758323c11a05e3bf15c39a64ad0c",
+      "scripts/menu.gd": "74007fa9b2007e8596c5a8244961db51db8f5a13dbcad036cb59e461211dd8fe",
+      "scripts/hud.gd": "fc578a34fea94b1def149596855ee2f698ec54512e5906467f2c0e7439efaad1",
+      "tools/run_campaign_sorties_qa.py": "6e41f86b5937c55c6ccaa54cfbc0f68e2d66e1fcc1760868fa497d29b0b0c934",
+      "tools/run_windows_campaign_entries.py": "dcd20d5518d14310fa752e964f9d202cf80a0e6c0d4072c87a269cabb5404a49",
+      "tools/windows_save_compatibility_probe.gd": "0868b15d29a2338bfc0fa0853962b6959b097cec45c5ee62cfe1027b0a793e80",
+      "tools/windows_ui_acceptance_probe.gd": "638807680ff906634105116a4c3dd834eeebad7e8e3c92fea82efff96f2bf289"
+    },
+    "timing_scope": "Full editor content scans, not comparable to Windows Split timing. Defeat injected only after observing movement in each battle."
+  }
+}

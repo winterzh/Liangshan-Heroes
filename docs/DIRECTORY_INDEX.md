@@ -1,5 +1,10 @@
 # 项目目录索引（2026-10-30）
 
+## 2026-12-13 出征与重试
+
+- `tools/run_windows_campaign_entries.py` 负责冻结包多次出征、首个命令和模式切换，`tools/windows_ui_acceptance_probe.gd` 记录时间与验证行为。
+- [首包诊断](../qa/campaign_routes_20261213/entry_fix.json)包含合格试次、排除原因和改动后的源码复测。
+
 ## 2026-12-13 终幕
 
 [scripts/campaign_epilogue.gd](../scripts/campaign_epilogue.gd) 管理尾声演出与跳过、重看。结算和记录归属原有战役模块。[终幕测试记录](../qa/campaign_routes_20261213/finale.json) 包含实战、动作边界和存读档。

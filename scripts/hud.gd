@@ -3045,7 +3045,8 @@ func _ensure_end_controls() -> void:
 		var lower := Campaign.lower_campaign_difficulty(Campaign.campaign_difficulty)
 		if lower != "":
 			Campaign.campaign_difficulty = lower
-			Campaign.save_prefs()
+			# Commit the new difficulty after the first loading frame.
+			Campaign.save_prefs(OS.get_name() == "Windows" and DisplayServer.get_name() != "headless")
 			restart.emit())
 	row.add_child(lbtn)
 

@@ -39,11 +39,17 @@ func click(button: Button, label: String) -> bool:
 	if not expect(label + " reachable", is_instance_valid(button) and button.is_visible_in_tree() and not button.disabled and get_viewport().get_visible_rect().encloses(button.get_global_rect())): return false
 	var point := button.get_global_rect().get_center()
 	var m := InputEventMouseMotion.new(); m.position = point; m.global_position = point
-	Input.parse_input_event(m); Input.flush_buffered_events()
+	if capture_start>0 and label==timing.step:_trace_prefs(label,true)
+	if kind=="wide": get_viewport().push_input(m,true)
+	else:
+		Input.parse_input_event(m); Input.flush_buffered_events()
 	for down in [true, false]:
 		var e := InputEventMouseButton.new(); e.position = point; e.global_position = point
 		e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down
-		Input.parse_input_event(e); Input.flush_buffered_events()
+		if kind=="wide": get_viewport().push_input(e,true)
+		else:
+			Input.parse_input_event(e); Input.flush_buffered_events()
+	if capture_start>0 and label==timing.step:_trace_prefs(label,false)
 	await frames()
 	return true
 
@@ -100,7 +106,9 @@ func _run() -> void:
 	if not expect("startup ready", await until(func(): return ContinueFlow.can_launch(), startup_ms)): finish(); return
 	var menu := MENU.instantiate(); get_tree().root.add_child(menu); get_tree().current_scene = menu
 	await frames()
-	if kind=="endings": await ending_matrix(menu)
+	if kind=="modes":await _measure_mode_changes(menu)
+	elif kind in ["timed","wide","cancel"]: await measure_sortie(menu,OS.get_environment("LSH_ACCEPT_LEVEL"))
+	elif kind=="endings": await ending_matrix(menu)
 	elif kind == "retry_support": await retry_support(menu)
 	elif kind == "all_options": await all_options(menu)
 	elif kind == "support": await support_ui(menu)
@@ -765,3 +773,278 @@ func _settled_ending(menu:Node) -> void:
 	l.activate_mission_button(b,"gao_end")
 	await frames()
 	expect("no replay side effects",not panel.has_node("CampaignEpilogue") and Campaign.records==records and FileAccess.get_sha256(Campaign.SAVE_PATH)==on_disk)
+
+
+
+func _usable_point(point:Vector2)->bool:
+	var hover:=InputEventMouseMotion.new()
+	hover.position=point
+	hover.global_position=point
+	get_viewport().push_input(hover,true)
+	var box:=get_viewport().gui_get_hovered_control()
+	while box!=null:
+		if box.mouse_filter==Control.MOUSE_FILTER_STOP:return false
+		box=box.get_parent_control()
+	return true
+
+
+func _check_hotkeys(b:Node) -> void:
+	var selected:Array=b.selection.duplicate()
+	for down in [true,false]:
+		var ctrl:=InputEventKey.new()
+		ctrl.keycode=KEY_9
+		ctrl.ctrl_pressed=true
+		ctrl.pressed=down
+		get_viewport().push_input(ctrl,true)
+	expect("create control group",b._groups.get(9,[])==selected and not selected.is_empty())
+	b._set_selection([])
+	await key(KEY_9)
+	expect("recall control group",b.selection==selected)
+	await key(KEY_ESCAPE)
+	expect("pause with Esc",get_tree().paused)
+	await key(KEY_ESCAPE)
+	expect("resume with Esc",not get_tree().paused)
+	var prior:Vector2=b.camera.zoom
+	var pos:=get_viewport().get_visible_rect().get_center()
+	for down in [true,false]:
+		var wheel:=InputEventMouseButton.new()
+		wheel.button_index=MOUSE_BUTTON_WHEEL_UP
+		wheel.pressed=down
+		wheel.position=pos
+		wheel.global_position=pos
+		get_viewport().push_input(wheel,true)
+	await frames(8)
+	expect("camera accepts zoom",b.camera.zoom!=prior,[str(prior),str(b.camera.zoom)])
+
+
+var capture_start:=0
+var capture_previous:=0
+var last_instance:=-1
+var timing:Dictionary={}
+
+
+# Read-only markers bracket the normal preference callback in signal order.
+# Include an interval only when a queued request actually drains in between.
+func _trace_prefs(step:String,before:bool)->void:
+	if step not in ["wide","cold","lower","recovered"]:return
+	var started:=capture_start
+	# Godot ignores bound arguments when comparing signal connections.
+	var stamp:=func()->void:_stamp_prefs(before,started)
+	RenderingServer.frame_post_draw.connect(stamp,CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+
+
+func _stamp_prefs(before:bool,started:int)->void:
+	if capture_start==0 or started!=capture_start:return
+	var t:float=(Time.get_ticks_usec()-capture_start)*0.001
+	if before and Campaign._prefs_deferred and not Campaign._prefs_requested.is_empty():
+		timing.prefs_start=t
+	if not before and timing.has("prefs_start") and not Campaign._prefs_deferred and Campaign._prefs_requested.is_empty():
+		timing.prefs_ms=t-float(timing.prefs_start)
+
+
+func _record_presented_frame() -> void:
+	var now:=Time.get_ticks_usec()
+	if not capture_start:return
+	var interval:float=(now-capture_previous)*0.001
+	var scene:=get_tree().current_scene
+	var state:="changing"
+	if is_instance_valid(scene) and scene.get_instance_id()!=last_instance:
+		if kind=="modes":
+			var target:=scene.find_child("CampaignMapView" if timing.step.begins_with("campaign") else "TwinShoalsTrialBtn",true,false) as Control
+			var visible:=is_instance_valid(target) and target.is_visible_in_tree()
+			state=timing.step if visible else "main"
+			if visible and timing.feedback==0.0:timing.feedback=(now-capture_start)*0.001
+			if visible and timing.ready==0.0 and ((timing.step.begins_with("campaign") and target.focus_behavior_recursive!=Control.FOCUS_BEHAVIOR_DISABLED) or (is_instance_valid(get_viewport().gui_get_focus_owner()) and get_viewport().gui_get_focus_owner().is_visible_in_tree())):
+				timing.ready=(now-capture_start)*0.001
+		elif scene.get_script()==BATTLE:
+			state="combat" if scene.phase==scene.Phase.FIGHT else "intro"
+			if timing.battle==0.0:timing.battle=(now-capture_start)*0.001
+		elif is_instance_valid(scene.get("_entry_overlay")) and scene._entry_overlay.is_visible_in_tree():
+			state="loading"
+			if timing.feedback==0.0:timing.feedback=(now-capture_start)*0.001
+	if interval>timing.max_ms:
+		timing.max_ms=interval
+		timing.worst_at_ms=(now-capture_start)*0.001
+		timing.phase=state
+	timing.frames+=1
+	if interval>33.333: timing.long_frames.append([state,(now-capture_start)*0.001,interval])
+	capture_previous=now
+
+
+func _measure_begin(name:String,old_id:int) -> void:
+	last_instance=old_id
+	timing={"step":name,"first_order":0.0,"feedback":0.0,"battle":0.0,"ready":0.0,"max_ms":0.0,"frames":0,"phase":"","long_frames":[]}
+	RenderingServer.frame_post_draw.connect(_record_presented_frame)
+	capture_start=Time.get_ticks_usec()
+	capture_previous=capture_start
+
+
+func _time_command(b:Node) -> bool:
+	var chosen
+	var dest:=Vector2.ZERO
+	for u in b.units:
+		if u.faction!=0 or not u.is_hero or u.hp<=0 or u.garrisoned or u.is_building or u.is_captive or u.is_noncombat or u.story_outcome!="":continue
+		if b._unit_at(b.to_screen(u.position))!=u:continue
+		var cell:Vector2i=b.map.world_to_cell(u.position)
+		for offset in [Vector2i(2,0),Vector2i(-2,0),Vector2i(0,2),Vector2i(0,-2),Vector2i(1,1),Vector2i(-1,-1)]:
+			var point:Vector2=b.map.cell_to_world(cell+offset)
+			var rect:=get_viewport().get_visible_rect().grow(-25)
+			if not rect.has_point(b.get_canvas_transform()*b.to_screen(u.position)) or not rect.has_point(b.get_canvas_transform()*b.to_screen(point)):continue
+			if not b.map._segment_open(u.position,point,u.movement_profile):continue
+			if b.units.any(func(v):return is_instance_valid(v) and v!=u and v.hp>0 and v.position.distance_to(point)<25):continue
+			if not _usable_point(b.get_canvas_transform()*b.to_screen(u.position)) or not _usable_point(b.get_canvas_transform()*b.to_screen(point)):continue
+			chosen=u
+			dest=point
+			break
+		if chosen!=null:break
+	if not expect("visible hero with a clear destination",chosen!=null):return false
+	var pos:Vector2=chosen.position
+	var order:int=chosen._order_serial
+	timing.hero=chosen.key
+	for key_id in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]:
+		for down in [true,false]:
+			var e:=InputEventMouseButton.new()
+			e.button_index=key_id
+			e.pressed=down
+			e.position=b.get_canvas_transform()*b.to_screen(pos if key_id==MOUSE_BUTTON_LEFT else dest)
+			e.global_position=e.position
+			get_viewport().push_input(e,true)
+		if key_id==MOUSE_BUTTON_LEFT and not expect("valid first click",chosen in b.selection):return false
+	timing.first_order=(Time.get_ticks_usec()-capture_start)*0.001
+	if not expect("first order accepted and visible",await until(func():return chosen._order_serial>order and chosen.position.distance_to(pos)>=8,6000)):return false
+	timing.motion=(Time.get_ticks_usec()-capture_start)*0.001
+	return true
+
+
+func measure_sortie(menu: Node,level:String) -> void:
+	report.pid=OS.get_process_id()
+	report.entry_samples=[]
+	report.fixture="Cold process then same-process re-entry. Defeat injected after a real movement order. Timing ends before capture. Mouse events use the viewport, including GUI input filtering."
+	report.level=level
+	Settings.game_speed=1.0
+	Engine.max_fps=0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	if kind=="wide":
+		DisplayServer.window_set_size(Vector2i(1920,1080))
+		await frames(8)
+		# Canvas scaling affects ViewportTexture.get_size(). The readback is
+		# the actual raster, also verified from the battle screenshot below.
+		var pixels:=get_viewport().get_texture().get_image().get_size()
+		expect("physical Full HD viewport",pixels==Vector2i(1920,1080) and DisplayServer.window_get_size()==pixels,str(pixels))
+	report.viewport=str(get_viewport().get_visible_rect())
+	report.window=str(DisplayServer.window_get_size())
+	Campaign.campaign_difficulty="normal"
+	menu._show_story()
+	await frames()
+	if kind=="cancel":
+		menu.launch_campaign_chapter(level)
+		var attempt:int=menu._entry_attempt
+		for down in [true,false]:
+			var held:=InputEventKey.new()
+			held.pressed=down
+			held.echo=down
+			held.keycode=KEY_ENTER
+			get_viewport().push_input(held,true)
+		expect("no repeated launch while loading",attempt==menu._entry_attempt)
+		if not expect("visible loading controls",is_instance_valid(menu._entry_overlay)):return
+		await key(KEY_ESCAPE)
+		if not expect("cancel returns to selection",is_instance_valid(menu) and menu._entry_overlay==null and not menu._battle_launch_active(attempt)):return
+		menu.launch_campaign_chapter(level)
+		if not expect("retry after cancel",is_instance_valid(menu._entry_overlay)):return
+		await menu._watch_battle_loading(menu._entry_attempt,Time.get_ticks_msec()-1)
+		await frames()
+		if not expect("deadline reached",is_instance_valid(menu._entry_back) and menu._entry_back.text==Localize.text("返回选关")):return
+		if not await click(menu._entry_back,"recover after timeout"):return
+		if not expect("entry restored",menu._entry_overlay==null):return
+	menu._open_campaign_briefing(Campaign.index_for_id(level))
+	await frames(6)
+	var button:=menu.find_child("BriefingLaunch",true,false) as Button
+	if not expect("initial launch focused",is_instance_valid(button) and get_viewport().gui_get_focus_owner()==button):return
+	var prev:=-1
+	var choice:=""
+	var steps:=["cold","retry","lower"] if kind=="timed" else (["recovered"] if kind=="cancel" else ["wide"])
+	for step in steps:
+		_measure_begin(step,prev)
+		if not await click(button,step):return
+		var b:=await _next_fight(prev)
+		if b==null:return
+		timing.ready=(Time.get_ticks_usec()-capture_start)*0.001
+		if not await _time_command(b):return
+		RenderingServer.frame_post_draw.disconnect(_record_presented_frame)
+		capture_start=0
+		report.entry_samples.append(timing.duplicate(true))
+		print("ENTRY ",level," ",step," ",timing.feedback," ",timing.battle," ",timing.first_order," ",timing.max_ms)
+		expect("all timings present",timing.battle>0.0 and timing.feedback>0.0 and timing.first_order>timing.battle and timing.motion>timing.first_order)
+		expect("phase and level",b.level.id()==level and b.phase==b.Phase.FIGHT and b.gameplay_rng_fault().is_empty())
+		var catalog:=preload("res://scripts/campaign_support.gd")
+		if prev==-1:choice=catalog.selected(b.mission)
+		expect("same plan across attempts",catalog.selected(b.mission)==choice)
+		expect("correct difficulty",Campaign.campaign_difficulty==("easy" if step=="lower" else "normal"))
+		prev=b.get_instance_id()
+		await snap(level+"_"+step)
+		if step=="cold":
+			expect("unchanged sortie leaves defaults untouched",not timing.has("prefs_start") and Campaign._sortie_preferences_current())
+		if step=="lower":
+			var cfg:=ConfigFile.new()
+			expect("lowered difficulty on disk",cfg.load(Campaign.SAVE_PATH)==OK and cfg.get_value("pref","campaign_difficulty","")=="easy")
+			expect("lowered difficulty still current",Campaign._sortie_preferences_current())
+			var changed:=Campaign.defense_interval
+			Campaign.defense_interval+=1.0
+			expect("other mode settings still detected",not Campaign._sortie_preferences_current())
+			Campaign.defense_interval=changed
+		if step=="wide":
+			var saved:=Image.load_from_file(report.screens.back())
+			expect("Full HD PNG in combat",saved!=null and saved.get_size()==Vector2i(1920,1080))
+		if step in ["wide","cold"]:
+			await _check_hotkeys(b)
+		if step in ["lower","recovered","wide"]:break
+		var before:=Campaign.records.duplicate(true)
+		b.lose("战斗失败")
+		if not expect("defeat settled",await until(func():return b.hud._end_root.visible,60000)):return
+		expect("no grant",Campaign.records==before)
+		await frames(6)
+		var row:Control=b.hud._end_root.find_child("EndActions",true,false)
+		expect("no adjustment on hero chapters",level not in ["level1","level6","level7"] or not row.find_child("AdjustSupport",true,false).visible)
+		button=row.get_child(1) if step=="cold" else row.find_child("LowerDifficultyRetry",true,false)
+
+
+
+func _measure_mode_changes(menu:Node) -> void:
+	report.pid=OS.get_process_id()
+	report.fixture="Main menu to campaign map and defense picker. Each mode is opened twice in this process. Captures excluded."
+	report.entry_samples=[]
+	Engine.max_fps=0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var panel:=menu.find_child("CampaignMenuEntry",true,false)
+	if not expect("campaign group",is_instance_valid(panel)):return
+	var campaign:=panel.find_child("*",true,false) as Button
+	var defense:Button
+	for item:Button in menu.find_children("*","Button",true,false):
+		if item.text.contains("驻守战"):defense=item
+	if not expect("main menu choices",is_instance_valid(campaign) and is_instance_valid(defense)):return
+	for label in ["campaign_first","defense_first","campaign_again","defense_again"]:
+		var action:=campaign if label.begins_with("campaign") else defense
+		var old_screen:="CampaignMapView" if action==campaign else "TwinShoalsTrialBtn"
+		action.grab_focus()
+		await frames(6)
+		_measure_begin(label,-1)
+		if not await click(action,label):return
+		await frames(18)
+		RenderingServer.frame_post_draw.disconnect(_record_presented_frame)
+		capture_start=0
+		var target:=menu.find_child(old_screen,true,false) as Control
+		var focused:=get_viewport().gui_get_focus_owner()
+		if not expect(label+" presented",is_instance_valid(target) and target.is_visible_in_tree() and timing.feedback>0):return
+		if action==campaign:
+			var pick:int=target.get("_selected_story_slot")
+			await key(KEY_RIGHT)
+			expect(label+" choose next",target.get("_selected_story_slot")==(pick+1)%8 and timing.ready>0)
+			await key(KEY_LEFT)
+			expect(label+" return to selection",target.get("_selected_story_slot")==pick)
+		else:
+			expect(label+" accepts keys",is_instance_valid(focused) and focused!=action and focused.is_visible_in_tree() and timing.ready>0)
+		report.entry_samples.append(timing.duplicate(true))
+		await snap(label)
+		await key(KEY_ESCAPE)
+		expect(label+" close",not is_instance_valid(menu.find_child(old_screen,true,false)))
+		expect(label+" restore focus",get_viewport().gui_get_focus_owner()==action)

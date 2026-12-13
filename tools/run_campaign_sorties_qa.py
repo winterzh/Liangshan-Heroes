@@ -26,6 +26,7 @@ MODES = ["gao_story","gao_assault","gao_orders","endings","lhm_orders","lhm_defe
          "convoy_all","convoy_boundaries","convoy_wine","convoy_rear","convoy_force","convoy_relay",
          "duel_all","duel_wine","duel_steady","duel_direct","duel_standing","duel_trade","all_options","support","link_direct","link_story","play_direct","play_story","play_south","play_south_meet",
          "zhu_idle","zhu_north","zhu_south","zhu_direct","zhu_inside","zhu_camp","zhu_quiet","retry_support"]
+MODES += ["timed_level"+str(k) for k in range(1,9)]
 exe = Path((project/"godot.local.txt").read_text(encoding="utf-8-sig").strip())
 def one(folder,stage,locale,checkpoint=None):
     # Other projects also use Godot on this PC. Waiting for a clear
@@ -82,6 +83,8 @@ def one(folder,stage,locale,checkpoint=None):
         env.update(RTS_TEST_OUT=out.as_posix(),JZ_ROUTE=stage[5:],CAMPAIGN_QA="1")
         args+=["--headless","--fixed-fps","60","--script","res://tools/jiangzhou_rts_play.gd"]
     else:
+        if stage.startswith("timed_"):
+            env.update(LSH_ACCEPT_STAGE="timed",LSH_ACCEPT_LEVEL=stage.split("_",1)[1])
         scene=out/"probe.tscn"
         scene.write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://tools/windows_ui_acceptance_probe.gd" id="1"]\n[node name="UI" type="Node"]\nscript=ExtResource("1")\n')
         args+=["--rendering-method","forward_plus","--rendering-driver","vulkan","--resolution","1280x720","--max-fps","90",str(scene)]

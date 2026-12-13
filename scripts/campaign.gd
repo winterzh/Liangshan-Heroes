@@ -30,6 +30,9 @@ var _cfg_writer: RefCounted
 var _cfg_writer_scope: Dictionary = {}
 var _cfg_writer_original_owner := ""
 var _cfg_writer_error: Dictionary = {}
+const PREFERENCE_KEYS := ["ai_difficulty", "campaign_difficulty", "victory_mode", "scale_on",
+	"enemy_mult", "hero_mult", "hero_mult_touched", "defense_rand_waves", "defense_interval", "support_preferences"]
+var _default_preferences: Dictionary = {}
 var _prefs_requested: Dictionary = {}
 var _prefs_deferred := false
 var _prefs_failed: Dictionary = {}
@@ -97,6 +100,8 @@ func set_hero_mult(v: float) -> void:
 
 
 func _ready() -> void:
+	for key in PREFERENCE_KEYS:
+		_default_preferences[key] = support_preferences.duplicate() if key == "support_preferences" else get(key)
 	_load()
 	if OS.get_environment("SKIRMISH") == "1":
 		skirmish = true
@@ -319,13 +324,36 @@ func remember_support(level_id: String, tactic: String) -> void:
 	save_prefs(true)
 
 
+# The briefing does not itself change difficulty or commit a pending support.
+# Avoid a full configuration transaction on an unchanged Windows sortie.
+func save_sortie_preferences(after_draw: bool) -> void:
+	if after_draw and SteamRunPolicy.uses_campaign_transactions() and _prefs_requested.is_empty() \
+			and not _prefs_deferred and not persistence_busy() and not _shared_configuration_pending() \
+			and _progress_gate().background_allowed() and _sortie_preferences_current():
+		return
+	save_prefs(after_draw)
+
+
+func _sortie_preferences_current() -> bool:
+	var cfg := ConfigFile.new()
+	var status := cfg.load(SAVE_PATH)
+	if status != OK and status != ERR_FILE_NOT_FOUND:
+		return false
+	if cfg.get_value("progress", "owner", "") != cloud_owner:
+		return false
+	for key in PREFERENCE_KEYS:
+		if cfg.get_value("pref", key, _default_preferences.get(key)) != get(key):
+			return false
+	return true
+
+
 func save_prefs(after_draw := false) -> void:
 	if OS.get_environment("CAMPAIGN_QA") == "1": return
 	if not SteamRunPolicy.uses_campaign_transactions():
 		_save()
 		return
 	_prefs_requested.clear()
-	for key in ["ai_difficulty", "campaign_difficulty", "victory_mode", "scale_on", "enemy_mult", "hero_mult", "hero_mult_touched", "defense_rand_waves", "defense_interval", "support_preferences"]:
+	for key in PREFERENCE_KEYS:
 		_prefs_requested[key] = support_preferences.duplicate() if key == "support_preferences" else get(key)
 	if not _prefs_deferred:
 		_prefs_deferred = true
@@ -418,7 +446,7 @@ func _write_values(operation: String, progress: Dictionary, owner: String) -> Di
 		cfg.set_value("progress", "records", progress.records.duplicate(true))
 		cfg.set_value("progress", "owner", owner)
 	else:
-		for key in ["ai_difficulty", "campaign_difficulty", "victory_mode", "scale_on", "enemy_mult", "hero_mult", "hero_mult_touched", "defense_rand_waves", "defense_interval", "support_preferences"]:
+		for key in PREFERENCE_KEYS:
 			cfg.set_value("pref", key, progress.get(key, get(key)))
 	var saved: Dictionary = _cfg_writer.commit_prepared(cfg)
 	if not saved.ok: return _retain_writer_error(saved)
