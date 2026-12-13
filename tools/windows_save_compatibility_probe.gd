@@ -273,7 +273,7 @@ func _run() -> void:
 		finish()
 		return
 
-	if stage=="seed" and _support_checkpoint() and level_id in ["level4","level8"]:
+	if stage=="seed" and _support_checkpoint() and level_id in ["level4","level8","level5"]:
 		_battle_history(OS.get_environment("LSH_SAVE_VARIANT"))
 	elif stage == "seed" and OS.get_environment("LSH_SAVE_VARIANT") in ["jiang_rally","jiang_cover","zhu_lin"]:
 		_hero_history(OS.get_environment("LSH_SAVE_VARIANT"))
@@ -344,6 +344,9 @@ func _run() -> void:
 						"level1":focus=battle.level.yang if checkpoint=="wine_check" or battle.level.cargo.is_empty() else battle.level.cargo.values().front()
 						"level7":focus=battle.level.wu
 						"level3":focus=battle.find_unit("lin_chong")
+						"level5":
+							focus=battle.level.prisoner if battle.level.landed else battle.level.carrier
+							if not is_instance_valid(focus):focus=battle.find_unit("ruan_xiaoer_boat")
 					if is_instance_valid(focus):
 						battle.center_camera_cell(battle.map.world_to_cell(focus.position))
 					for i in 3:await RenderingServer.frame_post_draw
@@ -382,7 +385,8 @@ func _run() -> void:
 	finish()
 
 
-const HERO_CHECKPOINTS := {"hooks_north":"level4","hooks_south":"level4","hooks_supply":"level4",
+const HERO_CHECKPOINTS := {"gao_hall":"level5","gao_boat":"level5","gao_shore":"level5","gao_escort":"level5","gao_interrupted":"level5",
+	"gao_ambush":"level5","gao_relief":"level5","gao_flanks":"level5","gao_fire":"level5","hooks_north":"level4","hooks_south":"level4","hooks_supply":"level4",
 	"city_fire":"level8","city_escape":"level8","city_scout":"level8","city_wounded":"level8",
 	"city_wu":"level8","city_rear":"level8","pine_wait":"level6","pine_escort":"level6","wine_check":"level1","wine_last":"level1","wine_relay":"level1",
 	"wu_road":"level7","wu_duel":"level7","jiang_rally":"level2","jiang_cover":"level2","zhu_lin":"level3"}
@@ -412,6 +416,8 @@ func _support_sample(b: Node) -> Dictionary:
 	if level_id == "level3":
 		state.encounter = [l.defense_state,snappedf(l.defense_elapsed,0.001),snappedf(l.feint_window,0.001),
 			l.raids_sent,l.inside_open,l.prisoners_freed,l.manor_fallen]
+	elif level_id=="level5":
+		state.encounter=[l.elapsed,l.lure_started,l.fire_lit,l.burn_left,l.flagship_disabled,l.port_sealed,l.recovered,l.landed,l.capture_lost,l.core_ready,l.waves.duplicate(true)]
 	elif level_id=="level4":
 		state.encounter=[l.elapsed,l.lhm_killed,l.broken_count,l.drill_complete,l.waves.duplicate(true),l.riders.map(func(u):return [u.get_meta("wave_state"),u._stun_t] if is_instance_valid(u) else [])]
 	elif level_id=="level8":
@@ -498,6 +504,9 @@ func _hero_seed(b:Node, variant:String) -> void:
 	var mission=b.mission
 	var rules=load("res://scripts/campaign_support.gd")
 	report.fixture="Private save boundary. Stage actions and unit placement permitted. No completion or win inserted."
+	if level_id=="level5":
+		await _closing_seed(b,variant)
+		return
 	if level_id in ["level4","level8"]:
 		await _front_seed(b,variant)
 		return
@@ -636,6 +645,9 @@ func _check_cart_cards(b:Node)->void:
 
 
 func _verify_hero_resume(b:Node,variant:String)->void:
+	if level_id=="level5":
+		await _closing_resume(b,variant)
+		return
 	if level_id in ["level4","level8"]:
 		_front_resume(b,variant)
 		return
@@ -679,7 +691,8 @@ func _verify_hero_resume(b:Node,variant:String)->void:
 
 
 
-const MID_TACTIC := {"hooks_north":"pincer","hooks_south":"reserve_hooks","hooks_supply":"flank_supply",
+const MID_TACTIC := {"gao_hall":"outer_harbor","gao_boat":"outer_harbor","gao_shore":"outer_harbor","gao_escort":"outer_harbor","gao_interrupted":"outer_harbor",
+	"gao_ambush":"naval_ambush","gao_relief":"shore_guard","gao_flanks":"split_shores","gao_fire":"fire_wind","hooks_north":"pincer","hooks_south":"reserve_hooks","hooks_supply":"flank_supply",
 	"city_fire":"south_gate","city_escape":"lu_escort","city_scout":"shi_scout","city_wounded":"south_gate",
 	"city_wu":"wu_advance","city_rear":"wu_intercept"}
 
@@ -815,3 +828,121 @@ func _front_resume(b:Node,variant:String)->void:
 func _check_single_loot(b:Node,source:String)->void:
 	var messages:Array=b.hud.msg_box.get_children().filter(func(u):return u.get_meta("info_text","")==source)
 	expect("one notification per loot event",messages.size()==1 and messages[0].get_meta("info_count",1)==1,source)
+
+
+
+func _closing_seed(b:Node,variant:String) -> void:
+	var l=b.level
+	var m=b.mission
+	var plan=load("res://scripts/campaign_support.gd")
+	if not expect("selected plan",plan.selected(m)==MID_TACTIC[variant]):return
+	var two=b.find_unit("ruan_xiaoer_boat")
+	var five=b.find_unit("ruan_xiaowu_boat")
+	var pilot=b.find_unit("zhang_shun_boat")
+	if variant in ["gao_relief","gao_flanks"]:
+		var guard=b.units.filter(func(u):return m.has_event("gao_line_%d" % u.entity_id)).front()
+		if variant=="gao_relief":guard.take_damage(5.0,null,false,true)
+		else:
+			b.select_single(guard,false)
+			b.minimap_order(b.map.cell_to_world(Vector2i(25,42)),false)
+		expect("land effect used",await until(func():return m.has_event(plan.SPENT),2500))
+		return
+	if variant=="gao_ambush":
+		l.on_mission_action(b,"gao_lure_side",b.find_unit("ruan_xiaoqi_boat"))
+		l.water_groups[0][0].position=b.map.cell_to_world(l.lure_cell)
+		expect("live pursuit in ambush",await until(func():return m.has_event(plan.SPENT),2500))
+		return
+	if variant=="gao_fire":
+		l.on_mission_action(b,"gao_wind",b.find_unit("gongsun_sheng"))
+		l.on_mission_action(b,"gao_prepare",b.find_unit("liu_tang"))
+		var point:Vector2=b.map.cell_to_world(l.FIRE_POINTS[1])
+		l.fireboat.position=point
+		two.position=point+Vector2(-48,0)
+		five.position=point+Vector2(48,0)
+		l.water_groups[1][0].position=point+Vector2(80,0)
+		b.lit_cells[l.FIRE_POINTS[1]]=10.0
+		if not expect("ignition target visible",await until(func():return l._visible_fire_target_count(b)>0,5000)):return
+		l._execute_fire_ignite(b,l.fireboat)
+		expect("first ignition spent",l.fire_lit and m.has_event(plan.SPENT))
+		return
+	var water:Vector2=b.map.cell_to_world(Vector2i(45,40))
+	l.flagship.position=water
+	l.flagship.resolve_story("subdued")
+	two.position=water+Vector2(-90,0)
+	pilot.position=water+Vector2(70,0)
+	if not expect("auto seal and take prisoner",await until(func():return l.recovered,9000)):return
+	if variant=="gao_boat":
+		expect("aboard only",not l.landed and not l.capture_lost)
+		return
+	if variant=="gao_interrupted":
+		pilot.take_damage(100000.0,null,false,true)
+		expect("interrupted escort",l.capture_lost and not l.landed)
+		return
+	pilot.position=b.map.cell_to_world(l.LANDING_WATER)
+	pilot.order_stop()
+	if not expect("shore transfer",await until(func():return l.landed,2500)):return
+	if variant=="gao_hall":
+		var guard=b.find_unit("liu_tang")
+		l.prisoner.position=b.map.cell_to_world(l.PRISONER_HANDOVER)
+		guard.position=l.prisoner.position+Vector2(28,0)
+		expect("delivery before the last enemies",await until(func():return l._capture_completed(b),3000) and not l.victory)
+	elif variant=="gao_escort":
+		var guard=b.find_unit("liu_tang")
+		guard.position=b.map.cell_to_world(l.LANDING+Vector2i(0,-1))
+		guard.order_stop()
+		# A placed soldier enters the battle spatial index on the next tick.
+		if not expect("idle escort visible to the normal dispatch search",await until(func():return guard in b.units_near(l.prisoner.position,l.PRISONER_ESCORT_RADIUS) and guard._state==guard.ST_IDLE and not l.prisoner_waiting_for_escort(b,l.prisoner),3000)):return
+		var start:Vector2=l.prisoner.position
+		l.activate_mission_button(b,"gao_escort")
+		expect("one-click escort on the road",await until(func():return l.prisoner._state==l.prisoner.ST_MOVE and l.prisoner.position.distance_to(start)>95,6000))
+	else:expect("waiting on shore",not m.has_event("gao_captured"))
+
+
+
+func _closing_resume(b:Node,variant:String) -> void:
+	var l=b.level
+	var m=b.mission
+	var plan=load("res://scripts/campaign_support.gd")
+	expect("same final plan",plan.selected(m)==MID_TACTIC[variant] and plan.Catalog.valid_sortie("level5",m.events.keys(),100000))
+	expect("no premature victory",b.phase==b.Phase.FIGHT and not l.victory and not l.core_ready)
+	if variant in ["gao_relief","gao_ambush","gao_flanks","gao_fire"]:
+		var field: String="_damage_reduction_t" if variant=="gao_relief" else "_temp_move_boost_t"
+		var duration: float={"gao_relief":6.0,"gao_fire":9.0,"gao_flanks":8.0,"gao_ambush":8.0}[variant]
+		var count:int={"gao_relief":4,"gao_fire":2,"gao_flanks":1,"gao_ambush":2}[variant]
+		var party:Array=b.units.filter(func(u):return u.faction==0 and u.get(field)>0.0)
+		var remaining:Array=party.map(func(u):return u.get(field))
+		expect("spent and running only for chosen group",m.has_event(plan.SPENT) and party.size()==count and remaining.max()<duration)
+		l._shore_relief(b)
+		expect("no renewed support",remaining==party.map(func(u):return u.get(field)) and m.has_event(plan.SPENT))
+		return
+	expect("no rewarded deployment on ordinary campaign",not m.has_event(plan.SPENT))
+	var branch:String={"gao_boat":"boat","gao_shore":"shore","gao_escort":"personal","gao_hall":"personal","gao_interrupted":"interrupted"}[variant]
+	if variant=="gao_hall":expect("already delivered to safety",l._capture_completed(b) and l.prisoner.story_outcome=="captured")
+	elif variant=="gao_escort":
+		if not expect("one-click escort finishes after resuming without another order",await until(func():return l._capture_completed(b),23000)):return
+		expect("delivery cannot bypass last opponent",not l.victory and not l.core_ready)
+	elif variant=="gao_interrupted":expect("lost transfer cannot restart",l.capture_lost and m.has_event("gao_escaped"))
+	else:expect("transfer checkpoint",l.recovered and l.landed==(variant=="gao_shore") and not l.capture_lost)
+	# Isolate withdrawal and progress writes from the (separately played)
+	# water battle. The last ordinary opponent is removed after loading.
+	for group in l.land_groups+l.water_groups+[l.generals]:
+		for u in group.duplicate():
+			if l.alive(u):u.take_damage(100000.0,null,false,true)
+	if not expect("ready after final opponents",await until(func():return l.victory or l.core_ready,4000)):return
+	if branch!="personal":
+		if not expect("explicit withdrawal still offered",not l.victory and is_instance_valid(l.end_button)):return
+		l.activate_mission_button(b,"gao_end")
+	if not expect("coda after settlement",await until(func():return b.hud._end_root.has_node("CampaignEpilogue"),_source_scan_limit(45000))):return
+	var card=b.hud._end_root.get_node("CampaignEpilogue")
+	var rule=load("res://scripts/campaign_epilogue.gd")
+	expect("branch after continue "+branch,l.victory and card.beats==rule.sequence(branch))
+	var record:Dictionary=Campaign.level_record("level5").duplicate(true)
+	expect("honors after continue",record.get("cleared",false) and record.get("gao_escort_memory",false)==(branch=="personal") and record.get("earned_tactic","")!="naval_ambush")
+	var saved:=FileAccess.get_sha256(Campaign.SAVE_PATH)
+	card.age=0.8
+	for i in 3:await RenderingServer.frame_post_draw
+	expect("settlement view",get_viewport().get_texture().get_image().save_png(report_path.get_base_dir().path_join("ending.png"))==OK)
+	card.skip.pressed.emit()
+	l.activate_mission_button(b,"gao_end")
+	for i in 5:await RenderingServer.frame_post_draw
+	expect("settled once on resume",saved.length()==64 and saved==FileAccess.get_sha256(Campaign.SAVE_PATH) and record==Campaign.level_record("level5"))

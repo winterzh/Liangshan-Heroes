@@ -124,6 +124,10 @@ static func chapter_quote(level_id: String, record: Dictionary) -> String:
 	var ids: Array = record.get("best_goal_ids", [])
 	if level_id=="level4" and not ids.has("lhm_hooks"):
 		return "十二骑已败，官军大营告破，呼延灼单骑败走青州。"
+	if level_id=="level5":
+		if record.get("gao_escort_memory",false) or ids.has("gao_capture"):
+			return "张顺水上接俘，岸军亲押高俅至忠义堂。宋江礼待，随后放归。"
+		return "三败高俅，水泊大捷。高俅被擒后，宋江以礼相待，送他回京。"
 	if level_id == "level8":
 		if record.get("earned_tactic")=="fire_wind" or ids.has("daming_signal"):
 			return "翠云楼火起，内外合力夺门，卢俊义、石秀双双脱险！"
@@ -233,10 +237,14 @@ func _build() -> void:
 	title_lbl.add_theme_color_override("font_color", UITheme.PAPER_DARK)
 	root_box.add_child(title_lbl)
 
+	var seals:=0
+	for level_id in Campaign.STORY_ORDER:
+		var record:Dictionary=Campaign.level_record(level_id)
+		if record.get("cleared",false) and record.get("story_complete",false):seals+=1
 	var summary_lbl := Label.new()
 	summary_lbl.name = "ChronicleSummary"
-	Localize.bind_format(summary_lbl, "已通 %d/8 幕 · 演义印 %d/%d · 留名好汉 %d 位（纯展示档案，无数值加成）",
-		[cleared_count, seals_done, seals_total, hero_count])
+	Localize.bind_format(summary_lbl, "通关 %d/8 · 演义印 %d/8 · 目标 %d/%d · 留名好汉 %d 位",
+		[cleared_count,seals,seals_done,seals_total,hero_count])
 	summary_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	summary_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	summary_lbl.add_theme_font_size_override("font_size", 13 if Localize.is_wide_locale() else 14)
@@ -318,6 +326,20 @@ func _build() -> void:
 		quote_lbl.add_theme_font_size_override("font_size", 12 if Localize.is_wide_locale() else 13)
 		quote_lbl.add_theme_color_override("font_color", UITheme.PAPER if is_cleared else UITheme.PAPER_MUTED)
 		text_col.add_child(quote_lbl)
+		if is_cleared and OS.get_name()=="Windows":
+			var support:=preload("res://scripts/campaign_support.gd")
+			var info_row:=Label.new()
+			info_row.name="Honors_"+lid
+			info_row.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			info_row.add_theme_font_size_override("font_size",13)
+			info_row.add_theme_color_override("font_color",UITheme.COPPER_LIGHT)
+			Localize.bind_render(info_row,func()->String:
+				var reward:Dictionary=support.Catalog.REWARDS[lid]
+				var labels:Array[String]=[Localize.text(support.LABELS[reward.clear][0])]
+				if rec.get("earned_tactic","")==reward.special:labels.append(Localize.text(support.LABELS[reward.special][0]))
+				if lid=="level5" and rec.get("gao_escort_memory",false):labels.append(Localize.text("战功 · 擒俘押堂"))
+				return "   /   ".join(labels))
+			text_col.add_child(info_row)
 
 		# 右列：本幕留名好汉头像徽章（未通关时以玄铁暗色剪影呈现）
 		var heroes_box := HBoxContainer.new()
@@ -364,6 +386,17 @@ func _build() -> void:
 	footer.add_child(back_btn)
 	if OS.get_name() == "Windows":
 		back_btn.gui_input.connect(_scroll_from_keyboard.bind(scroll, back_btn))
+	if OS.get_name()=="Windows" and Campaign.level_record("level5").get("cleared",false):
+		var replay:=Button.new()
+		replay.name="ReplayChronicle"
+		Localize.bind_text(replay,"重看尾声")
+		replay.custom_minimum_size=Vector2(180,38)
+		replay.pressed.connect(func():
+			if has_node("CampaignEpilogue"):return
+			var outcome:="personal" if Campaign.level_record("level5").get("gao_escort_memory",false) else "regular"
+			var page:=preload("res://scripts/campaign_epilogue.gd").new()
+			page.play(self,outcome,replay))
+		footer.add_child(replay)
 	back_btn.grab_focus()
 
 

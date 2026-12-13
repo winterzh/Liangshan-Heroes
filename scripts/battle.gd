@@ -4685,6 +4685,8 @@ func _complete_end(victory: bool, line: String) -> void:
 	if mission != null:
 		mission.finish_metrics(victory)
 		saved_rows = mission.report.duplicate()
+		if official_campaign and OS.get_name()=="Windows" and level.has_method("campaign_final_log"):
+			saved_rows = level.campaign_final_log(mission)
 		debrief_rows = level.campaign_debrief(mission)
 		mission._panel.hide()
 	var render_report: Callable = func() -> String:

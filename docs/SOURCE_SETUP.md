@@ -1,5 +1,11 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-13 终幕与演出
+
+`python -X utf8 tools/run_campaign_sorties_qa.py --output D:/CodexTemp/lsh_coda --case gao_orders --case gao_assault --case gao_story --case endings --case all_options`。首次运行使用空闲目录名。第一项为动作、战损和结算边界，随后两项从开局下令。末两项检查八语聚义录、尾声与全部战术选项。恢复后单独验证主动收兵、一键押送、清除末批敌军和重复提交。此组在存读档前后布置临界场景，完整打法另以实战用例核对。
+
+跨进程用例为 `gao_boat`、`gao_shore`、`gao_escort`、`gao_interrupted`、`gao_hall`、`gao_ambush`、`gao_relief`、`gao_flanks`、`gao_fire`。导出包的界面探针用 `tools/run_windows_ui_acceptance.py`，选 `--locale zh_CN --kind endings --kind all_options` 可在单次启动的探针内部轮换八语。
+
 ## 2026-12-13 连环马与大名府专项验证
 
 使用未占用的隔离目录运行 `python -X utf8 tools/run_campaign_sorties_qa.py --output D:/CodexTemp/lsh_maneuvers --case lhm_orders --case dm_orders --case lhm_defend --case lhm_raid --case dm_signal --case dm_assault`。前两项通过已解锁记录与定点布置对照支援效果。后四项由脚本下令，经过经营和战斗检验胜负。

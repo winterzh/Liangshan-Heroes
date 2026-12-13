@@ -3008,6 +3008,17 @@ func _ensure_end_controls() -> void:
 	_end_tally.add_theme_color_override("font_color", Color("ffd866"))
 	_end_tally_scroll.add_child(_end_tally)
 
+	var replay:=Button.new()
+	replay.name="ReplayEpilogue"
+	replay.custom_minimum_size=Vector2(196,38)
+	replay.size_flags_horizontal=Control.SIZE_SHRINK_CENTER
+	replay.hide()
+	Localize.bind_text(replay,"重看尾声")
+	replay.pressed.connect(func():
+		var outcome:String=replay.get_meta("outcome","")
+		_show_epilogue(outcome,replay))
+	vbox.add_child(replay)
+
 	var row := HBoxContainer.new()
 	row.name = "EndActions"
 	row.add_theme_constant_override("separation", 14)
@@ -3353,6 +3364,21 @@ func show_end(victory: bool, line: String, kills: int, has_next := false, hero_t
 				var next_diff := Campaign.lower_campaign_difficulty(Campaign.campaign_difficulty)
 				return Localize.format_text("降低难度重试（%s）", Localize.text(Campaign.campaign_difficulty_label(next_diff))) if next_diff != "" else "")
 	_end_root.visible = true
+	var replay:=_end_root.find_child("ReplayEpilogue",true,false) as Button
+	if is_instance_valid(replay):
+		replay.visible=OS.get_name()=="Windows" and victory and level_id=="level5" and not saved_result.is_empty()
+		if replay.visible:
+			var outcome:String=preload("res://scripts/campaign_epilogue.gd").route(battle.level,saved_result)
+			replay.set_meta("outcome",outcome)
+			if not _end_root.has_meta("ending_shown") and DisplayServer.get_name()!="headless":
+				_end_root.set_meta("ending_shown",true)
+				_show_epilogue.call_deferred(outcome,replay)
+
+
+func _show_epilogue(outcome:String, replay:Button) -> void:
+	if outcome=="" or not is_instance_valid(replay) or not replay.is_visible_in_tree() or _end_root.has_node("CampaignEpilogue"):return
+	var page:=preload("res://scripts/campaign_epilogue.gd").new()
+	page.play(_end_root,outcome,replay)
 
 
 ## 暂停菜单（Esc 呼出）：继续 / 重打 / 返回主菜单 / 退出

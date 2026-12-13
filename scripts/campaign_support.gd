@@ -17,6 +17,11 @@ const LABELS := {
 	"pincer":["两翼夹击","钩镰手分守两翼，首次连锁破阵时邻骑多停一秒。"],
 	"south_gate":["南门接应","两名刀兵在南门外待命，留心西营袭扰。"],
 	"shi_scout":["时迁探路","时迁从巷口出发，首次被灯巡盘查时多些脱身时间。"],
+	"outer_harbor":["水寨先遣","阮氏两艘接应船在外港待令，可以更早接应火船。"],
+	"shore_guard":["岸军接防","四人靠近东山关布防，首次接战时获得六秒掩护。"],
+	"fire_wind":["借火乘风","两艘接应船在引火水域侧后待命，点火后加速撤离。"],
+	"split_shores":["分守两岸","六人分驻两岸，首次奉命换防的士兵加速八秒。"],
+	"naval_ambush":["水军设伏","接应船藏在港汊侧翼，阮小七诱敌成功后加速合围。"],
 	"dock_guard":["渡口接应", "一队人马守在渡口，可回援法场。"],
 	"north_mine":["北矿先遣", "先遣队靠近北矿，便于抢矿扩军。"],
 	"south_camp":["前营接应", "江州旧部直抵南营，初次接敌减伤。"],
@@ -39,6 +44,8 @@ static func preferred(level_id: String, choice := "") -> String:
 	if choice in choices: return choice
 	var last := Campaign.remembered_support(level_id)
 	if last in choices: return last
+	if "naval_ambush" in choices: return "naval_ambush"
+	if "fire_wind" in choices: return "fire_wind"
 	if "shi_scout" in choices: return "shi_scout"
 	if "pincer" in choices: return "pincer"
 	if "flank_supply" in choices: return "flank_supply"

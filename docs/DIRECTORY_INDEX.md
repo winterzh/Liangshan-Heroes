@@ -1,5 +1,9 @@
 # 项目目录索引（2026-10-30）
 
+## 2026-12-13 终幕
+
+[scripts/campaign_epilogue.gd](../scripts/campaign_epilogue.gd) 管理尾声演出与跳过、重看。结算和记录归属原有战役模块。[终幕测试记录](../qa/campaign_routes_20261213/finale.json) 包含实战、动作边界和存读档。
+
 ## 2026-12-13 战术对照
 
 [连环马与大名府](../qa/campaign_routes_20261213/maneuvers.json)记录路线、四种与五种支援效果、两进程读档比对。[实战记录脚本](../tools/campaign_route_measurement.gd) 记录事件、目标、首条发生变化的指令和阵亡单位。操作入口见 [SOURCE_SETUP.md](SOURCE_SETUP.md)。

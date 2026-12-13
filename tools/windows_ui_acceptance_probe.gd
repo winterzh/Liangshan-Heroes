@@ -100,7 +100,8 @@ func _run() -> void:
 	if not expect("startup ready", await until(func(): return ContinueFlow.can_launch(), startup_ms)): finish(); return
 	var menu := MENU.instantiate(); get_tree().root.add_child(menu); get_tree().current_scene = menu
 	await frames()
-	if kind == "retry_support": await retry_support(menu)
+	if kind=="endings": await ending_matrix(menu)
+	elif kind == "retry_support": await retry_support(menu)
 	elif kind == "all_options": await all_options(menu)
 	elif kind == "support": await support_ui(menu)
 	elif kind == "briefing": await briefings(menu)
@@ -654,7 +655,113 @@ func all_options(menu:Node)->void:
 			await key(KEY_ESCAPE)
 			expect("preference not committed "+tag,Campaign.support_preferences==prefs)
 		report.choices[language]=seen
-		expect("all available choices "+language,seen.size()>=7)
+		expect("all available choices "+language,seen.size()==21)
 	Campaign.records=before
 	Localize.set_language(locale,false)
 	await frames()
+
+
+
+func ending_matrix(menu:Node) -> void:
+	report.fixture="Unlocked presentation fixture, then a fresh single-chapter withdrawal with controlled losses on the opposing side. Real settlement, skip and replay."
+	var original:=Campaign.records.duplicate(true)
+	var rules:=preload("res://scripts/campaign_tactics.gd")
+	var script:=preload("res://scripts/campaign_epilogue.gd")
+	for lid in rules.CONTRACTS:
+		var c:Dictionary=rules.CONTRACTS[lid]
+		Campaign.records[lid]={"cleared":true,"contract_version":c.version,"story_complete":true,"best_done":c.ids.size(),"story_total":c.ids.size(),"best_goal_ids":c.ids.duplicate(),"earned_tactic":rules.REWARDS[lid].special}
+	Campaign.records.level5.gao_escort_memory=true
+	var before:=Campaign.records.duplicate(true)
+	for lang in ["zh_CN","zh_TW","en","ja","ko","ru","de","es"]:
+		Localize.set_language(lang,false)
+		var book:=preload("res://scripts/campaign_chronicle.gd").new()
+		menu.add_child(book)
+		await frames(7)
+		var replay:=book.find_child("ReplayChronicle",true,false) as Button
+		if not expect("replay available "+lang,replay!=null): return
+		expect("all eight honors "+lang,book.find_children("Honors_*","Label",true,false).size()==8)
+		expect("summary distinguishes seals from individual goals "+lang,book.find_child("ChronicleSummary",true,false).text.contains("29/29"))
+		await snap("honors_"+lang)
+		if not await click(replay,"open personal replay "+lang):return
+		var page=book.get_node_or_null("CampaignEpilogue")
+		if not expect("personal stages",is_instance_valid(page) and page.beats==script.sequence("personal")):return
+		for i in 5:
+			await frames(4)
+			if not expect("card shown",is_instance_valid(page) and page.index==i):return
+			page.age=0.8
+			await frames(3)
+			expect("existing portrait loaded "+str(i),page.portrait.texture!=null)
+			audit(page,"card "+lang+str(i))
+			if lang=="zh_CN" or i==2:await snap("personal_"+lang+"_"+str(i))
+			await key(KEY_ENTER)
+		expect("replay returned focus "+lang,not book.has_node("CampaignEpilogue") and get_viewport().gui_get_focus_owner()==replay)
+		for which in ["regular","interrupted","shore","boat"]:
+			var stage:=script.new()
+			stage.play(book,which,replay)
+			await frames(4)
+			stage.age=1.0
+			await frames(3)
+			audit(stage,which+lang)
+			expect("no personal reaction on other routes",not stage.beats.has("look") and not stage.beats.has("deliver"))
+			if lang=="zh_CN":await snap("exit_"+which)
+			await key(KEY_ESCAPE)
+			expect("Esc skips only the coda",is_instance_valid(book) and not book.has_node("CampaignEpilogue"))
+		expect("replays never write progress "+lang,Campaign.records==before)
+		book.queue_free()
+		await frames()
+	Campaign.records=original
+	Localize.set_language(locale,false)
+	await frames()
+	await _settled_ending(menu)
+
+
+
+func _settled_ending(menu:Node) -> void:
+	var script=load("res://scripts/campaign_epilogue.gd")
+	var b:=await enter(menu,"level5")
+	if b==null:return
+	var l=b.level
+	if not expect("isolated shortcut from blank record",not Campaign.level_record("level5").get("cleared",false)):return
+	for group in l.land_groups+l.water_groups:
+		for u in group.duplicate():
+			if l.alive(u):u.take_damage(100000.0,null,false,true)
+	for u in l.generals.duplicate():
+		if l.alive(u):u.take_damage(100000.0,null,false,true)
+	l.flagship.resolve_story("subdued")
+	if not expect("withdrawal action",await until(func():return l.core_ready and is_instance_valid(l.end_button),3000)):return
+	if not b.mission._toggle.button_pressed:b.mission._toggle.button_pressed=true
+	await frames(5)
+	if not await click(l.end_button,"end battle now"):return
+	if not expect("committed ordinary ending",await until(func():return b.hud._end_root.has_node("CampaignEpilogue"),120000 if OS.has_feature("editor") else 45000)):return
+	var panel:Control=b.hud._end_root
+	var card=panel.get_node("CampaignEpilogue")
+	var records:=Campaign.records.duplicate(true)
+	var on_disk:=FileAccess.get_sha256(Campaign.SAVE_PATH)
+	expect("saved before replay",records.has("level5") and records.level5.cleared and not records.level5.get("gao_escort_memory",false) and on_disk.length()==64)
+	expect("one clear without filling earlier acts",records.values().filter(func(r):return r.get("cleared",false)).size()==1)
+	expect("no false handover",card.beats==script.sequence("regular") and not b.mission.has_event("gao_captured"))
+	card.age=1.0
+	await frames(4)
+	await snap("actual_regular")
+	await key(KEY_ESCAPE)
+	var replay:=panel.find_child("ReplayEpilogue",true,false) as Button
+	if not expect("return to latest battle report",not panel.has_node("CampaignEpilogue") and is_instance_valid(replay) and replay.has_focus()):return
+	var row:=panel.find_child("EndActions",true,false)
+	for lang in ["zh_CN","zh_TW","en","ja","ko","ru","de","es"]:
+		Localize.set_language(lang,false)
+		await frames(6)
+		audit(row,"final_buttons_"+lang)
+		var summary:String=b.hud._end_tally.text
+		expect("no stale commands "+lang,not summary.contains(Localize.text("高俅海鳅座船重创搁浅！清开周边官船后，阮船与张顺贴近即自动封港凿船生擒高俅！")) and summary.contains(Localize.format_text("阮小七诱敌 · %s",["未成"])))
+		expect("end report visible "+lang,get_viewport().get_visible_rect().encloses(replay.get_global_rect()) and not replay.get_global_rect().intersects(row.get_global_rect()))
+		await snap("final_report_"+lang)
+	Localize.set_language(locale,false)
+	await frames()
+	if not await click(replay,"replay settled victory"):return
+	card=panel.get_node_or_null("CampaignEpilogue")
+	if not expect("same ending",is_instance_valid(card) and card.beats==script.sequence("regular")):return
+	card.age=1.0
+	if not await click(card.skip,"skip coda by mouse"):return
+	l.activate_mission_button(b,"gao_end")
+	await frames()
+	expect("no replay side effects",not panel.has_node("CampaignEpilogue") and Campaign.records==records and FileAccess.get_sha256(Campaign.SAVE_PATH)==on_disk)

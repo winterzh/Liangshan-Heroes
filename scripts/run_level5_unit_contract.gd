@@ -61,6 +61,7 @@ func values(v: Dictionary) -> Dictionary:
 	if v.defeat_outcome!=outcome:return bad("DEFEAT_OUTCOME")
 	var permitted: Array=[""]
 	if names.has("flagship"):permitted.append("subdued")
+	if names.has("prisoner") and roles.values.landed and not roles.values.capture_lost:permitted.append("captured")
 	if names.has("fireboat"):permitted.append("retreated")
 	if names.has("embarked_liu"):permitted.append("embarked")
 	if not permitted.has(v.story_outcome):return bad("STORY_OUTCOME")

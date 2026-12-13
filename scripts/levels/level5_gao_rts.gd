@@ -5,6 +5,13 @@ extends LevelBase
 ## 火船一键点燃（14% 瞬伤 + 1.0s 延迟不叠层连锁蔓延至多 4 船 + 7s 25% 灼烧）；十节度使率三路陆军；
 ## 座船搁浅后就近自动封港→张顺3.5秒自动凿船→返港自动上岸→岸军高速押堂（64速）即迎梁山终幕大捷！
 const T := GameMap.T
+const Support := preload("res://scripts/campaign_support.gd")
+const RELIEF_SHIPS := {
+	"outer_harbor":[Vector2i(40,46),Vector2i(41,48)],
+	"fire_wind":[Vector2i(43,45),Vector2i(45,46)],
+	"naval_ambush":[Vector2i(48,42),Vector2i(47,45)],
+}
+const BANK_PAIRS := [Vector2i(27,29),Vector2i(24,42)]
 const Naval := preload("res://scripts/naval_production.gd")
 const Layout := preload("res://scripts/liangshan_layout.gd")
 const HALL := Vector2i(18,30)
@@ -141,7 +148,7 @@ func intro_lines() -> Array:
 		{"who":"旁白","key":"narrator","text":"童贯败归，高俅亲统十节度使王焕、梅展、张开、王文德、段鹏举，驾海鳅巨船水陆并进征讨梁山！八百里水泊迎来终幕决战！"},
 		{"who":"吴用","key":"wu_yong","text":"高俅三路军马分别于55秒、145秒与250秒压境。官军战船240射程胜过岸楼，须以水军迎击；若先毁东岸官军船坞，第三批护航战船便折损过半！"},
 		{"who":"刘唐","key":"liu_tang","text":"公孙先生祭风后我于码头登船备火，贴近连环官船与阮氏双船即可一键举火——瞬爆加7秒连锁烈焰，烧得官船人仰马翻！"},
-		{"who":"宋江","key":"song_jiang","text":"聚义六将齐出，先保忠义堂！高俅座船降至25%血便会搁浅停航——阮氏水军贴近自动封港，张顺贴近3.5秒自动凿船擒高俅回堂，大功告成！"},
+		{"who":"宋江","key":"song_jiang","text":"先保忠义堂！打退三批主力，打停高俅座船，就可以收兵。若能把高俅亲自押到堂前，另记一功！"},
 	]
 	if Campaign.has_jiangzhou_rescue_record(Campaign.level_record("level2")):
 		lines.insert(1, {"who":"宋江", "key":"song_jiang", "text":"江州白龙庙会齐以来，弟兄们百战不折。今日水陆齐心，叫高俅有来无回！"})
@@ -240,11 +247,19 @@ func deploy(b) -> void:
 			b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 			return
 		workers.append(_created_entity_2)
+	var plan:=Support.selected(b.mission)
 	for i in range(6):
-		var _created_entity_3: Unit = _guard(b, "liang_qiang" if i < 3 else "liang_gong", Vector2i(28+i%2, 30+i/2), 0)
+		var spot:=Vector2i(28+i%2,30+i/2)
+		var ahead:=plan=="shore_guard" and i<4
+		if ahead: spot=Vector2i(30+i%2,31+i/2)
+		if plan=="split_shores":spot=BANK_PAIRS[i%2]+Vector2i(i/2,0)
+		var _created_entity_3: Unit = _guard(b, "liang_qiang" if i < 3 else "liang_gong", b.map.nearest_open(spot), 0)
 		if _created_entity_3 == null:
 			b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 			return
+		if ahead or plan=="split_shores":
+			b.mission.events["gao_line_%d" % _created_entity_3.entity_id]=true
+			_created_entity_3.order_hold_position()
 	for c in [Vector2i(9,35), Vector2i(12,35), Vector2i(11,39)]:
 		_resource(b, "gold_mine", c, 2600)
 		if not b._gameplay_rng_issue.is_empty(): return
@@ -256,10 +271,19 @@ func deploy(b) -> void:
 	_resource(b, "tree", Vector2i(23,4), 2500)
 	if not b._gameplay_rng_issue.is_empty(): return
 	for record in [["ruan_xiaoqi_boat",Vector2i(35,49)],["ruan_xiaoer_boat",Vector2i(38,47)],["ruan_xiaowu_boat",Vector2i(40,50)],["zhang_shun_boat",Vector2i(25,53)]]:
-		var _created_entity_4: Unit = _guard(b, record[0], record[1], 0)
+		var relief_index:=["ruan_xiaoer_boat","ruan_xiaowu_boat"].find(record[0])
+		var spot:Vector2i=record[1]
+		if relief_index>=0 and RELIEF_SHIPS.has(plan):
+			spot=RELIEF_SHIPS[plan][relief_index]
+		var _created_entity_4: Unit = _guard(b, record[0], spot, 0)
 		if _created_entity_4 == null:
 			b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 			return
+		if relief_index>=0 and plan!="":
+			# Defend this station without chasing the first patrol. H is
+			# temporary. A permanent passive stance would also suppress
+			# an explicit attack-move after the player took command.
+			_created_entity_4.order_hold_position()
 	fireboat = _guard(b, "liu_tang_fireboat", LANDING_WATER, 0)
 	if fireboat == null:
 		b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
@@ -785,6 +809,9 @@ func _execute_fire_ignite(b, actor: Unit, action_key := "") -> void:
 		return
 	var two: Unit = escorts[0]
 	fire_lit = true
+	if b.mission.has_event(Support.PREFIX+"fire_wind") and not b.mission.has_event(Support.SPENT):
+		for ship in escorts: ship.apply_move_boost(1.28,9.0)
+		b.mission.mark(Support.SPENT,"借火乘风，两艘接应船加速九秒。")
 	burn_left = FIRE_BURN_DURATION
 	burn_spread_t = FIRE_SPREAD_DELAY
 	burn_spread_done = false
@@ -1036,7 +1063,8 @@ func _order_prisoner_escort(b) -> void:
 	b.mission.set_feedback("岸军已出发，正押送高俅回忠义堂！")
 
 func _capture_completed(b) -> bool:
-	return not capture_lost and alive(prisoner) and b.mission.has_event("gao_captured") and not b.mission.has_event("gao_escaped")
+	return not capture_lost and landed and recovered and port_sealed and is_instance_valid(prisoner) and prisoner.hp>0.0 \
+		and b.mission.has_event("gao_captured") and not b.mission.has_event("gao_escaped")
 
 func _update_withdrawal_briefing(b) -> void:
 	var title := "主力已退 · 收兵或押俘"
@@ -1059,7 +1087,7 @@ func _update_withdrawal_briefing(b) -> void:
 	if b.mission.objective != objective: b.mission.set_objective(objective)
 
 func _core_threats_clear() -> bool:
-	return flagship_disabled and water_groups.all(func(group): return _count(group) == 0) and land_groups.all(func(group): return _count(group) == 0)
+	return flagship_disabled and _count(generals)==0 and water_groups.all(func(group): return _count(group) == 0) and land_groups.all(func(group): return _count(group) == 0)
 
 func _finish(b) -> void:
 	if victory or b.phase != b.Phase.FIGHT or not _core_threats_clear() or not alive(hall) or not alive(song): return
@@ -1069,7 +1097,7 @@ func _finish(b) -> void:
 		if b.mission.has_event("gao_captured"):
 			_capture_failed(b, "押俘所需小艇或俘虏损失")
 		b.mission.mark("gao_basic_victory", "三败高太尉，海鳅巨船搁浅，梁山水泊大捷！")
-	b.win("三败高太尉，水泊大定！梁山水军凿船生擒高俅、岸军押至忠义堂前，宋江礼待太尉，八幕聚义伟业圆满收官！" if captured else "三败高太尉，水泊大定！梁山大破十节度使水陆大军与海鳅座船，八幕战役凯旋收官！")
+	b.win("梁山水陆大捷，高俅已押抵忠义堂！" if captured else "三批主力已退，海鳅座船搁浅，梁山水陆大捷！")
 
 func _wave_objective(b) -> String:
 	if waves[2].sent:
@@ -1144,6 +1172,28 @@ func _tick_auto_capture(b, step_dt: float) -> void:
 		if _near(b, carrier, LANDING_WATER, 80.0) and not _enemy_near(b, b.map.cell_to_world(LANDING), 160.0):
 			on_mission_action(b, "gao_land", carrier)
 
+func _shore_relief(b) -> void:
+	if b.mission.has_event(Support.SPENT):return
+	var cover:bool=b.mission.has_event(Support.PREFIX+"shore_guard")
+	if not cover and not b.mission.has_event(Support.PREFIX+"split_shores"):return
+	var team:Array[Unit]=[]
+	var engaged:=false
+	for u in b.units:
+		if not alive(u) or u.faction!=0 or u.key not in ["liang_qiang","liang_gong"] or not b.mission.has_event("gao_line_%d" % u.entity_id):continue
+		if cover:
+			team.append(u)
+			if u._combat_cool>0.0: engaged=true
+		elif u.manual_order_active and u._path_i<u._path.size():
+			var start:Vector2i=b.map.world_to_cell(u.position)
+			var dest:Vector2i=b.map.world_to_cell(u._path[-1])
+			if (start.y<=33 and dest.y>=39) or (start.y>=39 and dest.y<=33):team.append(u)
+	if team.is_empty() or (cover and not engaged):return
+	for u in team:
+		if cover: u.apply_damage_reduction(0.25,6.0)
+		else: u.apply_move_boost(1.25,8.0)
+	b.mission.mark(Support.SPENT,"岸军接防，前队获得六秒掩护。" if cover else "分守两岸，换防人马加速八秒。")
+
+
 func process(b, delta: float) -> void:
 	if victory or not alive(hall) or not alive(song):
 		return
@@ -1158,10 +1208,11 @@ func process(b, delta: float) -> void:
 		return
 	var step_dt: float = 0.25 - strategy_t
 	strategy_t = 0.25
+	_shore_relief(b)
 	# 清波提前 10 秒触发下一批（防打完干等）
 	if not flagship_disabled:
 		for i in range(2):
-			if waves[i].sent and not waves[i + 1].sent and _count(water_groups[i]) == 0 and _count(land_groups[i]) == 0:
+			if waves[i].sent and not waves[i + 1].sent and _count(water_groups[i]) == 0 and _count(land_groups[i]) == 0 and _count(_wave_generals(i))==0:
 				if float(waves[i + 1].time) > elapsed + 10.0:
 					waves[i + 1].time = elapsed + 10.0
 					waves[i + 1].warned = true
@@ -1185,6 +1236,11 @@ func process(b, delta: float) -> void:
 	_flagship_guard_orders(b)
 	if lure_started and not b.mission.has_event("fleet_in_ambush") and water_groups[0].any(func(u): return _near(b, u, lure_cell, 170)):
 		b.mission.mark("fleet_in_ambush", "阮小七引得活官船深入港汊，主力可以合击！")
+		if b.mission.has_event(Support.PREFIX+"naval_ambush") and not b.mission.has_event(Support.SPENT):
+			for key in ["ruan_xiaoer_boat","ruan_xiaowu_boat"]:
+				var ship=b.find_unit(key)
+				if alive(ship):ship.apply_move_boost(1.30,8.0)
+			b.mission.mark(Support.SPENT,"水军设伏，侧翼接应船加速八秒。")
 	if _count(water_groups[0]) == 0 and not b.mission.has_event("fleet_in_ambush"):
 		b.mission.miss_story_goal("gao_lure", "官船在入伏区前已被击退；基础通关不受影响。")
 		for key in ["gao_lure_main","gao_lure_side"]:
@@ -1192,7 +1248,7 @@ func process(b, delta: float) -> void:
 	if _count(water_groups[1]) == 0 and not fire_lit:
 		_fire_unavailable(b, "第二批连船已击退，可继续用现存舰队进攻；已登船的刘唐可由原船返港下船。")
 	_update_wave_objective(b)
-	if land_groups.all(func(group): return _count(group) == 0):
+	if _count(generals)==0 and land_groups.all(func(group): return _count(group) == 0):
 		b.mission.mark("gao_land_cleared", "三批岸上主力均已击退！")
 	if flagship_disabled and not capture_lost and not b.mission.actions.has("gao_seal"):
 		b.mission.add_action("gao_seal", Localize.text("阮氏水军：封港"), b.map.world_to_cell(flagship.position) + Vector2i(0,3), ["ruan_xiaoer_boat","ruan_xiaowu_boat"], 2, 64)
@@ -1205,17 +1261,28 @@ func process(b, delta: float) -> void:
 		else:
 			escort_warning = false
 			if _near(b, prisoner, PRISONER_HANDOVER, 100) and not _enemy_near(b, prisoner.position, 180):
+				prisoner.resolve_story("captured")
 				b.mission.mark("gao_captured", "高俅与护卫已押抵忠义堂前！")
 				_sync_prisoner_escort_button(b)
 				if _core_threats_clear():
 					_finish(b)
 					return
 		_sync_prisoner_escort_button(b)
-	if _core_threats_clear() and not core_ready:
-		core_ready = true
-		end_button = b.mission.add_level_button("gao_end", "收兵通关 · 三败高太尉")
-	if core_ready:
+	if _core_threats_clear():
+		if _capture_completed(b):
+			_finish(b)
+			return
+		if not core_ready or not is_instance_valid(end_button):
+			core_ready = true
+			end_button = b.mission.find_level_button("gao_end")
+			if end_button==null: end_button = b.mission.add_level_button("gao_end", "收兵通关 · 三败高太尉")
+			b.mission._buttons.move_child(end_button,0)
+			b.mission.reveal_primary_level_button()
+		end_button.disabled=false
 		_update_withdrawal_briefing(b)
+	elif core_ready:
+		core_ready=false
+		if is_instance_valid(end_button):end_button.disabled=true
 
 func activate_mission_button(b, button_id: String) -> void:
 	if button_id == "gao_end": _finish(b)
@@ -1273,6 +1340,16 @@ func on_unit_died(b, u) -> void:
 	if not lost_liu and u == fireboat and not fire_lit:
 		_fire_unavailable(b, "火船损失，可建船坞补普通战船继续进攻。")
 
+# Combat messages include orders that have already expired. The result
+# keeps the original event log intact and renders only facts from it.
+func campaign_final_log(mission) -> Array:
+	var lines := []
+	if mission.has_event("gao_land_post_destroyed"):lines.append("山前补给营已拔，北路官军断援。")
+	if mission.has_event("gao_liu_returned"):lines.append("刘唐已安全返岸。")
+	elif mission.has_event("liu_tang_lost"):lines.append("刘唐与接应船失散。")
+	return lines
+
+
 func campaign_debrief(mission) -> Array[Dictionary]:
 	var fire_result := "未备火船"
 	if mission.has_event("fire_escort_safe"):
@@ -1285,16 +1362,17 @@ func campaign_debrief(mission) -> Array[Dictionary]:
 		fire_result = "已备火船，尚未举火"
 	var capture_result := "未接俘"
 	if _capture_completed(mission.battle):
-		capture_result = "凿船生擒并押抵忠义堂"
+		capture_result = "擒俘押堂 · 亲自押抵忠义堂"
 	elif capture_lost:
-		capture_result = "押俘路线未成"
+		capture_result = "押俘中断，未能亲押到堂"
 	elif landed:
 		capture_result = "已上岸，尚未押堂"
 	elif recovered:
 		capture_result = "已接俘，尚未上岸"
 	return [
+		{"source": "阮小七诱敌 · %s", "args": ["官船入伏" if mission.has_event("fleet_in_ambush") else "未成"]},
 		{"source": "火攻 · %s", "args": [fire_result]},
-		{"source": "东岸船坞 · %s", "args": ["已毁（三批护舰折半）" if east_yard_halved or mission.has_event("gao_sea_post_destroyed") else "留存"]},
+		{"source": "东岸船坞 · %s", "args": ["已毁（三批护舰折半）" if east_yard_halved else ("船坞被毁" if mission.has_event("gao_sea_post_destroyed") else "留存")]},
 		{"source": "座船 · %s", "args": ["已重创搁浅" if flagship_disabled else "尚未打停"]},
 		{"source": "押俘 · %s", "args": [capture_result]},
 	]

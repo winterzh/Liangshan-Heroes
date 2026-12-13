@@ -163,13 +163,14 @@ static func valid_sortie(level_id: String, events: Array, next_id: int) -> bool:
 	var western := {}
 	var reserve := {}
 	var vanguard := {}
+	var shore := {}
 	for event: String in events:
 		if event.begins_with("campaign_tactic:"):
 			if selected != "": return false
 			selected = event.trim_prefix("campaign_tactic:")
 			if selected.is_empty(): return false
 		else:
-			for prefix: String in ["zhu_advance_", "jiang_porter_", "jiang_west_", "lhm_reserve_", "daming_first_", "group_in_", "group_out_"]:
+			for prefix: String in ["zhu_advance_", "jiang_porter_", "jiang_west_", "lhm_reserve_", "daming_first_", "group_in_", "group_out_", "gao_line_"]:
 				if not event.begins_with(prefix): continue
 				var id := event.trim_prefix(prefix)
 				if not id.is_valid_int() or str(id.to_int()) != id or id.to_int() <= 0 or id.to_int() >= next_id: return false
@@ -179,9 +180,11 @@ static func valid_sortie(level_id: String, events: Array, next_id: int) -> bool:
 					"jiang_west_": western[id] = true
 					"lhm_reserve_": reserve[id] = true
 					"daming_first_": vanguard[id] = true
+					"gao_line_": shore[id] = true
 					"group_in_", "group_out_":
 						if level_id!="level8": return false
 	var spent := events.has("campaign_tactic_spent")
+	if not shore.is_empty() and selected not in ["shore_guard","split_shores"]:return false
 	if not reserve.is_empty() and selected!="reserve_hooks":return false
 	if not vanguard.is_empty() and selected!="wu_advance":return false
 	if events.has("lhm_flanks_closed") and (not spent or selected!="pincer"):return false
@@ -192,6 +195,11 @@ static func valid_sortie(level_id: String, events: Array, next_id: int) -> bool:
 	if events.has("zhu_scout_delay") and (selected != "old_friends" or not spent): return false
 	match selected:
 		"": return not spent
+		"outer_harbor":return level_id=="level5" and not spent
+		"shore_guard":return level_id=="level5" and shore.size()==4
+		"split_shores":return level_id=="level5" and shore.size()==6
+		"fire_wind":return level_id=="level5" and (not spent or events.has("gao_fire_lit"))
+		"naval_ambush":return level_id=="level5" and (not spent or events.has("fleet_in_ambush"))
 		"hook_line":return level_id=="level4" and not spent
 		"flank_supply":return level_id=="level4" and (not spent or events.has("lhm_supply_0") or events.has("lhm_supply_1"))
 		"reserve_hooks":return level_id=="level4" and reserve.size()==2
