@@ -1,0 +1,102 @@
+{
+  "base_commit": "9886ac6e68d38f6c737e42e85ac618b388d90888",
+  "environment": "Godot 4.6.3 Windows, isolated profiles, offline, Steam disabled. No live SDK.",
+  "files_sha256": {
+    "scripts/campaign.gd": "5c4989126b379ea97945fadded38157dc735f4155ec5459b42659f9d38e606eb",
+    "scripts/campaign_chronicle.gd": "430baa261d5fea8b5d9d987ca0ab15afd2241d269c1a64c29a11db5e7942ee41",
+    "scripts/campaign_tactics.gd": "3cd8d33f4c7d6f6ba6c383c4de61b7aeccee3c153909e69985213f21b5c3881f",
+    "scripts/run_campaign_progress_intent.gd": "774efc9553b74a5a34e3dfa7f9dbca22acd1779471e66d5b67ec516981027584",
+    "scripts/run_campaign_progress_projection.gd": "c8a536cdd9d853855efda13e13442d1a15a17ed594e394f019f9e78e86e6ead8",
+    "scripts/steam_cloud.gd": "06ced544fcf18cc5fa7c2f88e6cd0bd6cdf459f6aa662b35b9c82cb739cf757a",
+    "tools/run_rts_refinement_qa.py": "14b0c54be68dd63313efdbe1cc00f4a37a0fcc4ee168885b646a001360b9e4ef",
+    "tools/steam_cloud_regression_qa.gd": "d2ac1288d9cd8179327467dec6a17b50300c3218025564d755422259fa5b25fa",
+    "tools/campaign_tactics_qa.gd": "5b6bd1ccfd61d5528d0bac570be4ad00cc06e1116a6dc97e4043e569660484e3",
+    "tools/run_campaign_cloud_logic_qa.py": "3b72d6e70fa785bf8ca262a3bb55a48e9959442c893f79881f216c5bd53bc699",
+    "tools/run_campaign_tactics_qa.py": "08a053f17bd1abe7b6f2e3c04a0556be2e204abbd4ce7cf772fe3926dce234e9"
+  },
+  "cases": [
+    {
+      "case": "direct",
+      "passed": true,
+      "checks": 155,
+      "rc": 0,
+      "seed_sha256": "553669f83ebc8e9f6208dcdfed1bac36e3eef166098be840a3c48c3b5abf479b",
+      "unchanged": true,
+      "log_sha256": "2f822cdea50e6b06aa7018ec7ddbd91bb956980dc973d2d2dd056bdc576872bf",
+      "report_sha256": "3a7aa465922d9e3edd2bbc997c167985eea1e67d98bd49bc40cc2c9a03f07efa",
+      "errors": []
+    },
+    {
+      "case": "meeting",
+      "passed": true,
+      "checks": 155,
+      "rc": 0,
+      "seed_sha256": "5ae7df2c686095cdd6749622cb1f6b5a63a7b9af949e8f67115be74fd0a32d51",
+      "unchanged": true,
+      "log_sha256": "2f822cdea50e6b06aa7018ec7ddbd91bb956980dc973d2d2dd056bdc576872bf",
+      "report_sha256": "e167a0bea49e7a2425994c36f170ad6daa7f8b04a6bc161213db75e30089ffcf",
+      "errors": []
+    },
+    {
+      "case": "complete",
+      "passed": true,
+      "checks": 155,
+      "rc": 0,
+      "seed_sha256": "4c03311979d37adfcd5d8dbba5e5223039f0b0d47b22c27ab03776b190334758",
+      "unchanged": true,
+      "log_sha256": "2f822cdea50e6b06aa7018ec7ddbd91bb956980dc973d2d2dd056bdc576872bf",
+      "report_sha256": "60d8a56a3b610ed249f9d9e3f4bbff9e1ec72d8be313dda0d2ea8bd4d4472f35",
+      "errors": []
+    }
+  ],
+  "common_checks_per_process": 146,
+  "seed_checks_per_process": 9,
+  "evidence": "lsh_chapters_1213/seeds01, cloud01, cloud04 and presence05. Only named suites are counted. Reports and profiles remain local.",
+  "checks_in_common": [
+    "All eight chapters: win, loss, lower score, reapply, owner, tie/merge, complete seal. A single winning record supplies the goal list.",
+    "21 unique tactic keys. Hero chapters have no deployments. Later counts 3/4/4/5/5 refer to eligibility only.",
+    "Old forest v2, unverified versions, temple meeting without all heroes, private escort credit separate from naval lure."
+  ],
+  "suites": [
+    {
+      "snapshot": "cloud04",
+      "suite": "steam_cloud_regression_qa",
+      "passed": true,
+      "checks": 115,
+      "production_hashes_match": true,
+      "suite_log_sha256": "a78cb9c266086abc400482fb63e0027ae5af0001fd8d24b4fd91eae994df2391",
+      "report_sha256": "4aaf7c44332e6f51ca74d746effd3a01d3d285c584426f01d69cbddc5c3c6a55",
+      "enclosing_batch_passed": false,
+      "checkout_drift": []
+    },
+    {
+      "snapshot": "cloud01",
+      "suite": "steam_presence_regression_qa",
+      "passed": true,
+      "checks": 115,
+      "production_hashes_match": true,
+      "suite_log_sha256": "989687dc944972b59ae3f4f56c3217413021cff98678e1a2b50881682846c363",
+      "report_sha256": "59eeccf7ecbc21012521d991ba0379ac0d7f77bbe58c3a4846ab940bece5d2b6",
+      "enclosing_batch_passed": false,
+      "checkout_drift": [
+        "tools/campaign_tactics_qa.gd"
+      ]
+    },
+    {
+      "snapshot": "presence05",
+      "suite": "steam_presence_regression_qa",
+      "passed": true,
+      "checks": 115,
+      "production_hashes_match": true,
+      "suite_log_sha256": "31496f2580ca7dc5ad85c786d32134dc4481cab99ec2f43b6ea94fc6a5a37506",
+      "report_sha256": "dbd25091eca5f89724c2b2a82772e55df8c547e60cdd9cee34ded9611460c1e6",
+      "enclosing_batch_passed": true,
+      "checkout_drift": []
+    }
+  ],
+  "reruns": [
+    "cloud01 full input Presence only. Its earlier fake-cloud driver ran before startup recovery and simulated ownership without a matching disk owner. Corrected driver passed in cloud04.",
+    "The first compact profile omitted a gate preload. A later compact Presence run needed terrain sheets. cloud04 counts for cloud only. presence05 separately includes those textures.",
+    "Unchanged seed files are isolated automated gameplay outputs from batch 0. Record replay checks call real projection and merge code. Natural tactics deployment, cross-version Windows packaging, manual play and live Steam sync are outside this receipt."
+  ]
+}

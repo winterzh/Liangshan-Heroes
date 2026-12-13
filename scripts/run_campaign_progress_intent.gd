@@ -6,16 +6,8 @@ const Policy := preload("res://scripts/steam_run_policy.gd")
 const SCHEMA := "campaign_progress_intent_v2"
 const FIELDS := ["schema", "token", "context", "profile_id", "owner", "content_version", "engine_sha256", "victory", "result", "credit"]
 const RESULT_FIELDS := ["core_cleared", "story_complete", "story_done", "story_total", "done_ids", "contract_version"]
-const CONTRACTS := {
-	"level1":{"version":3, "ids":["merchant_cover", "wine_scheme", "no_bloodshed", "all_safe"]},
-	"level2":{"version":2, "ids":["li_kui_first", "free_both", "bailong_meeting", "named_survive"]},
-	"level3":{"version":2, "ids":["zhu_capture", "zhu_inside", "zhu_seven"]},
-	"level4":{"version":2, "ids":["lhm_training", "lhm_hooks", "lhm_han", "lhm_hu"]},
-	"level5":{"version":3, "ids":["gao_lure", "gao_fire", "gao_land", "gao_capture"]},
-	"level6":{"version":3, "ids":["stealth_rescue", "spare_escorts", "break_checkpoint"]},
-	"level7":{"version":2, "ids":["three_bowls", "drunken_provocation", "signature_fists", "spare_and_restore"]},
-	"level8":{"version":2, "ids":["daming_infiltration", "daming_signal", "daming_response"]},
-}
+const Tactics := preload("res://scripts/campaign_tactics.gd")
+const CONTRACTS := Tactics.CONTRACTS
 
 static func bad(code: String) -> Dictionary:
 	return {"ok":false, "code":code}
@@ -146,6 +138,12 @@ static func cfg_dominates(cfg: ConfigFile, intent: Dictionary) -> bool:
 	if typeof(record) != TYPE_DICTIONARY or typeof(record.get("cleared")) != TYPE_BOOL or not record.cleared \
 		or typeof(record.get("story_complete")) != TYPE_BOOL: return false
 	if intent.result.story_complete and not record.story_complete: return false
+	var proof := {}
+	Tactics.credit_victory(intent.context.level_id, proof, intent.result)
+	var available := {}
+	Tactics.inherit_record(intent.context.level_id, available, record)
+	for flag in proof:
+		if available.get(flag) != proof[flag]: return false
 	if intent.context.level_id == "level2" and Profiles.CampaignScript.is_jiangzhou_rescue(intent.result.done_ids) \
 			and not Profiles.CampaignScript.has_jiangzhou_rescue_record(record): return false
 	if not integer(record.get("best_done"), 0, 100000) or record.best_done < intent.result.story_done \
@@ -155,7 +153,8 @@ static func cfg_dominates(cfg: ConfigFile, intent: Dictionary) -> bool:
 	if typeof(ids) != TYPE_ARRAY or ids.size() != int(record.best_done): return false
 	var seen: Dictionary = {}
 	for item in ids:
-		if typeof(item) != TYPE_STRING or item not in CONTRACTS[intent.context.level_id].ids or seen.has(item): return false
+		if typeof(item) != TYPE_STRING or seen.has(item): return false
+		if item not in Tactics.record_goal_ids(intent.context.level_id, record): return false
 		seen[item] = true
 	return true
 

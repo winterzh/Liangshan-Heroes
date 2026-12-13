@@ -1,5 +1,11 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-13 旧档战果与模拟云档
+
+Windows 本机使用 Godot 4.6.3。运行 `python tools/run_campaign_tactics_qa.py --output D:/CodexTemp/<新目录>`。另加 `--seeds D:/CodexTemp/lsh_chapters_1213` 时用第 0 批的三份私有胜局，先校验原件 SHA-256 再复制到不同测试目录，并核对原件和副本未变。未提供样本时仅运行通用测试，不能算旧档复验。
+
+模拟云档在独立进程中令 `STEAM_DISABLED=1`，把 APPDATA、LOCALAPPDATA、TEMP、TMP、XDG_DATA_HOME、XDG_CONFIG_HOME 分别指向私有空目录，再运行 `python tools/run_campaign_cloud_logic_qa.py --godot <引擎路径> --out D:/CodexTemp/<新目录>`。可加 `--suite cloud` 或 `--suite presence` 单独复验。用完整脚本、场景、配置和必要美术核对逻辑。完整素材可用 `tools/run_steam_cloud_presence_qa.py`。逐项核对输出 JSON、日志、源码漂移和退出码，不混用不同测试的整批状态。假服务不含真实帐号或 SDK。
+
 ## 2026-12-13 江州撤离与跨幕对照
 
 使用 [第 0 批基线](../qa/campaign_routes_20261213/baseline.json) 记录的旧包和本机哈希清单。先按下方旧包复跑流程校验包文件，避免与其他引擎并行。运行 `python tools/run_windows_ui_acceptance.py --bundles <清单> --output D:/CodexTemp/<新批次> --locale zh_CN --kind before_direct --kind before_meeting` 复现旧包在两种路线共用标题和过场的问题。修订包使用 `--kind route_direct --kind route_meeting`。每条路线内部切换八语，结算后通过舆图实际打开聚义录。用例通过关卡接口解缚、把人物放到指定节点，真实检查会合、登船、离岸、进度落盘和下幕部署。超时分支使用已过期的加载期限。

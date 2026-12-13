@@ -99,7 +99,9 @@ func _remote(payload: Dictionary) -> void:
 
 
 func _remote_payload() -> Dictionary:
-	var parsed: Variant = JSON.parse_string(fake.cloud_files.get(cloud.CLOUD_FILE, PackedByteArray()).get_string_from_utf8())
+	var data: PackedByteArray = fake.cloud_files.get(cloud.CLOUD_FILE, PackedByteArray())
+	if data.is_empty(): return {}
+	var parsed: Variant = JSON.parse_string(data.get_string_from_utf8())
 	return parsed if parsed is Dictionary else {}
 
 
@@ -155,8 +157,16 @@ func _no_op_and_sdk_cases() -> void:
 func _ownership_cases() -> void:
 	for existing_remote in [false, true]:
 		_fresh(222)
-		campaign.unlocked = 8
-		campaign.cloud_owner = "111"
+		# The Windows writer compares the on-disk owner with the runtime
+		# owner before replacing the shared profile. Seed both from A's save.
+		var prior := ConfigFile.new()
+		prior.set_value("progress", "schema", 2)
+		prior.set_value("progress", "unlocked", 8)
+		prior.set_value("progress", "owner", "111")
+		prior.set_value("progress", "records", {})
+		check(prior.save("user://campaign.cfg") == OK, "write account A fixture before switching")
+		campaign._load()
+		check(campaign.cloud_owner == "111" and campaign.unlocked == 8, "read verified account A fixture")
 		check(_write_fixture(cloud.MIRROR_PATH, JSON.stringify(_payload("111", 8, 0.9))), "write private foreign legacy mirror fixture")
 		if existing_remote: _remote(_payload("222", 1, 0.2))
 		cloud._attach_account()
@@ -434,6 +444,43 @@ func _merge_and_malformed_cases() -> void:
 			"malformed remote fails closed: " + String(item.label))
 
 
+func _tactic_account_cases() -> void:
+	_fresh()
+	var local := {"cleared":true, "story_complete":false, "best_done":2, "story_total":3,
+		"best_goal_ids":["zhu_capture", "zhu_seven"], "contract_version":2}
+	campaign.records = {"level3":local}
+	var incoming := _payload("111", 6)
+	incoming.campaign.records = {"level3":{"cleared":true, "story_complete":false, "best_done":1,
+		"story_total":3, "best_goal_ids":["zhu_inside"], "contract_version":2}}
+	_remote(incoming)
+	cloud._attach_account()
+	var record: Dictionary = campaign.level_record("level3")
+	check(record.get("earned_tactic") == "shi_scout" and not record.story_complete and record.best_goal_ids == local.best_goal_ids,
+		"low remote victory retains tactic without constructing a seal")
+	check(_remote_payload().get("campaign", {}).get("records", {}).get("level3", {}).get("earned_tactic") == "shi_scout",
+		"cloud receives a durable special tactic")
+	cloud._attach_account()
+	check(campaign.level_record("level3") == record, "repeated sync retains exactly one grant")
+	fake.owner = 222
+	service.account = "222"
+	service.available = true
+	_remote(_payload("222", 1))
+	cloud._attach_account()
+	check(campaign.cloud_owner == "222" and not campaign.level_record("level3").cleared and not _remote_payload().campaign.records.has("level3"),
+		"other account does not inherit any tactic or clear")
+	fake.owner = 111
+	service.account = "111"
+	service.available = true
+	_remote(_payload("111", 1))
+	cloud._attach_account()
+	check(campaign.cloud_owner == "111" and campaign.level_record("level3") == record,
+		"switching back recovers the owner's special tactic")
+	var foreign := _payload("111", 1)
+	foreign.campaign.records = {"level3":local.duplicate(true)}
+	foreign.campaign.records.level3.earned_tactic = "old_friends"
+	check(not cloud._validate_payload(foreign, "111"), "reject reward from a different chapter")
+
+
 func _campaign_persistence_cases() -> void:
 	_fresh()
 	var payload := _payload("111", 7)
@@ -441,6 +488,10 @@ func _campaign_persistence_cases() -> void:
 	_remote(payload)
 	cloud._attach_account()
 	var cfg := ConfigFile.new()
+	if OS.get_name() == "Windows":
+		# _save updates preferences only. Preserve the progress already written
+		# by the verified cloud transaction when adding the unrelated fixture.
+		check(cfg.load("user://campaign.cfg") == OK, "cloud transaction committed a real private config")
 	cfg.set_value("future", "preserved", "private-fixture")
 	check(cfg.save("user://campaign.cfg") == OK, "write private campaign unknown-section fixture")
 	# Exercise normal persistence once, synchronously, inside the private profile.
@@ -454,7 +505,7 @@ func _campaign_persistence_cases() -> void:
 	cfg = ConfigFile.new()
 	check(cfg.load("user://campaign.cfg") == OK and cfg.get_value("progress", "owner", "") == "111" \
 		and cfg.get_value("progress", "unlocked", 0) == 7,
-		"actual Campaign._save persists bound owner and downloaded unlock progress")
+		"actual Campaign._save preserves bound owner and downloaded unlock progress")
 	check(cfg.get_value("future", "preserved", "") == "private-fixture",
 		"normal campaign persistence preserves unrelated future sections")
 	check(cloud.dirty and cloud._read_mirror().campaign.unlocked == 7,
@@ -489,13 +540,23 @@ func _campaign_persistence_cases() -> void:
 	OS.set_environment("CAMPAIGN_QA", qa)
 	check(applied and cloud._revision == revision and not cloud.dirty,
 		"real Campaign save callback during cloud apply is suppressed by the production reentrancy guard")
-	check(OS.get_environment("CAMPAIGN_QA") == "1" and OS.get_environment("STEAM_DISABLED") == "1",
-		"scoped private persistence probe immediately restores the QA guard")
+	check(OS.get_environment("CAMPAIGN_QA") == qa and OS.get_environment("STEAM_DISABLED") == "1",
+		"scoped private persistence probe restores its initial offline state")
 
 
 func _run() -> void:
 	if not _private_ok():
 		print("[steam-cloud-result] ", JSON.stringify({"passed": false, "checks": [], "failures": ["private project/profile guard"]}))
+		quit(2)
+		return
+	# _attach_account refuses all I/O until startup recovery finishes. Running
+	# this suite in the first deferred callback tests only that refusal.
+	var flow = root.get_node("ContinueFlow")
+	var deadline := Time.get_ticks_msec() + 180000
+	while not flow.can_launch() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	if not flow.can_launch() or not _private_ok():
+		print("CLOUD_QA_STARTUP_UNAVAILABLE ", flow.phase)
 		quit(2)
 		return
 	settings = root.get_node("Settings")
@@ -510,6 +571,10 @@ func _run() -> void:
 	settings.keybinds_changed.connect(func(): key_notifications += 1)
 	localize.language_changed.connect(func(_locale): language_notifications += 1)
 	check(service.native == null and not service.available, "production startup did not initialize or load real Steam")
+	# Use the real Windows configuration transaction only inside this private
+	# fixture. No frame is yielded and STEAM_DISABLED remains set throughout.
+	var original_guard := OS.get_environment("CAMPAIGN_QA")
+	if OS.get_name() == "Windows": OS.set_environment("CAMPAIGN_QA", "0")
 	_no_op_and_sdk_cases()
 	_ownership_cases()
 	_read_retry_cases()
@@ -517,8 +582,10 @@ func _run() -> void:
 	_account_transition_write_failure_case()
 	_runtime_settings_cases()
 	_merge_and_malformed_cases()
+	_tactic_account_cases()
 	_campaign_persistence_cases()
 	_dispose()
+	OS.set_environment("CAMPAIGN_QA", original_guard)
 	check(OS.get_environment("STEAM_DISABLED") == "1" and OS.get_environment("CAMPAIGN_QA") == "1",
 		"Steam stayed disabled and the player-persistence environment guard is restored")
 	var result_file := FileAccess.open(OS.get_environment("LSH_RTS_QA_OUT").path_join("steam-cloud-result.json"), FileAccess.WRITE)

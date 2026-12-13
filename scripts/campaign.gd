@@ -14,6 +14,7 @@ const LEVELS := [
 	{"id": "level8", "title": "智取大名府", "sub": "城外经营·翠云楼火号", "script": "res://scripts/levels/level8_daming_rts.gd"},
 ]
 
+const Tactics := preload("res://scripts/campaign_tactics.gd")
 const STORY_ORDER := ["level6", "level1", "level7", "level2", "level3", "level4", "level8", "level5"]
 
 const SAVE_PATH := "user://campaign.cfg"
@@ -220,6 +221,7 @@ func record_level_result(level_id: String, result: Dictionary) -> Dictionary:
 	var run_complete := bool(result.get("story_complete", false)) and run_total > 0 and run_done == run_total
 	var run_ids := _string_ids(result.get("done_ids", []))
 	record.cleared = true
+	Tactics.credit_victory(level_id, record, result)
 	record.story_complete = was_story_complete or run_complete
 	record.contract_version = maxi(int(old.contract_version), maxi(1, int(result.get("contract_version", 1))))
 	# Keep the exact goal set from one best run. Never union separate runs: doing so
@@ -228,6 +230,9 @@ func record_level_result(level_id: String, result: Dictionary) -> Dictionary:
 		record.best_done = run_done
 		record.story_total = run_total
 		record.best_goal_ids = run_ids
+		Tactics.set_best_version(record, int(result.get("contract_version", 1)))
+	else:
+		Tactics.set_best_version(record, Tactics.best_version(old))
 	if level_id == "level2" and is_jiangzhou_rescue(run_ids):
 		record["jiangzhou_rescue_memory"] = true
 	records[level_id] = _normalize_record(record, level_id)
@@ -274,6 +279,7 @@ func _normalize_record(raw_value: Variant, level_id := "") -> Dictionary:
 	out.story_total = maxi(out.best_done, int(raw.get("story_total", raw.get("best_total", 0))))
 	out.best_goal_ids = _string_ids(raw.get("best_goal_ids", []))
 	out.contract_version = maxi(1, int(raw.get("contract_version", 1)))
+	Tactics.inherit_record(level_id, out, raw)
 	if level_id == "level2" and has_jiangzhou_rescue_record(raw):
 		out["jiangzhou_rescue_memory"] = true
 	return out

@@ -4,6 +4,7 @@ extends Node
 
 signal changed
 
+const Tactics := preload("res://scripts/campaign_tactics.gd")
 const CLOUD_FILE := "liangshan_profile_v1.json"
 const MIRROR_PATH := "user://steam_cloud_profile.json" # Legacy: retained, never overwritten/deleted.
 const OWNER_PATH := "user://steam_cloud_owner.cfg"
@@ -442,6 +443,8 @@ func _validate_payload(payload: Dictionary, owner: String) -> bool:
 		for key in ["cleared", "story_complete"]:
 			if typeof(record.get(key, false)) != TYPE_BOOL:
 				return false
+		if not Tactics.valid_flags(level_id, record):
+			return false
 		if level_id == "level2" and typeof(record.get("jiangzhou_rescue_memory", false)) != TYPE_BOOL:
 			return false
 		for key in ["best_done", "story_total", "contract_version"]:
@@ -501,6 +504,13 @@ func _better_record(left: Dictionary, right: Dictionary) -> Dictionary:
 		out.best_done = right.best_done
 		out.story_total = right.story_total
 		out.best_goal_ids = right.best_goal_ids.duplicate()
+		Tactics.set_best_version(out, Tactics.best_version(right))
+	else:
+		Tactics.set_best_version(out, Tactics.best_version(left))
+	if right.has("earned_tactic"):
+		out.earned_tactic = right.earned_tactic
+	if right.get("gao_escort_memory", false):
+		out.gao_escort_memory = true
 	if right.get("jiangzhou_rescue_memory", false):
 		out["jiangzhou_rescue_memory"] = true
 	return out
@@ -521,6 +531,7 @@ func _normalize_record(raw_value: Variant, level_id := "") -> Dictionary:
 			if item is String and item.strip_edges() != "" and not out.best_goal_ids.has(item.strip_edges()):
 				out.best_goal_ids.append(item.strip_edges())
 	out.contract_version = maxi(1, int(raw.get("contract_version", 1)))
+	Tactics.inherit_record(level_id, out, raw)
 	if level_id == "level2" and Campaign.has_jiangzhou_rescue_record(raw):
 		out["jiangzhou_rescue_memory"] = true
 	return out

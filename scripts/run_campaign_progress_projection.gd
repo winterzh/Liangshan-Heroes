@@ -1,5 +1,6 @@
 extends RefCounted
-## Pure same-run projection. No filesystem, callback, Battle or reward operation.
+## Pure same-run projection. No filesystem, callback or Battle operation.
+const Tactics := preload("res://scripts/campaign_tactics.gd")
 const Intent := preload("res://scripts/run_campaign_progress_intent.gd")
 
 static func _empty() -> Dictionary:
@@ -24,9 +25,13 @@ static func _prior_record(raw: Variant, level_id: String) -> Dictionary:
 	if record.story_total < record.best_done: return Intent.bad("CAMPAIGN_PRIOR_RECORD_COUNTS")
 	var ids: Variant = raw.get("best_goal_ids", [])
 	if typeof(ids) not in [TYPE_ARRAY, TYPE_PACKED_STRING_ARRAY]: return Intent.bad("CAMPAIGN_PRIOR_RECORD_IDS")
+	if not Tactics.valid_flags(level_id, raw): return Intent.bad("CAMPAIGN_PRIOR_RECORD_TYPES")
+	var allowed := Tactics.record_goal_ids(level_id, raw)
+	if ids.is_empty():
+		ids = Tactics.sealed_ids(level_id, raw)
 	var seen: Dictionary = {}
 	for item in ids:
-		if typeof(item) != TYPE_STRING or item not in Intent.CONTRACTS[level_id].ids or seen.has(item):
+		if typeof(item) != TYPE_STRING or item not in allowed or seen.has(item):
 			return Intent.bad("CAMPAIGN_PRIOR_RECORD_IDS")
 		seen[item] = true
 		record.best_goal_ids.append(item)
@@ -38,6 +43,7 @@ static func _prior_record(raw: Variant, level_id: String) -> Dictionary:
 			return Intent.bad("CAMPAIGN_PRIOR_RECORD_TYPES")
 		if Intent.Profiles.CampaignScript.has_jiangzhou_rescue_record(raw):
 			record["jiangzhou_rescue_memory"] = true
+	Tactics.inherit_record(level_id, record, raw)
 	return {"ok":true, "record":record}
 
 static func project(raw_intent: Variant, expected_token: String, expected: Dictionary, cfg: ConfigFile) -> Dictionary:
@@ -71,6 +77,7 @@ static func project(raw_intent: Variant, expected_token: String, expected: Dicti
 	record.merge(old, true)
 	var result: Dictionary = intent.result
 	record.cleared = true
+	Tactics.credit_victory(intent.context.level_id, record, result)
 	record.story_complete = old.story_complete or result.story_complete
 	record.contract_version = maxi(int(old.contract_version), int(result.contract_version))
 	# Original best-single-run rule: never union IDs from different victories.
@@ -79,6 +86,9 @@ static func project(raw_intent: Variant, expected_token: String, expected: Dicti
 		record.best_done = result.story_done
 		record.story_total = result.story_total
 		record.best_goal_ids = result.done_ids.duplicate()
+		Tactics.set_best_version(record, int(result.contract_version))
+	else:
+		Tactics.set_best_version(record, Tactics.best_version(old))
 	if intent.context.level_id == "level2" and Intent.Profiles.CampaignScript.is_jiangzhou_rescue(result.done_ids):
 		record["jiangzhou_rescue_memory"] = true
 	var candidate_records: Dictionary = records.duplicate(true)

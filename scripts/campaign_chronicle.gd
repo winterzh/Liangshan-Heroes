@@ -115,7 +115,7 @@ static func chapter_quote(level_id: String, record: Dictionary) -> String:
 		return String(meta.get("locked_quote", ""))
 	var ids: Array = record.get("best_goal_ids", [])
 	if level_id == "level2":
-		if not ids.has("bailong_meeting") and not Campaign.has_jiangzhou_rescue_record(record):
+		if record.get("earned_tactic") != "old_friends" and not ids.has("bailong_meeting") and not Campaign.has_jiangzhou_rescue_record(record):
 			return "众好汉劫了江州法场，护送宋江、戴宗登船脱险。"
 		# The permanent rescue memory alone does not prove Li Kui led this attack.
 		if not (ids.has("bailong_meeting") and ids.has("li_kui_first")):

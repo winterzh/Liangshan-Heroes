@@ -56,7 +56,7 @@ COMPLETION_MARKERS = {
 }
 
 
-def main(suites: list[str] | None = None) -> int:
+def main(suites: list[str] | None = None, *, select_inputs=allowlist) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=os.environ.get("GODOT_PATH", "godot"))
     parser.add_argument("--out", type=Path)
@@ -70,7 +70,7 @@ def main(suites: list[str] | None = None) -> int:
         out.mkdir(parents=True)
     project = out / "project"
     project.mkdir()
-    selected = allowlist(ROOT)
+    selected = select_inputs(ROOT)
     selected += [p.relative_to(ROOT).as_posix() for p in (ROOT / "tools").iterdir()
                  if p.is_file() and p.suffix in {".gd", ".tscn"}]
     selected.append("tools/contracts/steam/rich_presence.vdf")

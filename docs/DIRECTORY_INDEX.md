@@ -1,5 +1,9 @@
 # 项目目录索引（2026-10-30）
 
+## 2026-12-13 战果记录与读档
+
+`scripts/campaign_tactics.gd` 维护八幕目标版本、两类奖励及适用幕次。战役本地进度、结算事务、云档及聚义录复用同一份证据。入口见 [复验说明](SOURCE_SETUP.md) 和 [分项收据](../qa/campaign_routes_20261213/records.json)。
+
 ## 2026-12-13 八幕战果与支援
 
 [路线、奖励及用例](CAMPAIGN_ROUTES_20261213.md)对应 [qa/campaign_routes_20261213](../qa/campaign_routes_20261213/) 内的分批记录。改动前的 Windows 存档、性能和 UI 基线见 [baseline.json](../qa/campaign_routes_20261213/baseline.json)。测试账号目录、运行包和截图不入库。
