@@ -161,13 +161,15 @@ static func valid_sortie(level_id: String, events: Array, next_id: int) -> bool:
 	var squad := {}
 	var porters := {}
 	var western := {}
+	var reserve := {}
+	var vanguard := {}
 	for event: String in events:
 		if event.begins_with("campaign_tactic:"):
 			if selected != "": return false
 			selected = event.trim_prefix("campaign_tactic:")
 			if selected.is_empty(): return false
 		else:
-			for prefix: String in ["zhu_advance_", "jiang_porter_", "jiang_west_"]:
+			for prefix: String in ["zhu_advance_", "jiang_porter_", "jiang_west_", "lhm_reserve_", "daming_first_", "group_in_", "group_out_"]:
 				if not event.begins_with(prefix): continue
 				var id := event.trim_prefix(prefix)
 				if not id.is_valid_int() or str(id.to_int()) != id or id.to_int() <= 0 or id.to_int() >= next_id: return false
@@ -175,13 +177,29 @@ static func valid_sortie(level_id: String, events: Array, next_id: int) -> bool:
 					"zhu_advance_": squad[id] = true
 					"jiang_porter_": porters[id] = true
 					"jiang_west_": western[id] = true
+					"lhm_reserve_": reserve[id] = true
+					"daming_first_": vanguard[id] = true
+					"group_in_", "group_out_":
+						if level_id!="level8": return false
 	var spent := events.has("campaign_tactic_spent")
+	if not reserve.is_empty() and selected!="reserve_hooks":return false
+	if not vanguard.is_empty() and selected!="wu_advance":return false
+	if events.has("lhm_flanks_closed") and (not spent or selected!="pincer"):return false
+	if events.has("daming_shortcut_active") and (not spent or selected!="shi_scout"):return false
 	if not porters.is_empty() and selected != "disguise": return false
 	if not western.is_empty() and selected != "chao_rally": return false
 	if not squad.is_empty() and selected != "south_camp": return false
 	if events.has("zhu_scout_delay") and (selected != "old_friends" or not spent): return false
 	match selected:
 		"": return not spent
+		"hook_line":return level_id=="level4" and not spent
+		"flank_supply":return level_id=="level4" and (not spent or events.has("lhm_supply_0") or events.has("lhm_supply_1"))
+		"reserve_hooks":return level_id=="level4" and reserve.size()==2
+		"pincer":return level_id=="level4" and spent==events.has("lhm_flanks_closed")
+		"south_gate":return level_id=="level8" and not spent
+		"wu_advance":return level_id=="level8" and vanguard.size()==2
+		"wu_intercept":return level_id=="level8" and (not spent or events.has("daming_pursuit"))
+		"lu_escort","shi_scout":return level_id=="level8"
 		"dock_guard": return level_id == "level2" and not spent
 		"disguise": return level_id == "level2" and porters.size() == 3
 		"chao_rally": return level_id == "level2" and western.size() == 2

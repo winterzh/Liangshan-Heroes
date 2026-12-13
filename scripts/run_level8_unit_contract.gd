@@ -31,8 +31,11 @@ func configure(value: Dictionary) -> Dictionary:
 func values(v: Dictionary) -> Dictionary:
 	var role: Dictionary=actors.get(str(v.entity_id),{});var name: String=role.get("role","")
 	var prisoner: bool = name in ["lu","shi"]
-	if v._story_pose_t!=0.0 or v._pose_previous_variant!="" or v.defeat_outcome!="":return bad("UNSUPPORTED_STORY_POSE")
-	if v.story_outcome != "":
+	var spy: bool = SPY_ART.has(name) and v.defeat_outcome=="retreated"
+	if v._story_pose_t!=0.0 or v._pose_previous_variant!="" or (v.defeat_outcome!="" and not spy):return bad("UNSUPPORTED_STORY_POSE")
+	if spy and v.story_outcome!="":
+		if v.story_outcome!="retreated" or v.hp<=0 or v._dying:return bad("DISGUISE_RETREAT")
+	elif v.story_outcome != "":
 		var may_retreat: bool = name == "gate" or (prisoner and roles.values.rescued and v.hp > 0.0 and not v._dying)
 		if v.story_outcome != "retreated" or not roles.values.gate_open or not may_retreat:
 			return bad("UNSUPPORTED_STORY_OUTCOME")
@@ -59,7 +62,7 @@ func values(v: Dictionary) -> Dictionary:
 func parts(v: Dictionary,refs: Dictionary,meta: Dictionary,node: Dictionary) -> Dictionary:
 	var role: String=actors.get(str(v.entity_id),{}).get("role","")
 	if refs.story_assist_owner.state!="none" or refs.story_assist_partner.state!="none" or meta.has("story_pose"):return bad("ASSISTANCE_OR_POSE")
-	if role in ["lu","shi"] and v.story_outcome == "retreated":
+	if (role in ["lu","shi"] or SPY_ART.has(role)) and v.story_outcome == "retreated":
 		if node.visible or refs._pending_target.state != "none" or refs._target.state != "none" or not refs._queue.is_empty():
 			return bad("EVACUATED_PRISONER_ORDERS")
 	if SPY_ART.has(role):

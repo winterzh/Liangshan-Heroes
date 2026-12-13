@@ -273,7 +273,9 @@ func _run() -> void:
 		finish()
 		return
 
-	if stage == "seed" and OS.get_environment("LSH_SAVE_VARIANT") in ["jiang_rally","jiang_cover","zhu_lin"]:
+	if stage=="seed" and _support_checkpoint() and level_id in ["level4","level8"]:
+		_battle_history(OS.get_environment("LSH_SAVE_VARIANT"))
+	elif stage == "seed" and OS.get_environment("LSH_SAVE_VARIANT") in ["jiang_rally","jiang_cover","zhu_lin"]:
 		_hero_history(OS.get_environment("LSH_SAVE_VARIANT"))
 	elif stage == "seed" and _support_checkpoint() and level_id == "level3":
 		var special := OS.get_environment("LSH_SAVE_VARIANT") not in ["zhu_pre","zhu_cover"]
@@ -380,7 +382,9 @@ func _run() -> void:
 	finish()
 
 
-const HERO_CHECKPOINTS := {"pine_wait":"level6","pine_escort":"level6","wine_check":"level1","wine_last":"level1","wine_relay":"level1",
+const HERO_CHECKPOINTS := {"hooks_north":"level4","hooks_south":"level4","hooks_supply":"level4",
+	"city_fire":"level8","city_escape":"level8","city_scout":"level8","city_wounded":"level8",
+	"city_wu":"level8","city_rear":"level8","pine_wait":"level6","pine_escort":"level6","wine_check":"level1","wine_last":"level1","wine_relay":"level1",
 	"wu_road":"level7","wu_duel":"level7","jiang_rally":"level2","jiang_cover":"level2","zhu_lin":"level3"}
 
 
@@ -402,11 +406,16 @@ func _support_sample(b: Node) -> Dictionary:
 		state.units.append([str(u.entity_id), u.key, u.story_outcome, snappedf(u.hp,0.01),
 			snappedf(u.position.x,0.01),snappedf(u.position.y,0.01),snappedf(u._damage_reduction_t,0.01),
 			snappedf(u._damage_reduction,0.01),u._hold_order_active,
-			snappedf(u._temp_move_boost_t,0.001),snappedf(u._invis_t,0.001)])
+			snappedf(u._temp_move_boost_t,0.001),snappedf(u._invis_t,0.001),
+			snappedf(maxf(u._temp_speed_t,0.0),0.001),snappedf(1.0-u.temp_speed,0.001)])
 	for goal in b.mission.story_goals: state.goals.append([goal,b.mission.story_goals[goal].state])
 	if level_id == "level3":
 		state.encounter = [l.defense_state,snappedf(l.defense_elapsed,0.001),snappedf(l.feint_window,0.001),
 			l.raids_sent,l.inside_open,l.prisoners_freed,l.manor_fallen]
+	elif level_id=="level4":
+		state.encounter=[l.elapsed,l.lhm_killed,l.broken_count,l.drill_complete,l.waves.duplicate(true),l.riders.map(func(u):return [u.get_meta("wave_state"),u._stun_t] if is_instance_valid(u) else [])]
+	elif level_id=="level8":
+		state.encounter=[l.elapsed,l.prison_open,l.signaled,l.gate_open,l.rescued,l.signal_left,l.tower_silence_left,l.pursuit_warned,l.pursuit_t,l.pursuit_sent,l.spies.map(func(u):return u.get_meta("daming_suspicion") if is_instance_valid(u) else -1.0)]
 	elif level_id=="level6":
 		state.encounter=[l.st,l.exec_timer,l.lookback_t,l.rescued,l.escort_subdued.duplicate(),l.escort_killed,l.ambush_cleared,l.checkpoint_alerted,b.mission.story_contract_version]
 	elif level_id=="level1":
@@ -489,6 +498,9 @@ func _hero_seed(b:Node, variant:String) -> void:
 	var mission=b.mission
 	var rules=load("res://scripts/campaign_support.gd")
 	report.fixture="Private save boundary. Stage actions and unit placement permitted. No completion or win inserted."
+	if level_id in ["level4","level8"]:
+		await _front_seed(b,variant)
+		return
 	if level_id in ["level1","level6","level7"]:
 		expect("hero chapter never deploys support",rules.selected(mission)=="")
 	if level_id=="level6":
@@ -624,6 +636,9 @@ func _check_cart_cards(b:Node)->void:
 
 
 func _verify_hero_resume(b:Node,variant:String)->void:
+	if level_id in ["level4","level8"]:
+		_front_resume(b,variant)
+		return
 	if variant in ["wine_check","wine_last","wine_relay"]:_check_cart_cards(b)
 	var l=b.level
 	var m=b.mission
@@ -661,3 +676,142 @@ func _verify_hero_resume(b:Node,variant:String)->void:
 				u.order_move(l.hall.position+Vector2(-74,0))
 		l._cover_retreat(b)
 	expect("no second use",active.all(func(u):return u.get(timer)<=0.0) and m.has_event("campaign_tactic_spent"))
+
+
+
+const MID_TACTIC := {"hooks_north":"pincer","hooks_south":"reserve_hooks","hooks_supply":"flank_supply",
+	"city_fire":"south_gate","city_escape":"lu_escort","city_scout":"shi_scout","city_wounded":"south_gate",
+	"city_wu":"wu_advance","city_rear":"wu_intercept"}
+
+
+func _battle_history(variant:String) -> void:
+	var selected:String=MID_TACTIC[variant]
+	var catalog=load("res://scripts/campaign_tactics.gd")
+	for id in catalog.REWARDS:
+		var r:Dictionary=catalog.REWARDS[id]
+		if selected not in [r.clear,r.special]:continue
+		var c:Dictionary=catalog.CONTRACTS[id]
+		Campaign.records[id]=Campaign._normalize_record({"cleared":true,"story_complete":true,"best_done":c.ids.size(),"story_total":c.ids.size(),"contract_version":c.version,"best_goal_ids":c.ids.duplicate()},id)
+	Campaign.support_preferences[Campaign.cloud_owner+"/"+level_id]=selected
+
+
+func _front_seed(b:Node,variant:String) -> void:
+	var catalog=load("res://scripts/campaign_support.gd")
+	var l=b.level
+	var m=b.mission
+	if not expect("single front plan",catalog.selected(m)==MID_TACTIC[variant]):return
+	if level_id=="level4":
+		var hooks:Array=b.units.filter(func(u):return l.alive(u) and u.faction==0 and u.key=="gou_lian")
+		var lane:=1 if variant=="hooks_south" else 0
+		b.select_members(hooks,false)
+		var dest:Vector2=b.map.cell_to_world(l.LANES[lane])
+		l._order_hook_line(b,dest-Vector2(0,60),dest+Vector2(0,60))
+		if variant=="hooks_south":
+			expect("moving reserve",await until(func():return m.has_event(catalog.SPENT),2500))
+		elif variant=="hooks_supply":
+			l.posts[0].take_damage(100000.0,l.xu,false,true)
+			expect("supply bonus used",m.has_event(catalog.SPENT))
+			_check_single_loot(b,l.LANE_SUPPLY_PLUNDER[0])
+			_check_single_loot(b,"先断辎重，首座辎重营多缴获35金、20木。")
+			await get_tree().process_frame
+		else:
+			# Reproduce the production wave cue in the controlled checkpoint.
+			b.center_camera_cell(l.LANES[0])
+			var due:float=l.waves[0].time
+			l.waves[0].time=l.elapsed+12.0
+			l.waves[0].warned=true
+			b.lit_cells[l.RIDER_POSTS[0]]=25.0
+			for i in 8:await RenderingServer.frame_post_draw
+			expect("approach flag",get_viewport().get_texture().get_image().save_png(report_path.get_base_dir().path_join("flag.png"))==OK)
+			l.waves[0].time=due
+			b.center_camera_cell(l.RIDER_POSTS[0])
+			l._send_wave(b,0)
+			l._break_rider_link(b,l.riders[0],hooks[0])
+			expect("three broken once",l.broken_count==3 and m.has_event(catalog.SPENT))
+		return
+	if variant=="city_scout":
+		l.patrols[0].position=l.scout.position+Vector2(20,0)
+		l._cover_tick(b,0.5)
+		expect("first warning in progress",m.has_event(l.SCOUT_GRACE) and m.has_event(catalog.SPENT))
+		return
+	if variant=="city_wounded":
+		l.scout.take_damage(100000,null,false,true)
+		expect("wounded scout",l.scout.story_outcome=="retreated" and not l.signaled)
+		return
+	var wu=b.find_unit("wu_song")
+	var monk=b.find_unit("lu_zhishen")
+	if variant=="city_wu":
+		b.select_single(wu,false)
+		b.minimap_order(b.map.cell_to_world(l.GATE_APPROACH),false)
+		expect("advance in progress",await until(func():return m.has_event(catalog.SPENT) and wu._temp_move_boost_t>0.0,2500))
+		return
+	l._open_prison(b,false)
+	for agent in [l.chai,l.yue]:agent.position=b.map.cell_to_world(l.PRISON_INSIDE)
+	l.scout.position=b.map.cell_to_world(l.FIRE_CELL)
+	l.on_mission_action(b,"daming_fire",l.scout)
+	expect("fire before gate",l.signaled and not l.gate_open and l.tower_silence_left>0)
+	if variant=="city_fire":
+		expect("part of the silence has elapsed",await until(func():return l.tower_silence_left<58.0,6000))
+		return
+	l._open_gate(b,false)
+	for enemy in b.units:
+		if l.alive(enemy) and enemy.faction==1 and not enemy.is_building and l._near(b,enemy,l.JAIL_ACTION,180):enemy.position=b.map.cell_to_world(l.ENEMY_HQ)
+	l.on_mission_action(b,"daming_rescue",l.chai)
+	if not expect("both unbound, pursuit warned",l.rescued and l.pursuit_warned and not l.pursuit_sent):return
+	if variant=="city_rear":
+		l._update_pursuit(b,9.25)
+		wu.position=l.wen_da.position+Vector2(35,0)
+		wu.take_damage(4.0,l.wen_da,false,true)
+	else:
+		monk.position=l.lu.position+Vector2(24,0)
+		l.lu.take_damage(4.0,null,false,true)
+	l._deploy_relief(b)
+	expect("one defensive support spent",m.has_event(catalog.SPENT))
+
+
+
+func _front_resume(b:Node,variant:String)->void:
+	var cat=load("res://scripts/campaign_support.gd")
+	var m=b.mission
+	var l=b.level
+	expect("same single front plan",cat.selected(m)==MID_TACTIC[variant] and cat.Catalog.valid_sortie(level_id,m.events.keys(),100000))
+	expect("first use remains consumed",m.has_event(cat.SPENT)==(variant not in ["city_fire","city_wounded"]))
+	match variant:
+		"hooks_north":
+			expect("same three horses",l.broken_count==3 and l.riders[1]._stun_t>0.0 and l.riders[1]._stun_t<3.0)
+			l._break_rider_link(b,l.riders[0],null)
+			expect("not counted twice",l.broken_count==3)
+		"hooks_supply":
+			expect("one supply camp destroyed",m.has_event("lhm_supply_0") and not m.has_event("lhm_supply_1"))
+			var g:int=b.gold
+			var w:int=b.wood
+			l.posts[1].take_damage(100000.0,l.xu,false,true)
+			expect("only normal loot on the second camp after continue",b.gold==g+140 and b.wood==w+80)
+			_check_single_loot(b,l.LANE_SUPPLY_PLUNDER[1])
+		"hooks_south","city_wu":
+			var group:Array=b.units.filter(func(u):return u.faction==0 and u._temp_move_boost_t>0.0)
+			var times:Array=group.map(func(u):return u._temp_move_boost_t)
+			expect("restored team only",times.size()==(2 if variant=="hooks_south" else 3) and times.max()<(8.0 if variant=="hooks_south" else 6.0))
+			if variant=="hooks_south":l._reserve_transfer(b)
+			else:l._deploy_relief(b)
+			expect("no refreshed speed",times==group.map(func(u):return u._temp_move_boost_t))
+		"city_wounded":
+			expect("can still attack without a signal",not l.signaled and not l.gate_open and l.scout.story_outcome=="retreated" and not m.actions.daming_fire.blocked_reason.is_empty())
+		"city_fire":
+			expect("signal winding down and gate still shut",l.signaled and not l.gate_open and l.tower_silence_left>0 and l.tower_silence_left<58 and l.signal_left<28)
+		"city_escape":
+			var left:float=l.lu._damage_reduction_t
+			l._deploy_relief(b)
+			expect("both still guarded after restart",l.rescued and l.pursuit_warned and not l.pursuit_sent and l.pursuit_t<9.0 and left<6 and left>0.0 and l.shi._damage_reduction_t==left and l.lu._damage_reduction_t==left)
+		"city_rear":
+			var left:float=l.wen_da._temp_speed_t
+			l._deploy_relief(b)
+			expect("pursuit not reset",l.rescued and l.pursuit_sent and l.wen_da.temp_speed<0.6 and left>0.0 and left<4 and l.wen_da._temp_speed_t==left)
+		"city_scout":
+			expect("original patrol extension already spent",m.has_event(cat.SPENT) and not l.signaled)
+
+
+
+func _check_single_loot(b:Node,source:String)->void:
+	var messages:Array=b.hud.msg_box.get_children().filter(func(u):return u.get_meta("info_text","")==source)
+	expect("one notification per loot event",messages.size()==1 and messages[0].get_meta("info_count",1)==1,source)

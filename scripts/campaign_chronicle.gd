@@ -94,6 +94,10 @@ static func chapter_meta(level_id: String) -> Dictionary:
 
 # Settlement reads only the frozen result of this battle, even on a replay.
 static func chapter_victory_title(level_id: String, result: Dictionary = {}) -> String:
+	if level_id == "level4" and not result.get("done_ids",[]).has("lhm_hooks"):
+		return "铁骑溃散 · 官军大营告破！"
+	if level_id == "level8" and not result.get("done_ids",[]).has("daming_signal"):
+		return "大名府突围 · 两位好汉脱险！"
 	if level_id == "level6" and not result.get("done_ids", []).has("stealth_rescue"):
 		return "野猪林脱险 · 鲁智深护行！"
 	if level_id == "level1" and not result.get("done_ids", []).has("wine_scheme"):
@@ -118,6 +122,12 @@ static func chapter_quote(level_id: String, record: Dictionary) -> String:
 	if not record.get("cleared", false):
 		return String(meta.get("locked_quote", ""))
 	var ids: Array = record.get("best_goal_ids", [])
+	if level_id=="level4" and not ids.has("lhm_hooks"):
+		return "十二骑已败，官军大营告破，呼延灼单骑败走青州。"
+	if level_id == "level8":
+		if record.get("earned_tactic")=="fire_wind" or ids.has("daming_signal"):
+			return "翠云楼火起，内外合力夺门，卢俊义、石秀双双脱险！"
+		return "大名府一役，卢俊义、石秀同归梁山。"
 	if level_id == "level6" and record.get("earned_tactic") != "lu_escort" and not ids.has("stealth_rescue"):
 		return "鲁智深赶到野猪林，救下林冲，又护送他上了沧州路。"
 	if level_id == "level1" and record.get("earned_tactic") != "disguise" and not ids.has("wine_scheme"):

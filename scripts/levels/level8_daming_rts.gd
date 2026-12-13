@@ -4,6 +4,9 @@ extends LevelBase
 ## 城内增设3组元宵灯巡（96px侦测+1.6s疑心宽限+蔡福家3s重整乔装）；翠云楼举火永久瘫痪南门设防+城内箭楼60s停火+30s调走巡防与预备队；
 ## 开枷后9秒预警大刀闻达率骑步沿主街截杀，卢俊义与石秀自动跟随护卫冲出南门即刻凯旋。
 const T := GameMap.T
+const Support := preload("res://scripts/campaign_support.gd")
+const SWAP := "daming_switch_group"
+const SCOUT_GRACE := "daming_shortcut_active"
 const CAMP := Vector2i(31, 57)
 const SOUTH_GATE := Vector2i(30, 39)
 const GATE_APPROACH := Vector2i(30, 43)
@@ -228,24 +231,36 @@ func deploy(b) -> void:
 		b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 		return
 	strategist.set_stance(Unit.STANCE_DEFEND)
-	var lz: Unit = b.spawn_at("lu_zhishen", 0, Vector2i(28, 52))
+	var plan := Support.selected(b.mission)
+	var lz: Unit = b.spawn_at("lu_zhishen", 0, Vector2i(28, 49) if plan=="lu_escort" else Vector2i(28, 52))
 	if lz == null:
 		b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 		return
 	lz.set_stance(Unit.STANCE_DEFEND)
-	var ws: Unit = b.spawn_at("wu_song", 0, Vector2i(32, 52))
+	var wu_start := Vector2i(32,52)
+	if plan=="wu_advance": wu_start=Vector2i(31,48)
+	if plan=="wu_intercept": wu_start=Vector2i(35,48)
+	var ws: Unit = b.spawn_at("wu_song", 0, wu_start)
 	if ws == null:
 		b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 		return
 	ws.set_stance(Unit.STANCE_DEFEND)
+	if wu_start!=Vector2i(32,52): ws.order_hold_position()
+	if plan=="lu_escort": lz.order_hold_position()
 	# 开局 6 兵稳守前营北沿，给足 15-25 秒安心微操城内双线窗口
 	var open_troops := ["liang_dao", "liang_dao", "liang_qiang", "liang_qiang", "liang_gong", "liang_gong"]
 	for i in range(open_troops.size()):
-		var tr: Unit = b.spawn_at(open_troops[i], 0, Vector2i(27 + i, 51))
+		var start := Vector2i(27 + i,51)
+		if plan=="south_gate" and i<2: start=Vector2i(29+i*2,46)
+		if plan=="wu_advance" and i in [2,3]: start=Vector2i(30+(i-2)*2,48)
+		var tr: Unit = b.spawn_at(open_troops[i], 0, start)
 		if tr == null:
 			b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 			return
 		tr.set_stance(Unit.STANCE_DEFEND)
+		if start.y<51:
+			tr.order_hold_position()
+			if plan=="wu_advance": b.mission.events["daming_first_%d" % tr.entity_id]=true
 	for i in range(6):
 		var w: Unit = b.spawn_at("lou_luo", 0, Vector2i(26 + i, 61))
 		if w == null:
@@ -259,7 +274,7 @@ func deploy(b) -> void:
 	if _resource(b, "gold_mine", Vector2i(8, 47), 4500) == null: return
 	if _resource(b, "tree", Vector2i(8, 51), 2500) == null: return
 
-	scout = b.spawn_at("shi_qian", 0, Vector2i(46, 29))
+	scout = b.spawn_at("shi_qian", 0, Vector2i(42, 27) if plan=="shi_scout" else Vector2i(46, 29))
 	if scout == null:
 		b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 		return
@@ -276,6 +291,7 @@ func deploy(b) -> void:
 	yue.art_variant = "yue_he_officer"
 	spies = [scout, chai, yue]
 	for u in spies:
+		u.defeat_outcome="retreated"
 		_cover(u)
 
 	gate = b.spawn_at("zhu_gate", 1, SOUTH_GATE)
@@ -390,6 +406,8 @@ func on_start(b) -> void:
 	b.mission.add_map_locator("蔡福家 · 重整乔装", SAFEHOUSE)
 	b.mission.add_map_locator("南门外 · 接应集结", GATE_APPROACH)
 	_update_insiders_shortcut(b)
+	if OS.get_name()=="Windows" and not b.hud.touch_ui:
+		b.mission.add_level_button(SWAP,"切换 · 内应与外军","在城内与城外兵组间切换，保留上次选择和现有命令。")
 	b.lit_cells[OUTPOST] = 20.0
 	b.lit_cells[EXIT_CELL] = 20.0
 	b.msg("前营已列稳守阵线！西外营将在45秒与100秒各袭扰一次；城内避开元宵灯巡，举火即可永久瘫痪南门设防！", 9.0)
@@ -525,7 +543,7 @@ func _briefing(b) -> Dictionary:
 			return {"title": "火起翠云 · 城门设防永久失效", "text": Localize.format_text("箭楼熄火剩%d秒！%s", [ceili(tower_silence_left), _gate_response_advice(b, s)])}
 		return {"title": "南门设防已破 · 夺门入城", "text": Localize.format_text("南门设防已永久失效！%s", _gate_response_advice(b, s))}
 	if not s.agents_alive:
-		return {"title": "强攻 · 外军破门劫牢", "text": "内应受挫，外军可直接扩军破开南门与牢前守军救出卢俊义、石秀（零软锁）。"}
+		return {"title": "强攻 · 外军破门劫牢", "text": "内应受挫。外军可击破南门，清开牢前守军，救出卢俊义和石秀。"}
 	if s.inside == 2:
 		if scout._invis_t <= 0:
 			return {"title": "潜入 · 时迁重整乔装", "text": "柴进、乐和已在牢内！时迁甩开灯巡退回蔡福家3秒即可恢复乔装再举火。"}
@@ -840,6 +858,9 @@ func _order_wounded_evacuation(b) -> void:
 
 func activate_mission_button(b, button_id: String) -> void:
 	if b.phase != b.Phase.FIGHT: return
+	if button_id == SWAP:
+		_switch_group(b)
+		return
 	if button_id == SEND_SCOUT_FIRE:
 		_order_scout_fire(b)
 		return
@@ -861,16 +882,49 @@ func activate_mission_button(b, button_id: String) -> void:
 	b.select_members(members, false)
 	b.center_camera_cell(b.map.world_to_cell(members[0].position))
 
+func _switch_group(b) -> void:
+	# Explicit recall only. Never change player-created control groups, move
+	# units, issue commands or follow the camera after the switch.
+	var inner: bool=b.selection.any(func(u):return alive(u) and u in spies)
+	var leaving := "group_in_" if inner else "group_out_"
+	var seeking := "group_out_" if inner else "group_in_"
+	var picked: Array=b.selection.filter(func(u):return alive(u) and u.faction==0 and not u.is_building and not u.garrisoned and ((u in spies)==inner))
+	if not picked.is_empty():
+		for event: String in b.mission.events.keys():
+			if event.begins_with(leaving): b.mission.events.erase(event)
+		for u in picked: b.mission.events[leaving+str(u.entity_id)]=true
+	var eligible: Array=b.units.filter(func(u): return alive(u) and u.faction==0 and not u.garrisoned and not u.is_building and ((u in spies)!=inner))
+	var team: Array=eligible.filter(func(u):return b.mission.has_event(seeking+str(u.entity_id)))
+	if team.is_empty():
+		team=eligible.filter(func(u):return u.key in ["wu_song","lu_zhishen"] if inner else u in [chai,yue])
+	if team.is_empty(): team=eligible.filter(func(u):return u.key in FIELD_KEYS or u in spies)
+	if team.is_empty():
+		b.mission.set_feedback("这组人马已无法行动。")
+		return
+	b.select_members(team,false)
+	b.center_camera_cell(b.map.world_to_cell(team.front().position))
+
+
 func _cover_tick(b, delta: float) -> void:
 	for u in spies:
 		if not alive(u): continue
 		var close: bool = b.units.any(func(e): return _effective(e) and e.faction == 1 and not e.is_building and not e.is_worker and u.position.distance_to(e.position) < PATROL_DETECT_RADIUS and b.map._segment_open(u.position, e.position))
 		if bool(u.get_meta("daming_covered")):
-			var suspicion: float = clampf(float(u.get_meta("daming_suspicion")) + (delta if close else -delta), 0.0, SUSPICION_LIMIT)
+			var rate:=delta
+			if u==scout and b.mission.has_event(Support.PREFIX+"shi_scout"):
+				if close and not b.mission.has_event(Support.SPENT):
+					b.mission.events[Support.SPENT]=true
+					b.mission.events[SCOUT_GRACE]=true
+					b.msg("时迁：上回兄弟们救我出祝家庄，今日我来探路！",4.0)
+				if b.mission.has_event(SCOUT_GRACE):
+					if not close: b.mission.events.erase(SCOUT_GRACE)
+					else: rate*=0.55
+			var suspicion: float = clampf(float(u.get_meta("daming_suspicion")) + (rate if close else -delta), 0.0, SUSPICION_LIMIT)
 			u.set_meta("daming_suspicion", suspicion)
 			if suspicion >= SUSPICION_LIMIT:
 				u._break_invis()
 			if u._invis_t <= 0:
+				if u==scout: b.mission.events.erase(SCOUT_GRACE)
 				u.set_meta("daming_covered", false)
 				u.display_name = u.setup_def.name + "·暴露"
 				b.msg(SPY_EXPOSED_NOTICE[u.key], 5.5)
@@ -971,6 +1025,48 @@ func _tick_rescued_autofollow(b) -> void:
 		if best_escort != null:
 			wounded.order_move(best_escort.position)
 
+func _deploy_relief(b) -> void:
+	if b.mission.has_event(Support.SPENT): return
+	if b.mission.has_event(Support.PREFIX+"wu_advance"):
+		var leader=b.find_unit("wu_song")
+		if not _effective(leader) or not leader.manual_order_active or leader._path_i>=leader._path.size(): return
+		if b.map.world_to_cell(leader._path[-1]).y>45: return
+		b.mission.events[Support.SPENT]=true
+		for u in b.units:
+			if _effective(u) and (u==leader or b.mission.has_event("daming_first_%d" % u.entity_id)):
+				u.apply_move_boost(1.18,6.0)
+		b.msg("武松：当日在快活林替施恩出头，今日我来打头阵！",4.5)
+	elif rescued and b.mission.has_event(Support.PREFIX+"lu_escort"):
+		var monk=b.find_unit("lu_zhishen")
+		if not _effective(monk): return
+		var party: Array=[lu,shi].filter(func(w):return alive(w) and w.position.distance_to(monk.position)<=212.0)
+		if party.is_empty(): return
+		var engaged: bool=party.any(func(w):return w._combat_cool>0.0) or b.units.any(func(e):return _effective(e) and e.faction==1 and not e.is_building and e.position.distance_to(monk.position)<154.0)
+		if not engaged: return
+		for u in party: u.apply_damage_reduction(0.30,6.0)
+		b.mission.events[Support.SPENT]=true
+		b.msg("鲁智深：当年洒家护林教头出林，今日也要护你们出城！",5.0)
+	elif pursuit_sent and b.mission.has_event(Support.PREFIX+"wu_intercept"):
+		var wu=b.find_unit("wu_song")
+		if not _effective(wu) or wu._combat_cool<=0.0: return
+		var targets: Array=([wen_da]+pursuit).filter(func(e):return _effective(e) and wu.position.distance_to(e.position)<145.0)
+		if targets.is_empty(): return
+		for e in targets: e.apply_slow(0.45,4.0)
+		b.mission.events[Support.SPENT]=true
+		b.msg("武松：快活林一战，靠的是让他扑空。你们先走，我来断后！",4.5)
+
+
+func _stand_by(b) -> void:
+	if not prison_open or rescued or signaled: return
+	if not _inside_prison(b,chai) or not _inside_prison(b,yue): return
+	if not b.mission.has_event("daming_waiting"):
+		b.mission.mark("daming_waiting","柴进、乐和已在牢内待命，可以派时迁举火。")
+	# _cover already leaves both on passive stance. Hold Position
+	# would make Yue shoot at the nearby tower, reveal the pair and
+	# also exclude them from the idle volunteer list for SEND_UNLOCK.
+	# Keep the original stance and any explicit player order.
+
+
 func process(b, delta: float) -> void:
 	if victory or not alive(hall):
 		return
@@ -983,6 +1079,8 @@ func process(b, delta: float) -> void:
 	if strategy_t > 0.0: return
 	var step_dt: float = 0.25 - strategy_t
 	strategy_t = 0.25
+	_stand_by(b)
+	_deploy_relief(b)
 	_cover_tick(b, step_dt)
 	_west_raid_tick(b)
 	if not b._gameplay_rng_issue.is_empty(): return
@@ -1016,8 +1114,18 @@ func process(b, delta: float) -> void:
 		if b.mission.has_event("daming_lu_safe") and b.mission.has_event("daming_shi_safe"):
 			victory = true
 			b.mission.mark("daming_victory", "卢俊义、石秀双双冲出大名府，梁山前营稳守！")
-			b.win("火映翠云楼，智劫大名府！大军击退闻达截杀，卢俊义与石秀安然出城会合！")
+			if signaled and b.mission.has_event("daming_response_arrived"):
+				b.win("翠云楼火起，内外合力夺门，卢俊义、石秀双双脱险！")
+			elif signaled:
+				b.win("时迁举火后，大军攻破南门，卢俊义、石秀双双脱险！")
+			else:
+				b.win("大军攻破南门，卢俊义、石秀双双脱险！")
 	_update_briefing(b)
+
+func on_unit_resolved(b, u, outcome:String) -> void:
+	if outcome=="retreated" and u in spies:
+		_lost_agent(b,u)
+
 
 func on_unit_died(b, u) -> void:
 	if u == hall:
@@ -1039,13 +1147,18 @@ func on_unit_died(b, u) -> void:
 	elif u == enemy_hq:
 		b.mission.mark("daming_hq_fallen", "留守大营已毁，城内官军彻底断援！")
 	elif u in spies:
-		if u == scout and not signaled:
-			b.mission.block_action("daming_fire", "时迁阵亡，火号不可用；外军可直接攻破南门劫牢（零软锁）。")
-		if u in [chai, yue]:
-			if not prison_open:
-				b.mission.block_action("daming_admit", "牢中内应不齐，外军可直接清牢前强入。")
-			if not signaled:
-				b.mission.block_action("daming_fire", "牢中内应不齐，外军可直接攻门救人。")
+		_lost_agent(b,u)
+
+
+func _lost_agent(b,u) -> void:
+	if u==scout: b.mission.events.erase(SCOUT_GRACE)
+	if u in [chai,yue] and not prison_open:
+		b.mission.block_action("daming_admit","牢中内应不齐，外军可直接清牢前强入。")
+	if not signaled:
+		var why:="时迁负伤，无法举火。可由外军强攻南门救人。" if u==scout else "牢中内应不齐，外军可直接攻门救人。"
+		b.mission.block_action("daming_fire",why)
+		if not gate_open: b.mission.set_feedback(why,6.0)
+		_update_briefing(b)
 
 func campaign_debrief(mission) -> Array[Dictionary]:
 	var gate_route := "未打开"
@@ -1060,6 +1173,7 @@ func campaign_debrief(mission) -> Array[Dictionary]:
 	elif pursuit_sent:
 		pursuit_status = "闻达沿主街截杀"
 	return [
+		{"source":"时迁点燃翠云楼，箭楼一度停射。" if mission.has_event("daming_fire_lit") else "本局未举火。"},
 		{"source": "南门 · %s", "args": [gate_route]},
 		{"source": "牢院 · %s", "args": [prison_route]},
 		{"source": "闻达截杀 · %s", "args": [pursuit_status]},

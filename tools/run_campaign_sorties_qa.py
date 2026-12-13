@@ -14,12 +14,14 @@ from ctypes import wintypes as w
 import run_windows_save_compatibility as n
 project = Path(__file__).resolve().parents[1]
 TEMP = Path("D:/CodexTemp").resolve()
-EARLY_SAVES = {"pine_wait":"level6","pine_escort":"level6","wine_check":"level1","wine_last":"level1","wine_relay":"level1",
+EARLY_SAVES = {"hooks_north":"level4","hooks_south":"level4","hooks_supply":"level4",
+               "city_fire":"level8","city_escape":"level8","city_scout":"level8","city_wounded":"level8",
+               "city_wu":"level8","city_rear":"level8","pine_wait":"level6","pine_escort":"level6","wine_check":"level1","wine_last":"level1","wine_relay":"level1",
                "wu_road":"level7","wu_duel":"level7","jiang_rally":"level2","jiang_cover":"level2","zhu_lin":"level3"}
 HERO_RUNS = {"forest":("YF","yezhulin"),"convoy":("HNS","huangnigang"),"duel":("KH","kuaihuolin")}
 CHECKPOINTS = list(EARLY_SAVES)+["jiang_before","jiang_met","jiang_dock","jiang_wounded",
                "zhu_pre","zhu_cover","zhu_scout","zhu_return","zhu_prison"]
-MODES = ["forest_all","forest_south","forest_force","forest_north","forest_boundaries",
+MODES = ["lhm_orders","lhm_defend","lhm_raid","dm_orders","dm_signal","dm_assault","forest_all","forest_south","forest_force","forest_north","forest_boundaries",
          "convoy_all","convoy_boundaries","convoy_wine","convoy_rear","convoy_force","convoy_relay",
          "duel_all","duel_wine","duel_steady","duel_direct","duel_standing","duel_trade","all_options","support","link_direct","link_story","play_direct","play_story","play_south","play_south_meet",
          "zhu_idle","zhu_north","zhu_south","zhu_direct","zhu_inside","zhu_camp","zhu_quiet","retry_support"]
@@ -61,6 +63,11 @@ def one(folder,stage,locale,checkpoint=None):
         prefix,script=HERO_RUNS[key]
         env.update({prefix+"_CASE":route,prefix+"_OUT":out.as_posix(),prefix+"_VISUAL":"0","CAMPAIGN_QA":"1"})
         args+=["--headless","--fixed-fps","60","--script",f"res://tools/{script}_short_test.gd"]
+    elif stage.startswith(("dm_","lhm_")):
+        prefix,_,route=stage.partition("_")
+        env.update(RTS_TEST_OUT=out.as_posix(), CAMPAIGN_QA="1", LSH_SORTIE_ROUTE=route)
+        script="lianhuanma_rts_test" if prefix=="lhm" else "daming_rts_test"
+        args+=["--headless","--fixed-fps","60","--script",f"res://tools/{script}.gd"]
     elif stage.startswith("link_"):
         env.update(RTS_TEST_OUT=out.as_posix(),JZ_ROUTE=stage[5:],JZ_JOIN_NEXT="1",CAMPAIGN_QA="1")
         args+=["--rendering-method","forward_plus","--rendering-driver","vulkan","--resolution","1280x720","--fixed-fps","60","--script","res://tools/jiangzhou_rts_play.gd"]

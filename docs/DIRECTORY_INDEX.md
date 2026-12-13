@@ -1,5 +1,9 @@
 # 项目目录索引（2026-10-30）
 
+## 2026-12-13 战术对照
+
+[连环马与大名府](../qa/campaign_routes_20261213/maneuvers.json)记录路线、四种与五种支援效果、两进程读档比对。[实战记录脚本](../tools/campaign_route_measurement.gd) 记录事件、目标、首条发生变化的指令和阵亡单位。操作入口见 [SOURCE_SETUP.md](SOURCE_SETUP.md)。
+
 ## 2026-12-13 英雄关测试结果
 
 `qa/campaign_routes_20261213/heroes.json` 对应野猪林、黄泥冈、快活林和隔幕战果。用例入口列在 [SOURCE_SETUP.md](SOURCE_SETUP.md)。

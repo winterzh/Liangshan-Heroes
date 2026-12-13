@@ -1,0 +1,2903 @@
+{
+  "base_commit": "6ec75b888471f8f0ec0e43495fca4e4e9a3eb2db",
+  "environment": "Godot 4.6.3, Windows 11 offline private profiles, isolated Vulkan desktop for GUI, no live SDK",
+  "current_inputs": {
+    "assets/localization/de.json": "02f76cedd1242f914f2dd1a6352be8d3c3f8fcd1507fe42f61f9633c551a1e56",
+    "assets/localization/en.json": "6fd1b29c33faaefab0b4d7650832d0c3468e88b8dc82b7aa6ab620053c8bab82",
+    "assets/localization/es.json": "033714c8a8a4e6673a01f1830718eaeaab964eb9f7438dc884356402ef5fbf58",
+    "assets/localization/ja.json": "a9d2bd89eec9414dab2d2c0ae55c1e522aec1ccf292cb50d52c34ac15d358cb8",
+    "assets/localization/ko.json": "2ba96fced277f150cb51b73400f32f008de46ecd00f5a95df7e30dc7270fa9af",
+    "assets/localization/ru.json": "9b2ca06993e4b64a794772ec997e665ad2c5ce5f84576bc703d2a5a190b95a55",
+    "assets/localization/zh_TW.json": "26edfbfe97431135f9a53c6cb312c461fcf3b9b1b3d69d1c21f3a51ff67c5137",
+    "scripts/campaign_chronicle.gd": "4d8821319d0ef7513a1658a2574110fd4a3295e91a630dc7d274f569ed6ab426",
+    "scripts/campaign_support.gd": "ef7e7069f661e25dc48f9257d2f5c00983c45fc3823afc8fd30adce8986b0eb1",
+    "scripts/campaign_tactics.gd": "dd92ed1e5f2097839c57bbb7df11a1885329e1275c371184af48c77b33b021ca",
+    "scripts/levels/level4_lianhuanma_rts.gd": "0a26d19720a2ca1b9cd1012c694ee9f7bea559c9afe99a9dbc740b5265d44897",
+    "scripts/levels/level8_daming_rts.gd": "f2198735bf36846f1e1b1b7cabd8330b441d3c1d04dbba59c298b8d87c169f96",
+    "scripts/run_level8_unit_contract.gd": "b97ad75f376b7c9672c23ff08a2e03ce34e300c18d19d54a4add9a88147cbcbd",
+    "tools/lianhuanma_rts_test.gd": "84b3bddbdd546623e08bf7b79c9db3ff354845ffa75c231bf97000d55e5b11bf",
+    "tools/daming_rts_test.gd": "a9b460f18d0c5517c753b936909b22b3f9515b808896b8871273046f2438ccf1",
+    "tools/run_campaign_sorties_qa.py": "ffaee4974918bce6693bb044437d22007d61fa35929b81d26424849b7e246103",
+    "tools/windows_save_compatibility_probe.gd": "532b836ae90550934790163c2dc5d8d86a742cb2461951c454c67f395a36adb1",
+    "tools/campaign_route_measurement.gd": "43a52738ed7a7ad57e019cfe35ac1b2cb00ef3376d8928d3431ef048658e131d"
+  },
+  "translations_per_language": 6437,
+  "private_evidence": "D:/CodexTemp/lsh_chapters_1213. Profiles, saves, logs and images stay local.",
+  "results": [
+    {
+      "source": "front30",
+      "case": "zh_CN_all_options",
+      "checks": 25698,
+      "passed": true,
+      "report_sha256": "6100dbd4b24e4f89924b7043027c6e4a8e9bb924fe8b97db933dd2bd1fa644e6",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "all_de_level2.png": "8015aecce1469c6eb912d2808504fef4f593f63e5024bc284e80cfb2d785d543",
+        "all_de_level3.png": "39834fa56b83cf108f55cc638a008a8649cd3f52a54206c19cd120b2d56b4e40",
+        "all_de_level4.png": "c0c5b914dbbefdcaeece721a23309f9a54795766e59f208e377e12ad704241c2",
+        "all_de_level8.png": "17954aae446ce045ff3933ea89dc19557c280395e19b93bfe07f446b9af24729",
+        "all_en_level2.png": "a693f959748d019f87a2e2a8e4e9ed2276048ccd1a850150c1616ab3bf1cb343",
+        "all_en_level3.png": "acc7bc16d45723f3ae723b738f9099af3efc48c7f5e4258a928411690fdea0cb",
+        "all_en_level4.png": "a140e34c48e2b02ea486a82f2c41260aa6e9b450a6f9ac889f89b7e666d197e5",
+        "all_en_level8.png": "99d78a9a0f16d1059ec8ef4825e1c326e320b70e4d2954dabb1b02cca6a4a9e6",
+        "all_es_level2.png": "f6c9def29a38f86232580e5f1d7bdfcfed1b818b9a1cc54413df8715d8b5390a",
+        "all_es_level3.png": "7eb5b34885d751b18ccbad7abbd6d1e23742ef76cccac12adcfd9d69020da58c",
+        "all_es_level4.png": "0d4efc5601fc8f43a2eaa6a6886989aa809d46e7f3ab4a6d9bd70e00c019faf7",
+        "all_es_level8.png": "d917cabe954b16392f71488bb52fbb97b3aea9c8d7ad6fcb73c525441b6ff4a7",
+        "all_ja_level2.png": "ccc9cfff9810fcb10506ce21e21e3c9666b632fdd9349c4a79a47b6f6dd9e2a3",
+        "all_ja_level3.png": "37b188222ac71fbdeddee5177c4d7830012e52adb4cd5c5414b30efe57ec2aab",
+        "all_ja_level4.png": "f4a2f336bd6dc0e1b67dd4157a42ce0199c3116c6e06535c9774fd4d88de61fa",
+        "all_ja_level8.png": "318cad730514af620e0b0316a9ee1d8715a9a433dae11a19c45e7bc97b3f640f",
+        "all_ko_level2.png": "0a7f94747877713f5f3d91db218f912c639088338a1ff8c6169549b56acc22a1",
+        "all_ko_level3.png": "00b3be00abd8ad8f7b9ede6c6e2ec351cee4244d85cdc6e121eca17139de6016",
+        "all_ko_level4.png": "1497663e629f920445ee45e9665417fbd6c6823a261c9afcd3b09328edc5c089",
+        "all_ko_level8.png": "0b572c02220955d07d79e7092e14113561c6d0dfaa205d2ec81f9ca516cc0470",
+        "all_ru_level2.png": "48f1149230ec6f0e33521341ded62a23a37534a1f21056dcbd76355be766bf69",
+        "all_ru_level3.png": "51692c3b775dbd10bea3caf8470a292186ca219e3470ae9578c4b22a53198deb",
+        "all_ru_level4.png": "67a4d5924c23ed7c8100e28e3279ece7703527c2853a2e40b3617239aea01ff3",
+        "all_ru_level8.png": "f7554a278f9bc78b1075adef23ff0ebf60cc0b7f27c0b18aaf77237523bf9f9d",
+        "all_zh_CN_level2.png": "af0f80f421d91b1abdca438df3194efb07d94f50e3f6e9d452a1b10d61e67e91",
+        "all_zh_CN_level3.png": "430270804edd8ab7a9923642e72ecfe2c3bd98e956f109397773633b2c8bac15",
+        "all_zh_CN_level4.png": "66f8604f74f6e0b6ca6413e9f586a46baf68f2a034fc0e635e725130d064d9da",
+        "all_zh_CN_level8.png": "d0f6a49939e0697f4871a074b274272d06b2a0a3bec4e2dc46724369966aaac0",
+        "all_zh_TW_level2.png": "260f945e137afa3e9dddd686bf6dbc5fdc19c4557b25381340ea5ba11d5dccb7",
+        "all_zh_TW_level3.png": "826f5ece79f2566c4a28029f8e410ece7be66540caacc39e19edb14adcc04fd1",
+        "all_zh_TW_level4.png": "a464e53af23753a7c75e5b2102ef6bf34c51a441608adef7d785aa86c1107928",
+        "all_zh_TW_level8.png": "e93dcdfecdb65f465276caeda8ec549a17fb49e2cb1f4885254ba5bdc23ee1d1"
+      },
+      "fixture": "Presentation only. Unlocked fixture for the current campaign roster, no victory or persistent preference.",
+      "choices": {
+        "de": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends",
+          "hook_line",
+          "flank_supply",
+          "reserve_hooks",
+          "pincer",
+          "south_gate",
+          "lu_escort",
+          "wu_advance",
+          "wu_intercept",
+          "shi_scout"
+        ],
+        "en": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends",
+          "hook_line",
+          "flank_supply",
+          "reserve_hooks",
+          "pincer",
+          "south_gate",
+          "lu_escort",
+          "wu_advance",
+          "wu_intercept",
+          "shi_scout"
+        ],
+        "es": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends",
+          "hook_line",
+          "flank_supply",
+          "reserve_hooks",
+          "pincer",
+          "south_gate",
+          "lu_escort",
+          "wu_advance",
+          "wu_intercept",
+          "shi_scout"
+        ],
+        "ja": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends",
+          "hook_line",
+          "flank_supply",
+          "reserve_hooks",
+          "pincer",
+          "south_gate",
+          "lu_escort",
+          "wu_advance",
+          "wu_intercept",
+          "shi_scout"
+        ],
+        "ko": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends",
+          "hook_line",
+          "flank_supply",
+          "reserve_hooks",
+          "pincer",
+          "south_gate",
+          "lu_escort",
+          "wu_advance",
+          "wu_intercept",
+          "shi_scout"
+        ],
+        "ru": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends",
+          "hook_line",
+          "flank_supply",
+          "reserve_hooks",
+          "pincer",
+          "south_gate",
+          "lu_escort",
+          "wu_advance",
+          "wu_intercept",
+          "shi_scout"
+        ],
+        "zh_CN": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends",
+          "hook_line",
+          "flank_supply",
+          "reserve_hooks",
+          "pincer",
+          "south_gate",
+          "lu_escort",
+          "wu_advance",
+          "wu_intercept",
+          "shi_scout"
+        ],
+        "zh_TW": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends",
+          "hook_line",
+          "flank_supply",
+          "reserve_hooks",
+          "pincer",
+          "south_gate",
+          "lu_escort",
+          "wu_advance",
+          "wu_intercept",
+          "shi_scout"
+        ]
+      }
+    },
+    {
+      "source": "front31",
+      "case": "zh_CN_lhm_orders",
+      "checks": 89,
+      "passed": true,
+      "report_sha256": "c3535edc471d66a799bbaa3fa8e2c53b78849d79ed1d2b159d9804b4859d93b5",
+      "log_sha256": "82b1a3417e84f3912bdd450c3ccae3f53b98e35849797c0124531fb204ccb329",
+      "exit_code": 0,
+      "scope": "Action, damage, timing and placement fixtures with unlocked tactics, no live completion inferred",
+      "metrics": {
+        "flank_supply": {
+          "distance": [
+            445,
+            417
+          ],
+          "first_loot": [
+            175,
+            100
+          ],
+          "first_ticks": 761,
+          "hooks": [
+            "(17, 28)",
+            "(18, 28)"
+          ],
+          "hp_before_fixture": [
+            105.0,
+            105.0
+          ],
+          "stuns": [
+            2.2,
+            2.0,
+            2.0
+          ],
+          "transfer_ticks": 852
+        },
+        "hook_line": {
+          "distance": [
+            132,
+            132
+          ],
+          "first_loot": [
+            140,
+            80
+          ],
+          "first_ticks": 826,
+          "hooks": [
+            "(25, 20)",
+            "(25, 22)"
+          ],
+          "hp_before_fixture": [
+            105.0,
+            105.0
+          ],
+          "stuns": [
+            2.2,
+            2.0,
+            2.0
+          ],
+          "transfer_ticks": 917
+        },
+        "pincer": {
+          "distance": [
+            202,
+            607
+          ],
+          "first_loot": [
+            140,
+            80
+          ],
+          "first_ticks": 215,
+          "hooks": [
+            "(23, 23)",
+            "(23, 39)"
+          ],
+          "hp_before_fixture": [
+            105.0,
+            105.0
+          ],
+          "stuns": [
+            2.2,
+            3.0,
+            3.0
+          ],
+          "transfer_ticks": 813
+        },
+        "reserve_hooks": {
+          "distance": [
+            385,
+            435
+          ],
+          "first_loot": [
+            140,
+            80
+          ],
+          "first_ticks": 397,
+          "hooks": [
+            "(21, 30)",
+            "(21, 32)"
+          ],
+          "hp_before_fixture": [
+            105.0,
+            105.0
+          ],
+          "stuns": [
+            2.2,
+            2.0,
+            2.0
+          ],
+          "transfer_ticks": 462
+        }
+      }
+    },
+    {
+      "source": "front34",
+      "case": "zh_CN_dm_assault",
+      "checks": 6,
+      "passed": true,
+      "report_sha256": "2fd4be733b2b48edf439f56f728cb8d57f95f885cf67ed398c5b463f6b05427e",
+      "log_sha256": "d80430a918d51cfce074f71f2bef39fd36126804f54c21522a13b803d2c9abd6",
+      "exit_code": 0,
+      "scope": "automated actual economy and combat; not human fun acceptance",
+      "route": "assault",
+      "metrics": {
+        "ai_trained": 4,
+        "buildings_started": 6,
+        "camp_hp": 1500.0,
+        "comparison": {
+          "event_seconds": {
+            "action:daming_rts:daming_rescue": 210.06666666666,
+            "campaign_tactic:south_gate": 0.0,
+            "daming_early_unlock": 210.06666666666,
+            "daming_gate_breached": 158.799999999996,
+            "daming_gate_opened": 158.799999999996,
+            "daming_lu_safe": 230.466666666659,
+            "daming_post_0": 18.8666666666666,
+            "daming_prison_breached": 202.999999999994,
+            "daming_prisoners_freed": 210.06666666666,
+            "daming_pursuit": 218.999999999993,
+            "daming_shi_safe": 230.999999999992,
+            "daming_victory": 230.999999999992
+          },
+          "event_ticks": {
+            "action:daming_rts:daming_rescue": 3151,
+            "campaign_tactic:south_gate": 0,
+            "daming_early_unlock": 3151,
+            "daming_gate_breached": 2382,
+            "daming_gate_opened": 2382,
+            "daming_lu_safe": 3457,
+            "daming_post_0": 283,
+            "daming_prison_breached": 3045,
+            "daming_prisoners_freed": 3151,
+            "daming_pursuit": 3285,
+            "daming_shi_safe": 3465,
+            "daming_victory": 3465
+          },
+          "final_seconds": 230.999999999992,
+          "final_tick": 3477,
+          "first_changed_actor": "wu_yong",
+          "first_changed_order": 0,
+          "goal_ticks": {
+            "daming_infiltration": [
+              [
+                0,
+                "pending"
+              ],
+              [
+                2382,
+                "missed"
+              ]
+            ],
+            "daming_response": [
+              [
+                0,
+                "pending"
+              ],
+              [
+                3045,
+                "missed"
+              ]
+            ],
+            "daming_signal": [
+              [
+                0,
+                "pending"
+              ],
+              [
+                2382,
+                "missed"
+              ]
+            ]
+          },
+          "leaving_roster": {
+            "barracks": 2,
+            "hall": 1,
+            "house": 4,
+            "liang_dao": 4,
+            "liang_gong": 11,
+            "liang_qiang": 5,
+            "lou_luo": 10,
+            "lu_zhishen": 1,
+            "shi_qian": 1,
+            "siege_cata": 2,
+            "siege_ram": 2,
+            "siege_workshop": 1,
+            "tiger_summon": 2,
+            "wu_song": 1,
+            "wu_yong": 1
+          },
+          "lost_buildings": {},
+          "lost_units": {
+            "liang_dao": 2,
+            "liang_gong": 2
+          },
+          "opening_roster": {
+            "barracks": 1,
+            "chai_jin": 1,
+            "hall": 1,
+            "liang_dao": 2,
+            "liang_gong": 2,
+            "liang_qiang": 2,
+            "lou_luo": 6,
+            "lu_zhishen": 1,
+            "shi_qian": 1,
+            "wu_song": 1,
+            "wu_yong": 1,
+            "yue_he": 1
+          },
+          "physics_ticks_per_second": 60,
+          "time_scale": 4.0
+        },
+        "debrief": [
+          {
+            "source": "本局未举火。"
+          },
+          {
+            "args": [
+              "强攻破门"
+            ],
+            "source": "南门 · %s"
+          },
+          {
+            "args": [
+              "外军强开牢院"
+            ],
+            "source": "牢院 · %s"
+          },
+          {
+            "args": [
+              "闻达沿主街截杀"
+            ],
+            "source": "闻达截杀 · %s"
+          },
+          {
+            "args": [
+              "已脱险",
+              "已脱险"
+            ],
+            "source": "撤离 · 卢俊义 %s · 石秀 %s"
+          }
+        ],
+        "events": [
+          "campaign_tactic:south_gate",
+          "daming_post_0",
+          "daming_gate_breached",
+          "daming_gate_opened",
+          "daming_prison_breached",
+          "action:daming_rts:daming_rescue",
+          "daming_early_unlock",
+          "daming_prisoners_freed",
+          "daming_pursuit",
+          "daming_lu_safe",
+          "daming_shi_safe",
+          "daming_victory"
+        ],
+        "game_seconds": 228.75,
+        "orders": 185,
+        "phase": "extract",
+        "prisoner_hp": [
+          360.0,
+          230.0
+        ],
+        "result": {
+          "contract_version": 2,
+          "core_cleared": true,
+          "core_goal": "守住梁山前营，打开南门与大牢救出卢俊义、石秀，并护送二人撤出南门接应地即可凯旋。",
+          "done_ids": [],
+          "goals": [
+            {
+              "id": "daming_infiltration",
+              "label": "柴进、乐和乔装入牢，时迁按分工举火",
+              "note": "",
+              "reason": "本局已偏离“柴进、乐和乔装入牢，时迁按分工举火”的原著条件",
+              "state": "missed"
+            },
+            {
+              "id": "daming_signal",
+              "label": "翠云火号瘫痪城防，里应外合夺门",
+              "note": "",
+              "reason": "本局已偏离“翠云火号瘫痪城防，里应外合夺门”的原著条件",
+              "state": "missed"
+            },
+            {
+              "id": "daming_response",
+              "label": "鲁智深或武松夺门，牢中内应开枷",
+              "note": "",
+              "reason": "本局已偏离“鲁智深或武松夺门，牢中内应开枷”的原著条件",
+              "state": "missed"
+            }
+          ],
+          "missed_ids": [
+            "daming_infiltration",
+            "daming_signal",
+            "daming_response"
+          ],
+          "pending_ids": [],
+          "story_complete": false,
+          "story_done": 0,
+          "story_total": 3
+        },
+        "seed": 5088120,
+        "skill_orders": 39,
+        "spy_phase": "outside",
+        "support": "south_gate",
+        "units_queued": 28,
+        "units_queued_by_key": {
+          "liang_dao": 5,
+          "liang_gong": 12,
+          "liang_qiang": 3,
+          "lou_luo": 4,
+          "siege_cata": 2,
+          "siege_ram": 2
+        }
+      }
+    },
+    {
+      "source": "front36",
+      "case": "zh_CN_lhm_defend",
+      "checks": 6,
+      "passed": true,
+      "report_sha256": "ecd15c650c5030bd32223bfd386c817a2f364f2ba04057c3d2f1f40f522b508c",
+      "log_sha256": "66b6a76cd05ace71015e2933044c0abb2d302b48680681593fa16480d82f5327",
+      "exit_code": 0,
+      "scope": "automated actual economy/combat, not human fun acceptance",
+      "route": "defend",
+      "metrics": {
+        "ai_trained": 23,
+        "buildings_started": 6,
+        "camp_hp": 1500.0,
+        "comparison": {
+          "event_seconds": {
+            "campaign_tactic:hook_line": 0.0,
+            "lhm_all_hook_broken": 146.199999999997,
+            "lhm_break_1": 97.9333333333329,
+            "lhm_break_10": 128.333333333331,
+            "lhm_break_11": 128.333333333331,
+            "lhm_break_12": 146.199999999997,
+            "lhm_break_2": 97.9333333333329,
+            "lhm_break_3": 97.9333333333329,
+            "lhm_break_4": 98.1999999999995,
+            "lhm_break_5": 98.1999999999995,
+            "lhm_break_6": 98.1999999999995,
+            "lhm_break_7": 126.466666666665,
+            "lhm_break_8": 126.466666666665,
+            "lhm_break_9": 126.466666666665,
+            "lhm_first_38": 97.9333333333329,
+            "lhm_first_40": 98.1999999999995,
+            "lhm_first_44": 128.333333333331,
+            "lhm_first_45": 126.466666666665,
+            "lhm_first_46": 146.199999999997,
+            "lhm_han_captured": 55.2666666666677,
+            "lhm_hu_fled": 388.86666666665,
+            "lhm_manor_fallen": 388.599999999983,
+            "lhm_pair_38_39": 97.9333333333329,
+            "lhm_pair_38_41": 97.9333333333329,
+            "lhm_pair_40_42": 98.1999999999995,
+            "lhm_pair_40_43": 98.1999999999995,
+            "lhm_pair_44_47": 128.333333333331,
+            "lhm_pair_45_48": 126.466666666665,
+            "lhm_pair_45_49": 126.466666666665,
+            "lhm_peng_defeated": 280.199999999989,
+            "lhm_victory": 388.86666666665
+          },
+          "event_ticks": {
+            "campaign_tactic:hook_line": 0,
+            "lhm_all_hook_broken": 2193,
+            "lhm_break_1": 1469,
+            "lhm_break_10": 1925,
+            "lhm_break_11": 1925,
+            "lhm_break_12": 2193,
+            "lhm_break_2": 1469,
+            "lhm_break_3": 1469,
+            "lhm_break_4": 1473,
+            "lhm_break_5": 1473,
+            "lhm_break_6": 1473,
+            "lhm_break_7": 1897,
+            "lhm_break_8": 1897,
+            "lhm_break_9": 1897,
+            "lhm_first_38": 1469,
+            "lhm_first_40": 1473,
+            "lhm_first_44": 1925,
+            "lhm_first_45": 1897,
+            "lhm_first_46": 2193,
+            "lhm_han_captured": 829,
+            "lhm_hu_fled": 5833,
+            "lhm_manor_fallen": 5829,
+            "lhm_pair_38_39": 1469,
+            "lhm_pair_38_41": 1469,
+            "lhm_pair_40_42": 1473,
+            "lhm_pair_40_43": 1473,
+            "lhm_pair_44_47": 1925,
+            "lhm_pair_45_48": 1897,
+            "lhm_pair_45_49": 1897,
+            "lhm_peng_defeated": 4203,
+            "lhm_victory": 5833
+          },
+          "final_seconds": 388.86666666665,
+          "final_tick": 5833,
+          "first_changed_actor": "song_jiang",
+          "first_changed_order": 0,
+          "goal_ticks": {
+            "lhm_han": [
+              [
+                0,
+                "pending"
+              ],
+              [
+                5833,
+                "done"
+              ]
+            ],
+            "lhm_hooks": [
+              [
+                0,
+                "pending"
+              ],
+              [
+                5833,
+                "done"
+              ]
+            ],
+            "lhm_hu": [
+              [
+                0,
+                "pending"
+              ],
+              [
+                5833,
+                "done"
+              ]
+            ],
+            "lhm_training": [
+              [
+                0,
+                "pending"
+              ],
+              [
+                5833,
+                "missed"
+              ]
+            ]
+          },
+          "leaving_roster": {
+            "barracks": 2,
+            "hall": 1,
+            "house": 4,
+            "liang_dao": 2,
+            "liang_gong": 3,
+            "lou_luo": 10,
+            "siege_cata": 2,
+            "siege_ram": 1,
+            "siege_workshop": 1,
+            "song_jiang": 1
+          },
+          "lost_buildings": {},
+          "lost_units": {
+            "gou_lian": 9,
+            "liang_dao": 9,
+            "liang_gong": 16,
+            "liang_qiang": 9,
+            "siege_cata": 2,
+            "siege_ram": 3,
+            "xu_ning": 1
+          },
+          "opening_roster": {
+            "barracks": 1,
+            "gou_lian": 2,
+            "hall": 1,
+            "liang_dao": 1,
+            "liang_gong": 2,
+            "liang_qiang": 1,
+            "lou_luo": 6,
+            "song_jiang": 1,
+            "xu_ning": 1
+          },
+          "physics_ticks_per_second": 60,
+          "time_scale": 4.0
+        },
+        "debrief": [
+          {
+            "source": "呼延灼骑踢雪乌骓败走青州！"
+          },
+          {
+            "args": [
+              "北路",
+              0,
+              "已出击"
+            ],
+            "source": "%s · 余 %d 骑 · %s · 辎重营仍在"
+          },
+          {
+            "args": [
+              "南路",
+              0,
+              "已出击"
+            ],
+            "source": "%s · 余 %d 骑 · %s · 辎重营仍在"
+          },
+          {
+            "args": [
+              12,
+              "韩滔已生擒"
+            ],
+            "source": "钩镰破链 %d/12 · %s"
+          }
+        ],
+        "events": [
+          "campaign_tactic:hook_line",
+          "lhm_han_captured",
+          "lhm_first_38",
+          "lhm_break_1",
+          "lhm_pair_38_39",
+          "lhm_break_2",
+          "lhm_pair_38_41",
+          "lhm_break_3",
+          "lhm_first_40",
+          "lhm_break_4",
+          "lhm_pair_40_43",
+          "lhm_break_5",
+          "lhm_pair_40_42",
+          "lhm_break_6",
+          "lhm_first_45",
+          "lhm_break_7",
+          "lhm_pair_45_49",
+          "lhm_break_8",
+          "lhm_pair_45_48",
+          "lhm_break_9",
+          "lhm_first_44",
+          "lhm_break_10",
+          "lhm_pair_44_47",
+          "lhm_break_11",
+          "lhm_first_46",
+          "lhm_break_12",
+          "lhm_all_hook_broken",
+          "lhm_peng_defeated",
+          "lhm_manor_fallen",
+          "lhm_hu_fled",
+          "lhm_victory"
+        ],
+        "game_seconds": 383.75,
+        "hook_broken": 12,
+        "orders": 336,
+        "result": {
+          "contract_version": 2,
+          "core_cleared": true,
+          "core_goal": "守住梁山中军与宋江，以钩镰枪破除十二骑连环马并正面摧毁呼延灼官军大营。",
+          "done_ids": [
+            "lhm_hooks",
+            "lhm_han",
+            "lhm_hu"
+          ],
+          "goals": [
+            {
+              "id": "lhm_training",
+              "label": "教场演练：徐宁与钩镰手合击制服演练骑（获全军破阵强化）",
+              "note": "",
+              "reason": "本局未完成",
+              "state": "missed"
+            },
+            {
+              "id": "lhm_hooks",
+              "label": "十二骑均先由钩镰枪破链翻马",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            },
+            {
+              "id": "lhm_han",
+              "label": "生擒百胜将韩滔",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            },
+            {
+              "id": "lhm_hu",
+              "label": "呼延灼败走青州",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            }
+          ],
+          "missed_ids": [
+            "lhm_training"
+          ],
+          "pending_ids": [],
+          "story_complete": false,
+          "story_done": 3,
+          "story_total": 4
+        },
+        "riders_defeated": 12,
+        "seed": 5088120,
+        "skill_orders": 20,
+        "song_hp": 330.0,
+        "support": "hook_line",
+        "units_queued": 57,
+        "units_queued_by_key": {
+          "gou_lian": 7,
+          "liang_dao": 11,
+          "liang_gong": 17,
+          "liang_qiang": 9,
+          "lou_luo": 4,
+          "siege_cata": 5,
+          "siege_ram": 4
+        }
+      }
+    },
+    {
+      "source": "front37",
+      "case": "zh_CN_lhm_raid",
+      "checks": 7,
+      "passed": true,
+      "report_sha256": "c7422cb32ab89d2c78ef14ec2c75cd0cd02ee78e3d503a0512f7f4de61461da6",
+      "log_sha256": "babdcb4958548cc3c358043b6e66367fc3810a7f021519257392fcac4882bef3",
+      "exit_code": 0,
+      "scope": "automated actual economy/combat, not human fun acceptance",
+      "route": "raid",
+      "metrics": {
+        "ai_trained": 8,
+        "buildings_started": 7,
+        "camp_hp": 744.0,
+        "comparison": {
+          "event_seconds": {
+            "campaign_tactic:flank_supply": 0.0,
+            "campaign_tactic_spent": 54.5333333333344,
+            "lhm_all_hook_broken": 174.999999999995,
+            "lhm_break_1": 114.733333333332,
+            "lhm_break_10": 174.199999999995,
+            "lhm_break_11": 174.999999999995,
+            "lhm_break_12": 174.999999999995,
+            "lhm_break_2": 114.733333333332,
+            "lhm_break_3": 153.13333333333,
+            "lhm_break_4": 153.13333333333,
+            "lhm_break_5": 157.666666666663,
+            "lhm_break_6": 157.666666666663,
+            "lhm_break_7": 173.666666666662,
+            "lhm_break_8": 174.199999999995,
+            "lhm_break_9": 174.199999999995,
+            "lhm_first_38": 157.666666666663,
+            "lhm_first_39": 114.733333333332,
+            "lhm_first_42": 153.13333333333,
+            "lhm_first_44": 174.199999999995,
+            "lhm_first_45": 173.666666666662,
+            "lhm_first_46": 174.999999999995,
+            "lhm_han_captured": 90.2666666666667,
+            "lhm_hu_fled": 388.06666666665,
+            "lhm_manor_fallen": 387.86666666665,
+            "lhm_pair_38_40": 157.666666666663,
+            "lhm_pair_39_41": 114.733333333332,
+            "lhm_pair_42_43": 153.13333333333,
+            "lhm_pair_44_47": 174.199999999995,
+            "lhm_pair_44_48": 174.199999999995,
+            "lhm_pair_46_49": 174.999999999995,
+            "lhm_peng_defeated": 298.933333333322,
+            "lhm_supply_0": 54.5333333333344,
+            "lhm_supply_1": 207.333333333327,
+            "lhm_victory": 388.06666666665
+          },
+          "event_ticks": {
+            "campaign_tactic:flank_supply": 0,
+            "campaign_tactic_spent": 818,
+            "lhm_all_hook_broken": 2625,
+            "lhm_break_1": 1721,
+            "lhm_break_10": 2613,
+            "lhm_break_11": 2625,
+            "lhm_break_12": 2625,
+            "lhm_break_2": 1721,
+            "lhm_break_3": 2297,
+            "lhm_break_4": 2297,
+            "lhm_break_5": 2365,
+            "lhm_break_6": 2365,
+            "lhm_break_7": 2605,
+            "lhm_break_8": 2613,
+            "lhm_break_9": 2613,
+            "lhm_first_38": 2365,
+            "lhm_first_39": 1721,
+            "lhm_first_42": 2297,
+            "lhm_first_44": 2613,
+            "lhm_first_45": 2605,
+            "lhm_first_46": 2625,
+            "lhm_han_captured": 1354,
+            "lhm_hu_fled": 5821,
+            "lhm_manor_fallen": 5818,
+            "lhm_pair_38_40": 2365,
+            "lhm_pair_39_41": 1721,
+            "lhm_pair_42_43": 2297,
+            "lhm_pair_44_47": 2613,
+            "lhm_pair_44_48": 2613,
+            "lhm_pair_46_49": 2625,
+            "lhm_peng_defeated": 4484,
+            "lhm_supply_0": 818,
+            "lhm_supply_1": 3110,
+            "lhm_victory": 5821
+          },
+          "final_seconds": 388.06666666665,
+          "final_tick": 5833,
+          "first_changed_actor": "song_jiang",
+          "first_changed_order": 0,
+          "goal_ticks": {
+            "lhm_han": [
+              [
+                0,
+                "pending"
+              ],
+              [
+                5821,
+                "done"
+              ]
+            ],
+            "lhm_hooks": [
+              [
+                0,
+                "pending"
+              ],
+              [
+                5821,
+                "done"
+              ]
+            ],
+            "lhm_hu": [
+              [
+                0,
+                "pending"
+              ],
+              [
+                5821,
+                "done"
+              ]
+            ],
+            "lhm_training": [
+              [
+                0,
+                "pending"
+              ],
+              [
+                5821,
+                "missed"
+              ]
+            ]
+          },
+          "leaving_roster": {
+            "barracks": 2,
+            "hall": 1,
+            "house": 4,
+            "liang_dao": 2,
+            "liang_gong": 3,
+            "liang_qiang": 1,
+            "lou_luo": 10,
+            "siege_cata": 3,
+            "siege_ram": 2,
+            "siege_workshop": 1,
+            "song_jiang": 1
+          },
+          "lost_buildings": {
+            "siege_workshop": 1
+          },
+          "lost_units": {
+            "gou_lian": 11,
+            "liang_dao": 8,
+            "liang_gong": 18,
+            "liang_qiang": 6,
+            "lou_luo": 4,
+            "siege_ram": 1,
+            "xu_ning": 1
+          },
+          "opening_roster": {
+            "barracks": 1,
+            "gou_lian": 2,
+            "hall": 1,
+            "liang_dao": 1,
+            "liang_gong": 2,
+            "liang_qiang": 1,
+            "lou_luo": 6,
+            "song_jiang": 1,
+            "xu_ning": 1
+          },
+          "physics_ticks_per_second": 60,
+          "time_scale": 4.0
+        },
+        "debrief": [
+          {
+            "source": "先断辎重，首座辎重营多缴获35金、20木。"
+          },
+          {
+            "source": "呼延灼骑踢雪乌骓败走青州！"
+          },
+          {
+            "args": [
+              "北路",
+              0,
+              "已出击"
+            ],
+            "source": "%s · 余 %d 骑 · %s · 辎重已缴获(+140金/+80木)"
+          },
+          {
+            "args": [
+              "南路",
+              0,
+              "已出击"
+            ],
+            "source": "%s · 余 %d 骑 · %s · 辎重已缴获(+140金/+80木)"
+          },
+          {
+            "args": [
+              12,
+              "韩滔已生擒"
+            ],
+            "source": "钩镰破链 %d/12 · %s"
+          }
+        ],
+        "events": [
+          "campaign_tactic:flank_supply",
+          "lhm_supply_0",
+          "campaign_tactic_spent",
+          "lhm_han_captured",
+          "lhm_first_39",
+          "lhm_break_1",
+          "lhm_pair_39_41",
+          "lhm_break_2",
+          "lhm_first_42",
+          "lhm_break_3",
+          "lhm_pair_42_43",
+          "lhm_break_4",
+          "lhm_first_38",
+          "lhm_break_5",
+          "lhm_pair_38_40",
+          "lhm_break_6",
+          "lhm_first_45",
+          "lhm_break_7",
+          "lhm_first_44",
+          "lhm_break_8",
+          "lhm_pair_44_47",
+          "lhm_break_9",
+          "lhm_pair_44_48",
+          "lhm_break_10",
+          "lhm_first_46",
+          "lhm_break_11",
+          "lhm_pair_46_49",
+          "lhm_break_12",
+          "lhm_all_hook_broken",
+          "lhm_supply_1",
+          "lhm_peng_defeated",
+          "lhm_manor_fallen",
+          "lhm_hu_fled",
+          "lhm_victory"
+        ],
+        "game_seconds": 383.75,
+        "hook_broken": 12,
+        "orders": 322,
+        "result": {
+          "contract_version": 2,
+          "core_cleared": true,
+          "core_goal": "守住梁山中军与宋江，以钩镰枪破除十二骑连环马并正面摧毁呼延灼官军大营。",
+          "done_ids": [
+            "lhm_hooks",
+            "lhm_han",
+            "lhm_hu"
+          ],
+          "goals": [
+            {
+              "id": "lhm_training",
+              "label": "教场演练：徐宁与钩镰手合击制服演练骑（获全军破阵强化）",
+              "note": "",
+              "reason": "本局未完成",
+              "state": "missed"
+            },
+            {
+              "id": "lhm_hooks",
+              "label": "十二骑均先由钩镰枪破链翻马",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            },
+            {
+              "id": "lhm_han",
+              "label": "生擒百胜将韩滔",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            },
+            {
+              "id": "lhm_hu",
+              "label": "呼延灼败走青州",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            }
+          ],
+          "missed_ids": [
+            "lhm_training"
+          ],
+          "pending_ids": [],
+          "story_complete": false,
+          "story_done": 3,
+          "story_total": 4
+        },
+        "riders_defeated": 12,
+        "seed": 5088120,
+        "skill_orders": 30,
+        "song_hp": 330.0,
+        "support": "flank_supply",
+        "units_queued": 59,
+        "units_queued_by_key": {
+          "gou_lian": 9,
+          "liang_dao": 9,
+          "liang_gong": 20,
+          "liang_qiang": 7,
+          "lou_luo": 8,
+          "siege_cata": 3,
+          "siege_ram": 3
+        }
+      }
+    },
+    {
+      "source": "front37",
+      "case": "zh_CN_dm_orders",
+      "checks": 84,
+      "passed": true,
+      "report_sha256": "b4a88b43612a2de0eef1779cfdf6411a8f77182c680a12f5015f1482e198309b",
+      "log_sha256": "eb850e89eafdabd13ecafc6b5df2a52c3f04eda8ebae45759af00f6e2e9e86df",
+      "exit_code": 0,
+      "scope": "Action, damage, timing and placement fixtures with unlocked tactics, no live completion inferred",
+      "metrics": {
+        "lu_escort": {
+          "debrief": [
+            {
+              "source": "时迁点燃翠云楼，箭楼一度停射。"
+            },
+            {
+              "args": [
+                "火号接应夺门"
+              ],
+              "source": "南门 · %s"
+            },
+            {
+              "args": [
+                "乔装受验入牢"
+              ],
+              "source": "牢院 · %s"
+            },
+            {
+              "args": [
+                "未出动"
+              ],
+              "source": "闻达截杀 · %s"
+            },
+            {
+              "args": [
+                "已脱险",
+                "已脱险"
+              ],
+              "source": "撤离 · 卢俊义 %s · 石秀 %s"
+            }
+          ],
+          "done": [
+            "daming_infiltration",
+            "daming_signal",
+            "daming_response"
+          ],
+          "monk": "(28, 49)",
+          "scout": "(46, 29)",
+          "swords": [
+            "(27, 51)",
+            "(28, 51)"
+          ],
+          "wu": "(32, 52)"
+        },
+        "shi_scout": {
+          "covered_1_75": true,
+          "debrief": [
+            {
+              "source": "时迁点燃翠云楼，箭楼一度停射。"
+            },
+            {
+              "args": [
+                "强攻破门"
+              ],
+              "source": "南门 · %s"
+            },
+            {
+              "args": [
+                "乔装受验入牢"
+              ],
+              "source": "牢院 · %s"
+            },
+            {
+              "args": [
+                "未出动"
+              ],
+              "source": "闻达截杀 · %s"
+            },
+            {
+              "args": [
+                "已脱险",
+                "已脱险"
+              ],
+              "source": "撤离 · 卢俊义 %s · 石秀 %s"
+            }
+          ],
+          "done": [],
+          "monk": "(28, 52)",
+          "scout": "(42, 27)",
+          "swords": [
+            "(27, 51)",
+            "(28, 51)"
+          ],
+          "wu": "(32, 52)"
+        },
+        "south_gate": {
+          "covered_1_75": false,
+          "debrief": [
+            {
+              "source": "本局未举火。"
+            },
+            {
+              "args": [
+                "强攻破门"
+              ],
+              "source": "南门 · %s"
+            },
+            {
+              "args": [
+                "外军强开牢院"
+              ],
+              "source": "牢院 · %s"
+            },
+            {
+              "args": [
+                "未出动"
+              ],
+              "source": "闻达截杀 · %s"
+            },
+            {
+              "args": [
+                "已脱险",
+                "已脱险"
+              ],
+              "source": "撤离 · 卢俊义 %s · 石秀 %s"
+            }
+          ],
+          "done": [],
+          "monk": "(28, 52)",
+          "scout": "(46, 29)",
+          "swords": [
+            "(29, 46)",
+            "(31, 46)"
+          ],
+          "wu": "(32, 52)"
+        },
+        "wu_advance": {
+          "monk": "(28, 52)",
+          "scout": "(46, 29)",
+          "speed_left": 5.55,
+          "swords": [
+            "(27, 51)",
+            "(28, 51)"
+          ],
+          "wu": "(31, 48)"
+        },
+        "wu_intercept": {
+          "debrief": [
+            {
+              "source": "时迁点燃翠云楼，箭楼一度停射。"
+            },
+            {
+              "args": [
+                "火号接应夺门"
+              ],
+              "source": "南门 · %s"
+            },
+            {
+              "args": [
+                "乔装受验入牢"
+              ],
+              "source": "牢院 · %s"
+            },
+            {
+              "args": [
+                "闻达沿主街截杀"
+              ],
+              "source": "闻达截杀 · %s"
+            },
+            {
+              "args": [
+                "已脱险",
+                "已脱险"
+              ],
+              "source": "撤离 · 卢俊义 %s · 石秀 %s"
+            }
+          ],
+          "done": [
+            "daming_infiltration",
+            "daming_signal",
+            "daming_response"
+          ],
+          "monk": "(28, 52)",
+          "scout": "(46, 29)",
+          "swords": [
+            "(27, 51)",
+            "(28, 51)"
+          ],
+          "wu": "(35, 48)"
+        }
+      }
+    },
+    {
+      "source": "front39",
+      "case": "zh_CN_dm_signal",
+      "checks": 8,
+      "passed": true,
+      "report_sha256": "43b6426e5f602d8e2d2d148b41a6d11d55306ae0c803d4da657328fea1c45011",
+      "log_sha256": "5430cbb384e5775840204e443a9fd285a7ee176af9df20988e3b2b800c98110c",
+      "exit_code": 0,
+      "scope": "automated actual economy and combat; not human fun acceptance",
+      "route": "signal",
+      "metrics": {
+        "ai_trained": 0,
+        "buildings_started": 3,
+        "camp_hp": 1500.0,
+        "comparison": {
+          "event_seconds": {
+            "action:daming_rts:daming_admit": 6.66666666666666,
+            "action:daming_rts:daming_fire": 21.5333333333333,
+            "action:daming_rts:daming_gate": 32.2666666666666,
+            "action:daming_rts:daming_rescue": 43.0666666666671,
+            "campaign_tactic:south_gate": 0.0,
+            "daming_fire_lit": 21.5333333333333,
+            "daming_gate_opened": 32.2666666666666,
+            "daming_inner_ready": 21.5333333333333,
+            "daming_inner_unlock": 43.0666666666671,
+            "daming_lu_safe": 68.0666666666679,
+            "daming_post_0": 18.8666666666666,
+            "daming_prison_admitted": 6.66666666666666,
+            "daming_prisoners_freed": 43.0666666666671,
+            "daming_pursuit": 52.0666666666676,
+            "daming_response_arrived": 32.2666666666666,
+            "daming_shi_safe": 66.7333333333347,
+            "daming_victory": 68.0666666666679,
+            "daming_waiting": 11.5333333333333
+          },
+          "event_ticks": {
+            "action:daming_rts:daming_admit": 100,
+            "action:daming_rts:daming_fire": 323,
+            "action:daming_rts:daming_gate": 484,
+            "action:daming_rts:daming_rescue": 646,
+            "campaign_tactic:south_gate": 0,
+            "daming_fire_lit": 323,
+            "daming_gate_opened": 484,
+            "daming_inner_ready": 323,
+            "daming_inner_unlock": 646,
+            "daming_lu_safe": 1021,
+            "daming_post_0": 283,
+            "daming_prison_admitted": 100,
+            "daming_prisoners_freed": 646,
+            "daming_pursuit": 781,
+            "daming_response_arrived": 484,
+            "daming_shi_safe": 1001,
+            "daming_victory": 1021,
+            "daming_waiting": 173
+          },
+          "final_seconds": 68.0666666666679,
+          "final_tick": 1026,
+          "first_changed_actor": "wu_yong",
+          "first_changed_order": 0,
+          "goal_ticks": {
+            "daming_infiltration": [
+              [
+                0,
+                "pending"
+              ],
+              [
+                1021,
+                "done"
+              ]
+            ],
+            "daming_response": [
+              [
+                0,
+                "pending"
+              ],
+              [
+                1021,
+                "done"
+              ]
+            ],
+            "daming_signal": [
+              [
+                0,
+                "pending"
+              ],
+              [
+                1021,
+                "done"
+              ]
+            ]
+          },
+          "leaving_roster": {
+            "barracks": 2,
+            "chai_jin": 1,
+            "hall": 1,
+            "house": 1,
+            "liang_gong": 4,
+            "liang_qiang": 1,
+            "lou_luo": 10,
+            "siege_workshop": 1,
+            "tiger_summon": 2,
+            "wu_song": 1,
+            "wu_yong": 1,
+            "yue_he": 1
+          },
+          "lost_buildings": {},
+          "lost_units": {
+            "liang_dao": 2,
+            "liang_gong": 2,
+            "liang_qiang": 1,
+            "lu_zhishen": 1
+          },
+          "opening_roster": {
+            "barracks": 1,
+            "chai_jin": 1,
+            "hall": 1,
+            "liang_dao": 2,
+            "liang_gong": 2,
+            "liang_qiang": 2,
+            "lou_luo": 6,
+            "lu_zhishen": 1,
+            "shi_qian": 1,
+            "wu_song": 1,
+            "wu_yong": 1,
+            "yue_he": 1
+          },
+          "physics_ticks_per_second": 60,
+          "time_scale": 4.0
+        },
+        "debrief": [
+          {
+            "source": "时迁点燃翠云楼，箭楼一度停射。"
+          },
+          {
+            "args": [
+              "火号接应夺门"
+            ],
+            "source": "南门 · %s"
+          },
+          {
+            "args": [
+              "乔装受验入牢"
+            ],
+            "source": "牢院 · %s"
+          },
+          {
+            "args": [
+              "闻达沿主街截杀"
+            ],
+            "source": "闻达截杀 · %s"
+          },
+          {
+            "args": [
+              "已脱险",
+              "已脱险"
+            ],
+            "source": "撤离 · 卢俊义 %s · 石秀 %s"
+          }
+        ],
+        "events": [
+          "campaign_tactic:south_gate",
+          "action:daming_rts:daming_admit",
+          "daming_prison_admitted",
+          "daming_waiting",
+          "daming_post_0",
+          "action:daming_rts:daming_fire",
+          "daming_inner_ready",
+          "daming_fire_lit",
+          "action:daming_rts:daming_gate",
+          "daming_response_arrived",
+          "daming_gate_opened",
+          "action:daming_rts:daming_rescue",
+          "daming_inner_unlock",
+          "daming_prisoners_freed",
+          "daming_pursuit",
+          "daming_shi_safe",
+          "daming_lu_safe",
+          "daming_victory"
+        ],
+        "game_seconds": 67.5,
+        "orders": 93,
+        "phase": "extract",
+        "prisoner_hp": [
+          360.0,
+          71.4
+        ],
+        "result": {
+          "contract_version": 2,
+          "core_cleared": true,
+          "core_goal": "守住梁山前营，打开南门与大牢救出卢俊义、石秀，并护送二人撤出南门接应地即可凯旋。",
+          "done_ids": [
+            "daming_infiltration",
+            "daming_signal",
+            "daming_response"
+          ],
+          "goals": [
+            {
+              "id": "daming_infiltration",
+              "label": "柴进、乐和乔装入牢，时迁按分工举火",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            },
+            {
+              "id": "daming_signal",
+              "label": "翠云火号瘫痪城防，里应外合夺门",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            },
+            {
+              "id": "daming_response",
+              "label": "鲁智深或武松夺门，牢中内应开枷",
+              "note": "",
+              "reason": "",
+              "state": "done"
+            }
+          ],
+          "missed_ids": [],
+          "pending_ids": [],
+          "story_complete": true,
+          "story_done": 3,
+          "story_total": 3
+        },
+        "seed": 5088120,
+        "skill_orders": 22,
+        "spy_phase": "ready",
+        "support": "south_gate",
+        "units_queued": 9,
+        "units_queued_by_key": {
+          "liang_gong": 4,
+          "lou_luo": 4,
+          "siege_cata": 1
+        }
+      }
+    },
+    {
+      "source": "front33",
+      "case": "hooks_north/zh_CN_seed",
+      "checks": 24,
+      "passed": true,
+      "report_sha256": "e2409237d618d9528f435197264cebb5ad0681c9408ad6907edbc8f6d68354fb",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "9ec92849da81c2041b5ba52ef895e12f796b93654f8322818d2108c2e92bf241",
+        "flag.png": "5738d1481363eb64545b902756ad581b8d6d1f1734d564576be3ad6a0109b150"
+      }
+    },
+    {
+      "source": "front33",
+      "case": "hooks_north/zh_CN_resume_verify",
+      "checks": 16,
+      "passed": true,
+      "report_sha256": "1c31a695eb459d23089a72ecfba952953633bdf75709b47e2a35fda27702aeb8",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "f26e3b26f8e980534af75e1d5e7428e6a766376145920effeca8f8306c4862a5"
+      },
+      "identical_states": true,
+      "units": 62,
+      "active_protection": [
+        [
+          1.12,
+          0.7000000000000001
+        ],
+        [
+          1.12,
+          0.7000000000000001
+        ],
+        [
+          1.12,
+          0.7000000000000001
+        ],
+        [
+          1.12,
+          0.7000000000000001
+        ],
+        [
+          1.12,
+          0.7000000000000001
+        ],
+        [
+          1.12,
+          0.7000000000000001
+        ],
+        [
+          1.12,
+          0.7000000000000001
+        ],
+        [
+          1.12,
+          0.7000000000000001
+        ],
+        [
+          1.12,
+          0.7000000000000001
+        ]
+      ],
+      "events": [
+        "campaign_tactic:pincer",
+        "campaign_tactic_spent",
+        "lhm_break_1",
+        "lhm_break_2",
+        "lhm_break_3",
+        "lhm_first_38",
+        "lhm_flanks_closed",
+        "lhm_pair_38_39",
+        "lhm_pair_38_41"
+      ],
+      "encounter": [
+        0.9333333333333346,
+        0,
+        3,
+        false,
+        [
+          {
+            "sent": true,
+            "time": 90.0,
+            "warned": true
+          },
+          {
+            "sent": false,
+            "time": 155.0,
+            "warned": false
+          }
+        ],
+        [
+          [
+            "broken",
+            2.0166666666666675
+          ],
+          [
+            "broken",
+            2.8166666666666673
+          ],
+          [
+            "charging",
+            0.0
+          ],
+          [
+            "broken",
+            2.8166666666666673
+          ],
+          [
+            "charging",
+            0.0
+          ],
+          [
+            "charging",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ]
+        ]
+      ],
+      "tick": 67,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "lhm_training",
+          "pending"
+        ],
+        [
+          "lhm_hooks",
+          "pending"
+        ],
+        [
+          "lhm_han",
+          "pending"
+        ],
+        [
+          "lhm_hu",
+          "pending"
+        ]
+      ],
+      "stage": "lhm_rts",
+      "active_timers": [
+        [
+          "38",
+          "lian_huan_ma",
+          [
+            0.0,
+            0.0,
+            4.317,
+            0.5
+          ]
+        ],
+        [
+          "39",
+          "lian_huan_ma",
+          [
+            0.0,
+            0.0,
+            3.817,
+            0.5
+          ]
+        ],
+        [
+          "41",
+          "lian_huan_ma",
+          [
+            0.0,
+            0.0,
+            3.817,
+            0.5
+          ]
+        ]
+      ]
+    },
+    {
+      "source": "front33",
+      "case": "hooks_south/zh_CN_seed",
+      "checks": 23,
+      "passed": true,
+      "report_sha256": "ab043c349c1dc0fba783f4acb9d505049e17325751a52aa2ac8a82cc1416bcfa",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "714fd6d64354532a978e2fe9f2d9d7dcfd81a9570846dbd1d024e0052720501a"
+      }
+    },
+    {
+      "source": "front33",
+      "case": "hooks_south/zh_CN_resume_verify",
+      "checks": 16,
+      "passed": true,
+      "report_sha256": "9e243eac9b3a03ec5d4149aa011b1da216052cf1c36b6dd03d59accb3c8447b5",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "f56a3e044d85bdc4b50b1097606fe821b7e59144652a33f3a2251bdaa2830aab"
+      },
+      "identical_states": true,
+      "units": 62,
+      "active_protection": [
+        [
+          1.22,
+          0.7000000000000001
+        ],
+        [
+          1.22,
+          0.7000000000000001
+        ],
+        [
+          1.22,
+          0.7000000000000001
+        ],
+        [
+          1.22,
+          0.7000000000000001
+        ],
+        [
+          1.22,
+          0.7000000000000001
+        ],
+        [
+          1.22,
+          0.7000000000000001
+        ],
+        [
+          1.22,
+          0.7000000000000001
+        ],
+        [
+          1.22,
+          0.7000000000000001
+        ],
+        [
+          1.22,
+          0.7000000000000001
+        ],
+        [
+          1.22,
+          0.7000000000000001
+        ],
+        [
+          1.22,
+          0.7000000000000001
+        ],
+        [
+          1.22,
+          0.7000000000000001
+        ]
+      ],
+      "events": [
+        "campaign_tactic:reserve_hooks",
+        "campaign_tactic_spent",
+        "lhm_reserve_11",
+        "lhm_reserve_12"
+      ],
+      "encounter": [
+        0.5666666666666668,
+        0,
+        0,
+        false,
+        [
+          {
+            "sent": false,
+            "time": 90.0,
+            "warned": false
+          },
+          {
+            "sent": false,
+            "time": 155.0,
+            "warned": false
+          }
+        ],
+        [
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ]
+        ]
+      ],
+      "tick": 45,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "lhm_training",
+          "pending"
+        ],
+        [
+          "lhm_hooks",
+          "pending"
+        ],
+        [
+          "lhm_han",
+          "pending"
+        ],
+        [
+          "lhm_hu",
+          "pending"
+        ]
+      ],
+      "stage": "lhm_rts",
+      "active_timers": [
+        [
+          "11",
+          "gou_lian",
+          [
+            7.9670000000000005,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "12",
+          "gou_lian",
+          [
+            7.9670000000000005,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ]
+      ]
+    },
+    {
+      "source": "front33",
+      "case": "city_fire/zh_CN_seed",
+      "checks": 24,
+      "passed": true,
+      "report_sha256": "e6df3a5c289dd39695f4a34127a1426c01bebbf1976dae31181a87242476f370",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "5b2c4c0e626e7e4036ced669d1564e9b7b62493c2bedd35f9995b5148bea3a6c"
+      }
+    },
+    {
+      "source": "front33",
+      "case": "city_fire/zh_CN_resume_verify",
+      "checks": 15,
+      "passed": true,
+      "report_sha256": "1bc95153902a6c3bb0f53f5af072788589ad9e5918b48020c3bb162a7503a881",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "406a39ed3a2690fac9edc1cdb830b928d2b8548e21182204609c4cd9feab7942"
+      },
+      "identical_states": true,
+      "units": 70,
+      "active_protection": [],
+      "events": [
+        "campaign_tactic:south_gate",
+        "daming_fire_lit",
+        "daming_inner_ready",
+        "daming_prison_admitted"
+      ],
+      "encounter": [
+        2.5666666666666624,
+        true,
+        true,
+        false,
+        false,
+        27.966666666666782,
+        57.96666666666678,
+        false,
+        9.0,
+        false,
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "tick": 166,
+      "rng_calls": "6",
+      "goals": [
+        [
+          "daming_infiltration",
+          "pending"
+        ],
+        [
+          "daming_signal",
+          "pending"
+        ],
+        [
+          "daming_response",
+          "pending"
+        ]
+      ],
+      "stage": "daming_rts",
+      "active_timers": [
+        [
+          "27",
+          "chai_jin",
+          [
+            0.0,
+            99996.23300000001,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "28",
+          "yue_he",
+          [
+            0.0,
+            99996.23300000001,
+            0.0,
+            0.0
+          ]
+        ]
+      ]
+    },
+    {
+      "source": "front33",
+      "case": "city_escape/zh_CN_seed",
+      "checks": 25,
+      "passed": true,
+      "report_sha256": "1ada54cac7793c8c8341708a1c451e2d1361ebcdaf22b38a8dbd5efbd67b0375",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "b4e6965b57008913a747f8d7c7a7f096b892296f5150eb5d2634bae913e982de"
+      }
+    },
+    {
+      "source": "front33",
+      "case": "city_escape/zh_CN_resume_verify",
+      "checks": 15,
+      "passed": true,
+      "report_sha256": "162e9b8a0b01f4b24fe026babba47ea33828eae8787da7da6eb082949e0b841b",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "0d806b496b4f34e6a8438558d178161f30dd70ca298f63d8dcba4a3d8db7b33c"
+      },
+      "identical_states": true,
+      "units": 70,
+      "active_protection": [
+        [
+          5.97,
+          0.3
+        ],
+        [
+          5.97,
+          0.3
+        ]
+      ],
+      "events": [
+        "campaign_tactic:lu_escort",
+        "campaign_tactic_spent",
+        "daming_fire_lit",
+        "daming_gate_opened",
+        "daming_inner_ready",
+        "daming_inner_unlock",
+        "daming_prison_admitted",
+        "daming_prisoners_freed",
+        "daming_response_arrived"
+      ],
+      "encounter": [
+        0.5666666666666668,
+        true,
+        true,
+        true,
+        true,
+        29.96666666666667,
+        59.96666666666667,
+        true,
+        8.733333333333334,
+        false,
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "tick": 45,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "daming_infiltration",
+          "pending"
+        ],
+        [
+          "daming_signal",
+          "pending"
+        ],
+        [
+          "daming_response",
+          "pending"
+        ]
+      ],
+      "stage": "daming_rts",
+      "active_timers": [
+        [
+          "27",
+          "chai_jin",
+          [
+            0.0,
+            99998.25,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "28",
+          "yue_he",
+          [
+            0.0,
+            99998.25,
+            0.0,
+            0.0
+          ]
+        ]
+      ]
+    },
+    {
+      "source": "front33",
+      "case": "city_scout/zh_CN_seed",
+      "checks": 23,
+      "passed": true,
+      "report_sha256": "b0f17e3e36157dfcea5108377fb9b34bc419bcfe3d6791a1e398734c86ec6128",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "4f4b6c06dd376c2888bb3eac54557878ca1a36540d3df327589f70c41cdcbc91"
+      }
+    },
+    {
+      "source": "front33",
+      "case": "city_scout/zh_CN_resume_verify",
+      "checks": 15,
+      "passed": true,
+      "report_sha256": "dcdc2b5bc2ddf83b703e1bbffadb7bbbe914010a38a0d11ba157b2d521a7ceb9",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "4c0216c2eecb61e1b7b26bef777da7746ac570ec27646f12314a7be34acf1352"
+      },
+      "identical_states": true,
+      "units": 70,
+      "active_protection": [],
+      "events": [
+        "campaign_tactic:shi_scout",
+        "campaign_tactic_spent",
+        "daming_shortcut_active"
+      ],
+      "encounter": [
+        0.55,
+        false,
+        false,
+        false,
+        false,
+        0.0,
+        0.0,
+        false,
+        9.0,
+        false,
+        [
+          0.42166666666666663,
+          0.0,
+          0.0
+        ]
+      ],
+      "tick": 44,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "daming_infiltration",
+          "pending"
+        ],
+        [
+          "daming_signal",
+          "pending"
+        ],
+        [
+          "daming_response",
+          "pending"
+        ]
+      ],
+      "stage": "daming_rts",
+      "active_timers": [
+        [
+          "26",
+          "shi_qian",
+          [
+            0.0,
+            99998.267,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "27",
+          "chai_jin",
+          [
+            0.0,
+            99998.267,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "28",
+          "yue_he",
+          [
+            0.0,
+            99998.267,
+            0.0,
+            0.0
+          ]
+        ]
+      ]
+    },
+    {
+      "source": "front33",
+      "case": "city_wounded/zh_CN_seed",
+      "checks": 23,
+      "passed": true,
+      "report_sha256": "0b73f122d13e249538286cdef015a8b206ca61ff74cf4db70c835bbeba20979f",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "deb5231f184f749bf9294205a5a07b07dfa9115a8b2603b58f819b4ef94a2e51"
+      }
+    },
+    {
+      "source": "front33",
+      "case": "city_wounded/zh_CN_resume_verify",
+      "checks": 15,
+      "passed": true,
+      "report_sha256": "211fc17014760cbf51a167ac7cf6a727f8aa14691839c7130f36bdda4625de0f",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "813604e95a22bb219e8bf9d8cd4ac2dcbd482577ff39b582f49e77bf4a504cef"
+      },
+      "identical_states": true,
+      "units": 70,
+      "active_protection": [],
+      "events": [
+        "campaign_tactic:south_gate"
+      ],
+      "encounter": [
+        0.5666666666666668,
+        false,
+        false,
+        false,
+        false,
+        0.0,
+        0.0,
+        false,
+        9.0,
+        false,
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "tick": 46,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "daming_infiltration",
+          "pending"
+        ],
+        [
+          "daming_signal",
+          "pending"
+        ],
+        [
+          "daming_response",
+          "pending"
+        ]
+      ],
+      "stage": "daming_rts",
+      "active_timers": [
+        [
+          "26",
+          "shi_qian",
+          [
+            0.0,
+            99998.25,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "27",
+          "chai_jin",
+          [
+            0.0,
+            99998.23300000001,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "28",
+          "yue_he",
+          [
+            0.0,
+            99998.23300000001,
+            0.0,
+            0.0
+          ]
+        ]
+      ]
+    },
+    {
+      "source": "front33",
+      "case": "city_wu/zh_CN_seed",
+      "checks": 23,
+      "passed": true,
+      "report_sha256": "9c03a6e1a8e18a550804b025f1fa7fecb7c7f9866894e6a448465820c9811128",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "90948a8aada443a6d462c9fb236784458a590a07a83cb74f35ed7582b3659b6e"
+      }
+    },
+    {
+      "source": "front33",
+      "case": "city_wu/zh_CN_resume_verify",
+      "checks": 16,
+      "passed": true,
+      "report_sha256": "4751dbf24f535feb1b4c8064475de5b1221250cf0bc82299e4f8814156c44cb9",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "6efa61715654b4b196fe9e09419ffbb4336992a00c0a877eb17ef0d79b62f118"
+      },
+      "identical_states": true,
+      "units": 70,
+      "active_protection": [],
+      "events": [
+        "campaign_tactic:wu_advance",
+        "campaign_tactic_spent",
+        "daming_first_8",
+        "daming_first_9"
+      ],
+      "encounter": [
+        0.5833333333333335,
+        false,
+        false,
+        false,
+        false,
+        0.0,
+        0.0,
+        false,
+        9.0,
+        false,
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "tick": 46,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "daming_infiltration",
+          "pending"
+        ],
+        [
+          "daming_signal",
+          "pending"
+        ],
+        [
+          "daming_response",
+          "pending"
+        ]
+      ],
+      "stage": "daming_rts",
+      "active_timers": [
+        [
+          "5",
+          "wu_song",
+          [
+            5.95,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "8",
+          "liang_qiang",
+          [
+            5.95,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "9",
+          "liang_qiang",
+          [
+            5.95,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "26",
+          "shi_qian",
+          [
+            0.0,
+            99998.23300000001,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "27",
+          "chai_jin",
+          [
+            0.0,
+            99998.23300000001,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "28",
+          "yue_he",
+          [
+            0.0,
+            99998.23300000001,
+            0.0,
+            0.0
+          ]
+        ]
+      ]
+    },
+    {
+      "source": "front33",
+      "case": "city_rear/zh_CN_seed",
+      "checks": 25,
+      "passed": true,
+      "report_sha256": "b6fbe0d0e4fcb0b559c03f9f0f927a5b5821e46a6bdad9857347bf1d567971d2",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "cf79fd941312efc7bdf9b148d7c51060bdbf733c8112497323f09ea56ff622ee"
+      }
+    },
+    {
+      "source": "front33",
+      "case": "city_rear/zh_CN_resume_verify",
+      "checks": 15,
+      "passed": true,
+      "report_sha256": "1bb9a62d0c57d594f6f38c5c6bf7a22df4799df0e9c664a8d97afc7faf56708c",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "8d90bbbe0c6076a26e3bb40c18be67aec132a6f5b2ad3ed7b938d697f6a90ade"
+      },
+      "identical_states": true,
+      "units": 70,
+      "active_protection": [],
+      "events": [
+        "campaign_tactic:wu_intercept",
+        "campaign_tactic_spent",
+        "daming_fire_lit",
+        "daming_gate_opened",
+        "daming_inner_ready",
+        "daming_inner_unlock",
+        "daming_prison_admitted",
+        "daming_prisoners_freed",
+        "daming_pursuit",
+        "daming_response_arrived"
+      ],
+      "encounter": [
+        0.5833333333333335,
+        true,
+        true,
+        true,
+        true,
+        29.950000000000003,
+        59.95,
+        true,
+        0.0,
+        true,
+        [
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "tick": 46,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "daming_infiltration",
+          "pending"
+        ],
+        [
+          "daming_signal",
+          "pending"
+        ],
+        [
+          "daming_response",
+          "pending"
+        ]
+      ],
+      "stage": "daming_rts",
+      "active_timers": [
+        [
+          "27",
+          "chai_jin",
+          [
+            0.0,
+            99998.23300000001,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "28",
+          "yue_he",
+          [
+            0.0,
+            99998.23300000001,
+            0.0,
+            0.0
+          ]
+        ],
+        [
+          "64",
+          "wen_da",
+          [
+            0.0,
+            0.0,
+            3.95,
+            0.55
+          ]
+        ],
+        [
+          "65",
+          "guan_qi",
+          [
+            0.0,
+            0.0,
+            3.95,
+            0.55
+          ]
+        ],
+        [
+          "66",
+          "guan_qi",
+          [
+            0.0,
+            0.0,
+            3.95,
+            0.55
+          ]
+        ],
+        [
+          "67",
+          "guan_dao",
+          [
+            0.0,
+            0.0,
+            3.95,
+            0.55
+          ]
+        ],
+        [
+          "68",
+          "guan_dao",
+          [
+            0.0,
+            0.0,
+            3.95,
+            0.55
+          ]
+        ],
+        [
+          "69",
+          "guan_gong",
+          [
+            0.0,
+            0.0,
+            3.95,
+            0.55
+          ]
+        ],
+        [
+          "70",
+          "guan_gong",
+          [
+            0.0,
+            0.0,
+            3.95,
+            0.55
+          ]
+        ]
+      ]
+    },
+    {
+      "source": "front34",
+      "case": "hooks_supply/zh_CN_seed",
+      "checks": 25,
+      "passed": true,
+      "report_sha256": "25508e4ccc018ae933720528a13f6a16ff272d2bef9de49d9e60851f5c1dce58",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "33985e4ce668a7d9c9667893ffb698aab06534dbead3c57e04848aa5b662ca0b"
+      }
+    },
+    {
+      "source": "front34",
+      "case": "hooks_supply/zh_CN_resume_verify",
+      "checks": 17,
+      "passed": true,
+      "report_sha256": "0f2fc0f30b6520fec05fbd851750b591e60e54b60fcf42df2fc9195f38725506",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "a2ae929f23e92793988f910c1a181a1f44a2ab36c2c493a9b019b908bd256b85"
+      },
+      "identical_states": true,
+      "units": 61,
+      "active_protection": [
+        [
+          1.2,
+          0.7000000000000001
+        ],
+        [
+          1.2,
+          0.7000000000000001
+        ],
+        [
+          1.2,
+          0.7000000000000001
+        ],
+        [
+          1.2,
+          0.7000000000000001
+        ],
+        [
+          1.2,
+          0.7000000000000001
+        ],
+        [
+          1.2,
+          0.7000000000000001
+        ],
+        [
+          1.2,
+          0.7000000000000001
+        ],
+        [
+          1.2,
+          0.7000000000000001
+        ],
+        [
+          1.2,
+          0.7000000000000001
+        ],
+        [
+          1.2,
+          0.7000000000000001
+        ],
+        [
+          1.2,
+          0.7000000000000001
+        ],
+        [
+          1.2,
+          0.7000000000000001
+        ]
+      ],
+      "events": [
+        "campaign_tactic:flank_supply",
+        "campaign_tactic_spent",
+        "lhm_supply_0"
+      ],
+      "encounter": [
+        0.5833333333333335,
+        0,
+        0,
+        false,
+        [
+          {
+            "sent": false,
+            "time": 90.0,
+            "warned": false
+          },
+          {
+            "sent": false,
+            "time": 155.0,
+            "warned": false
+          }
+        ],
+        [
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ],
+          [
+            "waiting",
+            0.0
+          ]
+        ]
+      ],
+      "tick": 45,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "lhm_training",
+          "pending"
+        ],
+        [
+          "lhm_hooks",
+          "pending"
+        ],
+        [
+          "lhm_han",
+          "pending"
+        ],
+        [
+          "lhm_hu",
+          "pending"
+        ]
+      ],
+      "stage": "lhm_rts",
+      "active_timers": []
+    }
+  ],
+  "method_notes": [
+    "Windows project. All options use a complete history fixture and actual translated menu actions in eight languages. The roster includes the current 16 choices. Final chapter choices are added in the next stage.",
+    "Do not combine placement and damage fixtures with the natural combat tests. Orders samples restore the same unlocked history between experiments. During the first pilot each completed victory reloaded the real isolated profile, losing the injected choices. The corrected test also activates the optional drill before approaching its mount.",
+    "Timing to reach the southern line uses a real common move order, a 112-pixel vicinity and a 60 Hz simulation clock. Durations are sampled at intervals, not exact stopwatch readings. The supply, drill, breaking, infiltration and gate timing fixtures are explicit. The southern warning uses the actual timer when the first wave ends early.",
+    "Scripted campaign routes start at the verified official chapter with gameplay seed 5088120, use the real economy and player commands, and never inject victory. Raid is allowed the earlier Zhu victory for the flank tactic. Timed observations start on entering combat, before the first automated order. Non-summoned Liang unit and building deaths are counted separately. Script command counts are not native click latency. Extra player clicks to choose an alternate support are optional.",
+    "Checkpoints stage precise boundaries, then exit via pause menu. Loaded, still-paused snapshots are compared across two separate processes, before the simulation can run. Post-continue screenshots are later. No claim of natural completion for saves or boundary cases. Real Steam and human play are outside this procedure.",
+    "Initial live play observations are separate. The first defense stalled below formation strength, the raid lost Song Jiang because a right-click did not garrison a hero, and the initial infiltration team broke disguise. Use the explicit garrison command, regroup outside tower range, and space the spies away from the patrol. The pilot direct assault was already successful. New runs report simulated mission seconds directly. Physics frames use Engine.time_scale=4 on live routes and must not be read as 60 samples per mission second.",
+    "Screen review showed a misleading doubled loot notification despite the correct resources. The explicit duplicate call after mission.mark is removed for both camps. The recheck requires exactly one base and one extra notice on the first, then a single standard notice on the next camp after resuming.",
+    "The initial standalone city runner referenced the Unit class before autoloads were installed. The test now uses the unit instance constant. Run front34's first city launch failed at compile time and has no score. The full route is counted only from a successful rerun.",
+    "The early supply playthrough detected a previously freed target at a tactical hint after razing a post. The fix validates target lifetime before consulting the typed rider list. The raiding party also returns to protect its base from the vanguard. Both cavalry routes are repeated after this fix. This is independent of the first-loot toast verification.",
+    "The infiltration playthrough was able to free the prisoners by fallback assault but unexpectedly lost disguise inside the prison. Hold Position could let a ranged insider attack and prevented automatic volunteer selection. Leave the pair in their existing passive stance and route Shi Qian south of the northern garrison. This affects waiting before the fire, not the post-fire and unrelated support checkpoints. Retest both the full signal and the five-choice boundary suite.",
+    "Guarding the camp after the first raid stalled at seven riders. The follow-up raid sweeps the southern lane, takes the second supply post and attacks headquarters instead of waiting indefinitely. After taking headquarters use the revealed rider positions.",
+    "After protecting cover, the test party waited for the entire plaza beyond the fire approach to empty. The assault opened the gate too soon. The updated player script dispatches Shi Qian on the way from the west post and sends a rescuer once the escort reaches the prison. The failed run also revealed a test-only read of hall health after defeat, now guarded.",
+    "The south approach to Cuiyun reached the two lit-patrol guards before the interaction finished. The successful route moved north of the building before using the same in-game dispatch. No guard radius or enemy damage was changed."
+  ],
+  "ui_input_overrides": {
+    "runs": [
+      "front30"
+    ],
+    "changes": {
+      "assets/localization/de.json": "447877a4efccd6695d1cf5a636f6ef2a15199ac6646d2034363c8d84f0a520e7",
+      "assets/localization/en.json": "5320985943ecc23a8ea525e5626e134b2cfa63f3bd44ea762bc7b574bd9debba",
+      "assets/localization/es.json": "fa68a80ab38de8c3d36f542ef79047ab2983f8173b99fbe1755de8c3ea9301cc",
+      "assets/localization/ja.json": "0ac1cbfd358fec85e50faba8e65797868facfb51006e9fa042eba27577dc1a7e",
+      "assets/localization/ko.json": "801a80354a00a85d94b42ecec4dab5a3224b075b0bac9c56eeab66864ba54b8f",
+      "assets/localization/ru.json": "1122c74288f2bd3100c4c936451db3904024f4a2035edf3a48435a17ec2030de",
+      "assets/localization/zh_TW.json": "96cf657fc061a91d1cecdc962d65830d311962b906b02abea3c75199bacb9bd0",
+      "scripts/levels/level4_lianhuanma_rts.gd": "36e7745eb0272e84e29a7f1dbb10d033227e3e81f638693c460d4f0ee5c1c423",
+      "scripts/levels/level8_daming_rts.gd": "616738b512b9ea32ef9846e450c53d0089b383cf031841d8609972725b283c38",
+      "tools/lianhuanma_rts_test.gd": "fea315693839909f6e9cb24be83485f96a66da252780ea46378f6b39763c7e05",
+      "tools/daming_rts_test.gd": "ec106d8582dd54b5b6d79e0253206c52c2ccceb9e2d901d0eff69400e1422627",
+      "tools/windows_save_compatibility_probe.gd": "e60a4b8a6d6eb2f7742b98ec42ca0d0f699555f75f7fee43eb57e18ca462de11"
+    },
+    "absent": [
+      "tools/campaign_route_measurement.gd"
+    ]
+  },
+  "other_input_overrides": {
+    "runs": [
+      "front31",
+      "front32",
+      "front33"
+    ],
+    "changes": {
+      "scripts/levels/level4_lianhuanma_rts.gd": "6acca489d634e0a7c584de3e0ce0a4330e411f1c1f4b1971aafbce7368d6623a",
+      "scripts/levels/level8_daming_rts.gd": "616738b512b9ea32ef9846e450c53d0089b383cf031841d8609972725b283c38",
+      "tools/lianhuanma_rts_test.gd": "00fdaf5d177f2fee697f6bff8527ba0631e90c3bb2ca7f400204505f43aef425",
+      "tools/daming_rts_test.gd": "813d90ab80ae8fb34ab36c240cc461f472ef6dcac08d87d7875bf1b670f57f6c",
+      "tools/windows_save_compatibility_probe.gd": "19e8464e0f3576c98289d863d2be42515077a770214126c69ea64f727a73ca9d",
+      "tools/campaign_route_measurement.gd": "373018a665bc4bca5184653bd5eb5dfc9538a06e0384f9647ef9607b0f8c8470"
+    }
+  },
+  "reruns": [
+    {
+      "runs": [
+        "front34"
+      ],
+      "changes": {
+        "scripts/levels/level4_lianhuanma_rts.gd": "baed78812a0a5f08b3af0fc7a3156948b00a24c7ed7c53117263a4651d37f0d6",
+        "scripts/levels/level8_daming_rts.gd": "616738b512b9ea32ef9846e450c53d0089b383cf031841d8609972725b283c38",
+        "tools/lianhuanma_rts_test.gd": "1aa5c2250ff8ef70238035bdaaf62c49acde121f8ab7fa168845a3946ed8c76d",
+        "tools/daming_rts_test.gd": "b4cfb983f4cdf2949df0fb3b7f5f391ac1e4208d08122838b559d0eb1a6b52cb"
+      }
+    },
+    {
+      "runs": [
+        "front36"
+      ],
+      "changes": {
+        "scripts/levels/level8_daming_rts.gd": "616738b512b9ea32ef9846e450c53d0089b383cf031841d8609972725b283c38",
+        "tools/lianhuanma_rts_test.gd": "727dcd75e28c7a182f488a112bb6cdb6974b9098844c90b5a38225fa13860d0f",
+        "tools/daming_rts_test.gd": "b4cfb983f4cdf2949df0fb3b7f5f391ac1e4208d08122838b559d0eb1a6b52cb"
+      }
+    },
+    {
+      "runs": [
+        "front37"
+      ],
+      "changes": {
+        "tools/daming_rts_test.gd": "e2976163e7e29851db44373ef095c4ed676b7029500175ae373e90733e8244f4"
+      }
+    }
+  ],
+  "check_total": 26253,
+  "processes": 25
+}

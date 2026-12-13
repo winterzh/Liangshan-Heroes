@@ -11,6 +11,12 @@ const LABELS := {
 	"disguise":["分路乔装", "仿照黄泥冈枣客计，三人扮作脚夫。起事后暂避耳目，动手即露。"],
 	"wu_advance":["武松开路", "武松领队靠前待命，接令后能更快赶到南门。"],
 	"wu_intercept":["武松截追", "武松在撤离路上从侧翼阻住第一拨追兵。"],
+	"hook_line":["徐宁布阵","两名钩镰手在北侧芦苇边待命，首轮便于伏击。"],
+	"flank_supply":["先断辎重","刀弓从北侧路出发，首次破辎重营额外缴获35金、20木。"],
+	"reserve_hooks":["留队换防","两名钩镰手居中待命，首次奉命去南北两路时加速八秒。"],
+	"pincer":["两翼夹击","钩镰手分守两翼，首次连锁破阵时邻骑多停一秒。"],
+	"south_gate":["南门接应","两名刀兵在南门外待命，留心西营袭扰。"],
+	"shi_scout":["时迁探路","时迁从巷口出发，首次被灯巡盘查时多些脱身时间。"],
 	"dock_guard":["渡口接应", "一队人马守在渡口，可回援法场。"],
 	"north_mine":["北矿先遣", "先遣队靠近北矿，便于抢矿扩军。"],
 	"south_camp":["前营接应", "江州旧部直抵南营，初次接敌减伤。"],
@@ -33,6 +39,9 @@ static func preferred(level_id: String, choice := "") -> String:
 	if choice in choices: return choice
 	var last := Campaign.remembered_support(level_id)
 	if last in choices: return last
+	if "shi_scout" in choices: return "shi_scout"
+	if "pincer" in choices: return "pincer"
+	if "flank_supply" in choices: return "flank_supply"
 	if "disguise" in choices: return "disguise"
 	if "chao_rally" in choices: return "chao_rally"
 	if "old_friends" in choices: return "old_friends"

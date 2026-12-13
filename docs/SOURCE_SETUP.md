@@ -1,5 +1,11 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-13 连环马与大名府专项验证
+
+使用未占用的隔离目录运行 `python -X utf8 tools/run_campaign_sorties_qa.py --output D:/CodexTemp/lsh_maneuvers --case lhm_orders --case dm_orders --case lhm_defend --case lhm_raid --case dm_signal --case dm_assault`。前两项通过已解锁记录与定点布置对照支援效果。后四项由脚本下令，经过经营和战斗检验胜负。
+
+跨进程读档的用例名为 `hooks_north`、`hooks_south`、`hooks_supply`、`city_fire`、`city_escape`、`city_scout`、`city_wounded`、`city_wu` 和 `city_rear`。按相同格式逐项添加。不同运行批次需要新输出目录。
+
 ## 2026-12-13 前三幕专项
 
 在 Windows 开发目录运行 `python -X utf8 tools/run_campaign_sorties_qa.py --output D:/CodexTemp/lsh_early_check --case forest_all --case convoy_all --case convoy_relay --case convoy_boundaries --case duel_all`。输出选未用目录。用 `--case all_options` 逐项检查每种界面语言下已开放的支援选项和按键提示。另可按同样格式指定 `pine_wait`、`pine_escort`、`wine_check`、`wine_last`、`wine_relay`、`wu_road`、`wu_duel`、`jiang_rally`、`jiang_cover`、`zhu_lin` 检查保存退出和重启续玩。运行中保持生产目录内容不变，测试程序串行启动隔离进程。

@@ -4,6 +4,12 @@ extends LevelBase
 ## 钩镰手回归1人口专克骑兵，教场木桩400血改为可选演练+全军破阵强化；40秒韩滔前锋试探、90/155秒两路连环马（清波前推提前触发），
 ## 拆辎重营即时缴获金木而非干等45秒；砍除110秒投石车绕南，改为箭楼+彭玘+呼延灼正面强攻决战。
 const T := GameMap.T
+const Support := preload("res://scripts/campaign_support.gd")
+const SUPPORT_HOOKS := {
+	"hook_line":[Vector2i(25,20),Vector2i(25,22)],
+	"reserve_hooks":[Vector2i(21,30),Vector2i(21,32)],
+	"pincer":[Vector2i(23,23),Vector2i(23,39)],
+}
 const CAMP := Vector2i(10, 30)
 const ENEMY_CAMP := Vector2i(54, 30)
 const NORTH_POST := Vector2i(44, 12)
@@ -231,11 +237,17 @@ func deploy(b) -> void:
 			b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 			return
 		workers.append(w)
+	var plan := Support.selected(b.mission)
 	for i in range(6):
-		var tr: Unit = b.spawn_at(["gou_lian", "gou_lian", "liang_dao", "liang_qiang", "liang_gong", "liang_gong"][i], 0, Vector2i(17 + i % 3, 28 + i / 3))
+		var cell := Vector2i(17 + i % 3, 28 + i / 3)
+		if i<2 and SUPPORT_HOOKS.has(plan): cell=SUPPORT_HOOKS[plan][i]
+		if plan=="flank_supply" and i in [2,4]: cell=Vector2i(26 + (i-2)/2,16)
+		var tr: Unit = b.spawn_at(["gou_lian", "gou_lian", "liang_dao", "liang_qiang", "liang_gong", "liang_gong"][i], 0, cell)
 		if tr == null:
 			b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 			return
+		if i<2 and plan=="reserve_hooks": b.mission.events["lhm_reserve_%d" % tr.entity_id]=true
+		if (i<2 and SUPPORT_HOOKS.has(plan)) or (plan=="flank_supply" and i in [2,4]): tr.order_hold_position()
 	for cell in [Vector2i(5, 20), Vector2i(10, 20)]:
 		if _resource(b, "gold_mine", cell, 2400) == null:
 			return
@@ -501,7 +513,50 @@ func continue_hook_line(b, event: InputEvent) -> bool:
 		_order_hook_line(b, from, b.to_logic(world))
 	return true
 
+func _arrival_warning(lane:int) -> String:
+	var remaining:=maxi(0,ceili(float(waves[lane].time)-elapsed))
+	if remaining==int(WAVE_WARN_LEAD):return LANE_WARNING[lane]
+	return Localize.format_text("北路连环马还有%d秒发起冲锋！" if lane==0 else "南路连环马还有%d秒发起冲锋！",remaining)
+
+
+func _warn_lane(b, overlay: Node2D, lane: int) -> void:
+	# Keep the threat visible in the approach lane, never reveal hidden actors.
+	var wave: Dictionary=waves[lane]
+	if not wave.warned or wave.sent: return
+	var place: Vector2=b.to_screen(b.map.cell_to_world(LANES[lane]))
+	var line: Vector2=b.to_screen(b.map.cell_to_world(RIDER_POSTS[lane])).direction_to(place)
+	var across:=line.orthogonal()
+	var ink:=Color("f5cd72") if float(wave.time)-elapsed>6.0 else Color("ff795a")
+	var top:=place-Vector2(0,52)
+	overlay.draw_line(place,top,Color("26170d"),5.0,true)
+	overlay.draw_line(place,top,ink,2.0,true)
+	overlay.draw_colored_polygon(PackedVector2Array([top,top+Vector2(35,9),top+Vector2(0,19)]),ink)
+	var text:=str(maxi(0,ceili(float(wave.time)-elapsed)))
+	overlay.draw_string(ThemeDB.fallback_font,top+Vector2(4,14),text,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("281c12"))
+	for i in 3:
+		var tip:=place-line*(14.0+22.0*i+fmod(-elapsed*28.0,22.0))
+		overlay.draw_polyline(PackedVector2Array([tip-line*9+across*8,tip,tip-line*9-across*8]),ink,2.5,true)
+
+
+func _show_chain(b, overlay: Node2D) -> void:
+	# A short flash follows the actual breaker and its specific neighbors.
+	for original in riders:
+		if not alive(original) or original._stun_t<=1.4 or not b.is_visible_world(original.position): continue
+		if not b.mission.has_event("lhm_first_%d" % original.entity_id): continue
+		var start: Vector2=b.to_screen(original.position)
+		var fade:=clampf((original._stun_t-1.4)/0.8,0.0,1.0)
+		overlay.draw_arc(start,16.0+12.0*(1.0-fade),0,TAU,30,Color(1.0,0.8,0.32,fade),2.5,true)
+		for other in riders:
+			if not alive(other) or not b.is_visible_world(other.position) or not b.mission.has_event("lhm_pair_%d_%d" % [original.entity_id,other.entity_id]): continue
+			var end: Vector2=b.to_screen(other.position)
+			overlay.draw_dashed_line(start,end,Color(1.0,0.65,0.22,fade),2.5,6.0)
+			overlay.draw_circle(end,5.0,Color(1.0,0.8,0.35,fade))
+
+
 func draw_tactical_overlay(b, overlay: Node2D) -> void:
+	if b.phase==b.Phase.FIGHT:
+		for lane in 2: _warn_lane(b,overlay,lane)
+		_show_chain(b,overlay)
 	if _hook_line_start == Vector2.INF:
 		return
 	var gold := Color(0.98, 0.78, 0.32, 0.96)
@@ -594,7 +649,9 @@ func unit_tactical_hint(b, unit) -> String:
 		return Localize.text({"muster": "护军集结中 · 拆辎重营可夺饷断援", "follow": "护军伴随连环马 · 刀弓先清步军", "retreat": "本路甲马已溃 · 护军退守大营"}.get(plan.get("phase", ""), ""))
 	var rider = unit
 	if unit.key in HOOK_KEYS and unit.faction == Unit.FACTION_LIANG:
-		if unit._target in riders and alive(unit._target) and b.is_visible_world(unit._target.position):
+		# A razed post may be freed one frame before the soldier retargets.
+		# Validate it before asking a typed rider list to look it up.
+		if alive(unit._target) and unit._target in riders and b.is_visible_world(unit._target.position):
 			rider = unit._target
 		else:
 			if drill_complete:
@@ -638,6 +695,8 @@ func _apply_single_break(b, target: Unit, breaker: Unit, burst_ratio: float, stu
 	target.take_damage(target.max_hp * burst_ratio, breaker, true, true)
 
 func _break_rider_link(b, rider: Unit, breaker: Unit) -> void:
+	if not alive(rider) or rider not in riders or bool(rider.get_meta("formation_broken",false)): return
+	b.mission.events["lhm_first_%d" % rider.entity_id]=true
 	var primary_burst := 0.26 if drill_complete else 0.22
 	var chain_burst := 0.15 if drill_complete else 0.12
 	var origin: Vector2 = rider.position
@@ -653,11 +712,18 @@ func _break_rider_link(b, rider: Unit, breaker: Unit) -> void:
 			neighbors.append({"unit": other, "dist": d})
 	neighbors.sort_custom(func(a, c): return float(a.dist) < float(c.dist))
 	var chain_n := mini(CHAIN_TUMBLE_MAX, neighbors.size())
+	var pincer: bool=chain_n>0 and b.mission.has_event(Support.PREFIX+"pincer") and not b.mission.has_event(Support.SPENT)
+	if pincer:
+		b.mission.events[Support.SPENT]=true
+		b.mission.events["lhm_flanks_closed"]=true
 	for i in range(chain_n):
 		var nb: Unit = neighbors[i].unit
 		if alive(nb) and not bool(nb.get_meta("formation_broken", false)):
-			_apply_single_break(b, nb, breaker, chain_burst, 2.0, 4.0, true)
-	if chain_n > 0:
+			b.mission.events["lhm_pair_%d_%d" % [rider.entity_id,nb.entity_id]]=true
+			_apply_single_break(b, nb, breaker, chain_burst, 3.0 if pincer else 2.0, 4.0, true)
+	if pincer:
+		b.msg("两翼夹击，邻骑多停一秒，趁机合围！",4.5)
+	elif chain_n > 0:
 		b.msg(Localize.format_text("钩倒一马、连环俱翻！额外拽翻 %d 匹邻骑，趁眩晕集火收割！", chain_n), 4.5)
 
 func _rider_tick(b) -> void:
@@ -820,6 +886,21 @@ func _escort_orders(b) -> void:
 			elif u._state != Unit.ST_AMOVE or u._amove_dest.distance_to(goal) > 96:
 				u.order_amove(goal)
 
+func _reserve_transfer(b) -> void:
+	if not b.mission.has_event(Support.PREFIX+"reserve_hooks") or b.mission.has_event(Support.SPENT): return
+	var moving: Array[Unit]=[]
+	for u in b.units:
+		if not alive(u) or u.key!="gou_lian" or u.faction!=0 or not b.mission.has_event("lhm_reserve_%d" % u.entity_id): continue
+		if not u.manual_order_active or u._path_i>=u._path.size(): continue
+		var finish: Vector2i=b.map.world_to_cell(u._path[-1])
+		var start: Vector2i=b.map.world_to_cell(u.position)
+		if start.y>=26 and finish.y<=24 or start.y<=35 and finish.y>=37:
+			moving.append(u)
+	if moving.is_empty(): return
+	for u in moving: u.apply_move_boost(1.28,8.0)
+	b.mission.mark(Support.SPENT,"预备钩镰手已加速换防。")
+
+
 func process(b, delta: float) -> void:
 	if victory or not alive(hall) or not alive(song):
 		return
@@ -831,6 +912,7 @@ func process(b, delta: float) -> void:
 	if strategy_t > 0.0:
 		return
 	strategy_t = 0.25
+	_reserve_transfer(b)
 	_drill_tick(b)
 	_rider_tick(b)
 
@@ -858,7 +940,7 @@ func process(b, delta: float) -> void:
 		if elapsed >= float(waves[lane].time) - WAVE_WARN_LEAD and not waves[lane].warned:
 			waves[lane].warned = true
 			b.lit_cells[RIDER_POSTS[lane]] = 25.0
-			b.msg(LANE_WARNING[lane], 6.0)
+			b.msg(_arrival_warning(lane), 6.0)
 		if elapsed >= float(waves[lane].time):
 			_send_wave(b, lane)
 
@@ -873,7 +955,10 @@ func process(b, delta: float) -> void:
 		if alive(hu):
 			hu.resolve_story("retreated")
 		b.mission.mark("lhm_victory", "十二骑连环马与呼延灼官军大营均已攻破！")
-		b.win("钩镰破阵，连环俱翻！十二骑连环马全军覆没，官军大营已破，呼延灼单骑败走青州！")
+		if b.mission.has_event("lhm_all_hook_broken") and not b.mission.has_event("lhm_direct_break"):
+			b.win("钩镰破阵，连环俱翻！十二骑连环马全军覆没，官军大营已破，呼延灼单骑败走青州！")
+		else:
+			b.win("十二骑已败，官军大营告破，呼延灼单骑败走青州。")
 
 func _update_briefing(b) -> void:
 	var briefing: Dictionary = PREPARE_BRIEFING
@@ -910,13 +995,19 @@ func on_unit_died(b, u) -> void:
 	elif u == peng:
 		b.mission.mark("lhm_peng_defeated", "天目将彭玘已退，大营外围防线洞开！")
 		b.msg("彭玘已败退，直捣呼延灼官军大营！", 5.0)
-	elif u == xu and not drill_complete:
-		b.msg("徐宁阵亡，可在中军重新招募；现有钩镰枪手仍可正常破阵。", 6.0)
+	elif u == xu:
+		b.msg("徐宁负伤退阵，可在中军重新招募。钩镰手仍能破阵。", 6.0)
 	elif u in posts:
 		var lane: int = posts.find(u)
 		b.add_resources(PLUNDER_GOLD, PLUNDER_WOOD, 0)
 		b.mission.mark("lhm_supply_%d" % lane, LANE_SUPPLY_PLUNDER[lane])
-		b.msg(LANE_SUPPLY_PLUNDER[lane], 6.0)
+		if b.mission.has_event(Support.PREFIX+"flank_supply") and not b.mission.has_event(Support.SPENT):
+			b.add_resources(35,20,0)
+			b.mission.mark(Support.SPENT,"先断辎重，首座辎重营多缴获35金、20木。")
+
+func on_unit_trained(_b, u, _building) -> void:
+	if u.faction==0 and u.key=="xu_ning": xu=u
+
 
 func on_unit_resolved(b, u, outcome: String) -> void:
 	if u == han and outcome == "captured":
@@ -952,6 +1043,9 @@ func _remaining_by_lane() -> Array[int]:
 func campaign_debrief(mission) -> Array[Dictionary]:
 	var remaining := _remaining_by_lane()
 	var rows: Array[Dictionary] = []
+	if mission.has_event(Support.PREFIX+"flank_supply") and mission.has_event(Support.SPENT):
+		rows.append({"source":"先断辎重，首座辎重营多缴获35金、20木。"})
+	if mission.has_event("lhm_hu_fled"): rows.append({"source":"呼延灼骑踢雪乌骓败走青州！"})
 	for lane in range(waves.size()):
 		var dir_name := "北路" if lane == 0 else "南路"
 		var supply_cut: bool = mission.has_event("lhm_supply_%d" % lane)
