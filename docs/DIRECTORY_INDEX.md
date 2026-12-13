@@ -1,5 +1,10 @@
 # 项目目录索引（2026-10-30）
 
+## 2026-12-14 Windows 验收索引
+
+- [八幕测试说明](WINDOWS_CAMPAIGN_ACCEPTANCE_20261214.md)包含关卡路线、跨进程续玩、操作时序和多轮长测。
+- [冻结包数据](../qa/campaign_routes_20261213/windows.json)保留包与原始测试哈希、逐项数据及异常轮次。
+
 ## 2026-12-13 出征与重试
 
 - `tools/run_windows_campaign_entries.py` 负责冻结包多次出征、首个命令和模式切换，`tools/windows_ui_acceptance_probe.gd` 记录时间与验证行为。

@@ -1,5 +1,11 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-14 Windows 八幕候选
+
+当前核验目录为 `.godot/steam_candidates/20261213_211652_d6cb60cf/windows`，PCK 的 SHA-256 为 `36a464a00d29b988a3ebd97d9819081c0e7a5a8c308a10a98c63e635ea509bb2`。仅本机生成，未随源码上传。测试运行独立桌面和隔离档，未调用真实 Steam。生产文件以 a238d248 为准。最终提交仅调整试炼验收等待和整理报告。
+
+[验收记录](WINDOWS_CAMPAIGN_ACCEPTANCE_20261214.md)中列出测试范围和当时的存放位置。完整界面套件使用 `tools/run_windows_ui_acceptance.py` 配合 `--kind briefing --kind hints --kind hints_expanded --kind transition --kind trial`，各次都指定 `--bundles` 与新的 `--output`。试炼侦报仅观察游戏自然刷新，最多 500 毫秒，再检查坐标与选路。三版旧档使用 `tools/run_windows_save_compatibility.py`。模拟云端另由 `tools/run_campaign_cloud_logic_qa.py` 在禁用 Steam 的隔离环境执行。
+
 ## 2026-12-13 Windows 出征检查
 
 源码用 `python tools/run_campaign_sorties_qa.py --output D:/CodexTemp/LSH_SortieNew --case timed_level8 --case retry_support`。每次用新目录。冻结包用 `python tools/run_windows_campaign_entries.py --bundles <本机清单> --output D:/CodexTemp/LSH_EntryNew`。沿用跨版读档的 bundles.json 格式，candidate 内按文件校验字节数与 SHA-256。单跑一场可加 `--label timed_level5_1`。完整执行覆盖八幕和两种模式，附截图、日志、采样序列与原始报告哈希。使用隔离桌面与独立用户目录，禁止连接正式档案。

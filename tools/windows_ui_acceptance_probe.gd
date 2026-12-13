@@ -254,10 +254,21 @@ func trial(menu: Node) -> void:
 	await snap("trial_intro")
 	await click(b.hud._intro_skip_btn if b.hud._intro_skip_btn.is_visible_in_tree() else b.hud._intro_btn, "start trial")
 	if not expect("trial fight", await until(func(): return b.phase == b.Phase.FIGHT, 5000)): return
+	# HUD._process updates the forecast on a 250 ms timer. Four frames at
+	# 90 FPS can precede that tick. Observe the live panel, never refresh it here.
+	var started:=Time.get_ticks_usec()
+	var shown:=func()->bool:
+		return is_instance_valid(b.hud._defense_forecast) and b.hud._defense_forecast.is_visible_in_tree()
 	await frames()
+	report.forecast_visible_after_four_frames=shown.call()
+	while not shown.call() and Time.get_ticks_usec()-started<500000:
+		await RenderingServer.frame_post_draw
+	report.forecast_wait_ms=(Time.get_ticks_usec()-started)*0.001
 	expect("fixed eight waves", b.level.presence_wave_total() == 8)
 	var forecast: Control = b.hud._defense_forecast
-	if not expect("forecast visible", is_instance_valid(forecast) and forecast.visible): return
+	if not expect("forecast visible", shown.call() and report.forecast_wait_ms<=500.0 and b.gameplay_rng_fault().is_empty(),report.forecast_wait_ms): return
+	await frames(2)
+	if not expect("forecast stays visible",shown.call()):return
 	audit(forecast, "trial_forecast")
 	expect("forecast below top bar", not forecast.get_global_rect().intersects(b.hud.top_label.get_global_rect()))
 	await snap("trial_forecast")
