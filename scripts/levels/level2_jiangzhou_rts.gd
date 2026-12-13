@@ -181,6 +181,12 @@ func decorate(map: GameMap) -> void:
 	for record in [[WEST_CAMP, "西街接应营"], [DOCK_CAMP, "江边接应营"], [CITY_POST, "巡防营"], [Vector2i(18, 34), "西巷"], [Vector2i(27, 36), "南巷"]]:
 		map.decor.append(["story_sign", record[0] + Vector2i(2, 2), 56.0, record[1]])
 
+# A fallen hero can be freed between AI ticks while the role key remains
+# available for save/restore. Do not cast a stale object to Unit first.
+func _named_hero(key: String) -> Unit:
+	var member: Variant = named_units.get(key)
+	return member if is_instance_valid(member) else null
+
 func living(u) -> bool:
 	return is_instance_valid(u) and u.hp > 0
 
@@ -355,8 +361,8 @@ func _uprising(b, actor) -> void:
 	if alarm:
 		return
 	alarm = true
-	var li: Unit = named_units.get("li_kui")
-	var yan: Unit = named_units.get("yan_shun")
+	var li: Unit = _named_hero("li_kui")
+	var yan: Unit = _named_hero("yan_shun")
 	var li_first: bool = actor == li and b.mission.has_event("west_street") and b.mission.has_event("south_lane") and _near(b, yan, Vector2i(27, 29), 240.0)
 	b.mission.mark("jiangzhou_li_first" if li_first else "jiangzhou_other_first",
 		"李逵双斧排头杀上刑台，两路好汉齐声响应！" if li_first else "救援队提前发动，先打倒刽子手；核心营救不受影响。")
@@ -383,7 +389,7 @@ func _uprising(b, actor) -> void:
 func _ambush_pair() -> Array[Unit]:
 	var pair: Array[Unit] = []
 	for key in ["li_kui", "yan_shun"]:
-		var u: Variant = named_units.get(key)
+		var u: Variant = _named_hero(key)
 		if active(u):
 			pair.append(u)
 	return pair
@@ -414,8 +420,8 @@ func _select_ambush_pair(b) -> void:
 		b.mission.set_feedback("李逵与燕顺均不在场。")
 		return
 	b.select_members(pair, false)
-	var li: Unit = named_units.get("li_kui")
-	var yan: Unit = named_units.get("yan_shun")
+	var li: Unit = _named_hero("li_kui")
+	var yan: Unit = _named_hero("yan_shun")
 	var west_done: bool = b.mission.has_event("west_street")
 	var south_done: bool = b.mission.has_event("south_lane")
 	var focus_unit: Unit = pair[0]
@@ -435,7 +441,7 @@ func _select_ambush_pair(b) -> void:
 
 func _bailong_party() -> Array[Unit]:
 	var members: Array[Unit] = []
-	for unit in [song_freed, dai_freed, named_units.get("zhang_shun"), named_units.get("zhang_heng")]:
+	for unit in [song_freed, dai_freed, _named_hero("zhang_shun"), _named_hero("zhang_heng")]:
 		members.append(unit if is_instance_valid(unit) else null)
 	return members
 
@@ -802,7 +808,7 @@ func _dock_roster(b) -> Dictionary:
 	var farthest: Unit
 	var farthest_distance := -1.0
 	for key in NAMED:
-		var ally = named_units.get(key)
+		var ally = _named_hero(key)
 		if not living(ally):
 			lost += 1
 		elif ally.story_outcome == "embarked":
@@ -869,7 +875,7 @@ func _tick_bailong_greeting(b) -> void:
 	if song_freed.position.distance_to(temple_w) > 260.0 and dai_freed.position.distance_to(temple_w) > 260.0:
 		return
 	for key in ["zhang_shun", "zhang_heng"]:
-		var brother: Unit = named_units.get(key)
+		var brother: Unit = _named_hero(key)
 		if active(brother) and not _at_bailong(b, brother) and _awaiting_player_order(b, brother):
 			var offset := Vector2i(-1, 1) if key == "zhang_shun" else Vector2i(1, 1)
 			brother.order_move(b.map.cell_to_world(BAILONG + offset))
@@ -888,7 +894,7 @@ func _tick_auto_embark(b) -> void:
 			rally = true
 			b.mission.mark("rally_dock", "宋江、戴宗均已登船！进入码头安全区的好汉会自动登船，收齐在世好汉即自动凯旋。")
 		for key in NAMED:
-			var u: Unit = named_units.get(key)
+			var u: Unit = _named_hero(key)
 			if active(u) and _near(b, u, DOCK, DOCK_BOARDING_RADIUS) and not _enemy_near(b, u.position, BOARDING_THREAT_RADIUS):
 				u.resolve_story("embarked")
 		var roster := _dock_roster(b)
@@ -1235,7 +1241,7 @@ func on_unit_died(b, u) -> void:
 		_uprising(b, u._killer)
 	if u == post:
 		b.mission.mark("jiangzhou_post_destroyed", "东街巡防营已拆，敌方不再从东街增兵。")
-	if u == named_units.get(u.key):
+	if u == _named_hero(u.key):
 		b.mission.mark("jiangzhou_named_lost", Localize.text(u.display_name) + Localize.text("阵亡，仍可护送宋江、戴宗完成核心营救。"))
 		b.mission.miss_story_goal("named_survive", "已有具名好汉阵亡。")
 		if u.key in ["zhang_shun", "zhang_heng"] and not meeting:

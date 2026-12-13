@@ -26,7 +26,7 @@ func check(ok: bool, label: String) -> void:
 	print("[rts] ","PASS " if ok else "FAIL ",label)
 	if not ok: failures.append(label)
 func alive(u) -> bool: return is_instance_valid(u) and u.hp > 0.0 and u.story_outcome == ""
-func _start(mode := "", index := 2):
+func _start(mode := "", index := 2, gameplay_seed: Variant = null):
 	var c = root.get_node("Campaign")
 	c.current = index
 	for key in ["skirmish","skirmish_ai","arena","scenario","custom_defense","scale_on","ai_friendly"]: c.set(key,false)
@@ -34,6 +34,14 @@ func _start(mode := "", index := 2):
 	root.get_node("Settings").auto_micro_level = 0
 	seed(5088120)
 	var b = load("res://scenes/main.tscn").instantiate()
+	if gameplay_seed != null:
+		var identity: Dictionary = root.get_node("ContinueFlow").revalidate_startup_identity()
+		if not identity.get("ok", false):
+			identity = load("res://scripts/run_content_identity.gd").new().resolve_runtime_identity()
+		if not identity.ok or not b.configure_new_gameplay_rng(identity, int(gameplay_seed)).ok:
+			check(false, "verified identity and deterministic seed")
+			b.free()
+			return null
 	root.add_child(b)
 	current_scene = b
 	await process_frame

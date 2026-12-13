@@ -43,7 +43,7 @@ const CHAPTER_DATA := {
 		"victory_title": "大闹江州城 · 白龙庙聚义！",
 		"bridge_text": "白龙庙大聚义后，梁山声势日隆；独龙冈祝家庄却扣押时迁、公然挑衅，宋江决定兴师三打！",
 		"quote": "黑旋风双斧排头杀入法场，众好汉力救宋江戴宗，白龙庙小聚义自此威名远播。",
-		"locked_quote": "尚未劫江州法场——通关第 4 幕即可收录白龙庙聚义事迹。",
+		"locked_quote": "尚未劫江州法场。通关第四幕后收录营救事迹。",
 	},
 	"level3": {
 		"region": "独龙冈 · 祝家庄",
@@ -92,15 +92,35 @@ static func chapter_meta(level_id: String) -> Dictionary:
 	return CHAPTER_DATA.get(level_id, {})
 
 
-static func chapter_victory_title(level_id: String) -> String:
+# Settlement reads only the frozen result of this battle, even on a replay.
+static func chapter_victory_title(level_id: String, result: Dictionary = {}) -> String:
+	if level_id == "level2" and not result.get("done_ids", []).has("bailong_meeting"):
+		return "江州脱险 · 扬帆离岸！"
 	var meta: Dictionary = CHAPTER_DATA.get(level_id, {})
 	var t := String(meta.get("victory_title", ""))
 	return t if not t.is_empty() else "旗开得胜！"
 
 
-static func chapter_bridge_text(level_id: String) -> String:
+static func chapter_bridge_text(level_id: String, result: Dictionary = {}) -> String:
+	if level_id == "level2" and not result.get("done_ids", []).has("bailong_meeting"):
+		return "宋江、戴宗平安归山。得知时迁被扣，宋江点兵前往独龙冈。"
 	var meta: Dictionary = CHAPTER_DATA.get(level_id, {})
 	return String(meta.get("bridge_text", ""))
+
+
+# Missing history is not evidence that a route was taken or skipped.
+static func chapter_quote(level_id: String, record: Dictionary) -> String:
+	var meta := chapter_meta(level_id)
+	if not record.get("cleared", false):
+		return String(meta.get("locked_quote", ""))
+	var ids: Array = record.get("best_goal_ids", [])
+	if level_id == "level2":
+		if not ids.has("bailong_meeting") and not Campaign.has_jiangzhou_rescue_record(record):
+			return "众好汉劫了江州法场，护送宋江、戴宗登船脱险。"
+		# The permanent rescue memory alone does not prove Li Kui led this attack.
+		if not (ids.has("bailong_meeting") and ids.has("li_kui_first")):
+			return "宋江、戴宗在白龙庙与张顺、张横会合，随后登船脱险。"
+	return String(meta.get("quote", ""))
 
 
 func _ready() -> void:
@@ -267,7 +287,7 @@ func _build() -> void:
 		text_col.add_child(head_line)
 
 		var quote_lbl := Label.new()
-		Localize.bind_text(quote_lbl, String(meta.get("quote", "")) if is_cleared else String(meta.get("locked_quote", "")))
+		Localize.bind_text(quote_lbl, chapter_quote(lid, rec))
 		quote_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		quote_lbl.add_theme_font_size_override("font_size", 12 if Localize.is_wide_locale() else 13)
 		quote_lbl.add_theme_color_override("font_color", UITheme.PAPER if is_cleared else UITheme.PAPER_MUTED)

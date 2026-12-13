@@ -1,5 +1,9 @@
 # 项目目录索引（2026-10-30）
 
+## 2026-12-13 八幕战果与支援
+
+[路线、奖励及用例](CAMPAIGN_ROUTES_20261213.md)对应 [qa/campaign_routes_20261213](../qa/campaign_routes_20261213/) 内的分批记录。改动前的 Windows 存档、性能和 UI 基线见 [baseline.json](../qa/campaign_routes_20261213/baseline.json)。测试账号目录、运行包和截图不入库。
+
 当前最新 Steam Windows 正式版为 Build `27310426`（[发布收据](../qa/battle_entry_timing_20261116/windows_steam_release_27310426.json)）。开发分支 `codex/sync-20260905-stable` 的 `D0 → D4` 冻结候选验收与 600 秒独占 Vulkan 长测收据见 [D3-A 验收收据](../qa/battle_entry_timing_20261116/windows_candidate_acceptance_d3a_20261212.json) 与 [D3-B 长测收据](../qa/battle_entry_timing_20261116/windows_vulkan_soak_d3b_20261212.json)；本周期新增核心模块包括 `scripts/battle_hint_policy.gd`（情境提示表现层）、`scripts/battle_audio_presenter.gd`（音频清单与变体装配）、`scripts/trial_challenges.gd`（《梁山试炼·双滩告急》8 波固定挑战）、`assets/audio/manifest.json` + [AUDIO_PROVENANCE.md](AUDIO_PROVENANCE.md)（音频授权清单与台账）、`tools/verify_save_origin_registry.py`（发版存档来源校验）及 `tools/verify_audio_provenance.py`（音频准入校验）。
 
 历史 2026-11-24 Steam 发布目录、机器验收和公告入口见 [2026-11-24 发布目录](../qa/steam_release_20261124/README.md)。

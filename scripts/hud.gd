@@ -3313,8 +3313,8 @@ func show_end(victory: bool, line: String, kills: int, has_next := false, hero_t
 	var is_campaign: bool = battle != null and battle.level != null and battle._official_context.get("mode") == "campaign"
 	var level_id: String = String(battle.level.id()) if is_campaign else ""
 	var chronicle_script = load("res://scripts/campaign_chronicle.gd") if is_campaign else null
-	var title_source: String = chronicle_script.chapter_victory_title(level_id) if (victory and chronicle_script != null) else ("旗开得胜！" if victory else "功败垂成……")
-	var bridge_source: String = chronicle_script.chapter_bridge_text(level_id) if (victory and chronicle_script != null) else ""
+	var title_source: String = chronicle_script.chapter_victory_title(level_id, saved_result) if (victory and chronicle_script != null) else ("旗开得胜！" if victory else "功败垂成……")
+	var bridge_source: String = chronicle_script.chapter_bridge_text(level_id, saved_result) if (victory and chronicle_script != null) else ""
 	_end_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_end_title.add_theme_font_size_override("font_size", (32 if Localize.is_wide_locale() else 40) if (victory and is_campaign) else (44 if Localize.is_wide_locale() else 52))
 	_end_sub.add_theme_font_size_override("font_size", 15 if Localize.is_wide_locale() else 18)

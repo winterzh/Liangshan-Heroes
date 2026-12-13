@@ -102,6 +102,7 @@ func _run() -> void:
 	elif kind == "hints_expanded": await hints_expanded(menu)
 	elif kind == "trial": await trial(menu)
 	elif kind == "transition": await transition(menu)
+	elif kind in ["before_direct", "before_meeting", "route_direct", "route_meeting"]: await chapter_route(menu)
 	else: expect("known test kind", false)
 	finish()
 
@@ -282,3 +283,131 @@ func transition(menu: Node) -> void:
 		var scene := get_tree().current_scene
 		return is_instance_valid(scene) and scene.get_script() == BATTLE and scene.level.id() == "level1"
 	))
+
+# The route fixtures use real UI, the production progress transaction and actual
+# deployment. They isolate settlement from combat (covered by jiangzhou_rts_play).
+func chapter_route(menu: Node) -> void:
+	var meeting := kind.ends_with("_meeting")
+	var baseline := kind.begins_with("before_")
+	report.fixture = "Scripted release and relocation, real meeting, boarding and departure. Live cancel, retry, transaction, next briefing, deployment."
+	menu._show_story()
+	await frames()
+	var started := Time.get_ticks_usec()
+	menu.launch_campaign_chapter("level2")
+	if not expect("loading overlay on launch", is_instance_valid(menu._entry_overlay)): return
+	report.overlay_us = Time.get_ticks_usec() - started
+	var abandoned: int = menu._entry_attempt
+	await key(KEY_ESCAPE)
+	expect("cancel returns control", menu._entry_overlay == null and not menu._battle_launch_active(abandoned) and get_tree().current_scene == menu)
+	menu.launch_campaign_chapter("level2")
+	if not expect("can relaunch", is_instance_valid(menu._entry_overlay)): return
+	# Inject only the deadline; the production timeout watcher owns recovery.
+	await menu._watch_battle_loading(menu._entry_attempt, Time.get_ticks_msec() - 1)
+	await frames()
+	if not expect("timeout offers return", is_instance_valid(menu._entry_back) and menu._entry_back.text == Localize.text("返回选关")): return
+	if not await click(menu._entry_back, "return after timeout"): return
+	expect("loading released", menu._entry_overlay == null)
+	var b := await enter(menu, "level2")
+	if b == null: return
+	var l = b.level
+	l._free(b, true)
+	l._free(b, false)
+	if meeting:
+		for unit in l._bailong_party():
+			unit.position = b.map.cell_to_world(l.BAILONG)
+		l.recheck_mission_state(b)
+	for unit in [l.song_freed, l.dai_freed]:
+		unit.position = b.map.cell_to_world(l.DOCK)
+	l.recheck_mission_state(b)
+	expect("meeting observed independently of embarkation", l.meeting == meeting)
+	if not expect("both aboard", l._rescued_pair_aboard() and is_instance_valid(l.depart_button)): return
+	l.depart_button.pressed.emit()
+	if not expect("transaction visible", await until(func(): return b.hud._end_root.visible)): return
+	await frames(8)
+	var rec := Campaign.level_record("level2")
+	report.record = rec
+	report.title = b.hud._end_title.text
+	report.summary = b.hud._end_sub.text
+	expect("actual saved meeting", rec.cleared and rec.best_goal_ids.has("bailong_meeting") == meeting)
+	expect("six-person memory separate", not Campaign.has_jiangzhou_rescue_record(rec))
+	var old_title := Localize.text("大闹江州城 · 白龙庙聚义！")
+	var old_bridge := Localize.text("白龙庙大聚义后，梁山声势日隆；独龙冈祝家庄却扣押时迁、公然挑衅，宋江决定兴师三打！")
+	if baseline:
+		expect("reproduced fixed title and bridge", report.title == old_title and report.summary.contains(old_bridge))
+	else:
+		var original := Campaign.records.duplicate(true)
+		var chronicle = load("res://scripts/campaign_chronicle.gd")
+		for code in ["zh_CN", "zh_TW", "en", "ja", "ko", "ru", "de", "es"]:
+			expect("switch " + code, Localize.set_language(code, false))
+			await frames(6)
+			var title := "大闹江州城 · 白龙庙聚义！" if meeting else "江州脱险 · 扬帆离岸！"
+			var bridge := "白龙庙大聚义后，梁山声势日隆；独龙冈祝家庄却扣押时迁、公然挑衅，宋江决定兴师三打！" if meeting else "宋江、戴宗平安归山。得知时迁被扣，宋江点兵前往独龙冈。"
+			var quote := "宋江、戴宗在白龙庙与张顺、张横会合，随后登船脱险。" if meeting else "众好汉劫了江州法场，护送宋江、戴宗登船脱险。"
+			expect("title matches run " + code, b.hud._end_title.text == Localize.text(title))
+			expect("bridge matches run " + code, b.hud._end_sub.text.contains(Localize.text(bridge)))
+			expect("quote drawn from record " + code, chronicle.chapter_quote("level2", rec) == quote)
+			expect("translated route text " + code, code == "zh_CN" or (Localize.text(quote) != quote and Localize.text(title) != title and Localize.text(bridge) != bridge))
+			for control in [b.hud._end_title, b.hud._end_sub, b.hud._end_next]:
+				expect("within viewport " + code, get_viewport().get_visible_rect().grow(1).encloses(control.get_global_rect()), [control.text, str(control.get_global_rect())])
+				if control is Label:
+					expect("lines visible " + code, control.get_visible_line_count() >= control.get_line_count(), [control.text, control.get_visible_line_count(), control.get_line_count()])
+			expect("title above summary " + code, b.hud._end_title.get_global_rect().end.y <= b.hud._end_sub.get_global_rect().position.y)
+			expect("summary above report " + code, b.hud._end_sub.get_global_rect().end.y <= b.hud._end_tally_scroll.get_global_rect().position.y)
+			await snap("result_" + code)
+		Localize.set_language(locale, false)
+		await frames()
+		expect("no settlement on language change", original == Campaign.records)
+		expect("partial old record does not invent a meeting", not chronicle.chapter_quote("level2", {"cleared":true}).contains("白龙庙"))
+		expect("legacy memory does not credit Li Kui", not chronicle.chapter_quote("level2", {"cleared":true, "jiangzhou_rescue_memory":true}).contains("黑旋风"))
+	await snap("jiangzhou_result")
+	if not await click(b.hud._end_next, "next chapter"): return
+	if not expect("briefing after win", await until(func():
+		var scene := get_tree().current_scene
+		return is_instance_valid(scene) and scene.find_child("CampaignBriefing", true, false) != null
+	)): return
+	var next_menu := get_tree().current_scene
+	var panel := next_menu.find_child("CampaignBriefing", true, false)
+	if not expect("Zhujiazhuang next", panel._level_id == "level3"): return
+	await frames()
+	await snap("zhu_briefing")
+	if not baseline:
+		await key(KEY_ESCAPE)
+		var map := next_menu.find_child("CampaignMapView", true, false)
+		if not expect("fifth act map focused", map != null and Campaign.STORY_ORDER[map._selected_story_slot] == "level3"): return
+		for code in ["zh_CN", "zh_TW", "en", "ja", "ko", "ru", "de", "es"]:
+			Localize.set_language(code, false)
+			await frames()
+			if not await click(map.find_child("OpenChronicleBtn", true, false), "open book " + code): return
+			var book := map.get_node_or_null("CampaignChronicle")
+			if not expect("opened from map " + code, book != null): return
+			var quote := "宋江、戴宗在白龙庙与张顺、张横会合，随后登船脱险。" if meeting else "众好汉劫了江州法场，护送宋江、戴宗登船脱险。"
+			var quotes: Array = book.find_children("*", "Label", true, false).filter(func(node): return node.text == Localize.text(quote))
+			if expect("chronicle row " + code, quotes.size() == 1):
+				var scroll: ScrollContainer = book.find_children("*", "ScrollContainer", true, false)[0]
+				scroll.ensure_control_visible(quotes[0])
+				await frames()
+				expect("visible in chronicle " + code, scroll.get_global_rect().grow(1).encloses(quotes[0].get_global_rect()))
+				await snap("book_" + code)
+			await key(KEY_ESCAPE)
+			if not expect("Escape closes book " + code, not is_instance_valid(book)): return
+		Localize.set_language(locale, false)
+		await frames()
+		if not await click(map.find_child("MapLaunchBtn", true, false), "return to fifth briefing"): return
+		await frames()
+	started = Time.get_ticks_usec()
+	await key(KEY_ENTER)
+	if not expect("Enter launches fifth chapter", await until(func():
+		var scene := get_tree().current_scene
+		return is_instance_valid(scene) and scene.get_script() == BATTLE and scene.level.id() == "level3"
+	)): return
+	report.next_observed_us = Time.get_ticks_usec() - started
+	var z := get_tree().current_scene
+	var team := []
+	for u in z.units:
+		if u.faction == 0 and u.key in ["liang_dao", "liang_qiang", "liang_gong"]:
+			team.append([u.key, str(z.map.world_to_cell(u.position))])
+	report.squad = team
+	expect("six vanguard soldiers", team.size() == 6)
+	expect("balanced starting squad", team.filter(func(x): return x[0] == "liang_dao").size() == 2 and team.filter(func(x): return x[0] == "liang_qiang").size() == 2 and team.filter(func(x): return x[0] == "liang_gong").size() == 2)
+	expect("no gate auto-opening", not z.level.inside_open and not z.mission.has_event("zhu_gate_opened"))
+	await snap("zhu_start")

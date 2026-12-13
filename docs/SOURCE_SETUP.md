@@ -1,5 +1,13 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-13 江州撤离与跨幕对照
+
+使用 [第 0 批基线](../qa/campaign_routes_20261213/baseline.json) 记录的旧包和本机哈希清单。先按下方旧包复跑流程校验包文件，避免与其他引擎并行。运行 `python tools/run_windows_ui_acceptance.py --bundles <清单> --output D:/CodexTemp/<新批次> --locale zh_CN --kind before_direct --kind before_meeting` 复现旧包在两种路线共用标题和过场的问题。修订包使用 `--kind route_direct --kind route_meeting`。每条路线内部切换八语，结算后通过舆图实际打开聚义录。用例通过关卡接口解缚、把人物放到指定节点，真实检查会合、登船、离岸、进度落盘和下幕部署。超时分支使用已过期的加载期限。
+
+源码验收在独立 Windows 桌面通过临时场景挂载 `res://tools/windows_ui_acceptance_probe.gd`，启动参数 `--rendering-method forward_plus --rendering-driver vulkan --resolution 1280x720 --max-fps 90`。每个测试必须使用全新的私有 APPDATA、LOCALAPPDATA、TEMP、TMP、XDG_DATA_HOME 和 XDG_CONFIG_HOME，设置 STEAM_DISABLED=1、CONTENT_UPDATE_NO_AUTO=1、LSH_CONTINUE_FLOW_QA=1、LSH_CONTINUE_FLOW_PROFILE 指向私有目录，APPDATA 为其 appdata 子目录。配置 LSH_ACCEPT_REPORT、LSH_ACCEPT_STAGE、LSH_SAVE_VARIANT=zh_CN。工具不切换系统桌面，模拟输入只发往测试自身。
+
+自动交战用相同的独立环境，`JZ_ROUTE=direct` 或 `story`，RTS_TEST_OUT 指向新批次目录。以 `--headless --fixed-fps 60 --script res://tools/jiangzhou_rts_play.gd -- --offline-playtest` 启动。脚本等候启动检查，种子 5088120，真实扣费补兵并对战。测试须用隔离档验证实际结算，不能用禁止写盘的模拟交易代替。
+
 ## 2026-12-12 当前包性能证据与亲手试玩入口
 
 [本包性能验收与保留观察项](../qa/battle_entry_timing_20261116/windows_frozen_performance_20261212.json)固定当前包五文件指纹及本机 D:/CodexTemp/lsh_perf_current_1212 下的 soak.py / soak_driver.gd、baseline.py / baseline_probe.gd、pressure_diagnostic.py / pressure_cpu_probe.gd 和原始报告。旧 D3-B 的载荷、临时脚本或成绩不能替代本批。复跑需把对应脚本及 bundles.json 复制到全新私有目录，重新核对候选五文件，保持空闲引擎槽与至少 5 GiB 空闲内存；顺序运行，不与其他 Godot 并行，不切换桌面。soak.py 固定 600 秒并轮询其他引擎；基线每幕/每轮独立进程，完整结果与帧时结论分别查看。

@@ -1,0 +1,312 @@
+{
+  "date": "2026-12-13",
+  "reference_head": "7a7c44340a3f4bcfff10f2aa5776d20536473733",
+  "bundles": {
+    "path": "D:/CodexTemp/lsh_perf_current_1212/bundles.json",
+    "sha256": "7869ca4911e43b44535bfafcc2304973eefdf24988f19f2d72a9e58c7154bc72"
+  },
+  "pck": "f5b1e82da649f30c9b0d7222dd8641145bd5e33ae575af5e404ee715c2bbd5b8",
+  "builds": [
+    "27310426",
+    "27290244",
+    "27252273",
+    "candidate"
+  ],
+  "runtime": "Windows, Vulkan, 1280x720, offline, isolated desktop and profile",
+  "old_saves": {
+    "receipt": {
+      "path": "qa/battle_entry_timing_20261116/windows_frozen_state_20261212.json",
+      "sha256": "af698b3877aa31b185bfe789fa92523e6474084ad87801cf130b0d73dfabcda1"
+    },
+    "matrix": "2225786c778b9c994b3b67d757136982a8d58564e9906281489916fd4ab78317",
+    "stages": 44,
+    "chains": 15,
+    "checks": 680,
+    "coverage": {
+      "27310426": "All eight act openings; classic30 interwave and combat; 30 stages",
+      "27290244": "level7, level3 and classic30 opening; nine stages",
+      "27252273": "Obsolete level1 campaign notice/restart preserves original slot and records; classic30 resume/resave/restart; five stages"
+    },
+    "verified_reports": "d2a1ca33bf21f1cfff30de5c36febcccd774efbd5910dd9cb2df36f9e2d9b37a"
+  },
+  "performance": {
+    "receipt": {
+      "path": "qa/battle_entry_timing_20261116/windows_frozen_performance_20261212.json",
+      "sha256": "6079647128241128e2aafda7fd513d758584949f93ff22fcbadcbfa6a9e698c3"
+    },
+    "soak_report": "d2bf00225a6ffd78d80d231be31dd40f629647e08c5b7bedadbdbb99488e1a97",
+    "seconds": 606.042889,
+    "switches": 98,
+    "cold": [
+      {
+        "id": "level7",
+        "first_frame_ms": 493.627,
+        "report": "d5112c8b9caa7cd15ea1e9b652ae301e5a25cb7cc441c9daf30e99a0d5f81b04"
+      },
+      {
+        "id": "level2",
+        "first_frame_ms": 461.332,
+        "report": "1fedb1c6522501b027dbd8aaf2815649c84fa0f51379c091ba6bc827fd957400"
+      },
+      {
+        "id": "level4",
+        "first_frame_ms": 422.061,
+        "report": "98ad97f9c3e697a184ecdb3d261aef59cd063ad4f95151ddb5503e2be6b75e41"
+      },
+      {
+        "id": "level8",
+        "first_frame_ms": 405.373,
+        "report": "664a3d177cb3eeb27ad71162512e0a0a70f34f3674872f46b551256b78cbda86"
+      },
+      {
+        "id": "level5",
+        "first_frame_ms": 370.127,
+        "report": "a5eab7833b4f0f61022ce3c3be902b3cc24c90518163efa78f37ca5f336e323c"
+      }
+    ],
+    "scope": "Existing data verified by hash, not rerun. One sample per level. Retain 346.497 ms level5 loading frame and pressure variability for comparison."
+  },
+  "hints_7": {
+    "matrix": {
+      "path": "D:/CodexTemp/lsh_chapters_1213/hints_7/matrix.json",
+      "sha256": "9b54aace5975064460effd1c289002867afaa8e8bbadf94ea22498ac1d65e17c"
+    },
+    "cases": [
+      {
+        "kind": "hints_expanded",
+        "locale": "zh_TW",
+        "report": {
+          "path": "D:/CodexTemp/lsh_chapters_1213/hints_7/zh_TW_hints_expanded/run/report.json",
+          "sha256": "8e0263a4311e2b51ec0c2473f4f4d407fdf914097b6af40d51ab5200dacb21a9"
+        },
+        "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+        "images": {
+          "pennant_dispatch_expanded.png": "e1f74abd47d3460aef97cec71aec6e78a62a1b17cd6729acf2637058daf8307b",
+          "multi_barracks_expanded.png": "0c397e373d28e7e9c703340cf6adee582d53f553958c0bc95007999e1425337c",
+          "pennant_dispatch_collapsed.png": "b08374bb5dc351f785e8398462c3f2e9e483654ab54b9ac0d54fda0adba2e586",
+          "multi_barracks_collapsed.png": "1d8506eedb4a31ea339541d4fa748b201a06ef0b1b85b3036e9976da7ac55a60"
+        }
+      },
+      {
+        "kind": "hints_expanded",
+        "locale": "en",
+        "report": {
+          "path": "D:/CodexTemp/lsh_chapters_1213/hints_7/en_hints_expanded/run/report.json",
+          "sha256": "667795bc6f60bc210b96e2131f458741f69aa1ef28d7ce6399c06455afd40dea"
+        },
+        "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+        "images": {
+          "pennant_dispatch_expanded.png": "7c8b8accd113b937b1d30694d01de59b7743038574d6743d28fe099002a172d7",
+          "multi_barracks_expanded.png": "f61b1c5b04f72ddd341b73d806f15ddfdd6f43b2d92eab24a74f74225ffb3532",
+          "pennant_dispatch_collapsed.png": "dbe6c3b1bc8db69b34cc923348bca3cf38479213ff218b2021c23c5e6afb3d67",
+          "multi_barracks_collapsed.png": "329d8b3659b5c8541bce3c031004b03a91b1298418059a8b69538a1957efa572"
+        }
+      },
+      {
+        "kind": "hints_expanded",
+        "locale": "ja",
+        "report": {
+          "path": "D:/CodexTemp/lsh_chapters_1213/hints_7/ja_hints_expanded/run/report.json",
+          "sha256": "76a01b67978111c7515da8fcd3e8d28890fa0962ff5b449977d6e8ca8d117f2c"
+        },
+        "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+        "images": {
+          "pennant_dispatch_expanded.png": "8425270ac0c1f134c9a91ad6db2a9df8cc0cd0ba87ee3f06f984ce2b6d33a14b",
+          "multi_barracks_expanded.png": "9f63f98684db3ed446a333d75a3cc7c60448e887e958de3dfa20aca7b90f5f90",
+          "pennant_dispatch_collapsed.png": "90f0dac9fe4499c40e7f142f65262337993fd9e818de05f24bff69ae3cdb16a4",
+          "multi_barracks_collapsed.png": "65b3d0e30073c9679801cd2886ac978d050f4b6c164c5ea690d21eecd010c811"
+        }
+      },
+      {
+        "kind": "hints_expanded",
+        "locale": "ko",
+        "report": {
+          "path": "D:/CodexTemp/lsh_chapters_1213/hints_7/ko_hints_expanded/run/report.json",
+          "sha256": "c87493ad3acb34793d6b6421cde92b5c77d78ee9a1506236fb3ffbf7a648beed"
+        },
+        "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+        "images": {
+          "pennant_dispatch_expanded.png": "4898ac525252536072727f30311881d305b186ef997221e504343671dec8fb43",
+          "multi_barracks_expanded.png": "990b730a2e1db0a6ec0da6bd1acda7f9c343a6831689b387847d28d1a145e880",
+          "pennant_dispatch_collapsed.png": "f6f0fc9a793ddbfd345b516c25c71e28cf80754220fc2c08cf28441198d8f618",
+          "multi_barracks_collapsed.png": "ac50b49e353020bec20c545c8473d2fdf0c38b96bf029c61302305f8796b13e7"
+        }
+      },
+      {
+        "kind": "hints_expanded",
+        "locale": "ru",
+        "report": {
+          "path": "D:/CodexTemp/lsh_chapters_1213/hints_7/ru_hints_expanded/run/report.json",
+          "sha256": "642e9e77154464b91391caacc24f6532f0c48523e9c34d02271f32eee0f54053"
+        },
+        "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+        "images": {
+          "pennant_dispatch_expanded.png": "cd01e19925e2d2fd53ce86a7b5f9efd4242706e52fc0c096e37c8093a0d7d673",
+          "multi_barracks_expanded.png": "a793405dd468f59e6baec330c0576809cfc9fbe9b01f6400af37d530abf729b1",
+          "pennant_dispatch_collapsed.png": "270cec4f7b1d7408a9fa7ed677d59f0ab36f3c050d4d93300c77f7cddc7f0846",
+          "multi_barracks_collapsed.png": "c1e78ead670353756528cef8b648283e94c92e73b26db5a3c9ac741f7930c7f2"
+        }
+      },
+      {
+        "kind": "hints_expanded",
+        "locale": "de",
+        "report": {
+          "path": "D:/CodexTemp/lsh_chapters_1213/hints_7/de_hints_expanded/run/report.json",
+          "sha256": "d191d8cb467bbc32eb05c6f5de725c068c7b008c5adecfefbfaebbbd3af31859"
+        },
+        "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+        "images": {
+          "pennant_dispatch_expanded.png": "1792f634c86edc3f80b2fc33d7c56e90c3d25e3673df507ed3eecac883eb36c2",
+          "multi_barracks_expanded.png": "7c973c3994cbe5f1b2f263991ae4c487cc5f435b59c496743b4903479d25e84e",
+          "pennant_dispatch_collapsed.png": "7f993fdf4901f39c4f4f8f56e80528c41108ba570fd9e25739ef3a12b1178892",
+          "multi_barracks_collapsed.png": "2905bb41987350035860b8ee1429e9d1526e6a33ceba08d67805fc8cf2804cc1"
+        }
+      },
+      {
+        "kind": "hints_expanded",
+        "locale": "es",
+        "report": {
+          "path": "D:/CodexTemp/lsh_chapters_1213/hints_7/es_hints_expanded/run/report.json",
+          "sha256": "cd0557c63ebdf710280504a0d58a02b097232eade994251344b96061f8f0572e"
+        },
+        "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+        "images": {
+          "pennant_dispatch_expanded.png": "dfe3a56bcfb34db0444dc7635684d5e79136d09a772f318062e6ff9da24a09c3",
+          "multi_barracks_expanded.png": "f7b87ad44ad17701509243ae0176888801b84c81cedfa27bf6ab692b69b625e1",
+          "pennant_dispatch_collapsed.png": "9a0af6a2a633743da3a95b05378cb2c28b9c13434bd0fce97994708a2fce4a1b",
+          "multi_barracks_collapsed.png": "6133a4a14c89e65dedf3baa41a4a393bf5307b31c20f79217f9b206adfc579bd"
+        }
+      }
+    ],
+    "checks": 546,
+    "probe_sha256": "c833456a04ebfc41b880a8c490ec0b203c145c5df326d8eb54cb93709fd90755",
+    "native_sha256": "c695e405a307403aa3dd09f0d749eae5379e1dc659e174688366f146f8045651"
+  },
+  "before_01": {
+    "matrix": {
+      "path": "D:/CodexTemp/lsh_chapters_1213/before_01/matrix.json",
+      "sha256": "7737b8fe393cf94df5dcadc1dbe82a9842d3c5c69b0c0a442dfe8a1038e2eaef"
+    },
+    "cases": [
+      {
+        "kind": "before_direct",
+        "locale": "zh_CN",
+        "report": {
+          "path": "D:/CodexTemp/lsh_chapters_1213/before_01/zh_CN_before_direct/run/report.json",
+          "sha256": "97cbbf90f9438ff457522ba1f3d38c5c9841fc002f8caa4e7d9115575b3698b9"
+        },
+        "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+        "images": {
+          "jiangzhou_result.png": "3e827d9978721a0ecde8ae4c65968b3c2b9a0d67069d4f1b381e359ccbcc46f3",
+          "zhu_briefing.png": "21d678186eaabd2f25db067987a762656284d15e982a0c59954a2e6b5f081f86",
+          "zhu_start.png": "c478b42168e2e26e2644dac91dc269318974a13845c75a181ea5d02fbe7a751d"
+        },
+        "record": {
+          "best_done": 1,
+          "best_goal_ids": [
+            "free_both"
+          ],
+          "cleared": true,
+          "contract_version": 2,
+          "story_complete": false,
+          "story_total": 4
+        },
+        "title": "大闹江州城 · 白龙庙聚义！",
+        "summary": "宋江、戴宗活着登船，众好汉护着二人扬帆离江州，往梁山而去。\n此役歼灭敌军 0 人。\n基础通关：完成\n演义复现：1/4 · 演义印未收录（可重打补齐）\n待补演义：两路就位后，由李逵排头打断行刑；另2项\n白龙庙大聚义后，梁山声势日隆；独龙冈祝家庄却扣押时迁、公然挑衅，宋江决定兴师三打！",
+        "squad": [
+          [
+            "liang_dao",
+            "(48, 28)"
+          ],
+          [
+            "liang_dao",
+            "(48, 30)"
+          ],
+          [
+            "liang_qiang",
+            "(49, 32)"
+          ],
+          [
+            "liang_qiang",
+            "(50, 32)"
+          ],
+          [
+            "liang_gong",
+            "(51, 32)"
+          ],
+          [
+            "liang_gong",
+            "(52, 32)"
+          ]
+        ],
+        "overlay_us": 2854,
+        "next_observed_us": 351458,
+        "fixture": "Scripted release and relocation, real meeting, boarding and departure. Live cancel, retry, transaction, next briefing, deployment."
+      },
+      {
+        "kind": "before_meeting",
+        "locale": "zh_CN",
+        "report": {
+          "path": "D:/CodexTemp/lsh_chapters_1213/before_01/zh_CN_before_meeting/run/report.json",
+          "sha256": "c7f4db285c136e3eb4be637012291266caae016bbf619a7c8a03bc19bbef13af"
+        },
+        "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+        "images": {
+          "jiangzhou_result.png": "1f2542991e5527f91a3883a4737fa613b84208d78d598afa741d0e50daf2d3e8",
+          "zhu_briefing.png": "21d678186eaabd2f25db067987a762656284d15e982a0c59954a2e6b5f081f86",
+          "zhu_start.png": "7581c69bd60dd88c25abc754d31f994f6a89ee92c8d2f916b430b03e530244c8"
+        },
+        "record": {
+          "best_done": 2,
+          "best_goal_ids": [
+            "free_both",
+            "bailong_meeting"
+          ],
+          "cleared": true,
+          "contract_version": 2,
+          "story_complete": false,
+          "story_total": 4
+        },
+        "title": "大闹江州城 · 白龙庙聚义！",
+        "summary": "宋江、戴宗活着登船，众好汉护着二人扬帆离江州，往梁山而去。\n此役歼灭敌军 0 人。\n基础通关：完成\n演义复现：2/4 · 演义印未收录（可重打补齐）\n待补演义：两路就位后，由李逵排头打断行刑；另1项\n白龙庙大聚义后，梁山声势日隆；独龙冈祝家庄却扣押时迁、公然挑衅，宋江决定兴师三打！",
+        "squad": [
+          [
+            "liang_dao",
+            "(48, 28)"
+          ],
+          [
+            "liang_dao",
+            "(48, 30)"
+          ],
+          [
+            "liang_qiang",
+            "(49, 32)"
+          ],
+          [
+            "liang_qiang",
+            "(50, 32)"
+          ],
+          [
+            "liang_gong",
+            "(51, 32)"
+          ],
+          [
+            "liang_gong",
+            "(52, 32)"
+          ]
+        ],
+        "overlay_us": 3020,
+        "next_observed_us": 343249,
+        "fixture": "Scripted release and relocation, real meeting, boarding and departure. Live cancel, retry, transaction, next briefing, deployment."
+      }
+    ],
+    "checks": 58,
+    "probe_sha256": "1c654e65f71a4da6964546768c1e49fe112de77fdee12dd14a96567de4aa74e9",
+    "native_sha256": "c695e405a307403aa3dd09f0d749eae5379e1dc659e174688366f146f8045651"
+  },
+  "limits": [
+    "The before cases reproduce misleading settlement via controlled placement. No combat or performance pass is inferred. next_observed_us includes the UI driver wait and polling.",
+    "Expanded hint screens were inspected at the objective header, tip, and close button only. Original zh_CN receipt remains separate.",
+    "No human playtest, Steam online action, or release."
+  ]
+}
