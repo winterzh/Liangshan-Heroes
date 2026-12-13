@@ -131,6 +131,34 @@ func _ready() -> void:
 	legacy.set_value("progress", "records", {"level6":old})
 	var forest := finish_run(legacy, "level6", [])
 	check(forest.ok and forest.record.story_complete and forest.record.best_goal_ids == old.best_goal_ids and forest.record.earned_tactic == "lu_escort" and Intent.cfg_dominates(legacy, last_intent), "legacy forest seal survives replay")
+	# A previously committed intent may outlive the binary that created it.
+	var pending:=last_intent.duplicate(true)
+	pending.result={"contract_version":3,"core_cleared":true,"story_complete":true,
+		"story_done":3,"story_total":3,"done_ids":Tactics.FOREST_V3.duplicate()}
+	var binding:={"ok":true,"context":pending.context,"profile_id":pending.profile_id,
+		"scope":{"owner":pending.owner,"content_version":pending.content_version,"engine_sha256":pending.engine_sha256}}
+	var journal:=fresh()
+	var recovered:=ProgressProjection.project(pending,Token,binding,journal)
+	check(recovered.ok and recovered.record.story_complete and recovered.record.earned_tactic=="lu_escort" and Intent.cfg_dominates(journal,pending),"pending old forest victory verifies as v3")
+	check(not Intent.validate(pending,Token,binding,false).ok,"fresh battle cannot submit an old claim")
+	var repeated:=ProgressProjection.project(pending,Token,binding,journal)
+	check(repeated.ok and not repeated.new_story_seal and recovered.record==repeated.record,"repeat old journal remains idempotent")
+	pending.result.done_ids[2]="pine_road_open"
+	check(not Intent.validate(pending,Token,binding).ok,"cross-version forest goal cannot enter an old journal")
+	var pine_v3 = old.duplicate(true)
+	pine_v3.contract_version=3
+	pine_v3.best_goal_ids=Tactics.FOREST_V3.duplicate()
+	var slot=fresh()
+	slot.set_value("progress","records",{"level6":pine_v3})
+	var latest=finish_run(slot,"level6",["ambush_cleared","pine_road_open"])
+	check(latest.ok and latest.record.story_complete and latest.record.best_goal_ids==pine_v3.best_goal_ids and Tactics.best_version(latest.record)==3 and latest.record.contract_version==4 and latest.record.earned_tactic=="lu_escort","v3 full victory and stealth reward survive a different v4 clear")
+	var west_only=pine_v3.duplicate(true)
+	west_only.best_goal_ids=["break_checkpoint"]
+	west_only.best_done=1
+	west_only.story_complete=false
+	check(not Campaign._normalize_record(west_only,"level6").has("earned_tactic"),"old checkpoint is not an interception")
+	check(not Tactics.valid_sortie("level2",["campaign_tactic:disguise","jiang_porter_5"],10),"reject truncated porter list")
+	check(not Tactics.valid_sortie("level2",["campaign_tactic:dock_guard","jiang_west_5","jiang_west_6"],10),"reject foreign deployment state")
 	old.best_goal_ids = ["spare_escorts"]
 	old.best_done = 1
 	old.story_complete = false

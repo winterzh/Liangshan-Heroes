@@ -4523,6 +4523,9 @@ func _draw() -> void:
 	var bar_y: float
 	if is_building:
 		bar_y = float(get_meta("campaign_environment_label_y", -radius * 1.9))
+		# The bound prisoner uses a stationary unit but has a standing
+		# sprite. Keep its name above the countdown at y = -64.
+		if key == "lin_chong_bound": bar_y = -77.0
 	elif as_sprite:
 		bar_y = -radius * 3.3 * visual_scale
 		bar_y = _campaign_tribute_label_y(bar_y)

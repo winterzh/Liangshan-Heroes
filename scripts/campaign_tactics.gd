@@ -23,10 +23,11 @@ const CONTRACTS := {
 	"level3":{"version":2, "ids":["zhu_capture", "zhu_inside", "zhu_seven"]},
 	"level4":{"version":2, "ids":["lhm_training", "lhm_hooks", "lhm_han", "lhm_hu"]},
 	"level5":{"version":3, "ids":["gao_lure", "gao_fire", "gao_land", "gao_capture"]},
-	"level6":{"version":3, "ids":["stealth_rescue", "spare_escorts", "break_checkpoint"]},
+	"level6":{"version":4, "ids":["stealth_rescue", "ambush_cleared", "pine_road_open"]},
 	"level7":{"version":2, "ids":["three_bowls", "drunken_provocation", "signature_fists", "spare_and_restore"]},
 	"level8":{"version":2, "ids":["daming_infiltration", "daming_signal", "daming_response"]},
 }
+const FOREST_V3 := ["stealth_rescue", "spare_escorts", "break_checkpoint"]
 const FOREST_V2 := ["hidden_intercept", "spare_escorts", "care_and_escort"]
 
 
@@ -35,6 +36,8 @@ static func goal_ids(level_id: String, version: int) -> Array:
 		return []
 	if level_id == "level6" and version == 2:
 		return FOREST_V2
+	if level_id == "level6" and version == 3:
+		return FOREST_V3
 	if level_id == "level1" and version == 2:
 		return CONTRACTS[level_id].ids
 	if version == CONTRACTS[level_id].version:
@@ -156,21 +159,33 @@ static func credit_victory(level_id: String, record: Dictionary, result: Diction
 static func valid_sortie(level_id: String, events: Array, next_id: int) -> bool:
 	var selected := ""
 	var squad := {}
+	var porters := {}
+	var western := {}
 	for event: String in events:
 		if event.begins_with("campaign_tactic:"):
 			if selected != "": return false
 			selected = event.trim_prefix("campaign_tactic:")
 			if selected.is_empty(): return false
-		elif event.begins_with("zhu_advance_"):
-			var id := event.trim_prefix("zhu_advance_")
-			if not id.is_valid_int() or str(id.to_int()) != id or id.to_int() <= 0 or id.to_int() >= next_id: return false
-			squad[id] = true
+		else:
+			for prefix: String in ["zhu_advance_", "jiang_porter_", "jiang_west_"]:
+				if not event.begins_with(prefix): continue
+				var id := event.trim_prefix(prefix)
+				if not id.is_valid_int() or str(id.to_int()) != id or id.to_int() <= 0 or id.to_int() >= next_id: return false
+				match prefix:
+					"zhu_advance_": squad[id] = true
+					"jiang_porter_": porters[id] = true
+					"jiang_west_": western[id] = true
 	var spent := events.has("campaign_tactic_spent")
+	if not porters.is_empty() and selected != "disguise": return false
+	if not western.is_empty() and selected != "chao_rally": return false
 	if not squad.is_empty() and selected != "south_camp": return false
 	if events.has("zhu_scout_delay") and (selected != "old_friends" or not spent): return false
 	match selected:
 		"": return not spent
 		"dock_guard": return level_id == "level2" and not spent
+		"disguise": return level_id == "level2" and porters.size() == 3
+		"chao_rally": return level_id == "level2" and western.size() == 2
+		"lin_guard": return level_id == "level3"
 		"north_mine": return level_id == "level3" and not spent
 		"south_camp": return level_id == "level3" and squad.size() == 6
 		"old_friends": return level_id == "level3" and (not spent or events.has("zhu_feint_happened"))

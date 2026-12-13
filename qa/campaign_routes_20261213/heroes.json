@@ -1,0 +1,2539 @@
+{
+  "base_commit": "d9cdaeb30ca4ee2bb4aed7103f7b1673f1021387",
+  "environment": "Godot 4.6.3, Windows 11 offline private profiles, isolated Vulkan desktop for GUI, no live SDK",
+  "current_inputs": {
+    "assets/localization/de.json": "457463f62872a1d9345f09ac3068b91f956275a23d4a7c6dccf684a01028ca7a",
+    "assets/localization/en.json": "d299149e0156b5cbae44244fc5e06cd96f04eee8a3bcd4e9c04bad65c247b6fb",
+    "assets/localization/es.json": "4f6d3f8f83f6b006ae84b5ac5ba201936fbb4d337579526273be5496ff8fa481",
+    "assets/localization/ja.json": "cfead702e59fad522dc2d8e6b1cdc9c03f154c0cbbe1e11f27f8870903b2f242",
+    "assets/localization/ko.json": "d30b40760285497d749c6675c2724d8a72e0550ac65333639084f2c973ecb499",
+    "assets/localization/ru.json": "f8756846ebf53076a9d6a87e833ff80d07adfbf7251bebad1fcb3c698da61d10",
+    "assets/localization/zh_TW.json": "826f647d888d856a364a7cb31c9d10eb62e9234ee0a6dbd7d4b8024d410404ec",
+    "scripts/campaign_chronicle.gd": "3448332aba62c4ae03e77e66d391bf1650857f2c1c583efe6906b478dc5e3a56",
+    "scripts/campaign_support.gd": "92da7e398fc03d345dcc3d350af400767435f97c219e4593d343fdc2730bba40",
+    "scripts/campaign_tactics.gd": "3c0e407b5642b197a6932385e0d7e370e483f657e618a229eaf18370c63f03c1",
+    "scripts/run_unit_state.gd": "70b8eef21cf119bf28fc8d6d55ba40be22d3b2e550acfa0f08d8974051069da1",
+    "scripts/run_world_session.gd": "f112182a84bbb6194f4ee0345fed00c780fb256afa185e7be4d46ee8eaee0559",
+    "scripts/steam_achievement_catalog.gd": "aeda8393950bd90e05502dd887a157ce3b2d9bb9f5450404dd7f9281b288cf67",
+    "scripts/levels/level1_huangnigang_short.gd": "ea5c7f7e5e8b540ca0265f03e58c9ece0db654a41f81c4b0074ac1dec830a83d",
+    "scripts/levels/level2_jiangzhou_rts.gd": "bbb52ba52d5f61a5a0d20dab6708fe15c83b37b9995ec5aa5f9496c3e41f8035",
+    "scripts/levels/level3_zhujiazhuang_rts.gd": "e2d847933f6003cc873a0f322b4e469a879ec50004561e2c17abdfc0ca48464e",
+    "scripts/levels/level6_yezhulin.gd": "104c07a9b6c3f7293fb70e66ebba84cba02ce62aa4faee1f15b6cd09a79415ee",
+    "scripts/levels/level7_kuaihuolin_short.gd": "95a57b8c04c30989e17699e4c76f08726eb6084288b0cc8252d735fa590f2c25",
+    "tools/campaign_tactics_qa.gd": "b7013ebe8efe177d36d22c1b1e7eb83257b1dffba43983882febde0e3987a315",
+    "tools/huangnigang_short_test.gd": "e75838635696a48e8e584bbb84a286aba8d4cfb88a08e6736967488f85c70357",
+    "tools/kuaihuolin_short_test.gd": "f70e398a409dc775022de43b262d1bfc62d5a5e558d5a0890e37c40749421907",
+    "tools/windows_save_compatibility_probe.gd": "606dc4a404bdb9df43daf05f780c806e78fef240e5c4c8447a27d4902616e6dc",
+    "tools/windows_ui_acceptance_probe.gd": "d4a4fc7de6c7c3bc87a45825025e8fa577ba0f1183558e8d072923d0af8f09f3",
+    "tools/yezhulin_short_test.gd": "b7fcbcaf6707ea565495df4dee9af65e6b3d4ab57c774b063b674dad3773f0a0",
+    "tools/zhujiazhuang_rts_test.gd": "e9aed5fc583e35824c9f82b9e1850388ddb06fe810fc455c215a49a3c68b8f39",
+    "tools/run_campaign_sorties_qa.py": "8669e21e56d1f5bed45b74ede8994f6cce2f8986f4f00def5002d1bab2efaa60",
+    "tools/run_windows_ui_acceptance.py": "a21e17c333e109d65c39a88be2a317eff490ddafdeac0141c2b60e45cd4ad1d8",
+    "scripts/run_campaign_progress_intent.gd": "e28461304505ee4a2b5d273ef9364ad3f36726a108182e7c2903d67fee5f8c04",
+    "scripts/unit.gd": "06f0b979b77d4ffaed429e9bbfe9a7a2bfe16e3e47ad6019670f6996e5568918",
+    "scripts/campaign_cart_captions.gd": "120d465d07f748015f40d6948d84bfed02d97850ef77a53e55414493229aadba"
+  },
+  "translations_per_language": 6401,
+  "private_evidence": "D:/CodexTemp/lsh_chapters_1213. Profiles, saves, logs and images stay local.",
+  "results": [
+    {
+      "source": "heroes21",
+      "case": "zh_CN_support",
+      "checks": 4539,
+      "passed": true,
+      "report_sha256": "c8d84c22c4b10a8f03651ed4092520e3dd2c50866e868fc938fbfabc755aeed6",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "options_de.png": "6d28899d57920639d947e12a89aed2fc11b567906a7cdf4a3bcdfcfa851a17f4",
+        "options_en.png": "c0ad68ef09a5883b09b815f9f7e11464e5d8a3a01e58dfe42c8bc7012df47581",
+        "options_es.png": "d320172a5ad7518ad85007f2faf309bcf15597ed25a7935323d9130754be0d75",
+        "options_ja.png": "fae565dc73eac39f918e34a0ae68ac3e12280f6ad790db3259e66b5c02eb1875",
+        "options_ko.png": "ce0274c0aa9b082e3cbfdc5ade6783783ed4563ae6fb01b16381d864f255d5df",
+        "options_ru.png": "039f51bd4ebe59dc67b4b0963ab44dddc5a522a529f67a642948ffc7a7955ee4",
+        "options_zh_CN.png": "b9eccb608716116546b64bb5b77f5c61654a43dd4ec452aa226c049dac1054fa",
+        "options_zh_TW.png": "0ed91cc0f7b15726b560086deeeac015f46aaf332b8580bda6d42aba63bc9b03",
+        "summary_de.png": "36ff50c56e3ed886ed9f241618b0be2635331ea423857ec30fa22cd1141930ef",
+        "summary_en.png": "d8fd7369c420091703d7182c5d5ddb0a9c9a1b6de696451a514015c8e4291073",
+        "summary_es.png": "e9ed1e1297fe667ceff95f60c91d6edc65fe43eb7402fd27f0ca05cf29e742b5",
+        "summary_ja.png": "037ca6b92246e6498ebfff5c409130b84f70f3e0e11e1ed9950ad9b10ed61423",
+        "summary_ko.png": "91e034f2c6205e9b9625fe2267da8dac5a72809fe5c796af8423418ccd359816",
+        "summary_ru.png": "30d15b97d2d4440f9048ef015187c3d768d0b045c89e8653cc606636b9ef1cd6",
+        "summary_zh_CN.png": "26c1ec388f36a994bba2d8c6b9c3ad4c1b8cca1a0ea1f53afd43b29c8b41a37d",
+        "summary_zh_TW.png": "ce4c87cef24c7ffa6dacc9fc693060fea7e8325d4c88265baf5f86033f00120f"
+      },
+      "fixture": "Explicit victory records for picker tests. Options and focus checks only."
+    },
+    {
+      "source": "heroes21",
+      "case": "zh_CN_all_options",
+      "checks": 12066,
+      "passed": true,
+      "report_sha256": "fd2167bc5982b960eb76f5c75b137057825b586a4eda99e259c3a8356fb11fa6",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "all_de_level2.png": "8015aecce1469c6eb912d2808504fef4f593f63e5024bc284e80cfb2d785d543",
+        "all_de_level3.png": "39834fa56b83cf108f55cc638a008a8649cd3f52a54206c19cd120b2d56b4e40",
+        "all_en_level2.png": "a693f959748d019f87a2e2a8e4e9ed2276048ccd1a850150c1616ab3bf1cb343",
+        "all_en_level3.png": "acc7bc16d45723f3ae723b738f9099af3efc48c7f5e4258a928411690fdea0cb",
+        "all_es_level2.png": "f6c9def29a38f86232580e5f1d7bdfcfed1b818b9a1cc54413df8715d8b5390a",
+        "all_es_level3.png": "7eb5b34885d751b18ccbad7abbd6d1e23742ef76cccac12adcfd9d69020da58c",
+        "all_ja_level2.png": "ccc9cfff9810fcb10506ce21e21e3c9666b632fdd9349c4a79a47b6f6dd9e2a3",
+        "all_ja_level3.png": "37b188222ac71fbdeddee5177c4d7830012e52adb4cd5c5414b30efe57ec2aab",
+        "all_ko_level2.png": "0a7f94747877713f5f3d91db218f912c639088338a1ff8c6169549b56acc22a1",
+        "all_ko_level3.png": "00b3be00abd8ad8f7b9ede6c6e2ec351cee4244d85cdc6e121eca17139de6016",
+        "all_ru_level2.png": "48f1149230ec6f0e33521341ded62a23a37534a1f21056dcbd76355be766bf69",
+        "all_ru_level3.png": "51692c3b775dbd10bea3caf8470a292186ca219e3470ae9578c4b22a53198deb",
+        "all_zh_CN_level2.png": "af0f80f421d91b1abdca438df3194efb07d94f50e3f6e9d452a1b10d61e67e91",
+        "all_zh_CN_level3.png": "430270804edd8ab7a9923642e72ecfe2c3bd98e956f109397773633b2c8bac15",
+        "all_zh_TW_level2.png": "260f945e137afa3e9dddd686bf6dbc5fdc19c4557b25381340ea5ba11d5dccb7",
+        "all_zh_TW_level3.png": "826f5ece79f2566c4a28029f8e410ece7be66540caacc39e19edb14adcc04fd1"
+      },
+      "fixture": "Presentation only. Unlocked fixture for the current campaign roster, no victory or persistent preference.",
+      "choices": {
+        "de": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends"
+        ],
+        "en": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends"
+        ],
+        "es": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends"
+        ],
+        "ja": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends"
+        ],
+        "ko": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends"
+        ],
+        "ru": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends"
+        ],
+        "zh_CN": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends"
+        ],
+        "zh_TW": [
+          "dock_guard",
+          "chao_rally",
+          "disguise",
+          "north_mine",
+          "lin_guard",
+          "south_camp",
+          "old_friends"
+        ]
+      }
+    },
+    {
+      "source": "heroes22",
+      "case": "zh_CN_duel_all",
+      "checks": 88,
+      "passed": true,
+      "report_sha256": "af9c12f6458c16af609156fc755c804b95ff00998551b3e2976ad576908be38a",
+      "log_sha256": "4576edfb9cb6437412048160ac0b41d6b171c7e0d67571370edc08dedeaefb12",
+      "exit_code": 0,
+      "scope": "Real commands and actual combat; not human pacing, fun or performance acceptance.",
+      "cases": [
+        {
+          "casts": {
+            "0": 4,
+            "1": 3,
+            "2": 2,
+            "3": 1
+          },
+          "charge_travel": 363.999810218811,
+          "counter_hits": 3,
+          "drinks": 4,
+          "events": [
+            "action:road_choice:drink_0",
+            "drink_0",
+            "action:road_choice:drink_1",
+            "drink_1",
+            "action:road_choice:drink_2",
+            "drink_2",
+            "action:road_choice:drink_3",
+            "drink_3",
+            "action:road_choice:provoke",
+            "provoke",
+            "brawl_cleared",
+            "mengzhou_step_used",
+            "dodge_heavy",
+            "counter_hit",
+            "mengzhou_signature",
+            "dodge_rush",
+            "menshen_phase2",
+            "menshen_subdued",
+            "terms",
+            "restore_shop"
+          ],
+          "final_hp": 442.076923076923,
+          "game_seconds": 42.0666666666656,
+          "heavy_dodges": 1,
+          "min_hp": 387.076923076923,
+          "orders": 40,
+          "result": {
+            "contract_version": 2,
+            "core_cleared": true,
+            "core_goal": "闹酒店击溃蒋家打手，以拳脚制服蒋门神并当场逼其交还快活林酒店。",
+            "done_ids": [
+              "three_bowls",
+              "drunken_provocation",
+              "signature_fists",
+              "spare_and_restore"
+            ],
+            "goals": [
+              {
+                "id": "three_bowls",
+                "label": "依约无三不过望，沿路四处各饮三碗",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              },
+              {
+                "id": "drunken_provocation",
+                "label": "到“河阳风月”店前佯醉寻衅，打翻蒋家打手引出蒋门神",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              },
+              {
+                "id": "signature_fists",
+                "label": "趁蒋门神失势，以玉环步换位接鸳鸯脚破招",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              },
+              {
+                "id": "spare_and_restore",
+                "label": "留蒋门神性命，逼其立誓退店还与施恩",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              }
+            ],
+            "missed_ids": [],
+            "pending_ids": [],
+            "story_complete": true,
+            "story_done": 4,
+            "story_total": 4
+          },
+          "route": "wine",
+          "rush_dodges": 2,
+          "victory": true
+        },
+        {
+          "casts": {
+            "0": 5,
+            "1": 5,
+            "3": 2
+          },
+          "charge_travel": 746.667021751404,
+          "counter_hits": 5,
+          "drinks": 4,
+          "events": [
+            "action:road_choice:drink_2",
+            "drink_2",
+            "action:road_choice:drink_0",
+            "drink_0",
+            "action:road_choice:drink_1",
+            "drink_1",
+            "action:road_choice:drink_3",
+            "drink_3",
+            "action:road_choice:provoke",
+            "provoke",
+            "brawl_cleared",
+            "mengzhou_step_used",
+            "dodge_heavy",
+            "counter_hit",
+            "dodge_rush",
+            "menshen_phase2",
+            "menshen_subdued",
+            "terms",
+            "restore_shop"
+          ],
+          "final_hp": 424.338461538462,
+          "game_seconds": 68.0999999999974,
+          "heavy_dodges": 1,
+          "min_hp": 367.876923076923,
+          "orders": 55,
+          "result": {
+            "contract_version": 2,
+            "core_cleared": true,
+            "core_goal": "闹酒店击溃蒋家打手，以拳脚制服蒋门神并当场逼其交还快活林酒店。",
+            "done_ids": [
+              "three_bowls",
+              "drunken_provocation",
+              "spare_and_restore"
+            ],
+            "goals": [
+              {
+                "id": "three_bowls",
+                "label": "依约无三不过望，沿路四处各饮三碗",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              },
+              {
+                "id": "drunken_provocation",
+                "label": "到“河阳风月”店前佯醉寻衅，打翻蒋家打手引出蒋门神",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              },
+              {
+                "id": "signature_fists",
+                "label": "趁蒋门神失势，以玉环步换位接鸳鸯脚破招",
+                "note": "",
+                "reason": "本局未完成",
+                "state": "missed"
+              },
+              {
+                "id": "spare_and_restore",
+                "label": "留蒋门神性命，逼其立誓退店还与施恩",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              }
+            ],
+            "missed_ids": [
+              "signature_fists"
+            ],
+            "pending_ids": [],
+            "story_complete": false,
+            "story_done": 3,
+            "story_total": 4
+          },
+          "route": "steady",
+          "rush_dodges": 4,
+          "victory": true
+        },
+        {
+          "casts": {
+            "0": 4,
+            "1": 3,
+            "2": 2,
+            "3": 1
+          },
+          "charge_travel": 373.332672119141,
+          "counter_hits": 3,
+          "drinks": 0,
+          "events": [
+            "kuaihuolin_early_showdown",
+            "mengzhou_step_used",
+            "dodge_heavy",
+            "counter_hit",
+            "mengzhou_signature",
+            "dodge_rush",
+            "menshen_phase2",
+            "menshen_subdued",
+            "terms",
+            "restore_shop"
+          ],
+          "final_hp": 404.0,
+          "game_seconds": 33.1499999999994,
+          "heavy_dodges": 1,
+          "min_hp": 399.923076923077,
+          "orders": 32,
+          "result": {
+            "contract_version": 2,
+            "core_cleared": true,
+            "core_goal": "闹酒店击溃蒋家打手，以拳脚制服蒋门神并当场逼其交还快活林酒店。",
+            "done_ids": [
+              "signature_fists",
+              "spare_and_restore"
+            ],
+            "goals": [
+              {
+                "id": "three_bowls",
+                "label": "依约无三不过望，沿路四处各饮三碗",
+                "note": "",
+                "reason": "未走完无三不过望的四处酒望。",
+                "state": "missed"
+              },
+              {
+                "id": "drunken_provocation",
+                "label": "到“河阳风月”店前佯醉寻衅，打翻蒋家打手引出蒋门神",
+                "note": "",
+                "reason": "本局已偏离“到“河阳风月”店前佯醉寻衅，打翻蒋家打手引出蒋门神”的原著条件",
+                "state": "missed"
+              },
+              {
+                "id": "signature_fists",
+                "label": "趁蒋门神失势，以玉环步换位接鸳鸯脚破招",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              },
+              {
+                "id": "spare_and_restore",
+                "label": "留蒋门神性命，逼其立誓退店还与施恩",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              }
+            ],
+            "missed_ids": [
+              "three_bowls",
+              "drunken_provocation"
+            ],
+            "pending_ids": [],
+            "story_complete": false,
+            "story_done": 2,
+            "story_total": 4
+          },
+          "route": "direct",
+          "rush_dodges": 2,
+          "victory": true
+        },
+        {
+          "casts": {
+            "0": 6,
+            "2": 4,
+            "3": 2
+          },
+          "charge_travel": 412.829223632813,
+          "counter_hits": 0,
+          "drinks": 0,
+          "events": [
+            "kuaihuolin_early_showdown",
+            "menshen_phase2",
+            "menshen_subdued",
+            "terms",
+            "restore_shop"
+          ],
+          "final_hp": 80.1538461538462,
+          "game_seconds": 40.9333333333323,
+          "heavy_dodges": 0,
+          "min_hp": 80.1538461538462,
+          "orders": 36,
+          "result": {
+            "contract_version": 2,
+            "core_cleared": true,
+            "core_goal": "闹酒店击溃蒋家打手，以拳脚制服蒋门神并当场逼其交还快活林酒店。",
+            "done_ids": [
+              "spare_and_restore"
+            ],
+            "goals": [
+              {
+                "id": "three_bowls",
+                "label": "依约无三不过望，沿路四处各饮三碗",
+                "note": "",
+                "reason": "未走完无三不过望的四处酒望。",
+                "state": "missed"
+              },
+              {
+                "id": "drunken_provocation",
+                "label": "到“河阳风月”店前佯醉寻衅，打翻蒋家打手引出蒋门神",
+                "note": "",
+                "reason": "本局已偏离“到“河阳风月”店前佯醉寻衅，打翻蒋家打手引出蒋门神”的原著条件",
+                "state": "missed"
+              },
+              {
+                "id": "signature_fists",
+                "label": "趁蒋门神失势，以玉环步换位接鸳鸯脚破招",
+                "note": "",
+                "reason": "本局未完成",
+                "state": "missed"
+              },
+              {
+                "id": "spare_and_restore",
+                "label": "留蒋门神性命，逼其立誓退店还与施恩",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              }
+            ],
+            "missed_ids": [
+              "three_bowls",
+              "drunken_provocation",
+              "signature_fists"
+            ],
+            "pending_ids": [],
+            "story_complete": false,
+            "story_done": 1,
+            "story_total": 4
+          },
+          "route": "trade",
+          "rush_dodges": 0,
+          "victory": true
+        },
+        {
+          "casts": {},
+          "charge_travel": 270.04931640625,
+          "counter_hits": 0,
+          "drinks": 0,
+          "events": [
+            "kuaihuolin_early_showdown"
+          ],
+          "final_hp": 0.0,
+          "game_seconds": 30.8666666666662,
+          "heavy_dodges": 0,
+          "min_hp": 27.6923076923078,
+          "orders": 21,
+          "result": {
+            "contract_version": 2,
+            "core_cleared": false,
+            "core_goal": "闹酒店击溃蒋家打手，以拳脚制服蒋门神并当场逼其交还快活林酒店。",
+            "done_ids": [],
+            "goals": [
+              {
+                "id": "three_bowls",
+                "label": "依约无三不过望，沿路四处各饮三碗",
+                "note": "",
+                "reason": "未走完无三不过望的四处酒望。",
+                "state": "missed"
+              },
+              {
+                "id": "drunken_provocation",
+                "label": "到“河阳风月”店前佯醉寻衅，打翻蒋家打手引出蒋门神",
+                "note": "",
+                "reason": "本局已偏离“到“河阳风月”店前佯醉寻衅，打翻蒋家打手引出蒋门神”的原著条件",
+                "state": "missed"
+              },
+              {
+                "id": "signature_fists",
+                "label": "趁蒋门神失势，以玉环步换位接鸳鸯脚破招",
+                "note": "",
+                "reason": "",
+                "state": "pending"
+              },
+              {
+                "id": "spare_and_restore",
+                "label": "留蒋门神性命，逼其立誓退店还与施恩",
+                "note": "",
+                "reason": "",
+                "state": "pending"
+              }
+            ],
+            "missed_ids": [
+              "three_bowls",
+              "drunken_provocation"
+            ],
+            "pending_ids": [
+              "signature_fists",
+              "spare_and_restore"
+            ],
+            "story_complete": false,
+            "story_done": 0,
+            "story_total": 4
+          },
+          "route": "standing",
+          "rush_dodges": 0,
+          "victory": false
+        }
+      ],
+      "time_scale": 4.0
+    },
+    {
+      "source": "heroes23",
+      "case": "zh_CN_convoy_all",
+      "checks": 59,
+      "passed": true,
+      "report_sha256": "c0b1d4b97e3781489250e0af73821ccbfdf09c1cf720a7eb94c51484cadb7eb6",
+      "log_sha256": "d33cafd8da1aa98dd8a7cb62a651e5c047ca054fccfd779d9b4e9ed67aae942d",
+      "exit_code": 0,
+      "cases": [
+        {
+          "alive": 8,
+          "combat": {},
+          "debrief": [
+            {
+              "args": [
+                "酒计得手"
+              ],
+              "source": "夺纲 · %s"
+            },
+            {
+              "args": [
+                7,
+                11
+              ],
+              "source": "运出车货 · %d/7 车 · %d/11 担"
+            },
+            {
+              "args": [
+                8
+              ],
+              "source": "西冈口 · %d/8 人到达"
+            }
+          ],
+          "events": [
+            "place_dates",
+            "convoy_entered",
+            "convoy_rested",
+            "yang_saw_merchants",
+            "yang_inquired",
+            "action:convoy:answer_yang",
+            "merchant_identity_confirmed",
+            "bai_entered",
+            "bai_arrived",
+            "bring_wine",
+            "bai_unloaded",
+            "action:wine_trial:taste_wine",
+            "taste_wine",
+            "action:wine_team:distract_yang",
+            "distract_yang",
+            "drug_scoop",
+            "reclaim_scoop",
+            "drugged",
+            "empty_cart_taken_0_0",
+            "empty_cart_taken_2_0",
+            "empty_cart_taken_4_0",
+            "empty_cart_taken_5_0",
+            "empty_cart_taken_6_0",
+            "dates_discarded_4",
+            "force_taken_4_0",
+            "dates_discarded_5",
+            "force_taken_5_0",
+            "dates_discarded_0",
+            "force_taken_0_0",
+            "empty_cart_taken_3_0",
+            "dates_discarded_2",
+            "force_taken_2_0",
+            "empty_cart_taken_1_0",
+            "dates_discarded_6",
+            "force_taken_6_0",
+            "dates_discarded_3",
+            "force_taken_3_0",
+            "dates_discarded_1",
+            "force_taken_1_0",
+            "force_delivered_5",
+            "force_delivered_4",
+            "force_delivered_0",
+            "force_delivered_6",
+            "force_delivered_3",
+            "force_delivered_2",
+            "force_delivered_1",
+            "huangnigang_all_safe",
+            "escaped"
+          ],
+          "first_delivery": 37.3333333333335,
+          "moved": {
+            "0": "chao_gai",
+            "1": "wu_yong",
+            "2": "gongsun_sheng",
+            "3": "liu_tang",
+            "4": "ruan_xiaoer",
+            "5": "ruan_xiaowu",
+            "6": "ruan_xiaoqi"
+          },
+          "orders": 5,
+          "peak": 7,
+          "result": {
+            "contract_version": 3,
+            "core_cleared": true,
+            "core_goal": "巧施酒计或破局强夺，将七车十一担生辰纲推出西冈口并收拢同行好汉。",
+            "done_ids": [
+              "merchant_cover",
+              "wine_scheme",
+              "no_bloodshed",
+              "all_safe"
+            ],
+            "goals": [
+              {
+                "id": "merchant_cover",
+                "label": "七星扮贩枣客，经杨志盘问不露身份",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              },
+              {
+                "id": "wine_scheme",
+                "label": "白胜卖酒，刘唐试酒引目，吴用与白胜配合下药",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              },
+              {
+                "id": "no_bloodshed",
+                "label": "十五名押送者全部麻倒，无一伤亡",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              },
+              {
+                "id": "all_safe",
+                "label": "七星与白胜带走纲担，全身出冈",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              }
+            ],
+            "missed_ids": [],
+            "pending_ids": [],
+            "story_complete": true,
+            "story_done": 4,
+            "story_total": 4
+          },
+          "route": "wine",
+          "seconds": 45.0000000000006,
+          "wake": -1.0
+        },
+        {
+          "alive": 8,
+          "combat": {
+            "fall_back_at": 68.8000000000012,
+            "rejoined_at": 45.0666666666672
+          },
+          "debrief": [
+            {
+              "args": [
+                "酒计得手，断后交锋"
+              ],
+              "source": "夺纲 · %s"
+            },
+            {
+              "args": [
+                7,
+                11
+              ],
+              "source": "运出车货 · %d/7 车 · %d/11 担"
+            },
+            {
+              "args": [
+                8
+              ],
+              "source": "西冈口 · %d/8 人到达"
+            }
+          ],
+          "events": [
+            "place_dates",
+            "convoy_entered",
+            "convoy_rested",
+            "yang_saw_merchants",
+            "yang_inquired",
+            "action:convoy:answer_yang",
+            "merchant_identity_confirmed",
+            "bai_entered",
+            "bai_arrived",
+            "bring_wine",
+            "bai_unloaded",
+            "action:wine_trial:taste_wine",
+            "taste_wine",
+            "action:wine_team:distract_yang",
+            "distract_yang",
+            "drug_scoop",
+            "reclaim_scoop",
+            "drugged",
+            "empty_cart_taken_0_0",
+            "empty_cart_taken_2_0",
+            "empty_cart_taken_4_0",
+            "empty_cart_taken_5_0",
+            "empty_cart_taken_6_0",
+            "dates_discarded_4",
+            "force_taken_4_0",
+            "dates_discarded_5",
+            "force_taken_5_0",
+            "dates_discarded_0",
+            "force_taken_0_0",
+            "empty_cart_taken_3_0",
+            "dates_discarded_2",
+            "force_taken_2_0",
+            "empty_cart_taken_1_0",
+            "dates_discarded_6",
+            "force_taken_6_0",
+            "dates_discarded_3",
+            "force_taken_3_0",
+            "dates_discarded_1",
+            "force_taken_1_0",
+            "force_delivered_5",
+            "force_delivered_4",
+            "force_delivered_0",
+            "force_delivered_6",
+            "force_delivered_3",
+            "force_delivered_2",
+            "force_delivered_1",
+            "convoy_woke",
+            "huangnigang_convoy_hurt",
+            "huangnigang_all_safe",
+            "escaped"
+          ],
+          "first_delivery": 37.3333333333335,
+          "moved": {
+            "0": "chao_gai",
+            "1": "wu_yong",
+            "2": "gongsun_sheng",
+            "3": "liu_tang",
+            "4": "ruan_xiaoer",
+            "5": "ruan_xiaowu",
+            "6": "ruan_xiaoqi"
+          },
+          "orders": 18,
+          "peak": 7,
+          "result": {
+            "contract_version": 3,
+            "core_cleared": true,
+            "core_goal": "巧施酒计或破局强夺，将七车十一担生辰纲推出西冈口并收拢同行好汉。",
+            "done_ids": [
+              "merchant_cover",
+              "wine_scheme",
+              "all_safe"
+            ],
+            "goals": [
+              {
+                "id": "merchant_cover",
+                "label": "七星扮贩枣客，经杨志盘问不露身份",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              },
+              {
+                "id": "wine_scheme",
+                "label": "白胜卖酒，刘唐试酒引目，吴用与白胜配合下药",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              },
+              {
+                "id": "no_bloodshed",
+                "label": "十五名押送者全部麻倒，无一伤亡",
+                "note": "",
+                "reason": "本局已偏离“十五名押送者全部麻倒，无一伤亡”的原著条件",
+                "state": "missed"
+              },
+              {
+                "id": "all_safe",
+                "label": "七星与白胜带走纲担，全身出冈",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              }
+            ],
+            "missed_ids": [
+              "no_bloodshed"
+            ],
+            "pending_ids": [],
+            "story_complete": false,
+            "story_done": 3,
+            "story_total": 4
+          },
+          "route": "rear",
+          "seconds": 76.2000000000008,
+          "wake": 65.0666666666681
+        },
+        {
+          "alive": 6,
+          "combat": {
+            "actors": [
+              {
+                "hp": 279.692307692308,
+                "key": "chao_gai",
+                "max_hp": 340.0
+              },
+              {
+                "hp": 195.0,
+                "key": "wu_yong",
+                "max_hp": 195.0
+              },
+              {
+                "hp": 180.0,
+                "key": "gongsun_sheng",
+                "max_hp": 205.0
+              },
+              {
+                "hp": 190.4,
+                "key": "liu_tang",
+                "max_hp": 260.0
+              },
+              {
+                "hp": 1.0,
+                "key": "ruan_xiaoer",
+                "max_hp": 225.0
+              },
+              {
+                "hp": 71.1599999999999,
+                "key": "ruan_xiaowu",
+                "max_hp": 235.0
+              },
+              {
+                "hp": 310.0,
+                "key": "ruan_xiaoqi",
+                "max_hp": 310.0
+              },
+              {
+                "hp": 1.0,
+                "key": "bai_sheng",
+                "max_hp": 135.0
+              }
+            ],
+            "gather_seconds": 5.73333333333333,
+            "guards": [
+              {
+                "hp": 1.0,
+                "key": "yang_zhi",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "yu_hou",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "yu_hou",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "lao_duguan",
+                "outcome": "subdued"
+              }
+            ],
+            "guards_entered_at_attack": 15,
+            "previous_failed_strategy": "scattered_merchants_attack_complete_resting_convoy",
+            "previous_failure_log": "qa/huangnigang_arrival_20260909/20260909_143823_8b2868e3/huangnigang.log",
+            "strategy": "gather_seven_then_attack_entering_column"
+          },
+          "debrief": [
+            {
+              "args": [
+                "破局强夺"
+              ],
+              "source": "夺纲 · %s"
+            },
+            {
+              "args": [
+                7,
+                11
+              ],
+              "source": "运出车货 · %d/7 车 · %d/11 担"
+            },
+            {
+              "args": [
+                6
+              ],
+              "source": "西冈口 · %d/8 人到达"
+            }
+          ],
+          "events": [
+            "place_dates",
+            "convoy_entered",
+            "huangnigang_force",
+            "huangnigang_convoy_hurt",
+            "bai_entered",
+            "huangnigang_actor_lost",
+            "empty_cart_taken_4_0",
+            "dates_discarded_4",
+            "force_taken_4_0",
+            "empty_cart_taken_3_0",
+            "empty_cart_taken_2_0",
+            "empty_cart_taken_1_0",
+            "empty_cart_taken_0_0",
+            "empty_cart_taken_5_0",
+            "dates_discarded_3",
+            "force_taken_3_0",
+            "dates_discarded_5",
+            "force_taken_5_0",
+            "dates_discarded_2",
+            "force_taken_2_0",
+            "dates_discarded_0",
+            "force_taken_0_0",
+            "force_delivered_4",
+            "dates_discarded_1",
+            "force_taken_1_0",
+            "force_delivered_5",
+            "force_delivered_3",
+            "empty_cart_taken_6_0",
+            "force_delivered_0",
+            "force_delivered_1",
+            "force_delivered_2",
+            "dates_discarded_6",
+            "force_taken_6_0",
+            "force_delivered_6",
+            "escaped"
+          ],
+          "first_delivery": 35.2000000000001,
+          "moved": {
+            "0": "chao_gai",
+            "1": "wu_yong",
+            "2": "gongsun_sheng",
+            "3": "liu_tang",
+            "4": "ruan_xiaoqi",
+            "5": "ruan_xiaowu",
+            "6": "ruan_xiaoqi"
+          },
+          "orders": 10,
+          "peak": 5,
+          "result": {
+            "contract_version": 3,
+            "core_cleared": true,
+            "core_goal": "巧施酒计或破局强夺，将七车十一担生辰纲推出西冈口并收拢同行好汉。",
+            "done_ids": [],
+            "goals": [
+              {
+                "id": "merchant_cover",
+                "label": "七星扮贩枣客，经杨志盘问不露身份",
+                "note": "",
+                "reason": "本局已偏离“七星扮贩枣客，经杨志盘问不露身份”的原著条件",
+                "state": "missed"
+              },
+              {
+                "id": "wine_scheme",
+                "label": "白胜卖酒，刘唐试酒引目，吴用与白胜配合下药",
+                "note": "",
+                "reason": "本局已偏离“白胜卖酒，刘唐试酒引目，吴用与白胜配合下药”的原著条件",
+                "state": "missed"
+              },
+              {
+                "id": "no_bloodshed",
+                "label": "十五名押送者全部麻倒，无一伤亡",
+                "note": "",
+                "reason": "本局已偏离“十五名押送者全部麻倒，无一伤亡”的原著条件",
+                "state": "missed"
+              },
+              {
+                "id": "all_safe",
+                "label": "七星与白胜带走纲担，全身出冈",
+                "note": "",
+                "reason": "本局已偏离“七星与白胜带走纲担，全身出冈”的原著条件",
+                "state": "missed"
+              }
+            ],
+            "missed_ids": [
+              "merchant_cover",
+              "wine_scheme",
+              "no_bloodshed",
+              "all_safe"
+            ],
+            "pending_ids": [],
+            "story_complete": false,
+            "story_done": 0,
+            "story_total": 4
+          },
+          "route": "force",
+          "seconds": 59.6000000000013,
+          "wake": -1.0
+        }
+      ],
+      "boundaries_done": false
+    },
+    {
+      "source": "heroes24",
+      "case": "zh_CN_convoy_boundaries",
+      "checks": 32,
+      "passed": true,
+      "report_sha256": "b9436f62d9bdace4dc21f3e7581cf17fde253f14fe36272bd24473087a2cce3c",
+      "log_sha256": "db9280730185f094ca4f14bcfe38275fe29b04b8e2f1f35ac17ab79f97cf2edf",
+      "exit_code": 0,
+      "cases": [],
+      "boundaries_done": true
+    },
+    {
+      "source": "heroes24",
+      "case": "zh_CN_convoy_relay",
+      "checks": 15,
+      "passed": true,
+      "report_sha256": "4af78b1619b1db315155a563ca7b0ddd9fd020ee4b8d1cd8d66bccf48d992526",
+      "log_sha256": "6e0c1cd77765c588d5f4c8795b0771b5d4fe9d1ee7d6b7e1f30ff37df47da05d",
+      "exit_code": 0,
+      "cases": [
+        {
+          "alive": 5,
+          "combat": {
+            "actors": [
+              {
+                "hp": 340.0,
+                "key": "chao_gai",
+                "max_hp": 340.0
+              },
+              {
+                "hp": 1.0,
+                "key": "wu_yong",
+                "max_hp": 195.0
+              },
+              {
+                "hp": 205.0,
+                "key": "gongsun_sheng",
+                "max_hp": 205.0
+              },
+              {
+                "hp": 184.0,
+                "key": "liu_tang",
+                "max_hp": 260.0
+              },
+              {
+                "hp": 1.0,
+                "key": "ruan_xiaoer",
+                "max_hp": 225.0
+              },
+              {
+                "hp": 15.7999999999999,
+                "key": "ruan_xiaowu",
+                "max_hp": 235.0
+              },
+              {
+                "hp": 239.6,
+                "key": "ruan_xiaoqi",
+                "max_hp": 310.0
+              },
+              {
+                "hp": 1.0,
+                "key": "bai_sheng",
+                "max_hp": 135.0
+              }
+            ],
+            "gather_seconds": 5.73333333333333,
+            "guards": [
+              {
+                "hp": 1.0,
+                "key": "yang_zhi",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "jun_han",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "yu_hou",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "yu_hou",
+                "outcome": "subdued"
+              },
+              {
+                "hp": 1.0,
+                "key": "lao_duguan",
+                "outcome": "subdued"
+              }
+            ],
+            "guards_entered_at_attack": 15,
+            "previous_failed_strategy": "scattered_merchants_attack_complete_resting_convoy",
+            "previous_failure_log": "qa/huangnigang_arrival_20260909/20260909_143823_8b2868e3/huangnigang.log",
+            "strategy": "one_vanguard_then_actual_survivor_relay",
+            "vanguard": "wu_yong"
+          },
+          "debrief": [
+            {
+              "args": [
+                "破局强夺"
+              ],
+              "source": "夺纲 · %s"
+            },
+            {
+              "args": [
+                7,
+                11
+              ],
+              "source": "运出车货 · %d/7 车 · %d/11 担"
+            },
+            {
+              "args": [
+                5
+              ],
+              "source": "西冈口 · %d/8 人到达"
+            }
+          ],
+          "events": [
+            "place_dates",
+            "convoy_entered",
+            "huangnigang_force",
+            "huangnigang_convoy_hurt",
+            "bai_entered",
+            "empty_cart_taken_4_0",
+            "dates_discarded_4",
+            "force_taken_4_0",
+            "huangnigang_actor_lost",
+            "empty_cart_taken_3_0",
+            "force_drop_4_1",
+            "force_taken_4_1",
+            "dates_discarded_3",
+            "force_taken_3_0",
+            "empty_cart_taken_5_0",
+            "empty_cart_taken_1_0",
+            "empty_cart_taken_6_0",
+            "dates_discarded_5",
+            "force_taken_5_0",
+            "force_delivered_3",
+            "force_delivered_4",
+            "dates_discarded_1",
+            "force_taken_1_0",
+            "dates_discarded_6",
+            "force_taken_6_0",
+            "force_delivered_5",
+            "empty_cart_taken_0_0",
+            "force_delivered_6",
+            "force_delivered_1",
+            "dates_discarded_0",
+            "force_taken_0_0",
+            "empty_cart_taken_2_0",
+            "force_delivered_0",
+            "dates_discarded_2",
+            "force_taken_2_0",
+            "force_delivered_2",
+            "escaped"
+          ],
+          "first_delivery": 36.6666666666668,
+          "moved": {
+            "0": "chao_gai",
+            "1": "gongsun_sheng",
+            "2": "gongsun_sheng",
+            "3": "liu_tang",
+            "4": "chao_gai",
+            "5": "ruan_xiaowu",
+            "6": "ruan_xiaoqi"
+          },
+          "orders": 11,
+          "peak": 3,
+          "result": {
+            "contract_version": 3,
+            "core_cleared": true,
+            "core_goal": "巧施酒计或破局强夺，将七车十一担生辰纲推出西冈口并收拢同行好汉。",
+            "done_ids": [],
+            "goals": [
+              {
+                "id": "merchant_cover",
+                "label": "七星扮贩枣客，经杨志盘问不露身份",
+                "note": "",
+                "reason": "本局已偏离“七星扮贩枣客，经杨志盘问不露身份”的原著条件",
+                "state": "missed"
+              },
+              {
+                "id": "wine_scheme",
+                "label": "白胜卖酒，刘唐试酒引目，吴用与白胜配合下药",
+                "note": "",
+                "reason": "本局已偏离“白胜卖酒，刘唐试酒引目，吴用与白胜配合下药”的原著条件",
+                "state": "missed"
+              },
+              {
+                "id": "no_bloodshed",
+                "label": "十五名押送者全部麻倒，无一伤亡",
+                "note": "",
+                "reason": "本局已偏离“十五名押送者全部麻倒，无一伤亡”的原著条件",
+                "state": "missed"
+              },
+              {
+                "id": "all_safe",
+                "label": "七星与白胜带走纲担，全身出冈",
+                "note": "",
+                "reason": "本局已偏离“七星与白胜带走纲担，全身出冈”的原著条件",
+                "state": "missed"
+              }
+            ],
+            "missed_ids": [
+              "merchant_cover",
+              "wine_scheme",
+              "no_bloodshed",
+              "all_safe"
+            ],
+            "pending_ids": [],
+            "story_complete": false,
+            "story_done": 0,
+            "story_total": 4
+          },
+          "route": "relay",
+          "seconds": 78.8666666666673,
+          "wake": -1.0
+        }
+      ],
+      "boundaries_done": false
+    },
+    {
+      "source": "heroes25",
+      "case": "zh_CN_forest_all",
+      "checks": 54,
+      "passed": true,
+      "report_sha256": "9d1967c658b2bdea4d5ee8763aea27a327e6304d1e71b5e24b2770d525abe173",
+      "log_sha256": "eca78cdf5dddf8bed9156015402968f4edbeba9b7da6b7fb5bb041550bc5c838",
+      "exit_code": 0,
+      "scope": "actual player routes; separately labelled injected boundaries, not human fun or performance acceptance",
+      "cases": [
+        {
+          "events_ticks": {
+            "ambush": 1713,
+            "escort": 1031,
+            "exit": 2304,
+            "first_order": 0,
+            "rescue": 566
+          },
+          "facts": [
+            {
+              "args": [
+                "暗随松树拦棍"
+              ],
+              "source": "救人方式 · %s"
+            },
+            {
+              "args": [
+                "求情留命，继续押送"
+              ],
+              "source": "董超薛霸 · %s"
+            },
+            {
+              "args": [
+                "正路破卡"
+              ],
+              "source": "突围路线 · %s"
+            }
+          ],
+          "orders": 44,
+          "result": {
+            "contract_version": 4,
+            "core_cleared": true,
+            "core_goal": "救出林冲，由鲁智深与林冲联手突围抵达西林口。",
+            "done_ids": [
+              "stealth_rescue",
+              "ambush_cleared",
+              "pine_road_open"
+            ],
+            "goals": [
+              {
+                "id": "stealth_rescue",
+                "label": "沿林隐蔽跟到大松树，现身拦棍救下林冲",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              },
+              {
+                "id": "ambush_cleared",
+                "label": "护住林冲，击退林道上全部伏兵",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              },
+              {
+                "id": "pine_road_open",
+                "label": "击退西口领头的眼线，打开正路",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              }
+            ],
+            "missed_ids": [],
+            "pending_ids": [],
+            "story_complete": true,
+            "story_done": 3,
+            "story_total": 3
+          },
+          "route": "north",
+          "seconds": 38.0833333333325,
+          "survivors": [
+            [
+              "lu_zhishen",
+              332.7,
+              "(8, 20)"
+            ],
+            [
+              "lin_chong",
+              149.8,
+              "(7, 21)"
+            ]
+          ]
+        },
+        {
+          "events_ticks": {
+            "ambush": 1713,
+            "escort": 1031,
+            "exit": 3188,
+            "first_order": 0,
+            "rescue": 566
+          },
+          "facts": [
+            {
+              "args": [
+                "暗随松树拦棍"
+              ],
+              "source": "救人方式 · %s"
+            },
+            {
+              "args": [
+                "求情留命，继续押送"
+              ],
+              "source": "董超薛霸 · %s"
+            },
+            {
+              "args": [
+                "南林绕行突围"
+              ],
+              "source": "突围路线 · %s"
+            }
+          ],
+          "orders": 47,
+          "result": {
+            "contract_version": 4,
+            "core_cleared": true,
+            "core_goal": "救出林冲，由鲁智深与林冲联手突围抵达西林口。",
+            "done_ids": [
+              "stealth_rescue",
+              "ambush_cleared"
+            ],
+            "goals": [
+              {
+                "id": "stealth_rescue",
+                "label": "沿林隐蔽跟到大松树，现身拦棍救下林冲",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              },
+              {
+                "id": "ambush_cleared",
+                "label": "护住林冲，击退林道上全部伏兵",
+                "note": "",
+                "reason": "",
+                "state": "done"
+              },
+              {
+                "id": "pine_road_open",
+                "label": "击退西口领头的眼线，打开正路",
+                "note": "",
+                "reason": "本局未完成",
+                "state": "missed"
+              }
+            ],
+            "missed_ids": [
+              "pine_road_open"
+            ],
+            "pending_ids": [],
+            "story_complete": false,
+            "story_done": 2,
+            "story_total": 3
+          },
+          "route": "south",
+          "seconds": 52.8833333333316,
+          "survivors": [
+            [
+              "lu_zhishen",
+              540.0,
+              "(4, 22)"
+            ],
+            [
+              "lin_chong",
+              162.7,
+              "(5, 24)"
+            ]
+          ]
+        },
+        {
+          "elapsed_ticks": 1623,
+          "route": "late",
+          "victory": false
+        },
+        {
+          "events_ticks": {
+            "escort": 586,
+            "exit": 2136,
+            "first_order": 0,
+            "rescue": 90
+          },
+          "facts": [
+            {
+              "args": [
+                "强行提前破围"
+              ],
+              "source": "救人方式 · %s"
+            },
+            {
+              "args": [
+                "求情留命，继续押送"
+              ],
+              "source": "董超薛霸 · %s"
+            },
+            {
+              "args": [
+                "抵达西口"
+              ],
+              "source": "突围路线 · %s"
+            }
+          ],
+          "orders": 19,
+          "result": {
+            "contract_version": 4,
+            "core_cleared": true,
+            "core_goal": "救出林冲，由鲁智深与林冲联手突围抵达西林口。",
+            "done_ids": [],
+            "goals": [
+              {
+                "id": "stealth_rescue",
+                "label": "沿林隐蔽跟到大松树，现身拦棍救下林冲",
+                "note": "",
+                "reason": "本局已偏离“沿林隐蔽跟到大松树，现身拦棍救下林冲”的原著条件",
+                "state": "missed"
+              },
+              {
+                "id": "ambush_cleared",
+                "label": "护住林冲，击退林道上全部伏兵",
+                "note": "",
+                "reason": "本局未完成",
+                "state": "missed"
+              },
+              {
+                "id": "pine_road_open",
+                "label": "击退西口领头的眼线，打开正路",
+                "note": "",
+                "reason": "本局未完成",
+                "state": "missed"
+              }
+            ],
+            "missed_ids": [
+              "stealth_rescue",
+              "ambush_cleared",
+              "pine_road_open"
+            ],
+            "pending_ids": [],
+            "story_complete": false,
+            "story_done": 0,
+            "story_total": 3
+          },
+          "route": "force",
+          "seconds": 35.5166666666659,
+          "survivors": [
+            [
+              "lu_zhishen",
+              540.0,
+              "(4, 16)"
+            ],
+            [
+              "lin_chong",
+              139.3,
+              "(5, 17)"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "source": "heroes22",
+      "case": "wu_road/zh_CN_seed",
+      "checks": 22,
+      "passed": true,
+      "report_sha256": "d7d1f2455be8f256e66f8fb341d63d71c6ecf2e4254dda412d0cbbae0e31084d",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "0eba1e492ddf1a4b1f1d7e639d209f77740df561d7ae27880713705b71fbf34c"
+      }
+    },
+    {
+      "source": "heroes22",
+      "case": "wu_road/zh_CN_resume_verify",
+      "checks": 12,
+      "passed": true,
+      "report_sha256": "9e88c694dc65ca200ca19b765c86b934f2fde2a01f0371f8579bff6ce8b99071",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "23179b5fb858ce37cd176dfc87c57ccba20f0217c57e3ba3f16205fa498bc865"
+      },
+      "identical_states": true,
+      "units": 8,
+      "active_protection": [
+        [
+          998.98,
+          0.2
+        ]
+      ],
+      "events": [
+        "drink_1"
+      ],
+      "encounter": [
+        0,
+        1,
+        "guard",
+        0.0,
+        4.0,
+        0.0,
+        0,
+        "heavy",
+        false,
+        0.0,
+        -1,
+        -1,
+        false
+      ],
+      "tick": 46,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "three_bowls",
+          "pending"
+        ],
+        [
+          "drunken_provocation",
+          "pending"
+        ],
+        [
+          "signature_fists",
+          "pending"
+        ],
+        [
+          "spare_and_restore",
+          "pending"
+        ]
+      ],
+      "stage": "road_choice",
+      "active_timers": []
+    },
+    {
+      "source": "heroes22",
+      "case": "wu_duel/zh_CN_seed",
+      "checks": 24,
+      "passed": true,
+      "report_sha256": "74d3b68177f8677de3a193dbebf7ef45db597a970aa9eabd96d392ea74d672cb",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "b022d9fe6cf2a67787ef2929f29c49e1724b2fcfbecd3ed5e0e0b8d88e0750ef"
+      }
+    },
+    {
+      "source": "heroes22",
+      "case": "wu_duel/zh_CN_resume_verify",
+      "checks": 12,
+      "passed": true,
+      "report_sha256": "ea227f741a4447a9ad917e00bc0c63d595c71c846efe8b09da4d2ea48253bc64",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "1afa0da0b1e16e7f2ac9dc9cf2f312357f0166d54423da3f3d999b1e4171f018"
+      },
+      "identical_states": true,
+      "units": 8,
+      "active_protection": [
+        [
+          997.47,
+          0.2
+        ],
+        [
+          997.47,
+          0.4
+        ]
+      ],
+      "events": [
+        "drink_1",
+        "menshen_phase2"
+      ],
+      "encounter": [
+        2,
+        1,
+        "guard",
+        12.46666666666659,
+        3.4,
+        0.8333333333333333,
+        1,
+        "heavy",
+        true,
+        0.0,
+        -1,
+        -1,
+        false
+      ],
+      "tick": 138,
+      "rng_calls": "4",
+      "goals": [
+        [
+          "three_bowls",
+          "missed"
+        ],
+        [
+          "drunken_provocation",
+          "pending"
+        ],
+        [
+          "signature_fists",
+          "pending"
+        ],
+        [
+          "spare_and_restore",
+          "pending"
+        ]
+      ],
+      "stage": "duel",
+      "active_timers": []
+    },
+    {
+      "source": "heroes23",
+      "case": "jiang_rally/zh_CN_seed",
+      "checks": 25,
+      "passed": true,
+      "report_sha256": "7ebccc13c755fc755f8cdb172ecfa427a09524bea6b037d469c7704d2d8ffb3f",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "843e020ea05ba1e0136acd5dbc556dabf2b33ed5729c9b5cd9f0daa1f794f842"
+      }
+    },
+    {
+      "source": "heroes23",
+      "case": "jiang_rally/zh_CN_resume_verify",
+      "checks": 16,
+      "passed": true,
+      "report_sha256": "d8ee091978117cf121d45a4cc4aa62e9bb90455f6ecbe71f931c6059a2b41fdb",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "2ca0a878420456345a7a6ed2f42aaf17830732a59cc5161a3a64a909f5e55f0c"
+      },
+      "identical_states": true,
+      "units": 53,
+      "active_protection": [],
+      "events": [
+        "campaign_tactic:chao_rally",
+        "campaign_tactic_spent",
+        "jiang_west_27",
+        "jiang_west_28",
+        "jiangzhou_report_rule"
+      ],
+      "encounter": [
+        false,
+        false,
+        0,
+        -1.0,
+        false
+      ],
+      "tick": 105,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "li_kui_first",
+          "pending"
+        ],
+        [
+          "free_both",
+          "pending"
+        ],
+        [
+          "bailong_meeting",
+          "pending"
+        ],
+        [
+          "named_survive",
+          "pending"
+        ]
+      ],
+      "stage": "jiangzhou_rts",
+      "active_timers": [
+        [
+          "27",
+          "liang_qiang",
+          [
+            6.033,
+            0.0
+          ]
+        ],
+        [
+          "28",
+          "liang_dao",
+          [
+            6.033,
+            0.0
+          ]
+        ]
+      ]
+    },
+    {
+      "source": "heroes23",
+      "case": "jiang_cover/zh_CN_seed",
+      "checks": 25,
+      "passed": true,
+      "report_sha256": "83f7b7ef9713f8e4d5e799dd16d86473eed8b8a7514a5d58720b15ee63a4e671",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "539ebc1db8745cad25de2256006f5576c388b48139dcc95070f3363ae2bbc14b"
+      }
+    },
+    {
+      "source": "heroes23",
+      "case": "jiang_cover/zh_CN_resume_verify",
+      "checks": 17,
+      "passed": true,
+      "report_sha256": "ad4cc0604ab22c769aa5408893e2cd61e0992e1103bc26318dbbb316aba3461d",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "6fc26b6bfbfb6e4a646d2bfbaa4290f8dda3bd4802577060339e17b83dad36b0"
+      },
+      "identical_states": true,
+      "units": 53,
+      "active_protection": [],
+      "events": [
+        "campaign_tactic:disguise",
+        "campaign_tactic_spent",
+        "jiang_porter_27",
+        "jiang_porter_28",
+        "jiang_porter_29",
+        "jiangzhou_other_first",
+        "jiangzhou_report_rule"
+      ],
+      "encounter": [
+        false,
+        false,
+        0,
+        -1.0,
+        false
+      ],
+      "tick": 106,
+      "rng_calls": "5",
+      "goals": [
+        [
+          "li_kui_first",
+          "missed"
+        ],
+        [
+          "free_both",
+          "pending"
+        ],
+        [
+          "bailong_meeting",
+          "pending"
+        ],
+        [
+          "named_survive",
+          "pending"
+        ]
+      ],
+      "stage": "jiangzhou_rts",
+      "active_timers": [
+        [
+          "27",
+          "liang_qiang",
+          [
+            0.0,
+            7.033
+          ]
+        ],
+        [
+          "28",
+          "liang_dao",
+          [
+            0.0,
+            7.033
+          ]
+        ],
+        [
+          "29",
+          "liang_gong",
+          [
+            0.0,
+            7.033
+          ]
+        ]
+      ]
+    },
+    {
+      "source": "heroes23",
+      "case": "zhu_lin/zh_CN_seed",
+      "checks": 24,
+      "passed": true,
+      "report_sha256": "bc2a49954a785d46609664d2047ace75173d875540c52c05f1cd47550b5bb43c",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "2fd048b62129662afbb167dad6fd5978ef2cb5954a036d190b271359b7641216"
+      }
+    },
+    {
+      "source": "heroes23",
+      "case": "zhu_lin/zh_CN_resume_verify",
+      "checks": 16,
+      "passed": true,
+      "report_sha256": "b9227e92165e214794b2fb9bde0406c2260be7fa4ce33bcfc542c6ee8d28c1e6",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "30316cde1eafa5f19785a574a27b3be1d2a3592d8c85e31a2cc7155689a76a1c"
+      },
+      "identical_states": true,
+      "units": 68,
+      "active_protection": [
+        [
+          5.22,
+          0.25
+        ],
+        [
+          5.22,
+          0.25
+        ]
+      ],
+      "events": [
+        "campaign_tactic:lin_guard",
+        "campaign_tactic_spent",
+        "zhu_feint_rule",
+        "zhu_ram_escort_rule"
+      ],
+      "encounter": [
+        "watch",
+        0.0,
+        0.0,
+        0,
+        false,
+        false,
+        false
+      ],
+      "tick": 90,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "zhu_capture",
+          "pending"
+        ],
+        [
+          "zhu_inside",
+          "pending"
+        ],
+        [
+          "zhu_seven",
+          "pending"
+        ]
+      ],
+      "stage": "zhu_rts",
+      "active_timers": []
+    },
+    {
+      "source": "heroes26",
+      "case": "pine_wait/zh_CN_seed",
+      "checks": 25,
+      "passed": true,
+      "report_sha256": "909dd92b4287479940ea6624caba8a216306a0800bfa71a307e8a58d283b0cbd",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "88fcf85b5f4361ff51e41380a4d84e951738e69ce67513852f22a55e9df1eebe"
+      }
+    },
+    {
+      "source": "heroes26",
+      "case": "pine_wait/zh_CN_resume_verify",
+      "checks": 15,
+      "passed": true,
+      "report_sha256": "6c7a3321d31a9aa997c6cd9330b81a6b538e4dbf3ce70fa7cd7379a91add2ed9",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "1edbb6a8e27605fd7c0c5b97de7edcad9989ea1240bb23bfe8235b8e6b27c15d"
+      },
+      "identical_states": true,
+      "units": 6,
+      "active_protection": [],
+      "events": [],
+      "encounter": [
+        0,
+        19.933333333333337,
+        -0.01666666666666634,
+        false,
+        [
+          false,
+          false
+        ],
+        false,
+        false,
+        false,
+        4
+      ],
+      "tick": 437,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "stealth_rescue",
+          "pending"
+        ],
+        [
+          "ambush_cleared",
+          "pending"
+        ],
+        [
+          "pine_road_open",
+          "pending"
+        ]
+      ],
+      "stage": "act1_stalk",
+      "active_timers": []
+    },
+    {
+      "source": "heroes26",
+      "case": "pine_escort/zh_CN_seed",
+      "checks": 28,
+      "passed": true,
+      "report_sha256": "bb361b05d8548833d28fcb5c6da246b8b27a2d96b7fe04d53a2374af9ea8cf4c",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "8ff4aa92ebdaf011da0c6b7bd382b33e26669f91a5c84860b20b8b9a23b5c63d"
+      }
+    },
+    {
+      "source": "heroes26",
+      "case": "pine_escort/zh_CN_resume_verify",
+      "checks": 17,
+      "passed": true,
+      "report_sha256": "63ac507eb13f3838a4aa1a593944bfd09334ef5b6462858af15a91265ffaf021",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "ede623325bc7c65f849af0c69de8406b3d54d3169dc7572921b80a3706d44f3f"
+      },
+      "identical_states": true,
+      "units": 10,
+      "active_protection": [],
+      "events": [
+        "escorts_spared",
+        "pine_plea",
+        "stealth_intercept"
+      ],
+      "encounter": [
+        2,
+        20.0,
+        -0.01666666666666634,
+        true,
+        [
+          true,
+          true
+        ],
+        false,
+        false,
+        false,
+        4
+      ],
+      "tick": 532,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "stealth_rescue",
+          "pending"
+        ],
+        [
+          "ambush_cleared",
+          "pending"
+        ],
+        [
+          "pine_road_open",
+          "pending"
+        ]
+      ],
+      "stage": "act2_ambush",
+      "active_timers": []
+    },
+    {
+      "source": "heroes28",
+      "case": "wine_check/zh_CN_seed",
+      "checks": 26,
+      "passed": true,
+      "report_sha256": "57c9b1436bf17736eba8e009da68df515f41362b87c124e878090e49fd3c11b5",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "4e302ec9e24ec43dcecfb7fdaba02c193b98a28554332e5301fe470f5ab37164",
+        "inspected.png": "81c6243eecb8f16f15f43975babcc68cfc5c1b8ccf72afee392ea15881fc05c3"
+      }
+    },
+    {
+      "source": "heroes28",
+      "case": "wine_check/zh_CN_resume_verify",
+      "checks": 22,
+      "passed": true,
+      "report_sha256": "b4e59f2f4d7eda5d1ccae47b24bf5b199fd47415507ba00a6100c83a29194eb8",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "474d645cedf9d989d010496e98d8caeba396cc6bfd24f55317c29590d4f1d87a"
+      },
+      "identical_states": true,
+      "units": 33,
+      "active_protection": [],
+      "events": [
+        "convoy_entered",
+        "convoy_rested",
+        "place_dates",
+        "yang_inquired",
+        "yang_saw_merchants"
+      ],
+      "encounter": [
+        2,
+        false,
+        false,
+        false,
+        0.0,
+        0.0,
+        0.0,
+        false,
+        0,
+        [],
+        [],
+        []
+      ],
+      "tick": 556,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "merchant_cover",
+          "pending"
+        ],
+        [
+          "wine_scheme",
+          "pending"
+        ],
+        [
+          "no_bloodshed",
+          "pending"
+        ],
+        [
+          "all_safe",
+          "pending"
+        ]
+      ],
+      "stage": "convoy",
+      "active_timers": []
+    },
+    {
+      "source": "heroes28",
+      "case": "wine_last/zh_CN_seed",
+      "checks": 46,
+      "passed": true,
+      "report_sha256": "917b24795a309971a5b549982988d3e404fc6bb6d83a133eece84b756324ec68",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "6329b34a1647befb50a753f342b56e61da7a50c5f2d20cb234b134ec6b80e978"
+      }
+    },
+    {
+      "source": "heroes28",
+      "case": "wine_last/zh_CN_resume_verify",
+      "checks": 34,
+      "passed": true,
+      "report_sha256": "86271d1ba54df7dac41314333e73630a2cd5082ee1baaf6e48ce96260def5861",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "bded400f8c857601ec58f503e9537bd21631c9227417a0c2c69d6d91cefb1bf2"
+      },
+      "identical_states": true,
+      "units": 29,
+      "active_protection": [],
+      "events": [
+        "bai_arrived",
+        "bai_entered",
+        "bai_unloaded",
+        "bring_wine",
+        "convoy_entered",
+        "convoy_rested",
+        "dates_discarded_0",
+        "dates_discarded_1",
+        "dates_discarded_2",
+        "dates_discarded_3",
+        "dates_discarded_4",
+        "dates_discarded_5",
+        "dates_discarded_6",
+        "distract_yang",
+        "drug_scoop",
+        "drugged",
+        "empty_cart_taken_0_0",
+        "empty_cart_taken_1_0",
+        "empty_cart_taken_2_0",
+        "empty_cart_taken_3_0",
+        "empty_cart_taken_4_0",
+        "empty_cart_taken_5_0",
+        "empty_cart_taken_6_0",
+        "force_delivered_0",
+        "force_delivered_1",
+        "force_delivered_2",
+        "force_delivered_3",
+        "force_delivered_5",
+        "force_delivered_6",
+        "force_taken_0_0",
+        "force_taken_1_0",
+        "force_taken_2_0",
+        "force_taken_3_0",
+        "force_taken_4_0",
+        "force_taken_5_0",
+        "force_taken_6_0",
+        "merchant_identity_confirmed",
+        "place_dates",
+        "reclaim_scoop",
+        "taste_wine",
+        "yang_inquired",
+        "yang_saw_merchants"
+      ],
+      "encounter": [
+        5,
+        true,
+        false,
+        true,
+        0.0,
+        0.0,
+        19.916666666667695,
+        false,
+        10,
+        [
+          0,
+          1,
+          2,
+          3,
+          5,
+          6
+        ],
+        [
+          4
+        ],
+        []
+      ],
+      "tick": 2151,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "merchant_cover",
+          "pending"
+        ],
+        [
+          "wine_scheme",
+          "pending"
+        ],
+        [
+          "no_bloodshed",
+          "pending"
+        ],
+        [
+          "all_safe",
+          "pending"
+        ]
+      ],
+      "stage": "cargo",
+      "active_timers": []
+    },
+    {
+      "source": "heroes28",
+      "case": "wine_relay/zh_CN_seed",
+      "checks": 29,
+      "passed": true,
+      "report_sha256": "39dbf6d7e667ac3bafa4c991409cb42dc1de8b87d8d0bf62ac8d11cf3c6bf8ea",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "before.png": "5314f6694ce7ac7f47a0078422106c406e301fdb03f6767443889e9bfdef64c8"
+      }
+    },
+    {
+      "source": "heroes28",
+      "case": "wine_relay/zh_CN_resume_verify",
+      "checks": 45,
+      "passed": true,
+      "report_sha256": "f8b24b7b48298744396b81510e6be9c47105f8c4b78c83b94797eaaacea6c5a8",
+      "log_sha256": "468cb6d13ccc9d1edac92d60514780a33be1e51a6c5f4827f56a07e1812c8132",
+      "exit_code": 0,
+      "screens": {
+        "resumed.png": "003a8391ced556dfde6532f136136a984ab18ee4929f611bd9f34fa06d45cd13"
+      },
+      "identical_states": true,
+      "units": 34,
+      "active_protection": [],
+      "events": [
+        "bai_arrived",
+        "bai_entered",
+        "bai_unloaded",
+        "bring_wine",
+        "convoy_entered",
+        "convoy_rested",
+        "dates_discarded_4",
+        "distract_yang",
+        "drug_scoop",
+        "drugged",
+        "empty_cart_taken_0_0",
+        "empty_cart_taken_2_0",
+        "empty_cart_taken_4_0",
+        "empty_cart_taken_5_0",
+        "empty_cart_taken_6_0",
+        "force_drop_4_1",
+        "force_taken_4_0",
+        "huangnigang_actor_lost",
+        "merchant_identity_confirmed",
+        "place_dates",
+        "reclaim_scoop",
+        "taste_wine",
+        "yang_inquired",
+        "yang_saw_merchants"
+      ],
+      "encounter": [
+        5,
+        true,
+        false,
+        true,
+        0.0,
+        0.0,
+        37.166666666666714,
+        false,
+        0,
+        [],
+        [],
+        [
+          0,
+          2,
+          5,
+          6
+        ]
+      ],
+      "tick": 1116,
+      "rng_calls": "0",
+      "goals": [
+        [
+          "merchant_cover",
+          "pending"
+        ],
+        [
+          "wine_scheme",
+          "pending"
+        ],
+        [
+          "no_bloodshed",
+          "pending"
+        ],
+        [
+          "all_safe",
+          "missed"
+        ]
+      ],
+      "stage": "cargo",
+      "active_timers": []
+    }
+  ],
+  "method_notes": [
+    "Official stages level6/level1/level7 with fixed gameplay seed 5088120 for comparisons. Game seconds refer to accelerated automated battles. They are not wall-clock times, performance data, or evidence of human comprehension.",
+    "Separate live routes and fixed boundaries. The late forest loss, repeated hits after surrender, missed kick, forced injury, damage to an actual load and missing teammate tests do not certify a new completed route.",
+    "Checkpoint probes may stage arrival, damage, formation or phase to reach the target case. Each one then uses the pause menu save, quits, and loads in a new process. The saved and paused summaries must match before unpausing. Screens after resuming are taken after at least 20 further simulation ticks.",
+    "Defensive handoff, rally and disguise use only the affected teammates. Wait for expiry on resume. A second trigger cannot refill the duration. Mock network contracts do not contact a Steam service.",
+    "The rear guard deliberately returns after seven deliveries to test actual damage separately from drugging. Its duration is not a speed benchmark. A rejected pilot where Bai was injured but the guards were never hit did not test actual guard damage.",
+    "An early passive south run ended in defeat after entering the southern forest. The corrected loss report and the later choice to move Lu ahead of Lin are checked separately. No stats are changed by these test orders.",
+    "An initial UI capture at pine_wait exposed a wrong death label after reloading the bound Lin. The updated probe checks his portrait state before and after rescue. The inquiry view exposed overlapping cargo labels. The new probe inspects a specific load, and still identifies a dropped loaded cart.",
+    "Unique report, screenshot, log and file SHA-256 hashes are supplied. Start with current_inputs and apply the listed exceptions for earlier evidence. Changes after those runs affect captions and the forest display/QA only. Final frozen verification is separate.",
+    "Cart captions reserve task pennants and number badges. Connectors render behind the labels. The seeded inquiry and last cart, then the loaded cart requiring a relay, were captured again following the change.",
+    "A visual check after the first flag clearance change exposed a hillside projection mismatch. The final replay uses the flag's rendered height and independently checks the player's clickable region using the battle projection."
+  ],
+  "inputs_before_caption_fixes": {
+    "runs": [
+      "heroes21",
+      "heroes22",
+      "heroes23",
+      "heroes24",
+      "tactics20"
+    ],
+    "overrides": {
+      "assets/localization/de.json": "e8bae075899704235076368cd7a79abe83b6d0c2215969bccd461c0cee617eec",
+      "assets/localization/en.json": "8d49a740fef2c7be92081c4a2e5d87dc3c613c552de56a8c714ea5d68d3db4cb",
+      "assets/localization/es.json": "5dd0434d937af077806a481b85eca9c2984d7928c41edd7c3bbdbf1a74411a27",
+      "assets/localization/ja.json": "12d4d76150ff2ffa002fe11fdb278ad94fc8b64fe74c8afa8024a7ec0e21db4f",
+      "assets/localization/ko.json": "d381ff43a7000d974d81314e809ad7ab038f31404bfd7981ae66a33da78c0a86",
+      "assets/localization/ru.json": "12b5e7585a7e96190090b848409b02a6754c49e110f27629125fae721e8e54dc",
+      "assets/localization/zh_TW.json": "8efa502ca56a8480e066df814933362991723269e49d9efe60190318a1ae7484",
+      "scripts/levels/level6_yezhulin.gd": "885e066db419a42661525cb8ca63f7b4c40f88a8c8f07e6fe9f97e473eb1db1c",
+      "tools/windows_save_compatibility_probe.gd": "4ab6799a2a5bad54904b9bb2b8515ce8cc0dca8bb339d8922f61d71641d2b39f",
+      "scripts/unit.gd": "472775d663447594833cd2009cb1dc0ead3c5ad181707dd7dcaeed19863d7b8c",
+      "scripts/campaign_cart_captions.gd": "1c461c48322c7a9391e4c0e90cd8d7c3c0d96ebb0ebb3d11f20b197188869d8b"
+    }
+  },
+  "inputs_before_flag_clearance": {
+    "runs": [
+      "heroes25",
+      "heroes26",
+      "cloud20"
+    ],
+    "overrides": {
+      "tools/windows_save_compatibility_probe.gd": "d645c9a8072194e092c517680213f736b9dd529d5dda40be39972a04f09e5bfe",
+      "scripts/campaign_cart_captions.gd": "f7c7a988ba8cbc13c53ebfd79dbca506fabed8da0c107d8401400545ac72a2f8"
+    }
+  },
+  "scope_notes": {
+    "headless": "Programmatic player orders plus explicit boundary tests, accelerated",
+    "rendered": "Windows Vulkan, 1280x720",
+    "cloud": "Offline logic snapshot with real campaign/Steam scripts and fake SDK calls"
+  },
+  "projection_rechecks": [
+    {
+      "case": "direct",
+      "passed": true,
+      "checks": 163,
+      "rc": 0,
+      "seed_sha256": "553669f83ebc8e9f6208dcdfed1bac36e3eef166098be840a3c48c3b5abf479b",
+      "unchanged": true,
+      "log_sha256": "b358842fe142f105d63b6070477da63f8f766a515a4d4a90090b2361b90a4dd2",
+      "report_sha256": "5240d2615582357aad00ae3896d9ed1a7789fb561848398853dca67c76e6f75b",
+      "errors": []
+    },
+    {
+      "case": "meeting",
+      "passed": true,
+      "checks": 163,
+      "rc": 0,
+      "seed_sha256": "5ae7df2c686095cdd6749622cb1f6b5a63a7b9af949e8f67115be74fd0a32d51",
+      "unchanged": true,
+      "log_sha256": "b358842fe142f105d63b6070477da63f8f766a515a4d4a90090b2361b90a4dd2",
+      "report_sha256": "a516a72952e68f8b0d5aac2275f36b08c77286aa9b94fad689e46a0140c76cdf",
+      "errors": []
+    },
+    {
+      "case": "complete",
+      "passed": true,
+      "checks": 163,
+      "rc": 0,
+      "seed_sha256": "4c03311979d37adfcd5d8dbba5e5223039f0b0d47b22c27ab03776b190334758",
+      "unchanged": true,
+      "log_sha256": "b358842fe142f105d63b6070477da63f8f766a515a4d4a90090b2361b90a4dd2",
+      "report_sha256": "df843a84bec8a0d41231eb88586a1b421cd620f695f588d0c0099071d44693e1",
+      "errors": []
+    }
+  ],
+  "offline_fake_checks": {
+    "cloud": {
+      "passed": true,
+      "checks": 115,
+      "log_sha256": "7e862f1a213c30e58841c4cbc01720398ba20a142669c0fd829074ff63cb8e53",
+      "report_sha256": "0c23d660a81502d5a98c9497b69f3a18754c474046a923337e311dd62810da69"
+    },
+    "presence": {
+      "passed": true,
+      "checks": 115,
+      "log_sha256": "1237b0b7e3e9620a7a67a0b9527d958b104a809a7fb1f5a2a05cb95df2f15383",
+      "report_sha256": "65b13804218cf3d714f184da4ada96c6059a530bfc72e9382924dc251c2d36cf"
+    }
+  },
+  "check_total": 17333,
+  "processes": 27
+}

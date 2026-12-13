@@ -1160,7 +1160,12 @@ func _configure_level6_roles(roles: Dictionary) -> void:
 		var id: Variant = roles[field]
 		if typeof(id) == TYPE_NIL: continue
 		if not _id(id) or pending.has(id): _scope_error = "LEVEL6_ROLE_ID"; return
-		pending[id] = {"role": field, "key": single_keys[field]}
+		if field == "lu_qian":
+			# Keep the older slot name in the save graph. New campaigns use an
+			# anonymous official, historical underway saves may carry the old key.
+			pending[id] = {"role":field, "keys":["lu_qian","gong_ren"]}
+		else:
+			pending[id] = {"role": field, "key": single_keys[field]}
 	for index: int in range(PINE_ESCORT_KEYS.size()):
 		var id: Variant = roles.escorts[index]
 		if typeof(id) == TYPE_NIL: continue
@@ -1270,7 +1275,13 @@ func _check_chapter_values(v: Dictionary) -> Dictionary:
 func _check_chapter_parts(v: Dictionary, refs: Dictionary, meta: Dictionary, node: Dictionary) -> Dictionary:
 	if _unit_schema == SCHEMA: return {"ok": true}
 	if _unit_schema == LEVEL1_SCHEMA:
-		# No gate footprints; bundles may be captured/drugged with ordinary units.
+		# Restrict the new withdrawal state to the eight merchant actors.
+		if v.story_outcome == "retreated" or v.defeat_outcome == "retreated":
+			if v.key not in HG_ACTOR_KEYS or v.faction != 0 or str(v.entity_id) not in _huang_roles.actors \
+					or v.defeat_outcome != "retreated" or v.story_outcome not in ["", "retreated"] or v.is_building:
+				return _failure("LEVEL1_WITHDRAWAL_ROLE")
+			if v.story_outcome == "retreated" and (node.visible or v.hp <= 0.0 or v._dying or meta.has("carrying_tribute") or meta.has("pushing_empty_tribute")):
+				return _failure("LEVEL1_WITHDRAWAL_STATE")
 		if v.is_captive and v.garrisoned: return _failure("LEVEL1_CAPTIVE_GARRISON")
 		return {"ok": true}
 	if _unit_schema == LEVEL5_SCHEMA: return _gao_contract.parts(v, refs, meta, node)
@@ -1579,7 +1590,7 @@ func _check_level6_values(v: Dictionary) -> Dictionary:
 			if (v.hp <= 0.0) != v._dying:
 				return _failure("LEVEL6_ESCORT_LIFETIME")
 		"lu_qian":
-			if v.faction != 1 or not v.is_hero or v.is_building or v.is_captive:
+			if v.faction != 1 or v.is_hero != (v.key == "lu_qian") or v.is_building or v.is_captive:
 				return _failure("LEVEL6_LU_QIAN_IDENTITY")
 		"scout", "ambush", "checkpoint", "bypass":
 			if v.faction != 1 or v.is_hero or v.is_building or v.is_captive:

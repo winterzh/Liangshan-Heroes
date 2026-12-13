@@ -94,6 +94,10 @@ static func chapter_meta(level_id: String) -> Dictionary:
 
 # Settlement reads only the frozen result of this battle, even on a replay.
 static func chapter_victory_title(level_id: String, result: Dictionary = {}) -> String:
+	if level_id == "level6" and not result.get("done_ids", []).has("stealth_rescue"):
+		return "野猪林脱险 · 鲁智深护行！"
+	if level_id == "level1" and not result.get("done_ids", []).has("wine_scheme"):
+		return "黄泥冈突围 · 七车出冈！"
 	if level_id == "level2" and not result.get("done_ids", []).has("bailong_meeting"):
 		return "江州脱险 · 扬帆离岸！"
 	var meta: Dictionary = CHAPTER_DATA.get(level_id, {})
@@ -114,6 +118,14 @@ static func chapter_quote(level_id: String, record: Dictionary) -> String:
 	if not record.get("cleared", false):
 		return String(meta.get("locked_quote", ""))
 	var ids: Array = record.get("best_goal_ids", [])
+	if level_id == "level6" and record.get("earned_tactic") != "lu_escort" and not ids.has("stealth_rescue"):
+		return "鲁智深赶到野猪林，救下林冲，又护送他上了沧州路。"
+	if level_id == "level1" and record.get("earned_tactic") != "disguise" and not ids.has("wine_scheme"):
+		return "七星齐心，将七车十一担生辰纲运出黄泥冈。"
+	if level_id == "level7":
+		if record.get("earned_tactic") == "wu_intercept" or ids.has("signature_fists"):
+			return "玉环步接鸳鸯脚，蒋门神告饶，快活林归还施恩！"
+		return "蒋门神当场告饶，快活林归还施恩。"
 	if level_id == "level3":
 		if record.get("earned_tactic") == "shi_scout" or ids.has("zhu_inside"):
 			return "内应打开偏门，梁山破庄救出了时迁等人。"

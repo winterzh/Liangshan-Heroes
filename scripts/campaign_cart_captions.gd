@@ -1,5 +1,5 @@
 extends Node2D
-## Screen-space names/status for short-chapter people and delivered tribute carts.
+## Screen-space names/status for short-chapter people, loads and carts.
 ## The world Unit keeps its real position, hit target, health and selection.
 const Ground = preload("res://scripts/campaign_tribute_cart_visual.gd")
 const Wheel = preload("res://scripts/tribute_cart_wheel_visual.gd")
@@ -15,9 +15,25 @@ static func owns(unit) -> bool:
 	var index: int = unit.battle.level.bundles.find(unit)
 	return unit.battle.level._cargo_was_delivered(unit.battle, index)
 
+# A column may stack eleven long translated names in a few cells. Show
+# individual load details on inspection or damage, even before loading.
+static func _active_load(unit) -> bool:
+	if unit.key != "treasure_cart" or unit._dying or unit.hp<=0.0:return false
+	var b=unit.battle
+	return is_instance_valid(b) and is_instance_valid(b.level) and is_instance_valid(b.hud) \
+		and b.level.get_script().resource_path=="res://scripts/levels/level1_huangnigang_short.gd" \
+		and b.hud.has_node(NODE_NAME) and b.level.bundles.has(unit) and b.units.has(unit)
+
+
 static func wants_info(unit) -> bool:
-	return owns(unit) and unit.hp > 0.0 and unit.is_visible_in_tree() \
-		and (unit.selected or unit.inspected or unit.hp < unit.max_hp)
+	if unit.hp<=0.0 or not unit.is_visible_in_tree(): return false
+	var load_visible := _active_load(unit)
+	if unit.selected or unit.inspected or unit.hp < unit.max_hp:
+		return load_visible or owns(unit)
+	if not load_visible: return false
+	var level=unit.battle.level
+	var i:int=level.bundles.find(unit)
+	return level.cargo_ready.get(i,false) and not level.cargo.has(i) and not level._cargo_was_delivered(unit.battle,i)
 
 static func person_owned(unit) -> bool:
 	var named: bool = unit.is_hero or (unit.key == "bai_sheng" and unit.art_variant == "hn_bai_sheng")
@@ -32,7 +48,7 @@ static func person_owned(unit) -> bool:
 		and (unit.is_hero or resolved or b.level.actors.has(unit))
 
 static func world_labels_owned(unit) -> bool:
-	return owns(unit) or person_owned(unit)
+	return _active_load(unit) or owns(unit) or person_owned(unit)
 
 static func ensure(b) -> void:
 	if not is_instance_valid(b.hud) or b.hud.has_node(NODE_NAME): return
@@ -44,7 +60,7 @@ static func ensure(b) -> void:
 	# Unit draw commands may still contain deployment labels. Invalidate them
 	# when the overlay starts owning names; no game state or orders are changed.
 	for unit in b.units:
-		if is_instance_valid(unit) and person_owned(unit): unit.queue_redraw()
+		if is_instance_valid(unit) and world_labels_owned(unit): unit.queue_redraw()
 
 func _process(_delta: float) -> void:
 	if _battle == null or not is_instance_valid(_battle.get_ref()):
@@ -52,8 +68,10 @@ func _process(_delta: float) -> void:
 		return
 	queue_redraw() # Also follows camera/selection while the simulation is paused.
 
+# Both flags and people keep a flat navigation position. Their visible
+# position is raised by sync_render_position on sloping ground.
 func _to_overlay(unit) -> Transform2D:
-	var tr: Transform2D = unit.get_global_transform_with_canvas() * unit.map.ISO_INV
+	var tr: Transform2D = unit.get_global_transform_with_canvas() * GameMap.ISO_INV
 	var parent_view: Transform2D = unit.get_parent().get_global_transform_with_canvas()
 	tr.origin -= (parent_view.x + parent_view.y) * float(unit.get_meta("render_height", 0.0))
 	return get_global_transform_with_canvas().affine_inverse() * tr
@@ -109,7 +127,7 @@ func _obstacles(b, story_rects: Variant = null) -> Array:
 		if not is_instance_valid(actor) or not is_instance_valid(actor.map) or actor._dying or not actor.is_visible_in_tree(): continue
 		var body: float = actor.radius * 3.7 * actor.visual_scale
 		var bar: float = _label_bar(actor, story_rects)
-		var owns_name: bool = person_owned(actor)
+		var owns_name: bool = person_owned(actor) or _active_load(actor)
 		var width: float = body + 6.0 if owns_name else maxf(body, minf(100, ThemeDB.fallback_font.get_string_size(Localize.text(actor.display_name), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x)) + 6.0
 		var top: float = bar if owns_name else (bar - 22.0 if actor.is_hero or actor.is_building else bar - 2.0)
 		result.append((_to_overlay(actor) * Rect2(-width * 0.5, top, width, -top + 32)).grow(GAP))
@@ -136,13 +154,29 @@ func _obstacles(b, story_rects: Variant = null) -> Array:
 		var size: float = Ground.visual_size(texture, cart.visual_scale)
 		var top: float = size * (float(texture.get_meta("visible_top", 0.0)) - 0.82)
 		result.append((_to_overlay(cart) * Rect2(-size * 0.5, top, size, -top + 8)).grow(GAP))
-	for field: String in ["top_label", "_fps_label", "_res_bar", "_bottom_panel", "_hero_bar", "msg_box", "_info_panel", "_info_toggle", "_control_help_panel", "_inventory_popup", "_tip_panel", "_intro_root", "_end_root", "_pause_root"]:
+	for field: String in ["top_label", "_contextual_hint", "_fps_label", "_res_bar", "_bottom_panel", "_hero_bar", "msg_box", "_info_panel", "_info_toggle", "_control_help_panel", "_inventory_popup", "_tip_panel", "_intro_root", "_end_root", "_pause_root"]:
 		var control = b.hud.get(field)
 		if is_instance_valid(control) and control is Control and control.is_visible_in_tree() and control.size.x > 1 and control.size.y > 1:
 			result.append(_control_rect(control).grow(GAP))
+	# Flag numbers are actionable, so a nearby load card should never
+	# look like a caption for the wrong task.
+	result.append_array(marker_obstacles(b))
 	for control in [b.mission._panel, b.mission._toggle]:
 		if is_instance_valid(control) and control.is_visible_in_tree(): result.append(_control_rect(control).grow(GAP))
 	return result
+
+func marker_obstacles(b) -> Array[Rect2]:
+	var boxes:Array[Rect2]=[]
+	for task:Dictionary in b.mission.actions.values():
+		var flag=task.get("marker")
+		if not is_instance_valid(flag) or not flag.is_visible_in_tree():continue
+		var tr:=_to_overlay(flag)
+		var badge:Rect2=flag.NUMBER_BADGE.merge(flag.PENNANT_HIT_RECT)
+		badge=badge.merge(Rect2(-37,-20,74,40))
+		if flag.show_caption:badge=badge.merge(Rect2(-100,-56,200,22))
+		boxes.append((tr*badge).grow(GAP))
+	return boxes
+
 
 func _fit(origin: Vector2, area: Rect2) -> Vector2:
 	return Vector2(clampf(origin.x, area.position.x, area.end.x - CARD_SIZE.x),
@@ -217,9 +251,11 @@ func compute_layout() -> Array:
 		if not is_instance_valid(cart) or not wants_info(cart): continue
 		var tr := _to_overlay(cart)
 		if not area.grow(24).has_point(tr.origin): continue
-		var texture: Texture2D = Art.campaign_tribute_cart_texture(cart.animation_direction)
-		var size: float = Ground.visual_size(texture, cart.visual_scale)
-		var bar: float = size * (float(texture.get_meta("visible_top", 0.0)) - 0.82) - 8.0
+		var bar: float = _label_bar(cart)
+		if Ground.layered(cart):
+			var texture: Texture2D = Art.campaign_tribute_cart_texture(cart.animation_direction)
+			var size: float = Ground.visual_size(texture, cart.visual_scale)
+			bar = size * (float(texture.get_meta("visible_top", 0.0)) - 0.82) - 8.0
 		entries.append(_entry(cart, "cart", tr.origin, tr * Vector2(0, bar) - Vector2(CARD_SIZE.x * 0.5, CARD_SIZE.y)))
 	if entries.is_empty(): return []
 	entries.sort_custom(func(left, right):
@@ -253,8 +289,17 @@ func _draw() -> void:
 		var nearest := Vector2(clampf(anchor.x, rect.position.x, rect.end.x), clampf(anchor.y, rect.position.y, rect.end.y))
 		var normal_border: Color = UITheme.COPPER if item.kind == "person" and item.friendly else UITheme.WARNING
 		var border := UITheme.COPPER_LIGHT if item.selected else (Color("ff8866") if item.inspected else normal_border)
-		draw_line(anchor, nearest, Color(border, 0.65), 1.0)
-		draw_style_box(_style(border), rect)
+		item["ink"]=border
+		if item.kind=="cart":
+			draw_line(anchor,nearest,Color("211907"),3.0)
+			draw_line(anchor,nearest,Color("ffe6a1"),1.6)
+			draw_circle(anchor,3.2,Color("ffe6a1"))
+		else:
+			draw_line(anchor,nearest,Color(border,0.53),1.0)
+	# Leaders stay behind text and health bars, including the other cards.
+	for item: Dictionary in last_layout:
+		var rect:Rect2=item.rect
+		draw_style_box(_style(item.ink), rect)
 		var name_color: Color = (Color("ffd866") if item.friendly else Color("ff8866")) if item.kind == "person" else UITheme.PAPER
 		UITheme.draw_compact_label(self, ThemeDB.fallback_font, rect.position + Vector2(6, 16), item.text, CARD_SIZE.x - 12, 13, name_color)
 		if not item.status.is_empty():

@@ -13,7 +13,7 @@ def main():
     p.add_argument("--bundles", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--locale", choices=LOCALES, action="append")
-    p.add_argument("--kind", choices=("briefing", "hints", "hints_expanded", "trial", "transition", "before_direct", "before_meeting", "route_direct", "route_meeting", "support", "retry_support"), action="append")
+    p.add_argument("--kind", choices=("briefing", "hints", "hints_expanded", "trial", "transition", "before_direct", "before_meeting", "route_direct", "route_meeting", "support", "retry_support", "all_options"), action="append")
     args = p.parse_args()
     out = args.output.resolve()
     if out.exists() or not out.is_relative_to(Path("D:/CodexTemp").resolve()):

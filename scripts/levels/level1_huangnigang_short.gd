@@ -106,7 +106,7 @@ func campaign_briefing() -> Dictionary:
 		"role_tag": "智取潜伏 · 巧施酒计 / 破局强夺",
 		"core_goal": campaign_core_goal(),
 		"threat": "杨志戒心极重，商客逼近押队将逐级触发疑心（40起疑 / 80盘查临界）；可退回松阴或以吴用话术消疑。酒计得手后药效约持续 38 秒，杨志将挣扎醒转追击，须并行装车抢运并择机断后。",
-		"fail_condition": "生辰纲担被毁，或七星全部阵亡无人能推出纲担。",
+		"fail_condition": "纲担被毁，或七星全部负伤离队，无法再运走剩余财物。",
 		"skills": ["chao_rally", "liu_tang_w", "ruan_xiaowu_q", "ruan_xiaoqi_q"],
 	}
 
@@ -260,7 +260,7 @@ static func _transport_phrase_groups(names: Dictionary[String, String]) -> Array
 	var report_phrases: Array = []
 	var relay_reports: Array = []
 	for key: String in names:
-		relay_reports.append({"source": "%s倒下；幸存七星仍可接力推车。", "args": [names[key]]})
+		relay_reports.append({"source": "%s负伤离队，其余七星可接手推车。", "args": [names[key]]})
 	for key: String in ["chao_gai", "liu_tang", "wu_yong", "bai_sheng"]:
 		phrases.append({"source": "选中 · %s", "args": [names[key]]})
 	for index in range(Transport.CART_COUNT):
@@ -276,8 +276,8 @@ static func _transport_phrase_groups(names: Dictionary[String, String]) -> Array
 			report_phrases.append({"source": "%s接过第%d辆枣车，等你下令推到财物旁。", "args": [actor_name, index + 1]})
 			report_phrases.append({"source": "%s推起第%d车，载%d担财物。", "args": args})
 			report_phrases.append({"source": "第%d车由%s推出黄泥冈，共载%d担。", "args": [index + 1, actor_name, Transport.weight(index)]})
-			relay_reports.append({"source": "%s倒下，第%d辆枣车留在原地，可由幸存七星接手。", "args": [actor_name, index + 1]})
-			relay_reports.append({"source": "%s倒下，第%d车（%d担）留在原地，可由幸存七星接力。", "args": args})
+			relay_reports.append({"source": "%s负伤，第%d辆空车留在原地，其他人可以接手。", "args": [actor_name, index + 1]})
+			relay_reports.append({"source": "%s负伤，第%d车（%d担）留在原地，其他人可以接手。", "args": args})
 	return [
 		{"rows": phrases, "error_prefix": "HG_TRANSPORT_TRANSLATION_"},
 		{"rows": report_phrases, "error_prefix": "HG_TRANSPORT_REPORT_TRANSLATION_"},
@@ -315,6 +315,8 @@ func on_start(b) -> void:
 	if not b._gameplay_rng_issue.is_empty():
 		return
 	preload("res://scripts/campaign_cart_captions.gd").ensure(b)
+	for actor in actors:
+		if is_instance_valid(actor): actor.defeat_outcome = "retreated"
 	team_t = 0.0
 	distraction_serial = -1
 	controls_generation = -1
@@ -472,6 +474,7 @@ func on_mission_action(b, action_id: String, actor) -> void:
 			attention_left = 25.0
 			team_t = 0.0
 			distraction_serial = actor._order_serial
+			if is_instance_valid(yang): yang._face_dir(actor.position-yang.position, true)
 			b.mission.mark("distract_yang", "刘唐佯讨半瓢乙桶酒引住押队目光！快让吴用与白胜靠到乙桶旁完成下药。")
 		"withdraw_now":
 			if st == WITHDRAW and delivered == Transport.LOAD_COUNT and _delivered_cart_indices(b).size() == Transport.CART_COUNT \
@@ -499,6 +502,7 @@ func _ensure_bai_short(b, keep_passive: bool) -> Unit:
 		if bai == null:
 			b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 			return null
+		bai.defeat_outcome = "retreated"
 		actors.append(bai)
 		b.mission.mark("bai_entered", "白胜挑着两桶酒从东侧近坡走上黄泥冈。")
 	if bai.hp <= 0.0 or bai.story_outcome != "":
@@ -588,6 +592,58 @@ func _find_suspicious(b) -> Array[String]:
 	return found
 
 
+func _watch_direction(b) -> Vector2:
+	var aim: Vector2 = b.map.cell_to_world(SHADE)
+	if wine_step == "cooperate" and attention_left > 0.0:
+		var liu = b.find_unit("liu_tang")
+		if is_instance_valid(liu): aim = liu.position
+	elif decoy_cd > DECOY_COOLDOWN - 3.0:
+		var speaker = b.find_unit("wu_yong")
+		if is_instance_valid(speaker): aim = speaker.position
+	elif inspect_left > 0.0 and not suspicious_keys.is_empty():
+		var subject = b.find_unit(suspicious_keys[0])
+		if is_instance_valid(subject): aim = subject.position
+	var look := yang.position.direction_to(aim)
+	return Vector2.LEFT if look.is_zero_approx() else look
+
+
+func _in_yang_view(b) -> bool:
+	if not is_instance_valid(yang): return true
+	var look := _watch_direction(b)
+	for key in suspicious_keys:
+		var actor = b.find_unit(key)
+		if not is_instance_valid(actor): continue
+		var distance: float = actor.position.distance_to(yang.position)
+		if distance < 70.0: return true
+		if distance < 176.0 and look.dot(yang.position.direction_to(actor.position)) > 0.5: return true
+	return false
+
+
+func draw_tactical_overlay(b, canvas: Node2D) -> void:
+	if b.phase != b.Phase.FIGHT or not is_instance_valid(yang) or not b.is_visible_world(yang.position): return
+	var origin: Vector2 = b.to_screen(yang.position)
+	if st in [INQUIRY, ARRIVAL, WINE] and not force_started and not drug_done:
+		var look := _watch_direction(b)
+		var points := PackedVector2Array([origin])
+		for i in 17:
+			var dir := look.rotated(lerpf(-PI/3, PI/3, float(i)/16.0))
+			points.append(b.to_screen(yang.position + dir*176.0))
+		var tint := Color("ffd17d") if inspect_left <= 0.0 else Color("fd6540")
+		canvas.draw_colored_polygon(points,Color(tint,0.11))
+		var close := PackedVector2Array()
+		for i in 33:
+			close.append(b.to_screen(yang.position + Vector2.RIGHT.rotated(TAU*i/32.0)*70.0))
+		canvas.draw_polyline(close,Color(tint,0.42),1.3,true)
+		canvas.draw_polyline(points.slice(1),Color(tint,0.73),1.8,true)
+		canvas.draw_line(origin, b.to_screen(yang.position+look*45.0), tint,2.0,true)
+	elif drug_done and wake_warned and not wake_triggered and wake_left > 0.0:
+		var tint := Color("ed9654") if wake_left>3 else Color("ff5b42")
+		canvas.draw_arc(origin,33,-PI/2,-PI/2+TAU*wake_left/10.0,32,tint,3.0,true)
+		var pulse := 3.0*sin(wake_left*7.0)
+		var tip := origin+Vector2(0,-44+pulse)
+		canvas.draw_polyline(PackedVector2Array([tip+Vector2(-6,6),tip,tip+Vector2(6,6)]),tint,2.0,true)
+
+
 func _suspicion_tick(b, delta: float) -> void:
 	decoy_cd = maxf(0.0, decoy_cd - delta)
 	suspicious_keys = _find_suspicious(b)
@@ -607,7 +663,9 @@ func _suspicion_tick(b, delta: float) -> void:
 		if suspicion_seen and cover_restored and exposure <= 0.0 and _identity_ready(b):
 			b.mission.mark("suspicion_recovered", "露破绽的同伴已退回松阴，杨志疑心平复；酒计可以继续。")
 	else:
-		exposure = minf(100.0, exposure + 20.0 * delta)
+		# A legitimate role interaction never enters suspicious_keys. The
+		# escort still notices movement outside Yang's direct line of sight.
+		exposure = minf(100.0, exposure + (20.0 if _in_yang_view(b) else 12.0) * delta)
 		var names: Array[String] = []
 		for key in suspicious_keys:
 			var u = b.find_unit(key)
@@ -1155,10 +1213,34 @@ func _withdraw_tick(b) -> void:
 	if all_out and living.size() == 8:
 		b.mission.mark("huangnigang_all_safe", "七星推七辆江州车带走十一担财物，与白胜一同全身出冈。")
 	else:
-		_story_miss(b, "all_safe", "已有同伴倒下。" if living.size() < 8 else "先行收队，未等全员到达西冈口。")
+		_story_miss(b, "all_safe", "有同伴负伤离队。" if living.size() < 8 else "先行收队，未等全员到达西冈口。")
 	victory = true
 	b.mission.mark("escaped", "七辆江州车载十一担生辰纲出冈。")
 	b.win("七星与白胜巧施酒计，智取七车十一担生辰纲出黄泥冈！" if drug_done else "好汉杀退押队，强夺七车十一担生辰纲出黄泥冈！")
+
+
+func on_unit_resolved(b, u, outcome: String) -> void:
+	if u in actors and outcome == "retreated":
+		_leave_convoy(b, u)
+		return
+	super.on_unit_resolved(b, u, outcome)
+
+
+func _leave_convoy(b, u) -> void:
+	# Relinquish the original cart before recomputing eligible relays.
+	# Neither loading nor losing its carrier changes the delivered weight.
+	_drop_empty_cart(b, u)
+	_drop_carried_bundle(b, u)
+	if u.has_meta("carrying_wine"): u.remove_meta("carrying_wine")
+	var why := Localize.format_text("%s负伤离队，其余七星可接手推车。", [u.display_name])
+	b.mission.mark("huangnigang_actor_lost", why)
+	_story_miss(b, "all_safe", "有同伴负伤离队。")
+	if not drug_done and not force_started:
+		_begin_force_route(b, why, true)
+		if not b._gameplay_rng_issue.is_empty(): return
+	_set_force_carrier_eligible(b, u.key, false)
+	if _living_companions().is_empty() or (delivered < Transport.LOAD_COUNT and _available_force_carriers().is_empty() and cargo.is_empty() and empty_cargo.is_empty()):
+		b.lose("已无人能接手推车。请留下七星中的一人运送财物。")
 
 
 func on_unit_died(b, u) -> void:
@@ -1170,28 +1252,11 @@ func on_unit_died(b, u) -> void:
 			b.mission.mark("huangnigang_convoy_hurt", "醒转追击的押送者在交火中倒下。")
 			_story_miss(b, "no_bloodshed", "押送者已有伤亡。")
 		return
-	if u in actors and drug_done:
-		var index := int(u.get_meta("carrying_tribute", -1))
-		_drop_empty_cart(b, u)
-		_drop_carried_bundle(b, u)
-		b.mission.mark("huangnigang_actor_lost", Localize.format_text("%s倒下；幸存七星仍可接力推车。", [u.display_name]))
-		_story_miss(b, "all_safe", "已有好汉阵亡。")
-		if index >= 0:
-			_add_force_take(b, index)
-		_set_force_carrier_eligible(b, u.key, false)
-		if actors.filter(func(actor): return is_instance_valid(actor) and actor.hp > 0.0 and actor.story_outcome == "").is_empty():
-			b.lose("七星与白胜已经全部倒下，无人能够带走纲担。")
-		elif delivered < Transport.LOAD_COUNT and _available_force_carriers().is_empty() and cargo.is_empty() and empty_cargo.is_empty():
-			b.lose("七星全部倒下，无人能够推出剩余江州车。")
-		return
 	if u in actors:
-		_drop_empty_cart(b, u)
-	super.on_unit_died(b, u)
-	if not b._gameplay_rng_issue.is_empty():
+		# Compatibility with an in-progress battle from before retreat outcomes.
+		_leave_convoy(b, u)
 		return
-	_set_force_carrier_eligible(b, u.key, false)
-	if u in actors and delivered < Transport.LOAD_COUNT and _available_force_carriers().is_empty() and cargo.is_empty() and empty_cargo.is_empty():
-		b.lose("七星全部倒下，无人能够推出剩余江州车。")
+	super.on_unit_died(b, u)
 
 
 func process(b, delta: float) -> void:
@@ -1531,6 +1596,8 @@ func campaign_debrief(mission) -> Array[Dictionary]:
 	var route := "酒计尚未完成"
 	if drug_done:
 		route = "酒计得手"
+		if wake_triggered:
+			route = "酒计得手，断后交锋" if mission.has_event("huangnigang_convoy_hurt") else "酒计得手，押队醒转"
 	elif force_started:
 		route = "破局强夺"
 	return [
@@ -1693,7 +1760,7 @@ func _drop_empty_cart(b, actor) -> void:
 	actor.apply_slow(1.0, 0.0)
 	actor.queue_redraw()
 	var attempt: int = int(force_attempts.get(index, 0))
-	var notice: String = Localize.format_text("%s倒下，第%d辆枣车留在原地，可由幸存七星接手。", [actor.display_name, index + 1])
+	var notice: String = Localize.format_text("%s负伤，第%d辆空车留在原地，其他人可以接手。", [actor.display_name, index + 1])
 	_retire_transport_action(b, "force_load_%d_%d" % [index, attempt], notice)
 	force_attempts[index] = attempt + 1
 	b.mission.mark("empty_cart_drop_%d_%d" % [index, int(force_attempts[index])], notice)
@@ -1772,7 +1839,7 @@ func _drop_carried_bundle(b, actor) -> void:
 	cargo.erase(index)
 	actor.remove_meta("carrying_tribute")
 	actor.queue_redraw()
-	var notice: String = Localize.format_text("%s倒下，第%d车（%d担）留在原地，可由幸存七星接力。", [actor.display_name, index + 1, Transport.weight(index)])
+	var notice: String = Localize.format_text("%s负伤，第%d车（%d担）留在原地，其他人可以接手。", [actor.display_name, index + 1, Transport.weight(index)])
 	_retire_cargo_delivery(b, index, int(force_attempts.get(index, 0)), notice)
 	force_attempts[index] = int(force_attempts.get(index, 0)) + 1
 	b.mission.mark("force_drop_%d_%d" % [index, int(force_attempts[index])], notice)
@@ -1819,7 +1886,7 @@ func _begin_force_route(b, reason: String, violent: bool) -> void:
 		bai.remove_meta("carrying_wine")
 		bai.queue_redraw()
 	for actor in actors:
-		if is_instance_valid(actor) and actor.hp > 0.0:
+		if is_instance_valid(actor) and actor.hp > 0.0 and actor.story_outcome == "":
 			actor.passive = false
 			actor.stance = Unit.STANCE_AGGRO
 	for guard in convoy:

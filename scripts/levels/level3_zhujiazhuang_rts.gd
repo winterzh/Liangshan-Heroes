@@ -253,6 +253,7 @@ func deploy(b) -> void:
 	var tactic := Support.selected(b.mission)
 	var anchor := Vector2i.ZERO
 	match tactic:
+		"lin_guard": anchor = Vector2i(51, 30)
 		"north_mine": anchor = Vector2i(45, 19)
 		"south_camp": anchor = Vector2i(48, 37)
 		"old_friends": anchor = Vector2i(40, 26)
@@ -1136,6 +1137,21 @@ func recheck_mission_state(b) -> void:
 	if not victory:
 		_refresh_stage(b)
 
+func _cover_retreat(b) -> void:
+	if not b.mission.has_event(Support.PREFIX + "lin_guard") or b.mission.has_event(Support.SPENT): return
+	var lin = b.find_unit("lin_chong")
+	if not _alive(lin) or not _alive(hall) or lin.position.distance_to(hall.position) > 360.0: return
+	for u in b.units:
+		if not _alive(u) or u == lin or u.faction != 0 or u.is_building or u.garrisoned: continue
+		if u._combat_cool <= 0.0 or u._path_i >= u._path.size() or u.position.distance_to(lin.position) > 260.0: continue
+		if u._path[-1].distance_to(hall.position) + 32.0 >= u.position.distance_to(hall.position): continue
+		b.mission.events[Support.SPENT] = true
+		u.apply_damage_reduction(0.25,6.0)
+		lin.apply_damage_reduction(0.25,6.0)
+		b.msg("林冲：当年师兄护我出林，今日我来接应诸位！",5.0)
+		return
+
+
 func _cover_advance(b) -> void:
 	if not b.mission.has_event(Support.PREFIX + "south_camp") or b.mission.has_event(Support.SPENT): return
 	var team: Array[Unit] = []
@@ -1164,6 +1180,7 @@ func process(b, delta: float) -> void:
 		return
 	strategic_clock = 0.5
 	_cover_advance(b)
+	_cover_retreat(b)
 	_feint_tick(b, 0.5)
 	_update_inside_shortcut(b)
 	if not ram_escorts.is_empty():

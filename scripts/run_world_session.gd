@@ -394,6 +394,7 @@ func commit_restore() -> Dictionary:
 	_tree().current_scene = battle
 	_old_scene.free(); _old_scene = null
 	match _packet.context.get("level_id", ""):
+		"level6": battle.level.refresh_forest_checkpoint(battle)
 		"level1": battle.level.refresh_restored_withdrawal(battle)
 		"level5": battle.level.refresh_restored_liu_return(battle)
 		"level7": battle.level.refresh_road_controls(battle)

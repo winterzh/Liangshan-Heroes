@@ -1,5 +1,5 @@
 extends LevelBase
-## 第 1 幕《大闹野猪林》：暗随潜行、禅杖拦棍、留命抉择、鲁林双雄破伏、正路斩陆谦或南林绕行出林。
+## 第 1 幕《大闹野猪林》：暗随潜行、禅杖拦棍、林冲求情、鲁林双雄破伏、正路破卡或南林绕行出林。
 const T := GameMap.T
 const GATE_E := Vector2i(49, 20)
 const EXIT_W := Vector2i(4, 20)
@@ -58,15 +58,15 @@ func title() -> String: return "大闹野猪林"
 func subtitle() -> String: return "潜伏拦棍 · 鲁林双雄破伏突围"
 func auto_start_after_intro() -> bool: return true
 func compact_mission_panel() -> bool: return true
-func story_contract_version() -> int: return 3
+func story_contract_version() -> int: return 4
 func campaign_core_goal() -> String: return "救出林冲，由鲁智深与林冲联手突围抵达西林口。"
 
 
 func campaign_story_goals() -> Array:
 	return [
 		{"id": "stealth_rescue", "label": "沿林隐蔽跟到大松树，现身拦棍救下林冲", "required_events": ["stealth_intercept"], "forbidden_events": ["shadow_exposed"]},
-		{"id": "spare_escorts", "label": "听林冲求情，逼降并留董超、薛霸性命", "required_events": ["escorts_spared"], "forbidden_events": ["escort_killed"]},
-		{"id": "break_checkpoint", "label": "正路击溃陆谦暗卡，扬威出林", "required_events": ["lu_qian_defeated"], "forbidden_events": []},
+		{"id": "ambush_cleared", "label": "护住林冲，击退林道上全部伏兵", "required_events": ["ambush_broken"], "forbidden_events": []},
+		{"id": "pine_road_open", "label": "击退西口领头的眼线，打开正路", "required_events": ["pine_road_open"], "forbidden_events": []},
 	]
 
 
@@ -76,7 +76,7 @@ func campaign_briefing() -> Dictionary:
 		"partner_key": "lin_chong",
 		"role_tag": "近战破阵 · 控场开团",
 		"core_goal": campaign_core_goal(),
-		"threat": "董超、薛霸押解途中暗藏陆谦眼线；林中官道设伏，西林口更有陆谦亲守暗卡。可潜入松林待机拦棍，救出林冲后以双雄技能破伏，或择南林小道绕行突围。",
+		"threat": "董超、薛霸押着林冲前行。二人回头时可藏入林中，等到举棍再现身。也可提早出手，附近眼线会赶来。",
 		"fail_condition": "鲁智深或林冲阵亡，或未能在水火棍落下前救下林冲。",
 		"skills": ["lu_zhishen_q", "lu_zhishen_w", "lu_zhishen_e", "lu_zhishen_r"],
 	}
@@ -90,12 +90,12 @@ func camera_start_cell() -> Vector2i: return Vector2i(36, 18)
 
 
 func deploy_hint() -> String:
-	return "松林与芦丛可大幅缩减被发现距离；救出林冲后可正路破陆谦暗卡，或走南林小道绕行出林。"
+	return "松林与芦丛便于藏身。救下林冲后，可破西口暗卡或走南林小道。"
 
 
 func intro_lines() -> Array:
 	return [
-		{"who": "旁白", "key": "narrator", "text": "董超、薛霸受陆谦买嘱，押解林冲深入野猪林企图加害；暗处另有陆谦伏兵截守西口。"},
+		{"who": "旁白", "key": "narrator", "text": "董超、薛霸受陆谦买嘱，要在野猪林害林冲性命。鲁智深放心不下，一路暗中跟来。"},
 		{"who": "鲁智深", "key": "lu_zhishen", "text": "洒家且借林荫暗随至大松树下，待这两个贼子动手时一禅杖掀翻，再与林教头杀出林去！"},
 	]
 
@@ -163,7 +163,7 @@ func _tune_hero_skills(u: Unit) -> void:
 
 
 func hero_awaiting_rescue(hero_key: String) -> bool:
-	return hero_key == "lin_chong" and not rescued and _alive(lin_prisoner)
+	return hero_key == "lin_chong" and not rescued and (_alive(lin_prisoner) or _alive(lin_bound))
 
 
 func _alive(u: Unit) -> bool:
@@ -210,7 +210,7 @@ func deploy(b) -> void:
 			return
 		g.passive = true
 		g.stance = Unit.STANCE_PASSIVE
-		g.defeat_outcome = ""
+		g.defeat_outcome = "subdued"
 		escorts.append(g)
 
 	# 暗藏在松树附近的 2 名陆谦眼线公人，待拦棍/暴露后现身夹击
@@ -256,7 +256,7 @@ func on_start(b) -> void:
 	b.mission.begin("act1_stalk", "暗随押解 · 林荫待机", "沿北侧松林或南侧芦丛暗跟至大松树（草林隐蔽更难被发觉），待公人举棍时现身拦下；也可提前出手强救。")
 	b.mission.enable_scrolling()
 	_rebuild_stage_buttons(b)
-	b.mission.set_status("提示：鲁智深拥有完整 Q/W/E/R 技能；将董超、薛霸打至残血逼降并留其性命，可获演义印。")
+	b.mission.set_status("解差若停步回头，先别急着跟上。")
 
 
 func _march_convoy_to_pine(b) -> void:
@@ -275,7 +275,7 @@ func _rebuild_stage_buttons(b) -> void:
 	else:
 		b.mission.add_level_button("pine_heroes", "选中鲁林双雄", "同时选中鲁智深与林冲。")
 	if st == BREAKOUT:
-		b.mission.add_level_button("pine_route_gate", "查看 · 正路陆谦暗卡", "定位官道陆谦暗卡：击败陆谦可得演义印并直穿西口。")
+		b.mission.add_level_button("pine_route_gate", "查看 · 西口暗卡", "查看西口暗卡与守卡的眼线。")
 		b.mission.add_level_button("pine_route_woods", "查看 · 南林绕行小道", "定位南林绕行小道：避开正面硬拼，仅少量眼线巡逻。")
 
 
@@ -308,6 +308,62 @@ func _ensure_intercept_locator(b) -> void:
 	button.get_parent().move_child(button, 0)
 	b.mission.set_status("")
 	b.mission.reveal_primary_level_button()
+
+
+func refresh_forest_checkpoint(b) -> void:
+	var m = b.mission
+	if m == null or m._result_frozen or m.story_contract_version != 3: return
+	# The v3 checkpoint contains actual events, not a prior victory.
+	# Preserve stealth and a defeated ambush. The historical west fight
+	# cannot fill the new road challenge, even if the old gate was clear.
+	var goals := {}
+	for entry in campaign_story_goals():
+		var goal: Dictionary = entry.duplicate(true)
+		goal.required_events = m._event_id_list(goal.required_events)
+		goal.forbidden_events = m._event_id_list(goal.get("forbidden_events",[]))
+		goal["state"] = m.STORY_PENDING
+		goal["note"] = ""
+		goal["reason"] = ""
+		if goal.id == "stealth_rescue" and m.story_goals.has(goal.id):
+			goal.state = m.story_goals[goal.id].state
+		elif goal.id == "ambush_cleared" and m.has_event("ambush_broken"):
+			goal.state = m.STORY_DONE
+		elif goal.id == "pine_road_open" and lu_qian_defeated:
+			goal.state = m.STORY_MISSED
+		goals[goal.id] = goal
+	m.story_goals = goals
+	m.story_contract_version = story_contract_version()
+	for i in escorts.size():
+		var g = escorts[i]
+		if not is_instance_valid(g) or g.hp <= 0: continue
+		g.defeat_outcome = "subdued"
+		if escort_subdued[i] or rescued:
+			g.is_noncombat = true
+			if g.story_outcome.is_empty(): g.resolve_story("subdued")
+			if rescued: g.faction = Unit.FACTION_LIANG
+	if is_instance_valid(lu_qian):
+		lu_qian.display_name = "守卡头目"
+		lu_qian.art_variant = "gong_ren"
+		lu_qian.queue_redraw()
+	var gate := m.find_level_button("pine_route_gate") as Button
+	if is_instance_valid(gate):
+		var desc: Dictionary = gate.get_meta(m.PRESENTATION_META, {})
+		desc["label"] = "查看 · 西口暗卡"
+		desc["tooltip"] = "查看西口暗卡与守卡的眼线。"
+		Localize.bind_text(gate, "查看 · 西口暗卡")
+		Localize.bind_text(gate, "查看西口暗卡与守卡的眼线。", &"tooltip_text")
+	if st == BREAKOUT:
+		m.set_objective("护送林冲与鲁智深抵达西林口。可以正面破卡，也可以绕过南林。")
+		m.set_status("西口有眼线把守，南林小道也能出林。")
+	elif st == RESCUE_FIGHT:
+		m.set_objective("击退两名眼线，护住林冲。董超、薛霸告饶后会退出战斗。")
+		m.set_status("解差交给洒家，先护住林教头！")
+	elif st == STALK:
+		m.set_status("解差若停步回头，先别急着跟上。")
+	for i in m.report.size():
+		if "正路斩落陆谦" in m.report[i] or "正路击溃陆谦" in m.report[i]:
+			m.report[i] = "西口眼线溃散，正路已通。"
+	m._refresh_campaign_text()
 
 
 func allows_checkpoint_save(b) -> bool:
@@ -367,7 +423,7 @@ func _trigger_rescue_fight(b, stealth_ok: bool, early: bool) -> void:
 	exec_timer = EXEC_TIME
 
 	for g in escorts:
-		if _alive(g):
+		if _alive(g) and g.story_outcome == "":
 			g.passive = false
 			g.stance = Unit.STANCE_AGGRO
 			if stealth_ok:
@@ -380,28 +436,65 @@ func _trigger_rescue_fight(b, stealth_ok: bool, early: bool) -> void:
 			sc.stance = Unit.STANCE_AGGRO
 			sc.order_attack(lu)
 
-	b.mission.begin("act1_rescue", "拦棍破围 · 救出林冲", "击退 2 名陆谦眼线并压制董超、薛霸！将两解差打至残血即可逼降留命，也可直接斩杀。")
+	b.mission.begin("act1_rescue", "拦棍破围 · 救出林冲", "击退两名眼线，护住林冲。董超、薛霸告饶后会退出战斗。")
 	_rebuild_stage_buttons(b)
-	b.mission.set_status("提示：善用鲁智深 Q 倒拔垂杨与 W 运禅蓄力快速清掉眼线；残血解差求饶时收手可获演义印。")
+	b.mission.set_status("解差交给洒家，先护住林教头！")
+
+
+func on_unit_resolved(b, u, outcome: String) -> void:
+	if outcome != "subdued" or not escorts.has(u): return
+	if st == STALK:
+		_trigger_rescue_fight(b, _alive(lin_bound), not _alive(lin_bound))
+	_accept_surrender(b, escorts.find(u))
+
+
+func _accept_surrender(b, i: int) -> void:
+	if i < 0 or escort_subdued[i]: return
+	var guard = escorts[i]
+	if not is_instance_valid(guard): return
+	escort_subdued[i] = true
+	guard.is_noncombat = true
+	guard._root_t = 0.0
+	guard._stun_t = 0.0
+	if guard.story_outcome == "":
+		guard.resolve_story("subdued")
+	if not b.mission.has_event("pine_plea"):
+		b.mission.mark("pine_plea", "林冲：师兄住手！是陆虞候买嘱了他两个，且饶他们性命。")
 
 
 func _check_escort_surrender(b) -> void:
-	for i in range(escorts.size()):
-		if escort_subdued[i]:
+	for i in escorts.size():
+		var g = escorts[i]
+		if not is_instance_valid(g) or escort_subdued[i]: continue
+		if g.hp <= g.max_hp * 0.45 or g.story_outcome == "subdued":
+			_accept_surrender(b,i)
+
+
+func _follow_escort(b, delta: float) -> void:
+	if not _alive(lin_hero) or not _alive(lu): return
+	# Tag each crossing independently. Going straight to the exit without
+	# attacking the checkpoint is a valid third outcome.
+	for hero in [lu,lin_hero]:
+		var cell: Vector2i = b.map.world_to_cell(hero.position)
+		if cell.x >= 8 and cell.x <= 18 and cell.y >= 25:
+			b.mission.events["pine_south_" + hero.key] = true
+	if b.mission.has_event("pine_south_lin_chong") and b.mission.has_event("pine_south_lu_zhishen"):
+		b.mission.events["pine_bypass"] = true
+	# Subdued guards no longer auto-target, take hits or accept commands.
+	# Reuse the normal terrain and path stepping so they can trail the convoy.
+	for i in escorts.size():
+		var guard = escorts[i]
+		if not is_instance_valid(guard) or guard.story_outcome != "subdued": continue
+		var pos: Vector2 = lin_hero.position + Vector2(54, -26 if i == 0 else 26)
+		if guard.position.distance_to(pos) < 42.0:
+			guard._stepped = false
 			continue
-		var g: Unit = escorts[i]
-		if not _alive(g):
-			continue
-		if g.hp <= g.max_hp * 0.45:
-			escort_subdued[i] = true
-			g.passive = true
-			g.stance = Unit.STANCE_PASSIVE
-			g.is_noncombat = true
-			g.order_stop()
-			g.order_move(b.map.cell_to_world(b.map.nearest_open(Vector2i(33, 18 + i * 4))))
-			if _alive(lu) and lu._target == g:
-				lu.order_stop()
-			b.msg("林冲：师兄住手！这是高太尉叫陆虞候买嘱的，且饶他两个性命！" if not escort_subdued[1 - i] else "董超、薛霸磕头求饶：师父饶命！小人再不敢加害林教头！", 4.5)
+		if guard._path_i >= guard._path.size() or guard._path[-1].distance_to(pos) > 96.0:
+			var cell: Vector2i = b.map.nearest_open(b.map.world_to_cell(pos))
+			guard._path = b.map.find_path(guard.position, b.map.cell_to_world(cell), guard.faction, guard.movement_profile)
+			guard._path_i = 0
+		guard._follow_path(delta)
+		guard._request_redraw()
 
 
 func _rescue_threat_cleared() -> bool:
@@ -464,20 +557,20 @@ func _complete_rescue_and_start_act2(b) -> void:
 
 	st = AMBUSH_FIGHT
 
-	# 结算解差留命演义印，并让幸存解差向东撤出战区
-	var any_escort_alive := false
-	for i in range(escorts.size()):
-		var g: Unit = escorts[i]
-		if _alive(g):
-			any_escort_alive = true
-			g.faction = Unit.FACTION_LIANG
-			g.passive = true
-			g.stance = Unit.STANCE_PASSIVE
-			g.is_noncombat = true
-			g.order_move(b.map.cell_to_world(b.map.nearest_open(Vector2i(47, 19 + i * 2))))
-	if not escort_killed and any_escort_alive and _alive(escorts[0]) and _alive(escorts[1]):
+	# The guards follow at the rear under Lu's supervision. The mercy is
+	# narrative, never a free point on the new three-goal contract.
+	for i in escorts.size():
+		var g = escorts[i]
+		if not is_instance_valid(g): continue
+		_accept_surrender(b,i)
+		g.faction = Unit.FACTION_LIANG
+		g.is_noncombat = true
+		g.passive = true
+		g.stance = Unit.STANCE_PASSIVE
+	if not escort_killed and escorts.size()==2 and escorts.all(func(g):return is_instance_valid(g) and g.story_outcome=="subdued"):
 		escorts_spared_done = true
-		b.mission.mark("escorts_spared", "听林冲求情，饶过董超、薛霸性命，斥令二人退开。")
+		b.mission.mark("escorts_spared", "董超、薛霸收起家伙，仍押林冲去沧州。鲁智深一路护送。")
+
 
 	b.msg("林冲提枪在手：多谢师兄搭救！前方林道尚有陆谦伏兵，咱们一同杀出去！", 5.0)
 	b.mission.begin("act2_ambush", "双雄合璧 · 林道破伏", "林冲已恢复战力加入战斗！联手击破前方林道伏兵，再择路突围西林口。")
@@ -491,10 +584,16 @@ func _spawn_act3_forces(b) -> void:
 	checkpoint_alerted = true
 	st = BREAKOUT
 
-	# 正路暗卡：陆谦 + 2 刀盾 + 2 弓手
-	lu_qian = b.spawn_at("lu_qian", Unit.FACTION_GUAN, b.map.nearest_open(CHECKPOINT_CELL))
-	if lu_qian != null:
-		lu_qian.stance = Unit.STANCE_DEFEND
+	# 正路暗卡沿用旧槽位，数据键只用于读旧档。
+	lu_qian = b.spawn_at("gong_ren", Unit.FACTION_GUAN, b.map.nearest_open(CHECKPOINT_CELL))
+	if lu_qian == null:
+		b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
+		return
+	lu_qian.display_name = "守卡头目"
+	lu_qian.max_hp = 320.0
+	lu_qian.hp = lu_qian.max_hp
+	lu_qian.atk = 21.0
+	lu_qian.stance = Unit.STANCE_DEFEND
 	for spec in [
 		["guan_dao", Vector2i(12, 19)],
 		["guan_dao", Vector2i(12, 21)],
@@ -506,7 +605,7 @@ func _spawn_act3_forces(b) -> void:
 			cg.stance = Unit.STANCE_DEFEND
 			checkpoint_guards.append(cg)
 
-	# 南林绕行小道：仅 2 名巡逻眼线（低消耗绕行或包抄陆谦）
+	# 南林绕行小道：仅 2 名巡逻眼线（可绕行或夹击）
 	for cell in [Vector2i(16, 28), Vector2i(9, 27)]:
 		var bp: Unit = b.spawn_at("gong_ren", Unit.FACTION_GUAN, b.map.nearest_open(cell))
 		if bp != null:
@@ -514,10 +613,10 @@ func _spawn_act3_forces(b) -> void:
 			bp.stance = Unit.STANCE_DEFEND
 			bypass_patrol.append(bp)
 
-	b.msg("西口官道传来陆谦喝令！可正路破卡斩陆谦（得演义印），或沿南林小道绕行直抵西林口！", 5.5)
-	b.mission.begin("act3_breakout", "双路突围 · 杀出野猪林", "鲁智深与林冲双人抵达西林口即胜。正路强攻斩陆谦可得演义印；兵力吃紧可改走南林小道绕行。")
+	b.msg("西口有眼线把守，南林小道也能出林。", 5.5)
+	b.mission.begin("act3_breakout", "双路突围 · 杀出野猪林", "护送林冲与鲁智深抵达西林口。可以正面破卡，也可以绕过南林。")
 	_rebuild_stage_buttons(b)
-	b.mission.set_status("提示：林冲 R「豹子头·点将」可直接锁定陆谦单挑；或沿南侧密林避开暗卡直奔西林口。")
+	b.mission.set_status("两人都到西口，解差便会接着押送林冲。")
 
 
 func _ambush_alive_count() -> int:
@@ -540,6 +639,12 @@ func _hero_at_exit(hero, exit_pos: Vector2) -> bool:
 func top_status(b) -> String:
 	if st == STALK and _alive(lin_bound):
 		return Localize.format_text("水火棍即将落下：%d 秒！立刻让鲁智深靠近大松树拦棍！", ceili(exec_timer))
+	if st == STALK:
+		return Localize.text("解差若停步回头，先别急着跟上。" if lookback_active else "暗随押解 · 林荫待机")
+	if st == RESCUE_FIGHT:
+		return Localize.text("解差交给洒家，先护住林教头！")
+	if st == AMBUSH_FIGHT:
+		return Localize.text("两人同出西林口，击退伏兵可恢复气血。")
 	if st == BREAKOUT:
 		var exit_pos: Vector2 = b.map.cell_to_world(EXIT_W)
 		var arrived := int(_hero_at_exit(lu, exit_pos)) + int(_hero_at_exit(lin_hero, exit_pos))
@@ -555,8 +660,8 @@ func _try_win(b) -> void:
 	victory = true
 	b.mission.mark("yezhulin_breakout", "鲁智深与林冲联手突出野猪林！")
 	var detail := "鲁智深与林冲顺利杀出野猪林。"
-	if lu_qian_defeated:
-		detail = "正路击溃陆谦暗卡，鲁林双雄扬威走出野猪林！"
+	if b.mission.has_event("pine_road_open"):
+		detail = "鲁智深和林冲击破暗卡，护送一行出了野猪林。"
 	b.win(detail)
 
 
@@ -566,7 +671,7 @@ func recheck_mission_state(b) -> void:
 	_ensure_intercept_locator(b)
 	if st == RESCUE_FIGHT and not rescued and _rescue_threat_cleared() and untie_t <= 0.0:
 		untie_t = 0.01
-	if st == AMBUSH_FIGHT and not ambush_cleared and _ambush_alive_count() == 0:
+	if st in [AMBUSH_FIGHT, BREAKOUT] and not ambush_cleared and _ambush_alive_count() == 0:
 		ambush_cleared = true
 		if _alive(lu):
 			lu.heal(lu.max_hp * 0.25)
@@ -593,6 +698,8 @@ func process(b, delta: float) -> void:
 		b.lose("林冲在突围中阵亡。")
 		return
 
+	if rescued:
+		_follow_escort(b,delta)
 	match st:
 		STALK:
 			_process_stalk(b, delta)
@@ -626,6 +733,7 @@ func _process_stalk(b, delta: float) -> void:
 			for g in escorts:
 				if _alive(g):
 					g.order_stop()
+					g._face_dir(Vector2.RIGHT,true)
 			b.msg("董超猛然停步回望：总觉得林边有动静…快藏进松林或芦丛！", 3.0)
 		elif lookback_active:
 			lookback_t -= delta
@@ -650,6 +758,9 @@ func _process_stalk(b, delta: float) -> void:
 				lin_bound.display_name = "林冲·绑于松树"
 				lin_bound.art_variant = "lin_chong_bound"
 			exec_timer = EXEC_TIME
+			for g in escorts:
+				if _alive(g):
+					g._face_dir(bp-g.position,true)
 			b.msg("薛霸举起水火棍：林冲，今日便是你的死期！鲁智深速冲松树拦棍！", 5.0)
 			b.mission.set_title("千钧一发 · 禅杖拦棍")
 			b.mission.set_objective("公人已举水火棍！立刻指挥鲁智深冲近大松树（或发动技能）现身救人！")
@@ -694,6 +805,9 @@ func _process_ambush_fight(b, _delta: float) -> void:
 
 
 func _process_breakout(b, delta: float) -> void:
+	if not ambush_cleared and _ambush_alive_count() == 0:
+		recheck_mission_state(b)
+		if victory: return
 	patrol_t += delta
 	# 南林 2 名巡哨小范围来回巡走，保持路线鲜活可读
 	if patrol_t >= 4.5:
@@ -734,8 +848,7 @@ func on_unit_died(b, u: Unit) -> void:
 		lu_qian = null
 		if not lu_qian_defeated:
 			lu_qian_defeated = true
-			b.mission.mark("lu_qian_defeated", "正路斩落陆谦，西口暗卡瓦解！")
-			b.msg("陆谦落马！西林口大路畅通无阻，鲁林双雄速赴西口出林！", 4.5)
+			b.mission.mark("pine_road_open", "西口眼线溃散，正路已通。")
 		return
 
 	for i in range(escorts.size()):
@@ -784,6 +897,11 @@ func draw_tactical_overlay(b, canvas: Node2D) -> void:
 
 	# 3. 绑树行刑警报圈
 	if st == STALK and _alive(lin_bound):
+		# The bar shrinks with the same clock that determines intervention.
+		var center: Vector2 = b.to_screen(lin_bound.position) + Vector2(0,-64)
+		var left := clampf(exec_timer / EXEC_TIME, 0.0, 1.0)
+		canvas.draw_rect(Rect2(center-Vector2(38,4),Vector2(76,8)),Color("241614"))
+		canvas.draw_rect(Rect2(center-Vector2(36,2),Vector2(72.0*left,4)),Color("ebbd72") if left > 0.25 else Color("f46947"))
 		var alpha := 0.78 + 0.11 * sin(exec_timer * 7.0)
 		_draw_ground_ring(b, canvas, lin_bound.position, INTERCEPT_R, Color(0.95, 0.26, 0.22, alpha), 3.0)
 
@@ -794,10 +912,14 @@ func draw_tactical_overlay(b, canvas: Node2D) -> void:
 			_draw_ground_ring(b, canvas, ep, EXIT_R, Color(0.32, 0.88, 0.48, 0.85), 2.5)
 
 
-func result_facts(_mission) -> Array:
-	var rescue_txt := "暗随松树拦棍" if (not shadow_exposed and not early_engaged) else "强行提前破围"
-	var escort_txt := "饶命逼降" if escorts_spared_done else ("解差毙命" if escort_killed else "未定")
-	var exit_txt := "正路斩陆谦出林" if lu_qian_defeated else "南林绕行突围"
+func campaign_debrief(_mission) -> Array[Dictionary]:
+	var rescue_txt := "暗随松树拦棍" if _mission.has_event("stealth_intercept") else ("强行提前破围" if shadow_exposed or early_engaged else "未定")
+	var escort_txt := "求情留命，继续押送" if escorts_spared_done else ("未能同行" if escort_killed else "未定")
+	var exit_txt := "抵达西口" if victory else "未定"
+	if _mission.has_event("pine_road_open"):
+		exit_txt = "正路破卡"
+	elif _mission.has_event("pine_bypass"):
+		exit_txt = "南林绕行突围" if victory else "绕入南林，未能出林"
 	return [
 		{"source": "救人方式 · %s", "args": [rescue_txt]},
 		{"source": "董超薛霸 · %s", "args": [escort_txt]},

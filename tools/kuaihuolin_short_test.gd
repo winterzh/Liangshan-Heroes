@@ -1,5 +1,5 @@
 extends "res://tools/zhujiazhuang_rts_test.gd"
-## KH_CASE=wine|direct|standing|all. Real routes never inject stats,
+## KH_CASE=wine|direct|steady|trade|standing|all. Real routes never inject stats,
 ## positions, events or skill effects. Frozen boundary fixtures are separate.
 var cases: Array=[]
 var folder:="res://.godot/kuaihuolin_short"
@@ -27,8 +27,13 @@ func _cast(b,slot: int) -> bool:
 	var u=b.level.wu
 	if not alive(u) or not u.slot_ready(slot) or u._cast_t>0: return false
 	b.select_single(u,false); b._cast_ability_slot(slot)
-	await _until(func(): return u._cast_t<=0,1.2)
-	if not u.slot_ready(slot):
+	# The spell settles after the actor wind-up expires. Sending the next
+	# movement at the zero-timer frame would cancel a still-pending cast.
+	for frame in 120:
+		if b.phase==b.Phase.END or not alive(u):return false
+		if not b.is_cast_pending(u,slot) and u._cast_t<=0:break
+		await process_frame
+	if float(u.ability_slots[slot].cd_t)>0.0:
 		cast_counts[slot]=int(cast_counts.get(slot,0))+1
 		orders+=1
 		return true
@@ -50,35 +55,40 @@ func _shot(b,name: String) -> void:
 	check(root.get_texture().get_image().save_png(folder+"/"+name+".png")==OK,"saved live "+name)
 
 func _live(name: String, on_counter_open := Callable()) -> void:
-	var b=await _start("",6)
+	var b=await _start("",6,5088120)
+	if b==null: return
 	var l=b.level
 	orders=0; cast_counts={}; charge_travel=0; min_hp=l.wu.hp
 	check(l.story_contract_version()==2 and not b._smoke and not b.economy,name+" starts current player-controlled short chapter")
-	check(l.wu.max_hp==440 and l.menshen.max_hp==800 and l.shi.is_noncombat,name+" retains authored duel stats and vulnerable noncombat companion")
-	check(b.mission.actions.has("drink_3") and b.mission.actions.has("provoke") and b.mission.actions.has("practice_step"),"all preparation choices are available at the start")
-	var start: Vector2=l.shi.position
-	_move(b,l.shi,b.map.cell_to_world(Vector2i(44,25)))
-	if name=="wine":
-		for i in range(4):
-			check(await _action_done(b,l.wu,"drink_%d"%i),"player walks to tavern and drinks "+str(i))
-			if i==1:
-				check(l.st==l.ROAD and not b.mission.has_event("road_step_practiced"),"second drink does not force practice")
-				check(await _action_done(b,l.wu,"practice_step"),"player explicitly chooses practice on the road")
-				await _cast(b,1)
-				_move(b,l.wu,l.drill_origin+Vector2(0,-130))
-				check(await _until(func(): return b.mission.has_event("road_step_practiced"),8),"practice completes only after actual movement out of the circle")
-				check(l.wu.hp==l.wu.max_hp,"optional practice deals no damage")
-		await _shot(b,"wine_road")
-		check(await _action_done(b,l.wu,"provoke"),"four-tavern route explicitly provokes Menshen")
+	check(l.wu.max_hp==460 and l.menshen.max_hp==760 and l.shi.is_noncombat,name+" retains authored duel stats and vulnerable noncombat companion")
+	check(b.mission.actions.has("drink_3") and b.mission.actions.has("provoke") and not b.mission.actions.has("practice_step"),"no extra drill gate")
+	check(load("res://scripts/campaign_support.gd").selected(b.mission)=="","no starting support")
+	if name in ["wine","steady"]:
+		var sequence: Array = [0,1,2,3] if name=="wine" else [2,0,1,3]
+		for i in sequence:
+			check(await _action_done(b,l.wu,"drink_%d"%i),"walk to tavern and drink "+str(i))
+		check(l.drunk==4 and l.wine_stance==("agile" if name=="wine" else "guard"), "the last full cup preserves just the selected stance")
+		await _shot(b,name+"_road")
+		check(await _action_done(b,l.wu,"provoke"),"explicit provocation")
 	else:
-		# Attack the actual actor through the player hit test; no phase callback.
-		_move(b,l.wu,b.map.cell_to_world(Vector2i(48,19)))
-		check(await _until(func(): return l.wu.position.distance_to(l.menshen.position)<155,40),name+" walks to the shop")
-		check(l.st==l.ROAD,"proximity alone does not steal the player's preparation choice")
-		_attack(b)
-		check(await _until(func(): return l.st==l.SHOWDOWN,8),name+" actual attack opens the duel")
-	check(l.shi.position.distance_to(start)>800 and l.shi.hp==l.shi.max_hp,"Shi En actually walks to the safe waiting area")
-	check(l.drunk==(4 if name=="wine" else 0),name+" keeps chosen drink count")
+		_move(b,l.wu,b.map.cell_to_world(l.KUAIHUO+Vector2i(-6,0)))
+		check(await _until(func():return l.wu.position.distance_to(l.menshen.position)<280,50),name+" approaches the shop")
+		if l.st==l.ROAD: _attack(b)
+	check(await _until(func(): return l.st!=l.ROAD or b.phase==b.Phase.END,18.0), "enter tavern or encounter")
+	for i in 250:
+		if l.st!=l.STEP_DRILL or b.phase==b.Phase.END: break
+		var nearby: Array=l.thugs.filter(func(u):return alive(u) and u.position.distance_to(l.wu.position)<77)
+		if not nearby.is_empty():
+			await _cast(b,0)
+			await _cast(b,2)
+		if l.thugs.any(alive) and not alive(l.wu._target):
+			_click(b,[l.wu],b.map.world_to_cell(l.thugs.filter(alive).front().position),true)
+		if l.wu.hp<l.wu.max_hp-65: await _cast(b,3)
+		await _wait(0.15)
+	check(l.st==l.SHOWDOWN, "start duel by real orders")
+	if l.st!=l.SHOWDOWN:
+		await _dispose(b)
+		return
 	await _duel(b,name,on_counter_open)
 
 func _duel(b, name: String, on_counter_open := Callable()) -> void:
@@ -87,8 +97,16 @@ func _duel(b, name: String, on_counter_open := Callable()) -> void:
 	var seen_special:=-1
 	var attack_wait:=0.0
 	var previous: Vector2=l.menshen.position
+	var evade:=name not in ["standing","trade"]
+	cast_counts.clear() # count only the duel, excluding the tavern brawl
 	var screenshots:={}
 	while l.st==l.SHOWDOWN and b.phase!=b.Phase.END and t<240:
+		if evade and l.wu.hp<l.wu.max_hp-60 and l.shi_cheer_cd<=0.0:
+			var cheer=b.mission.find_level_button(l.SHI_CHEER_BUTTON)
+			if is_instance_valid(cheer) and not cheer.disabled:
+				b.mission._toggle.button_pressed=true
+				cheer.pressed.emit()
+				orders+=1
 		if l.charge_running: charge_travel+=previous.distance_to(l.menshen.position)
 		previous=l.menshen.position
 		min_hp=minf(min_hp,l.wu.hp)
@@ -97,49 +115,62 @@ func _duel(b, name: String, on_counter_open := Callable()) -> void:
 			if not window.is_empty() and window.footwork and window.in_range and l.wu.slot_ready(2) and l.wu._cast_t <= 0:
 				on_counter_open.call(b)
 				return
-		if name!="standing" and l.fist_windup>0 and seen_special!=l.special_index:
+		if evade and l.fist_windup>0 and seen_special!=l.special_index:
 			seen_special=l.special_index
 			if not screenshots.has(l.special_kind):
 				screenshots[l.special_kind]=true
 				await _shot(b,name+"_"+l.special_kind+"_tell")
-			await _cast(b,1)
-			# The rush direction was locked at its tell, before Wu's cast finishes.
-			# Read that line, and use the other side when a real obstacle blocks it.
-			var direction: Vector2=l.rush_from.direction_to(l.rush_end) if l.special_kind=="rush" else l.menshen.position.direction_to(l.wu.position)
-			var origin: Vector2=l.wu.position if l.special_kind=="rush" else l.menshen.position
-			var offset: Vector2=direction.orthogonal()*(110 if l.special_kind=="rush" else 86)
-			var destination: Vector2=origin+offset
-			if not b.map._segment_open(l.wu.position,destination,"land"): destination=origin-offset
+			# Continue along the side chosen by the actual step, away from
+			# the locked fist or charge line, never back through the marker.
+			var stepped:bool=await _cast(b,1)
+			var axis:Vector2=l.rush_from.direction_to(l.rush_end)
+			var delta:Vector2=l.wu.position-l.fist_at
+			var direction:Vector2=axis.orthogonal()
+			if l.special_kind=="heavy" and delta.length()>8:
+				direction=delta.normalized()
+			elif direction.dot(delta)<0:
+				direction=-direction
+			var distance:float=150.0 if l.special_kind=="rush" else 118.0
+			var destination:Vector2=l.fist_at+direction*distance
+			if not b.map._segment_open(l.wu.position,destination,"land"): destination=l.fist_at-direction*distance
+			print("TELL ",name," ",l.special_kind," #",l.special_index," time=",l.fist_windup," step=",stepped," travel=",l.step_travel)
 			_move(b,l.wu,destination)
 		elif l.fist_windup<=0 and not l.charge_running:
-			if l.exposed_left>0 and name!="standing":
-				if l.wu.position.distance_to(l.menshen.position)<=88:
-					await _cast(b,2)
+			if l.exposed_left>0 and evade:
+				if l.wu.position.distance_to(l.menshen.position)<=82:
+					if name!="steady" and not l._signature_footwork_ready() and l.wu.slot_ready(1) and l.exposed_left>1.1:
+						await _cast(b,1)
+					if l.wu.position.distance_to(l.menshen.position)>88:
+						_move(b,l.wu,l.menshen.position+l.menshen.position.direction_to(l.wu.position)*42)
+					else:
+						await _cast(b,0 if name=="steady" else 2)
 					if not screenshots.has("counter") and b.mission.has_event("mengzhou_signature"):
 						screenshots.counter=true; await _shot(b,name+"_counter")
-				elif l.wu._state!=l.wu.ST_MOVE:
-					_move(b,l.wu,l.menshen.position+l.menshen.position.direction_to(l.wu.position)*64)
+				elif l.wu._state!=l.wu.ST_MOVE or l.wu._path.is_empty() or l.wu._path[-1].distance_to(l.menshen.position)>85:
+					_move(b,l.wu,l.menshen.position+l.menshen.position.direction_to(l.wu.position)*42)
 			else:
-				if l.wu.hp<l.wu.max_hp-60: await _cast(b,3)
-				if l.wu.position.distance_to(l.menshen.position)<80:
+				if name!="standing" and (name=="trade" or l.fist_cd>1.0) and l.wu.hp<l.wu.max_hp-60: await _cast(b,3)
+				if name!="standing" and (l.fist_cd>1.0 or name=="trade") and l.wu.position.distance_to(l.menshen.position)<80:
 					await _cast(b,0)
-					if name=="standing": await _cast(b,2)
+					if name=="trade": await _cast(b,2)
 				if attack_wait<=0:
 					_attack(b); attack_wait=0.7
-		await _wait(0.1); t+=0.1; attack_wait-=0.1
-	var standing_loss: bool=name=="standing" and l.wu.hp<=0 and b.phase==b.Phase.END and not l.victory
-	check(standing_loss if name=="standing" else (l.st==l.RETURN_SHOP and l.menshen.story_outcome=="subdued"),name+" reaches the required real combat outcome (unprepared standing control loses)")
-	if name!="standing":
+		await _wait(0.05); t+=0.05; attack_wait-=0.05
+	var standing_loss: bool=name=="standing" and not alive(l.wu) and b.phase==b.Phase.END and not l.victory
+	check(standing_loss if name=="standing" else (l.st==l.RETURN_SHOP and l.menshen.story_outcome=="subdued"),name+" reaches the expected real outcome")
+	if name=="standing":check(cast_counts.is_empty(),"attack only, no skills or recovery")
+	if name=="trade":check(cast_counts.get(3,0)>0 and cast_counts.get(2,0)>0,"trade uses skills and healing but no step")
+	if evade:
 		check(l.heavy_dodges>0 and l.rush_dodges>0,name+" actually avoids both distinct specials")
 		check(charge_travel>100,name+" boss visibly travels through an actual charge")
-		check(l.counter_hits>0 and b.mission.has_event("mengzhou_signature"),name+" actual moving W and current-window E earns signature")
+		check(l.counter_hits>0 and b.mission.has_event("mengzhou_signature")== (name!="steady"),name+" only a valid step/kick chain earns signature")
 	else:
 		check(not b.mission.has_event("mengzhou_signature"),"standing attacks cannot counterfeit footwork credit")
-		check(l.drunk==0 and l.heavy_dodges==0 and l.rush_dodges==0 and l.counter_hits==0,"standing loss is an unprepared zero-dodge zero-counter control")
+		check(l.drunk==0 and l.heavy_dodges==0 and l.rush_dodges==0 and l.counter_hits==0,name+" used no sidestep or counter")
 	if l.st==l.RETURN_SHOP:
 		await _shot(b,name+"_subdued")
-		check(await _action_done(b,l.wu,"terms"),name+" player chooses and speaks the three terms")
-		check(await _action_done(b,l.shi,"restore_shop"),name+" Shi En actually returns and takes over the shop")
+		check(l.victory and b.mission.has_event("terms") and b.mission.has_event("restore_shop"), "concession and restoration on the spot, no trip for Shi En")
+		check(not b.mission.actions.has("terms") and not b.mission.actions.has("restore_shop"),"no extra actions")
 	elif standing_loss:
 		check(not b.mission.has_event("terms"),"defeated standing control cannot speak terms")
 		check(not b.mission.has_event("restore_shop"),"defeated standing control cannot restore the shop")
@@ -147,7 +178,7 @@ func _duel(b, name: String, on_counter_open := Callable()) -> void:
 	var result: Dictionary=b.mission.result_snapshot(l.victory)
 	if name=="wine": check(result.story_complete,"wine route earns all four optional story goals")
 	else: check(not result.story_complete,"direct route does not invent optional wine/provocation credit")
-	var row:={"route":name,"game_seconds":b.mission.total_game_seconds,"orders":orders,"casts":cast_counts,"drinks":l.drunk,"min_hp":min_hp,"final_hp":l.wu.hp,"heavy_dodges":l.heavy_dodges,"rush_dodges":l.rush_dodges,"charge_travel":charge_travel,"counter_hits":l.counter_hits,"victory":l.victory,"events":b.mission.events.keys(),"result":result}
+	var row:={"route":name,"game_seconds":b.mission.total_game_seconds,"orders":orders,"casts":cast_counts,"drinks":l.drunk,"min_hp":min_hp,"final_hp":maxf(l.wu.hp,0.0) if is_instance_valid(l.wu) else 0.0,"heavy_dodges":l.heavy_dodges,"rush_dodges":l.rush_dodges,"charge_travel":charge_travel,"counter_hits":l.counter_hits,"victory":l.victory,"events":b.mission.events.keys(),"result":result}
 	cases.append(row); print("[kh-live] ",JSON.stringify(row))
 	await _dispose(b)
 
@@ -155,17 +186,47 @@ func _run() -> void:
 	OS.set_environment("CAMPAIGN_QA","1")
 	AudioServer.set_bus_mute(0,true)
 	root.get_node("Settings").edge_scroll=false
+	var flow := root.get_node("ContinueFlow")
+	var deadline := Time.get_ticks_msec()+120000
+	while not flow.can_launch():
+		if flow.phase==flow.Phase.ERROR or Time.get_ticks_msec()>deadline:
+			quit(2)
+			return
+		await process_frame
 	var selected:=OS.get_environment("KH_CASE")
 	if selected=="": selected="all"
 	visual=OS.get_environment("KH_VISUAL")=="1" and DisplayServer.get_name()!="headless"
-	folder+="/"+selected+("_rendered" if visual else "")
+	if OS.get_environment("KH_OUT")!="": folder=OS.get_environment("KH_OUT")
+	else: folder+="/"+selected+("_rendered" if visual else "")
 	DirAccess.make_dir_recursive_absolute(folder)
 	if visual:
 		root.size=Vector2i(1440,900); DisplayServer.window_set_size(root.size)
 	if not OS.get_environment("KH_SPEED").is_empty(): execution_speed=clampf(float(OS.get_environment("KH_SPEED")),1,4)
 	Engine.time_scale=execution_speed
-	for name in ["wine","direct","standing"]:
+	for name in ["wine","steady","direct","trade","standing"]:
 		if selected in ["all",name]: await _live(name)
-	FileAccess.open(folder+"/report.json",FileAccess.WRITE).store_string(JSON.stringify({"checks":checks,"failures":failures,"time_scale":execution_speed,"cases":cases,"scope":"Real commands and actual combat; not human pacing, fun or performance acceptance."},"\t"))
+	if selected=="all": await _combo_boundaries()
+	var passed := failures.is_empty() and cases.size()==(5 if selected=="all" else 1)
+	FileAccess.open(folder+"/report.json",FileAccess.WRITE).store_string(JSON.stringify({"passed":passed,"checks":checks,"failures":failures,"time_scale":execution_speed,"cases":cases,"scope":"Real commands and actual combat; not human pacing, fun or performance acceptance."},"\t"))
 	print("[kuaihuolin-short] ",checks," checks; failures=",failures)
-	quit(0 if failures.is_empty() and checks>0 else 1)
+	quit(0 if passed else 1)
+
+
+func _combo_boundaries() -> void:
+	var b=await _start("",6,5088120)
+	if b==null: return
+	var l=b.level
+	l._open_showdown(b,false)
+	l.special_index=3
+	l.opening_serial=3
+	l.wu.position=l.menshen.position+Vector2(40,0)
+	l.on_ability(b,l.wu,"mengzhou_step",Vector2.ZERO)
+	l.on_ability(b,l.wu,"mengzhou_kick",Vector2.ZERO)
+	check(not b.mission.has_event("mengzhou_signature") and l.step_serial==-1,"early kick invalidates step")
+	l.exposed_left=2.0
+	l.on_ability(b,l.wu,"mengzhou_step",Vector2.ZERO)
+	check(not b.mission.has_event("mengzhou_signature"),"step alone never earns credit")
+	l.wu.position=l.menshen.position+Vector2(256,0)
+	l.on_ability(b,l.wu,"mengzhou_kick",Vector2.ZERO)
+	check(not b.mission.has_event("mengzhou_signature") and l.step_serial==-1,"out-of-reach kick invalidates step")
+	await _dispose(b)

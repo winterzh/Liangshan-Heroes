@@ -4,7 +4,7 @@ extends "res://tools/zhujiazhuang_rts_test.gd"
 var cases: Array=[]
 var visual := false
 var folder := "res://.godot/yezhulin_short"
-var spacing: Array=[]
+
 
 func _until(predicate: Callable,seconds: float) -> bool:
 	var t := 0.0
@@ -12,39 +12,6 @@ func _until(predicate: Callable,seconds: float) -> bool:
 		await _wait(0.1)
 		t+=0.1
 	return bool(predicate.call())
-
-func _action_done(b,actor,key: String,seconds := 50.0) -> bool:
-	if not alive(actor) or not b.mission.actions.has(key): return false
-	var event := "action:%s:%s"%[b.mission.stage_id,key]
-	_action(b,actor,key)
-	var t := 0.0
-	var max_gap := 0.0
-	var widest: Array=[]
-	var initial_gap := 0.0
-	var assembly_time := -1.0
-	var path_max_gap := 0.0
-	while not b.mission.has_event(event) and b.phase!=b.Phase.END and t<seconds:
-		if key in ["rest_stop","leave_forest"]:
-			var current_gap := 0.0
-			for member in b.level._escort_group():
-				var gap: float=member.position.distance_to(actor.position)
-				current_gap=maxf(current_gap,gap)
-				if gap>max_gap:
-					max_gap=gap
-					widest=[t,member.key,member.position,actor.position]
-			if t==0.0: initial_gap=current_gap
-			if assembly_time<0.0 and current_gap<=96: assembly_time=t
-			if assembly_time>=0.0: path_max_gap=maxf(path_max_gap,current_gap)
-		await _wait(0.1); t+=0.1
-	if key in ["rest_stop","leave_forest"]:
-		spacing.append({"action":key,"max_gap":max_gap,"initial_gap":initial_gap,"assembly_seconds":assembly_time,"path_max_gap":path_max_gap,"widest":widest})
-		print("[yf-spacing] ",key," ",max_gap," ",widest)
-		# Rescue preserves actual positions. Allow real walking into formation,
-		# then retain the existing tight convoy bound; never teleport the actors.
-		check(assembly_time>=0 and assembly_time<=3 and path_max_gap<=96,"escort assembles within 3 seconds and maintains 96-unit spacing during "+key)
-	if not b.mission.has_event(event):
-		print("[yf-timeout] ",key," ",b.level.st," ",b.mission.active_action_id," group=",b.level._escort_group().map(func(u): return [u.key,b.map.world_to_cell(u.position),u._state,u.mission_order_token,u._path_i,u._path.size()]))
-	return b.mission.has_event(event)
 
 func _shot(b,name: String,cell: Vector2i) -> void:
 	if not visual: return
@@ -58,166 +25,178 @@ func _shot(b,name: String,cell: Vector2i) -> void:
 		check(b.mission._buttons.get_child(-1).get_global_rect().end.y<=b.mission._scroll.get_global_rect().end.y+1,"last short-chapter control is visible at "+str(root.size))
 	check(root.get_texture().get_image().save_png(folder+"/"+name+".png")==OK,"saved live "+name)
 
-func _live(name: String) -> void:
-	spacing=[]
-	var b=await _start("",5)
+const GAME_SEED := 5088120
+
+func _engage(b, team: Array, foes: Array) -> void:
+	var targets := foes.filter(alive)
+	if targets.is_empty() or not alive(team[0]): return
+	var here: Vector2 = team[0].position
+	targets.sort_custom(func(x,y): return x.position.distance_squared_to(here)<y.position.distance_squared_to(here))
+	for u in team:
+		if not alive(u) or u._cast_t>0.0: continue
+		var target = targets[0]
+		var distance: float = u.position.distance_to(target.position)
+		var cast := false
+		if distance < 134.0 and b.is_visible_world(target.position):
+			for i in [3,0,1,2]:
+				if not u.slot_ready(i): continue
+				b.select_single(u,false)
+				b._cast_ability_slot(i)
+				if b._ability_armed!="": b._cast_armed_at(b.to_screen(target.position))
+				orders+=1
+				cast=true
+				break
+		if not cast and not alive(u._target):
+			_click(b,[u],b.map.world_to_cell(target.position),true)
+
+
+func _march(b, team: Array, cell: Vector2i) -> void:
+	var pos: Vector2 = b.map.cell_to_world(cell)
+	_click(b,team,cell)
+	for i in 60:
+		if b.phase==b.Phase.END or team.all(func(u):return alive(u) and u.position.distance_to(pos)<80): return
+		await _wait(0.4)
+		if i%8==7 and b.phase==b.Phase.FIGHT: _click(b,team,cell)
+
+
+func _southern_walk(b,team:Array) -> void:
 	var l=b.level
-	check(l.id()=="level6" and not b.economy and not b._smoke,name+" starts the actual short chapter without smoke driver")
-	var lu_start: Vector2=l.lu.position
-	var serial: int=l.lu._order_serial
-	b.mission._buttons.get_child(0).pressed.emit()
-	check(b.selection==[l.lu] and l.lu._order_serial==serial and l.lu.position==lu_start,"selection shortcut selects without walking")
-	await _shot(b,name+"_start",Vector2i(39,20))
+	# Put Lu between Lin and the patrollers. Approach on the south side
+	# instead of standing in view of the archers on the main road.
+	await _march(b,team,Vector2i(22,29))
+	for x in [16,9]:
+		if b.phase==b.Phase.END: return
+		_click(b,[l.lu],Vector2i(x,29),true)
+		for i in 34:
+			if b.phase==b.Phase.END: return
+			var watch:Array=l.bypass_patrol.filter(func(u):return alive(u) and u.position.distance_to(l.lu.position)<148.0)
+			if not watch.is_empty():
+				_engage(b,[l.lu],watch)
+			elif not l.bypass_patrol.any(func(u):return alive(u) and b.map.world_to_cell(u.position).x>=x-2):
+				break
+			elif i%8==7: _click(b,[l.lu],Vector2i(x,28),true)
+			await _wait(0.4)
+		if b.phase==b.Phase.END:return
+		print("PATROL ",x," ",l.bypass_patrol.size()," left, Lu ",l.lu.hp," Lin ",l.lin_hero.hp)
+		await _march(b,team,Vector2i(x,30))
+	if b.phase==b.Phase.FIGHT:await _march(b,team,Vector2i(4,28))
+
+
+func _live(name: String) -> void:
+	var b = await _start("",5,GAME_SEED)
+	if b == null: return
+	var l=b.level
+	var at: int = b._run_clock._next_tick
+	var start_orders := orders
+	var events := {}
+	check(l.st==l.STALK and b.selection==[l.lu] and l.lin_prisoner.is_noncombat, "Lu is selected, Lin is still a prisoner")
+	check(l.story_contract_version()==4 and b.mission.story_goals.keys()==["stealth_rescue","ambush_cleared","pine_road_open"], "three optional versioned goals")
+	check(load("res://scripts/campaign_support.gd").selected(b.mission)=="", "solo rescue never applies campaign support")
+	await _shot(b,name+"_start",l.AMBUSH)
 	if name=="late":
-		await _until(func(): return l.st==l.RESCUE or b.phase==b.Phase.END,30)
-		check(l.st==l.RESCUE and b.phase==b.Phase.FIGHT and l.shadow_route=="lost_trail" and l.exec_timer>20,"falling behind leaves a real final rescue window")
-	elif name=="force":
-		b.select_single(l.lu,false)
-		b._issue_order(b.to_screen(l.escorts[0].position),false)
-		orders+=1
-		await _until(func(): return l.st==l.CARE or b.phase==b.Phase.END,15)
-	else:
-		_click(b,[l.lu],Vector2i(34,16 if name=="north" else 25))
-		await _until(func(): return l.st==l.RESCUE or b.phase==b.Phase.END,30)
-		check(l.st==l.RESCUE and l.shadow_route==("north_pines" if name=="north" else "south_reeds"),name+" follows its route through actual movement")
+		await _until(func():return b.phase==b.Phase.END,65.0)
+		check(b.phase==b.Phase.END and not l.victory and not l.rescued, "ignoring the danger causes a clear loss")
+		cases.append({"route":name,"elapsed_ticks":b._run_clock._next_tick-at,"victory":l.victory})
+		await _dispose(b)
+		return
+	events.first_order=b._run_clock._next_tick-at
 	if name=="force":
-		var t := 0.0
-		while l.st==l.CARE and b.phase==b.Phase.FIGHT and t<40:
-			var threats: Array=l.escorts.filter(func(u): return alive(u) and u.faction==1)
-			if not threats.is_empty():
-				if not is_instance_valid(l.lu._target) or l.lu._target not in threats:
-					b.select_single(l.lu,false); b._issue_order(b.to_screen(threats[0].position),false); orders+=1
-			else:
-				var patient=l.lin_freed if is_instance_valid(l.lin_freed) else l.lin_bound
-				if patient!=null and l.lu.position.distance_to(patient.position)>80:
-					_click(b,[l.lu],b.map.world_to_cell(patient.position)+Vector2i(0,-1))
-			await _wait(0.5); t+=0.5
-		check(l.st==l.ESCAPE and l.escorts.all(func(u): return alive(u) and u.faction==0),"early force subdues both actual guards, returns to prisoner and frees him locally")
+		_click(b,[l.lu],Vector2i(34,20),true)
 	else:
-		check(await _action_done(b,l.lu,"intercept",25),name+" intercepts using an actual right-click action")
-		await _until(func(): return l.st==l.ESCAPE or b.phase==b.Phase.END,12)
-	check(l.st==l.ESCAPE and l.lin_freed!=null,name+" reaches player-controlled escort")
-	if l.st!=l.ESCAPE or l.lin_freed==null:
-		cases.append({"route":name,"failed_stage":l.st,"events":b.mission.events.keys()})
-		await _dispose(b); return
-	check(l.lin_freed.is_noncombat and l.lin_freed.atk==0 and l.lin_freed.aura=="","wounded Lin cannot fight or grant combat auras")
-	check(b.mission.actions.has("rest_stop") and b.mission.actions.has("leave_forest"),"rest and direct group exit are available together")
-	var group: Array=l._escort_group()
-	var positions: Array=group.map(func(u): return u.position)
-	await _wait(2)
-	check(range(group.size()).all(func(i): return group[i].position.distance_to(positions[i])<3),"rescued party waits without invented movement")
-	await _shot(b,name+"_choice",b.map.world_to_cell(l.lin_freed.position))
-	if name=="north":
-		_click(b,[l.lin_freed],l.REST)
-		await _wait(0.8)
-		b.select_single(l.lu,false); b._order_stop()
-		await _wait(0.2)
-		var stopped: Array=group.map(func(u): return u.position)
-		await _wait(1)
-		check(range(group.size()).all(func(i): return group[i].position.distance_to(stopped[i])<2),"stopping one selected companion stops the whole escort")
+		_click(b,[l.lu],l.FIRST_MOVE_POINT)
+		await _until(func():return l.lookback_active or l.st!=l.STALK,18.0)
+		check(l.lookback_active and not l.shadow_exposed, "convoy looks back, Lu remains hidden")
+		await _until(func():return alive(l.lin_bound) or l.st!=l.STALK,15.0)
+		check(alive(l.lin_bound) and not l.shadow_exposed,"wait for the staff")
+		await _shot(b,name+"_pine",l.PINE)
+		_click(b,[l.lu],l.PINE)
+	await _until(func():return l.st==l.RESCUE_FIGHT or b.phase==b.Phase.END,18)
+	check(b.mission.has_event("stealth_intercept")== (name!="force") and l.early_engaged==(name=="force"),"interception depends on timing")
+	events.rescue=b._run_clock._next_tick-at
+	for i in 100:
+		if l.rescued or b.phase==b.Phase.END: break
+		_engage(b,[l.lu],l.escorts+l.scouts)
+		await _wait(0.5)
+	if not l.rescued or b.phase==b.Phase.END:
+		check(false, name+" live rescue failed")
+		await _dispose(b)
+		return
+	events.escort=b._run_clock._next_tick-at
+	var team := [l.lu,l.lin_hero]
+	var guard_start: Vector2 = l.escorts[0].position
+	check(l.lin_hero.is_hero and not l.lin_hero.is_noncombat and b.selection.has(l.lin_hero), "rescued Lin fights beside Lu")
+	check(l.escorts_spared_done and b.mission.has_event("pine_plea") and l.escorts.all(func(g):return g.story_outcome=="subdued" and g.hp>0.0 and g.is_noncombat), "plea prevents a lethal follow-up")
+	await _shot(b,name+"_released",b.map.world_to_cell(l.lin_hero.position))
+	for actor in team:
+		print("ESCORT ",name," ",actor.key," hp=",actor.hp," at=",b.map.world_to_cell(actor.position))
+	# Defeat the ambush together before choosing the western approach.
 	if name in ["north","south"]:
-		check(await _action_done(b,l.lin_freed,"rest_stop"),name+" gives one real order for four-person rest")
-		check(l.rest_reached and l._full_group_near(b.map.cell_to_world(l.REST),176),"rest counts only when the real party arrives")
-		await _shot(b,name+"_rest",l.REST)
-	# Early force frees Lin near the eastern entrance, leaving the longest walk.
-	# The previous 70-second observation ended shortly before actual completion.
-	check(await _action_done(b,l.lin_freed,"leave_forest",90),name+" gives a separate real exit order")
-	await _until(func(): return b.phase==b.Phase.END,8)
-	check(l.victory and b.mission.has_event("yezhulin_victory"),name+" escorts the living party to victory")
-	print("[yf-party] ",name," ",group.map(func(u): return [u.key,b.map.world_to_cell(u.position),u._state,u._order_serial]))
-	var result: Dictionary=b.mission.result_snapshot(l.victory)
-	if name in ["north","south"]: check(result.story_complete,name+" completes all three optional story goals")
-	else: check(not l.rest_reached and not result.story_complete,name+" direct exit does not fabricate rest credit")
-	await _shot(b,name+"_result",l.EXIT_W)
-	cases.append({"route":name,"orders":orders,"seconds":b.mission.total_game_seconds,"result":result,"events":b.mission.events.keys(),"spacing":spacing.duplicate(true),"hp":group.map(func(u): return [u.key,u.hp])})
+		for i in 160:
+			if b.phase==b.Phase.END or l.ambush_cleared: break
+			_engage(b,team,l.ambush_squad)
+			await _wait(0.5)
+		check(l.ambush_cleared, "clear the forest ambush")
+		events.ambush=b._run_clock._next_tick-at
+	if name!="north" and b.phase==b.Phase.FIGHT:
+		b.select_members(team,false)
+		for count in 4:
+			if team.all(func(u): return alive(u) and u.stance==u.STANCE_PASSIVE):break
+			b._cycle_stance()
+			orders+=1
+		check(team.all(func(u):return alive(u) and u.stance==u.STANCE_PASSIVE), "avoid re-engaging during escape")
+	if name=="north":
+		if b.phase!=b.Phase.END:
+			check(alive(l.lu_qian) and l.lu_qian.key=="gong_ren" and b.find_unit("lu_qian")==null,"only an unnamed scout leads the checkpoint")
+			for i in 140:
+				if b.phase==b.Phase.END or l.lu_qian_defeated: break
+				_engage(b,team,[l.lu_qian]+l.checkpoint_guards)
+				await _wait(0.5)
+			check(b.mission.has_event("pine_road_open"),"checkpoint cleared")
+	elif name=="south":
+		await _southern_walk(b,team)
+	else:
+		for cell in [Vector2i(31,11),Vector2i(16,11),Vector2i(7,11),Vector2i(4,14)]:
+			if b.phase!=b.Phase.END: await _march(b,team,cell)
+	if b.phase!=b.Phase.END: await _march(b,team,l.EXIT_W)
+	await _until(func():return b.phase==b.Phase.END,4.0)
+	events.exit=b._run_clock._next_tick-at
+	var survivors:=team.filter(alive).map(func(u):return [u.key,snappedf(u.hp,0.1),str(b.map.world_to_cell(u.position))])
+	print("EXIT ",name," ",survivors," phase=",b.phase," elapsed=",b.mission.total_game_seconds)
+	var res: Dictionary=b.mission.result_snapshot(l.victory)
+	var facts: Array=l.campaign_debrief(b.mission)
+	check(b.phase==b.Phase.END and l.victory, name+" wins using actual movement and combat")
+	check(res.done_ids.has("stealth_rescue") == (name!="force"),"no stealth on early intervention")
+	check(res.done_ids.has("pine_road_open") == (name=="north"),"no gate credit on a bypass")
+	check(facts[2].args[0]=={"north":"正路破卡","south":"南林绕行突围","force":"抵达西口"}[name], "actual exit route in report")
+	check(l.escorts[0].position.distance_to(guard_start)>96 and not l.escort_killed, "the escorts really travel with Lin")
+	cases.append({"route":name,"events_ticks":events,"result":res,"facts":facts,"orders":orders-start_orders,"survivors":survivors,"seconds":b.mission.total_game_seconds})
+	print("FOREST ",name, " ", events, " ", res.done_ids, " ", facts)
+	await _shot(b,name+"_end",l.EXIT_W)
 	await _dispose(b)
 
+
 func _boundaries() -> void:
-	var b=await _start("",5)
+	var b=await _start("",5,GAME_SEED)
+	if b==null: return
 	var l=b.level
-	await _until(func(): return b.phase==b.Phase.END,50)
-	check(not l.victory and b.mission.has_event("yezhulin_missed_rescue"),"no input eventually fails after the visible rescue deadline")
-	var old_id: int=b.get_instance_id()
-	var retry=b.hud.find_children("*","Button",true,false).filter(func(node): return node.text=="重打本关")
-	check(retry.size()==1,"defeat offers one actual restart button")
-	if retry.size()==1:
-		retry[0].pressed.emit()
-		await _until(func(): return current_scene!=null and current_scene.get_instance_id()!=old_id,5)
-		b=current_scene; l=b.level
-		check(l.id()=="level6" and not l.victory and not l.tracking_done and not l.rest_reached and l.escort_orders.is_empty(),"actual restart reloads fresh chapter state")
+	for guard in l.escorts:
+		guard.take_damage(99999.0,l.lu,false,true)
+		var left: float = guard.hp
+		for i in 3: guard.take_damage(99999.0,l.lu,false,true)
+		check(guard.story_outcome=="subdued" and left>0.0 and guard.hp==left and not l.escort_killed, "fatal damage and repeated hits spare the escort")
+	check(b.mission.report.filter(func(line): return "师兄住手" in line).size()==1, "only one plea")
+	for enemy in l.scouts.duplicate():
+		if alive(enemy): enemy.take_damage(99999.0,l.lu,false,true)
+	await _until(func():return l.rescued,4)
+	check(l.rescued,"lethal opener can still lead to a rescue")
+	if l.rescued:
+		for u in [l.lu,l.lin_hero]: u.position=b.map.cell_to_world(Vector2i(11,28))
+		l._follow_escort(b,0.05)
+		l.lin_hero.take_damage(99999.0,null,false,true)
+		check(b.phase==b.Phase.END and not l.victory,"losing Lin ends escort")
+		check(b.mission.has_event("pine_bypass") and l.campaign_debrief(b.mission)[2].args[0]=="绕入南林，未能出林","a failed crossing cannot be called an escape")
 	await _dispose(b)
-	b=await _start("",5); l=b.level
-	# Explicit position/time fixture: follow recovery and suspicion are separate.
-	for u in b.units: u.set_physics_process(false)
-	l.lin_freed.position=b.map.cell_to_world(l.WATCH)
-	for i in range(l.escorts.size()): l.escorts[i].position=b.map.cell_to_world(l.WATCH+Vector2i(i*2-1,-1))
-	l.process(b,0)
-	check(l.shadow_route=="lost_trail" and b.phase==b.Phase.FIGHT,"falling behind is an actionable warning, not instant failure")
-	l.lu.position=b.map.cell_to_world(l.PINE)+Vector2(0,220)
-	l.process(b,0)
-	check(l.shadow_route=="south_reeds" and b.mission.has_event("shadow_recovered"),"returning before the pine checkpoint restores a real shadow route")
-	l.lu.position=l.escorts[0].position+Vector2(72,0)
-	l.process(b,0.9)
-	check(l.shadow_cautioned and not l.shadow_warning,"first close approach warns before full exposure")
-	l.lu.position=b.map.cell_to_world(l.PINE)+Vector2(0,220)
-	l.process(b,1)
-	check(not l.shadow_warning and l.shadow_attention==0,"retreat from first warning sheds suspicion")
-	await _dispose(b)
-	b=await _start("",5); l=b.level
-	# Explicit care fixture isolates physical proximity, reposition and death edges.
-	for u in b.units: u.set_physics_process(false)
-	l._begin_open_rescue(b,"boundary fixture")
-	for guard in l.escorts: guard.resolve_story("subdued")
-	var prisoner_at: Vector2=l.lin_bound.position
-	l.lu.position=prisoner_at+Vector2(200,0)
-	l.process(b,5)
-	check(l.lin_freed==null,"defeating guards remotely cannot free a distant prisoner")
-	l.lu.position=prisoner_at+Vector2(50,0)
-	l.process(b,2)
-	check(l.lin_freed!=null and l.lin_freed.position.distance_to(prisoner_at)<1,"untying preserves the actual prisoner location")
-	var before: Array=([l.lu,l.lin_freed]+l.escorts).map(func(u): return u.position)
-	l.process(b,3)
-	check(l.st==l.ESCAPE and range(4).all(func(i): return ([l.lu,l.lin_freed]+l.escorts)[i].position==before[i]),"finishing care does not teleport people into formation")
-	l.lin_freed.order_move(b.map.cell_to_world(l.EXIT_W))
-	l._enforce_post_rescue_escort_control(b)
-	check(l.lin_freed._path.is_empty() and b.mission.has_event("post_rescue_auto_move_blocked"),"unrequested script movement is still rejected after the route authorization fix")
-	# Retry must not consume rest or healing while one living companion is missing.
-	l.lin_freed.position=b.map.cell_to_world(l.REST)
-	var hp: float=l.lin_freed.hp
-	b.mission.actions.rest_stop.done=true
-	l.on_mission_action(b,"rest_stop",l.lin_freed)
-	check(not l.rest_reached and not b.mission.actions.rest_stop.done and l.lin_freed.hp==hp,"incomplete rest is retryable and gives no premature healing")
-	# Explicit collision-drift fixture: tolerance is only for progress after arrival.
-	for u in l._escort_group(): u.position=b.map.cell_to_world(l.REST)
-	l.lin_freed.position+=Vector2(55,0)
-	_action(b,l.lin_freed,"rest_stop")
-	b.mission._try_manual_action()
-	check(b.mission.active_action_id=="","settle margin cannot start a task outside its 48-unit arrival range")
-	l.lin_freed.position=b.map.cell_to_world(l.REST)+Vector2(47,0)
-	b.mission._try_manual_action()
-	l.lin_freed.position+=Vector2(8,0)
-	b.mission.tick(0.1)
-	check(b.mission.active_action_id=="rest_stop" and b.mission._progress>0,"small companion collision drift preserves an already-started escort action")
-	b.select_single(l.lin_freed,false)
-	b._order_stop()
-	check(b.mission.active_action_id=="" and not l.rest_reached,"actual player stop still cancels an action within the settle margin")
-	# A genuinely dead guard is a missed optional, not an impossible four-person core.
-	l.escorts[0].defeat_outcome=""
-	l.escorts[0].take_damage(10000,null,false,true)
-	for u in l._escort_group(): u.position=b.map.cell_to_world(l.EXIT_W)
-	l.on_mission_action(b,"leave_forest",l.lin_freed)
-	l.process(b,0)
-	check(l.victory and not b.mission.result_snapshot(true).story_complete,"survivors can leave without pretending a dead guard survived")
-	await _dispose(b)
-	b=await _start("",5); l=b.level
-	l.st=l.ESCAPE # Explicitly reproduce the former post-rescue death softlock.
-	l.lu.take_damage(10000,null,false,true)
-	check(b.phase==b.Phase.END and not l.victory,"Lu death after rescue clearly fails instead of leaving impossible escort")
-	await _dispose(b)
-	for mode in ["skirmish","skirmish_ai"]:
-		b=await _start(mode)
-		check(b._defs.lin_chong==load("res://scripts/defs.gd").UNITS.lin_chong,mode+" retains its normal combat Lin Chong")
-		await _dispose(b)
+
 
 func _run() -> void:
 	OS.set_environment("CAMPAIGN_QA","1")
@@ -226,8 +205,16 @@ func _run() -> void:
 	visual=OS.get_environment("YF_VISUAL")=="1" and DisplayServer.get_name()!="headless"
 	var selected := OS.get_environment("YF_CASE")
 	if selected=="": selected="all"
-	folder+="/"+selected+("_rendered" if visual else "")
-	if visual and OS.get_environment("YF_SIZE")=="1280": folder+="_1280"
+	var flow := root.get_node("ContinueFlow")
+	var deadline := Time.get_ticks_msec()+120000
+	while not flow.can_launch():
+		if flow.phase==flow.Phase.ERROR or Time.get_ticks_msec()>deadline:
+			quit(2)
+			return
+		await process_frame
+	if OS.get_environment("YF_OUT")!="": folder=OS.get_environment("YF_OUT")
+	else: folder+="/"+selected+("_rendered" if visual else "")
+	if visual and OS.get_environment("YF_SIZE")=="1280" and OS.get_environment("YF_OUT")=="": folder+="_1280"
 	DirAccess.make_dir_recursive_absolute(folder)
 	if visual:
 		root.size=Vector2i(1280,720) if OS.get_environment("YF_SIZE")=="1280" else Vector2i(1440,900)

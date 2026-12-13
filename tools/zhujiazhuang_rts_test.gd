@@ -27,6 +27,12 @@ func check(ok: bool, label: String) -> void:
 	if not ok: failures.append(label)
 func alive(u) -> bool: return is_instance_valid(u) and u.hp > 0.0 and u.story_outcome == ""
 func _start(mode := "", index := 2, gameplay_seed: Variant = null):
+	var profile := OS.get_environment("LSH_CONTINUE_FLOW_PROFILE").replace("\\","/").simplify_path()
+	if OS.get_environment("LSH_CONTINUE_FLOW_QA")=="1" and OS.get_environment("STEAM_DISABLED")=="1" \
+			and profile.begins_with("D:/CodexTemp/") and OS.get_user_data_dir().replace("\\","/").begins_with(profile+"/appdata/"):
+		# Normal campaign victories must commit to their throwaway profile
+		# before another case can start. Player processes never enter here.
+		OS.unset_environment("CAMPAIGN_QA")
 	var c = root.get_node("Campaign")
 	c.current = index
 	for key in ["skirmish","skirmish_ai","arena","scenario","custom_defense","scale_on","ai_friendly"]: c.set(key,false)
@@ -50,6 +56,17 @@ func _start(mode := "", index := 2, gameplay_seed: Variant = null):
 	b._on_start_battle()
 	return b
 func _dispose(b) -> void:
+	# Scripted routes share a process. Campaign settlement needs its
+	# original scene through the next non-physics frame.
+	if b.phase==b.Phase.END and current_scene==b:
+		var flow:=root.get_node_or_null("ContinueFlow")
+		if flow!=null and flow.busy():
+			for i in 120:
+				await process_frame
+				if flow.can_launch() or flow.phase==flow.Phase.ERROR:break
+			var ready: bool=flow.can_launch() and not paused
+			check(ready,"campaign result settled before starting another sample")
+			if not ready: print("SETTLEMENT_FAILED ",flow.phase," ",flow.last_result.get("code","unknown"))
 	b.queue_free()
 	await process_frame
 	await process_frame

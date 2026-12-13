@@ -5,6 +5,12 @@ const Catalog := preload("res://scripts/campaign_tactics.gd")
 const PREFIX := "campaign_tactic:"
 const SPENT := "campaign_tactic_spent"
 const LABELS := {
+	"lin_guard":["林冲护阵", "林冲在前营接应，首次掩护回撤的同伴六秒。"],
+	"lu_escort":["鲁智深护送", "当年护送林冲的鲁智深可在脱困后就近护住二人。"],
+	"chao_rally":["晁盖聚众", "晁盖调两人到西街，首次集结加快，南巷人手较少。"],
+	"disguise":["分路乔装", "仿照黄泥冈枣客计，三人扮作脚夫。起事后暂避耳目，动手即露。"],
+	"wu_advance":["武松开路", "武松领队靠前待命，接令后能更快赶到南门。"],
+	"wu_intercept":["武松截追", "武松在撤离路上从侧翼阻住第一拨追兵。"],
 	"dock_guard":["渡口接应", "一队人马守在渡口，可回援法场。"],
 	"north_mine":["北矿先遣", "先遣队靠近北矿，便于抢矿扩军。"],
 	"south_camp":["前营接应", "江州旧部直抵南营，初次接敌减伤。"],
@@ -14,6 +20,7 @@ const LABELS := {
 
 static func available(level_id: String) -> Array[String]:
 	var options: Array[String] = []
+	if not LABELS.has(Catalog.BASE.get(level_id, "")): return options
 	for key in Catalog.options(level_id, Campaign.records):
 		if LABELS.has(key):
 			options.append(key)
@@ -26,6 +33,8 @@ static func preferred(level_id: String, choice := "") -> String:
 	if choice in choices: return choice
 	var last := Campaign.remembered_support(level_id)
 	if last in choices: return last
+	if "disguise" in choices: return "disguise"
+	if "chao_rally" in choices: return "chao_rally"
 	if "old_friends" in choices: return "old_friends"
 	if "south_camp" in choices: return "south_camp"
 	return choices.front()

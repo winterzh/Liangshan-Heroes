@@ -94,10 +94,14 @@ func _run() -> void:
 	if not expect("isolated Windows Vulkan", OS.get_name() == "Windows" and DisplayServer.get_name() == "Windows" and RenderingServer.get_current_rendering_driver_name() == "vulkan" and OS.get_environment("STEAM_DISABLED") == "1" and OS.get_user_data_dir().replace("\\", "/").begins_with(OS.get_environment("LSH_CONTINUE_FLOW_PROFILE").replace("\\", "/") + "/appdata/")): finish(); return
 	AudioServer.set_bus_mute(0, true); Settings.edge_scroll = false
 	Localize.set_language(locale, false)
-	if not expect("startup ready", await until(func(): return ContinueFlow.can_launch())): finish(); return
+	# Source builds enumerate and hash the project before these UI assertions.
+	# Keep the original budget for the packaged candidate.
+	var startup_ms := 120000 if OS.has_feature("editor") else 45000
+	if not expect("startup ready", await until(func(): return ContinueFlow.can_launch(), startup_ms)): finish(); return
 	var menu := MENU.instantiate(); get_tree().root.add_child(menu); get_tree().current_scene = menu
 	await frames()
 	if kind == "retry_support": await retry_support(menu)
+	elif kind == "all_options": await all_options(menu)
 	elif kind == "support": await support_ui(menu)
 	elif kind == "briefing": await briefings(menu)
 	elif kind == "hints": await hints(menu)
@@ -430,6 +434,23 @@ func support_ui(menu: Node) -> void:
 		if id == "level3":
 			expect("fresh north mine", paper.sortie_order().choice == "north_mine")
 		await key(KEY_ESCAPE)
+	var tactics = load("res://scripts/campaign_tactics.gd")
+	var support = load("res://scripts/campaign_support.gd")
+	for level in tactics.REWARDS:
+		var info: Dictionary = tactics.CONTRACTS[level]
+		Campaign.records[level]={"cleared":true,"story_complete":true,"contract_version":info.version,"story_total":info.ids.size(),
+			"best_done":info.ids.size(),"best_goal_ids":info.ids.duplicate(),"earned_tactic":tactics.REWARDS[level].special}
+	for id in ["level6","level1","level7"]:
+		menu._open_campaign_briefing(Campaign.index_for_id(id))
+		await frames()
+		var replay:=menu.find_child("CampaignBriefing",true,false)
+		if not expect("replay "+id,is_instance_valid(replay)): return
+		expect("no support even on a full profile "+id, replay.find_child("ChangeTactic",true,false)==null and replay.find_child("SelectedTactic",true,false)==null and replay.sortie_order().get("choice","")=="")
+		await key(KEY_ESCAPE)
+	expect("both convoy rewards",support.available("level2")==["dock_guard","chao_rally","disguise"])
+	expect("both forest rewards have destinations",support.available("level3").has("lin_guard") and tactics.options("level8",Campaign.records).has("lu_escort"))
+	expect("both duel rewards have destinations",tactics.options("level8",Campaign.records).has("wu_advance") and tactics.options("level8",Campaign.records).has("wu_intercept"))
+	Campaign.records=initial.duplicate(true)
 	Campaign.records["level2"] = {"cleared":true, "story_complete":false, "best_done":2, "story_total":4,
 		"contract_version":2, "earned_tactic":"old_friends", "best_goal_ids":["free_both","bailong_meeting"]}
 	var idx := Campaign.index_for_id("level3")
@@ -583,3 +604,57 @@ func retry_support(menu: Node) -> void:
 	if not await click(paper.find_child("ChangeTactic",true,false),"reselect at briefing"):return
 	if not await click(paper.find_child("Tactic_north_mine",true,false),"return to base deployment"):return
 	expect("reselection pending",paper.sortie_order().choice=="north_mine" and Campaign.remembered_support("level3")=="south_camp")
+
+
+
+func all_options(menu:Node)->void:
+	report.fixture="Presentation only. Unlocked fixture for the current campaign roster, no victory or persistent preference."
+	var catalog=load("res://scripts/campaign_tactics.gd")
+	var support=load("res://scripts/campaign_support.gd")
+	var before:Dictionary=Campaign.records.duplicate(true)
+	var prefs:Dictionary=Campaign.support_preferences.duplicate(true)
+	for level in catalog.CONTRACTS:
+		var info:Dictionary=catalog.CONTRACTS[level]
+		Campaign.records[level]={"cleared":true,"story_complete":true,"contract_version":info.version,"story_total":info.ids.size(),
+			"best_done":info.ids.size(),"best_goal_ids":info.ids.duplicate(),"earned_tactic":catalog.REWARDS[level].special}
+	menu._show_story()
+	await frames()
+	report.choices={}
+	for language in ["zh_CN","zh_TW","en","ja","ko","ru","de","es"]:
+		Localize.set_language(language,false)
+		var seen:Array=[]
+		for level in ["level2","level3","level4","level8","level5"]:
+			if not support.LABELS.has(catalog.BASE[level]):continue
+			var keys:Array=support.available(level)
+			var tag:String=language+"_"+level
+			if not expect("complete roster "+tag,keys==catalog.options(level,Campaign.records)):return
+			menu._open_campaign_briefing(Campaign.index_for_id(level))
+			await frames(5)
+			var paper:=menu.find_child("CampaignBriefing",true,false)
+			if not expect("briefing "+tag,is_instance_valid(paper) and paper._picker._choices==keys and paper._launch_btn.has_focus()):return
+			audit(paper,"initial_"+tag)
+			var change:=paper.find_child("ChangeTactic",true,false) as Button
+			for id in keys:
+				var name_id:String=tag+"_"+id
+				if not await click(change,"open "+name_id):return
+				var item:=paper.find_child("Tactic_"+id,true,false) as Button
+				if not expect("exact roster "+name_id,item!=null and paper._picker._options.size()==keys.size()):return
+				item.grab_focus()
+				await frames(3)
+				expect("preview "+name_id,paper._picker._detail.text==Localize.text(support.LABELS[id][1]))
+				audit(paper._picker._overlay,"list_"+name_id)
+				if id==keys.back():await snap("all_"+tag)
+				if not await click(item,"select "+name_id):return
+				if not expect("selected "+name_id,is_instance_valid(paper) and paper.sortie_order().choice==id and paper.sortie_order().remember and paper._launch_btn.has_focus()):return
+				expect("complete description "+name_id,paper._picker._reason.text==Localize.text(support.LABELS[id][1]))
+				audit(paper._picker.get_parent(),"summary_"+name_id)
+				var area:ScrollContainer=paper.find_child("BriefingScroll",true,false)
+				expect("footer below briefing "+name_id,area.get_global_rect().end.y<=paper._picker.get_parent().get_global_rect().position.y+1.0)
+				seen.append(id)
+			await key(KEY_ESCAPE)
+			expect("preference not committed "+tag,Campaign.support_preferences==prefs)
+		report.choices[language]=seen
+		expect("all available choices "+language,seen.size()>=7)
+	Campaign.records=before
+	Localize.set_language(locale,false)
+	await frames()

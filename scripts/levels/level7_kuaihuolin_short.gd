@@ -387,6 +387,7 @@ func on_ability(b, caster, ability_id: String, _lp: Vector2) -> bool:
 	if ability_id in ["mengzhou_punch", "mengzhou_kick"]:
 		if st == SHOWDOWN and is_instance_valid(menshen) and menshen.hp > 0.0 and menshen.story_outcome.is_empty():
 			var in_range := wu.position.distance_to(menshen.position) <= _strike_radius(b, ability_id)
+			if ability_id == "mengzhou_kick" and (not in_range or exposed_left<=0.0): step_serial = -1
 			if in_range:
 				var is_counter: bool = exposed_left > 0.0
 				var signature: bool = ability_id == "mengzhou_kick" and _signature_footwork_ready()
@@ -492,6 +493,18 @@ func unit_tactical_hint(b, actor) -> String:
 func draw_tactical_overlay(b, canvas: Node2D) -> void:
 	if b.phase != b.Phase.FIGHT or not is_instance_valid(menshen) or not b.is_visible_world(menshen.position):
 		return
+	if fist_windup>0.0 or charge_running:
+		var follow_up: bool = b.mission.has_event("menshen_follow_up")
+		var cue := "追击" if follow_up else ("沉肩" if special_kind=="heavy" else "俯身")
+		var color := Color("ffa247") if follow_up else Color("efd493")
+		var top: Vector2 = b.to_screen(menshen.position)+Vector2(0,-68)
+		var caption := Localize.text(cue)
+		var font := ThemeDB.fallback_font
+		var width := font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x
+		canvas.draw_rect(Rect2(top-Vector2(width*0.5+7,18),Vector2(width+14,24)),Color(0.11,0.045,0.015,0.94))
+		canvas.draw_string(font,top-Vector2(width*0.5,0),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,15,color)
+		if follow_up:
+			canvas.draw_line(top+Vector2(-width*0.5-7,6),top+Vector2(width*0.5+7,6),color,2.5)
 	var state := counter_window_state(b)
 	if state.is_empty():
 		return
@@ -592,7 +605,7 @@ func _duel_tick(b, delta: float) -> void:
 			combo_pending = false
 			_clear_tell()
 			menshen.remove_meta("story_pose")
-			_begin_special(b, "heavy")
+			_begin_special(b, "heavy", true)
 			return
 		_finish_special(b, dodged_rush)
 		menshen.order_attack(wu)
@@ -638,7 +651,7 @@ func _duel_tick(b, delta: float) -> void:
 				_clear_tell()
 				menshen.remove_meta("story_pose")
 				b.msg("二阶段连环变招！蒋门神俯身追撞，再踏一步横移避开！", 2.2)
-				_begin_special(b, "rush")
+				_begin_special(b, "rush", true)
 				return
 			_finish_special(b, not hit)
 		return
@@ -652,7 +665,11 @@ func _duel_tick(b, delta: float) -> void:
 		_begin_special(b, next_kind)
 
 
-func _begin_special(b, forced_kind := "") -> void:
+func _begin_special(b, forced_kind := "", follow_up := false) -> void:
+	if follow_up:
+		b.mission.events["menshen_follow_up"] = true
+	else:
+		b.mission.events.erase("menshen_follow_up")
 	fist_cd = 3.4 if phase2_triggered else 4.0
 	special_index += 1
 	special_kind = forced_kind if not forced_kind.is_empty() else ("heavy" if special_index % 2 == 1 else "rush")
@@ -680,6 +697,7 @@ func _begin_special(b, forced_kind := "") -> void:
 
 
 func _finish_special(b, missed: bool, record_dodge := true) -> void:
+	b.mission.events.erase("menshen_follow_up")
 	_clear_tell()
 	menshen.remove_meta("story_pose")
 	combo_pending = false
@@ -747,7 +765,11 @@ func _set_menshen_subdued(b) -> void:
 	b.mission.mark("terms", "蒋忠当场应下三件事：归还酒店家当、向快活林众豪杰赔话、即刻离开孟州。")
 	b.mission.mark("restore_shop", "施恩当场收回快活林酒肉店，蒋门神狼狈离去。")
 	victory = true
-	b.win("武松醉拳破招制服蒋门神，当场逼其立誓退店还物，快活林重归施恩！")
+	b.mission.events.erase("menshen_follow_up")
+	if b.mission.has_event("mengzhou_signature"):
+		b.win("玉环步接鸳鸯脚，蒋门神告饶，快活林归还施恩！")
+	else:
+		b.win("蒋门神当场告饶，快活林归还施恩。")
 
 
 func _sync_controls(b) -> void:

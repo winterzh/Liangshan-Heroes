@@ -1,5 +1,9 @@
 # 项目目录索引（2026-10-30）
 
+## 2026-12-13 英雄关测试结果
+
+`qa/campaign_routes_20261213/heroes.json` 对应野猪林、黄泥冈、快活林和隔幕战果。用例入口列在 [SOURCE_SETUP.md](SOURCE_SETUP.md)。
+
 ## 2026-12-13 Windows 出征与跨幕联动
 
 战果资格见 `scripts/campaign_tactics.gd`。可用部署和推荐逻辑在 `scripts/campaign_support.gd`，简报控件在 `scripts/campaign_tactic_picker.gd`。真实出征、命令和存档测试从 `tools/run_campaign_sorties_qa.py` 进入。设计及关卡用例见[江州和祝家庄](CAMPAIGN_ROUTES_20261213.md)。

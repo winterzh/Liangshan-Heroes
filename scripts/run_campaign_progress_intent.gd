@@ -43,11 +43,15 @@ static func scope(context: Variant, identity: Variant, owner: Variant) -> Dictio
 	return {"ok":true, "context":chosen.context, "profile_id":chosen.profile_id,
 		"scope":{"owner":owner, "content_version":chosen.content_version, "engine_sha256":chosen.engine_sha256}}
 
-static func validate_result(value: Variant, context: Dictionary, victory: bool) -> Dictionary:
+static func validate_result(value: Variant, context: Dictionary, victory: bool, stored_forest := false) -> Dictionary:
 	if not fields(value, RESULT_FIELDS): return bad("CAMPAIGN_INTENT_RESULT_FIELDS")
 	if typeof(value.core_cleared) != TYPE_BOOL or typeof(value.story_complete) != TYPE_BOOL: return bad("CAMPAIGN_INTENT_RESULT_TYPES")
 	if not CONTRACTS.has(context.level_id): return bad("CAMPAIGN_INTENT_CONTRACT_REQUIRED")
 	var contract: Dictionary = CONTRACTS[context.level_id]
+	# A v3 victory may be waiting in the local journal during an upgrade.
+	# Preserve its own IDs. Never grant a new route for the old checkpoint.
+	if stored_forest and context.level_id=="level6" and integer(value.contract_version,3,3):
+		contract={"version":3,"ids":Tactics.FOREST_V3}
 	if not integer(value.story_total, contract.ids.size(), contract.ids.size()) \
 		or not integer(value.story_done, 0, contract.ids.size()) \
 		or not integer(value.contract_version, contract.version, contract.version): return bad("CAMPAIGN_INTENT_CONTRACT_MISMATCH")
@@ -63,7 +67,7 @@ static func validate_result(value: Variant, context: Dictionary, victory: bool) 
 		"story_done":int(value.story_done), "story_total":int(value.story_total), "done_ids":ids,
 		"contract_version":int(value.contract_version)}}
 
-static func validate(value: Variant, expected_token: String, expected: Dictionary) -> Dictionary:
+static func validate(value: Variant, expected_token: String, expected: Dictionary, from_storage := true) -> Dictionary:
 	if not fields(value, FIELDS): return bad("CAMPAIGN_INTENT_FIELDS")
 	if typeof(value.schema) != TYPE_STRING or value.schema != SCHEMA or not hex(value.token, 32) or value.token != expected_token:
 		return bad("CAMPAIGN_INTENT_IDENTITY")
@@ -76,7 +80,8 @@ static func validate(value: Variant, expected_token: String, expected: Dictionar
 		or not hex(value.engine_sha256, 64) or value.engine_sha256 != expected.scope.engine_sha256:
 		return bad("CAMPAIGN_INTENT_SCOPE_CHANGED")
 	if typeof(value.victory) != TYPE_BOOL: return bad("CAMPAIGN_INTENT_VICTORY_TYPE")
-	var result: Dictionary = validate_result(value.result, expected.context, value.victory)
+	var result: Dictionary = validate_result(value.result, expected.context, value.victory,
+		from_storage and expected.profile_id==Profiles.YEZHU_ID)
 	if not result.ok: return result
 	var credit: Dictionary = validate_credit(value.credit, expected_token, value.owner)
 	if not credit.ok: return credit
@@ -117,7 +122,7 @@ static func capture(battle: Variant, run_token: Variant, victory: Variant, ident
 	var intent := {"schema":SCHEMA, "token":run_token, "context":chosen.context,
 		"profile_id":chosen.profile_id, "owner":chosen.scope.owner, "content_version":chosen.scope.content_version,
 		"engine_sha256":chosen.scope.engine_sha256, "victory":victory, "result":projection, "credit":credit.duplicate(true)}
-	return validate(intent, run_token, chosen)
+	return validate(intent, run_token, chosen, false)
 
 static func cfg_dominates(cfg: ConfigFile, intent: Dictionary) -> bool:
 	# A later better single run may dominate this non-additive intent. This never

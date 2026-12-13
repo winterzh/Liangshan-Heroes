@@ -1,5 +1,11 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-13 前三幕专项
+
+在 Windows 开发目录运行 `python -X utf8 tools/run_campaign_sorties_qa.py --output D:/CodexTemp/lsh_early_check --case forest_all --case convoy_all --case convoy_relay --case convoy_boundaries --case duel_all`。输出选未用目录。用 `--case all_options` 逐项检查每种界面语言下已开放的支援选项和按键提示。另可按同样格式指定 `pine_wait`、`pine_escort`、`wine_check`、`wine_last`、`wine_relay`、`wu_road`、`wu_duel`、`jiang_rally`、`jiang_cover`、`zhu_lin` 检查保存退出和重启续玩。运行中保持生产目录内容不变，测试程序串行启动隔离进程。
+
+野猪林以 `level6_yezhulin.gd` 为准，黄泥冈与快活林为 `level1_huangnigang_short.gd` 和 `level7_kuaihuolin_short.gd`。沿用旧档的角色字段名，第一幕西口的新敌人是无名眼线。详见[场景表](CAMPAIGN_ROUTES_20261213.md)。
+
 ## 2026-12-13 江州与祝家庄实战、读档检查
 
 取已完成导入的 Godot 4.6.3 开发工程，将本机可执行文件路径填入被忽略的 `godot.local.txt`。在工程根运行 `python tools/run_campaign_sorties_qa.py --output D:/CodexTemp/<新目录> --case link_direct --case link_story`。脚本创建私有 Windows 桌面与测试存档，关闭 Steam，逐个启动引擎。江州的自动救援使用普通难度、固定种子 5088120 和正常交战指令。战斗自动化可以读取完整战况，不等同于真人体验。

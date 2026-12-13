@@ -46,6 +46,12 @@ static func verified_legacy_ids(raw: Variant, contracts: Dictionary) -> Array[St
 		var contract: Dictionary = contracts[level_id]
 		if not record is Dictionary or record.get("cleared") != true or record.get("story_complete") != true:
 			continue
+		if level_id == "level6" and contract.version == 4:
+			var historic: Variant = record.get("best_goal_version", record.get("contract_version"))
+			if historic in [2, 3] and record.get("contract_version") in [historic, 4]:
+				var known: Array = preload("res://scripts/campaign_tactics.gd").goal_ids(level_id, int(historic))
+				if not known.is_empty():
+					contract = {"ids":known, "version":record.contract_version}
 		if record.get("contract_version") != contract.version or record.get("story_total") != contract.ids.size() or record.get("best_done") != contract.ids.size():
 			continue
 		var ids: Variant = record.get("best_goal_ids")

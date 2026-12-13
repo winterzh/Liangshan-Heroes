@@ -37,6 +37,10 @@ func finish() -> void:
 	if stage not in ["seed", "resume_resave"] or not bool(report.get("save_requested", false)) or not report.passed:
 		get_tree().quit(0 if report.passed else 1)
 
+func _source_scan_limit(packaged_ms: int) -> int:
+	# Only editor launches scan individual source files at these barriers.
+	return 120000 if OS.has_feature("editor") else packaged_ms
+
 func until(test: Callable, limit := 25000) -> bool:
 	var deadline := Time.get_ticks_msec() + limit
 	while not bool(test.call()) and Time.get_ticks_msec() < deadline:
@@ -61,7 +65,7 @@ func found_battle() -> bool:
 	return is_instance_valid(scene) and scene.get_script() == BATTLE
 
 func current_battle() -> Node:
-	if not expect("actual battle entry", await until(found_battle, 45000), flow.last_result.get("code", "")):
+	if not expect("actual battle entry", await until(found_battle, _source_scan_limit(45000)), flow.last_result.get("code", "")):
 		return null
 	var b := get_tree().current_scene
 	var context: Dictionary = b._official_context
@@ -184,7 +188,7 @@ func save_and_exit_battle(battle: Node, label: String) -> void:
 		finish(), CONNECT_ONE_SHOT)
 	if not press(battle.hud.find_child("SaveAndExit", true, false), "Save and exit via pause menu"):
 		finish()
-	elif not await until(func(): return finished or flow.phase == flow.Phase.ERROR, 60000):
+	elif not await until(func(): return finished or flow.phase == flow.Phase.ERROR, _source_scan_limit(60000)):
 		expect("wait for durable save", false)
 		finish()
 	elif not finished:
@@ -198,7 +202,7 @@ func _run() -> void:
 	if not expect("isolated Windows Vulkan export", OS.get_name() == "Windows" and DisplayServer.get_name() == "Windows" and RenderingServer.get_current_rendering_driver_name() == "vulkan" and OS.get_user_data_dir().replace("\\", "/").begins_with(OS.get_environment("LSH_CONTINUE_FLOW_PROFILE").replace("\\", "/") + "/appdata/")):
 		finish()
 		return
-	if not expect("startup recovers and accepts commands", await until(func(): return flow.can_launch(), 55000), flow.last_result.get("code", "")):
+	if not expect("startup recovers and accepts commands", await until(func(): return flow.can_launch(), _source_scan_limit(55000)), flow.last_result.get("code", "")):
 		finish()
 		return
 	var menu := MENU.instantiate()
@@ -233,7 +237,7 @@ func _run() -> void:
 		if not press(cont_btn, "continue from saved battle"):
 			finish()
 			return
-		await until(func(): return found_battle() or flow.phase == flow.Phase.ERROR, 50000)
+		await until(func(): return found_battle() or flow.phase == flow.Phase.ERROR, _source_scan_limit(50000))
 		var restored := await current_battle()
 		if restored == null:
 			expect("continue succeeded", false, flow.last_result.get("code", ""))
@@ -259,13 +263,19 @@ func _run() -> void:
 				expect("resumed protection expires",await until(func():return unit._damage_reduction_t<=0.0,7500))
 				restored.level._cover_advance(restored)
 				expect("single use remains spent",unit._damage_reduction_t<=0.0 and restored.mission.has_event("campaign_tactic_spent"))
+		if _support_checkpoint() and OS.get_environment("LSH_SAVE_VARIANT") in HERO_CHECKPOINTS:
+			await RenderingServer.frame_post_draw
+			expect("checkpoint view after continue",get_viewport().get_texture().get_image().save_png(report_path.get_base_dir().path_join("resumed.png"))==OK)
+			await _verify_hero_resume(restored,OS.get_environment("LSH_SAVE_VARIANT"))
 		if stage == "resume_resave":
 			await save_and_exit_battle(restored, "candidate re-save")
 			return
 		finish()
 		return
 
-	if stage == "seed" and _support_checkpoint() and level_id == "level3":
+	if stage == "seed" and OS.get_environment("LSH_SAVE_VARIANT") in ["jiang_rally","jiang_cover","zhu_lin"]:
+		_hero_history(OS.get_environment("LSH_SAVE_VARIANT"))
+	elif stage == "seed" and _support_checkpoint() and level_id == "level3":
 		var special := OS.get_environment("LSH_SAVE_VARIANT") not in ["zhu_pre","zhu_cover"]
 		var rec := {"cleared":true, "story_complete":false, "contract_version":2,
 			"best_done":1, "story_total":4, "best_goal_ids":["bailong_meeting" if special else "free_both"]}
@@ -323,7 +333,23 @@ func _run() -> void:
 		await until(func(): return battle._run_clock._next_tick > t0 + 30, 5000)
 		if _support_checkpoint():
 			var checkpoint := OS.get_environment("LSH_SAVE_VARIANT")
-			if level_id == "level2":
+			if checkpoint in HERO_CHECKPOINTS:
+				await _hero_seed(battle,checkpoint)
+				if not report.checks.any(func(c):return not c.passed):
+					var focus
+					match level_id:
+						"level6":focus=battle.level.lin_hero if battle.level.rescued else battle.level.lin_bound
+						"level1":focus=battle.level.yang if checkpoint=="wine_check" or battle.level.cargo.is_empty() else battle.level.cargo.values().front()
+						"level7":focus=battle.level.wu
+						"level3":focus=battle.find_unit("lin_chong")
+					if is_instance_valid(focus):
+						battle.center_camera_cell(battle.map.world_to_cell(focus.position))
+					for i in 3:await RenderingServer.frame_post_draw
+					expect("checkpoint view before saving",get_viewport().get_texture().get_image().save_png(report_path.get_base_dir().path_join("before.png"))==OK)
+				if report.checks.any(func(c):return not c.passed):
+					finish()
+					return
+			elif level_id == "level2":
 				var l = battle.level
 				var leader = l._named_hero("chao_gai")
 				l._uprising(battle, leader)
@@ -332,7 +358,7 @@ func _run() -> void:
 				if not expect("execution actually stopped before releasing captives",await until(func():return l.execution_halted,5000)):
 					finish()
 					return
-			_support_seed(battle, checkpoint)
+			if checkpoint not in HERO_CHECKPOINTS: _support_seed(battle, checkpoint)
 			if level_id == "level2":
 				# Let the queued bound actors leave the scene before the save barrier.
 				await get_tree().process_frame
@@ -354,8 +380,13 @@ func _run() -> void:
 	finish()
 
 
+const HERO_CHECKPOINTS := {"pine_wait":"level6","pine_escort":"level6","wine_check":"level1","wine_last":"level1","wine_relay":"level1",
+	"wu_road":"level7","wu_duel":"level7","jiang_rally":"level2","jiang_cover":"level2","zhu_lin":"level3"}
+
+
 func _support_checkpoint() -> bool:
 	var variant := OS.get_environment("LSH_SAVE_VARIANT")
+	if HERO_CHECKPOINTS.has(variant): return HERO_CHECKPOINTS[variant]==level_id
 	return (level_id == "level2" and variant in ["jiang_before","jiang_met","jiang_dock","jiang_wounded"]) \
 		or (level_id == "level3" and variant in ["zhu_pre","zhu_cover","zhu_scout","zhu_return","zhu_prison"])
 
@@ -364,17 +395,24 @@ func _support_checkpoint() -> bool:
 func _support_sample(b: Node) -> Dictionary:
 	var l = b.level
 	var state := {"events":b.mission.events.keys(), "units":[], "goals":[],
-		"stage":b.mission.stage_id, "elapsed":snappedf(l.elapsed,0.001)}
+		"stage":b.mission.stage_id, "elapsed":snappedf(b.mission.total_game_seconds,0.001)}
 	state.events.sort()
 	for u in b.units:
 		if not is_instance_valid(u): continue
 		state.units.append([str(u.entity_id), u.key, u.story_outcome, snappedf(u.hp,0.01),
 			snappedf(u.position.x,0.01),snappedf(u.position.y,0.01),snappedf(u._damage_reduction_t,0.01),
-			snappedf(u._damage_reduction,0.01),u._hold_order_active])
+			snappedf(u._damage_reduction,0.01),u._hold_order_active,
+			snappedf(u._temp_move_boost_t,0.001),snappedf(u._invis_t,0.001)])
 	for goal in b.mission.story_goals: state.goals.append([goal,b.mission.story_goals[goal].state])
 	if level_id == "level3":
 		state.encounter = [l.defense_state,snappedf(l.defense_elapsed,0.001),snappedf(l.feint_window,0.001),
 			l.raids_sent,l.inside_open,l.prisoners_freed,l.manor_fallen]
+	elif level_id=="level6":
+		state.encounter=[l.st,l.exec_timer,l.lookback_t,l.rescued,l.escort_subdued.duplicate(),l.escort_killed,l.ambush_cleared,l.checkpoint_alerted,b.mission.story_contract_version]
+	elif level_id=="level1":
+		state.encounter=[l.st,l.drug_done,l.force_started,l.auto_haul,l.exposure,l.inspect_left,l.wake_left,l.wake_triggered,l.delivered,l._delivered_cart_indices(b),l.cargo.keys(),l.empty_cargo.keys()]
+	elif level_id=="level7":
+		state.encounter=[l.st,l.drunk,l.wine_stance,l.shi_cheer_cd,l.fist_cd,l.fist_windup,l.special_index,l.special_kind,l.phase2_triggered,l.exposed_left,l.step_serial,l.opening_serial,l.charge_running]
 	elif level_id == "level2":
 		state.encounter = [l.meeting,l.rally,l.pursuit_wave,snappedf(l.pursuit_left,0.001),l.pursuit_sent]
 	return state
@@ -433,3 +471,193 @@ func _support_seed(b: Node, variant: String) -> void:
 	if variant=="zhu_prison":
 		l.enemy_base.take_damage(100000.0,null,false,true)
 		expect("rescue still pending", l.manor_fallen and not l.prisoners_freed)
+
+
+
+func _hero_history(variant:String) -> void:
+	var source := "level6" if variant=="zhu_lin" else "level1"
+	var version := 4 if variant=="zhu_lin" else 3
+	var earned := variant=="jiang_cover"
+	var rec := {"cleared":true, "story_complete":false, "contract_version":version,
+		"best_done":1 if earned else 0, "story_total":3 if source=="level6" else 4, "best_goal_ids":["wine_scheme"] if earned else []}
+	Campaign.records[source]=Campaign._normalize_record(rec,source)
+	if variant=="zhu_lin": Campaign.support_preferences[Campaign.cloud_owner+"/level3"]="lin_guard"
+
+
+func _hero_seed(b:Node, variant:String) -> void:
+	var l=b.level
+	var mission=b.mission
+	var rules=load("res://scripts/campaign_support.gd")
+	report.fixture="Private save boundary. Stage actions and unit placement permitted. No completion or win inserted."
+	if level_id in ["level1","level6","level7"]:
+		expect("hero chapter never deploys support",rules.selected(mission)=="")
+	if level_id=="level6":
+		if not expect("reach pine without a fight",await until(func():return is_instance_valid(l.lin_bound),22000)): return
+		if variant=="pine_wait":
+			_pine_status(b,true)
+			expect("an active intervention window",l.exec_timer>3 and not l.rescued)
+			return
+		l.lu.position=b.map.cell_to_world(l.PINE)
+		if not expect("staff intercepted",await until(func():return mission.has_event("stealth_intercept"),3000)): return
+		for u in l.escorts.duplicate()+l.scouts.duplicate():
+			if l._alive(u): u.take_damage(100000.0,l.lu,false,true)
+		if not expect("rescue and release",await until(func():return l.rescued,5000)): return
+		b.select_members([l.lu,l.lin_hero],false)
+		b.minimap_order(b.map.cell_to_world(Vector2i(24,27)),false)
+		var here: Vector2=l.escorts[0].position
+		expect("subdued escorts follow Lin",await until(func():return l.escorts[0].position.distance_to(here)>8.0,8000))
+		_pine_status(b,false)
+		expect("one plea before save",mission.report.filter(func(row):return "师兄住手" in row).size()==1)
+		return
+	if level_id=="level7":
+		l.on_mission_action(b,"drink_1",l.wu)
+		if not expect("defensive wine active",l.wine_stance=="guard" and l.drunk==1): return
+		if variant=="wu_duel":
+			l.wu.position=l.menshen.position+Vector2(75,0)
+			l._open_showdown(b,true)
+			l.menshen.hp=l.menshen.max_hp*0.4
+			l._trigger_shi_cheer(b)
+			if not expect("duel reaches second phase",await until(func():return l.phase2_triggered and (l.fist_windup>0.0 or l.charge_running),12000)): return
+			expect("cheer cooling down",l.shi_cheer_cd>0.0)
+		return
+	if level_id=="level1":
+		if not expect("real inquiry",await until(func():return l.st==l.INQUIRY and mission.has_event("yang_inquired"),75000)):return
+		if variant=="wine_check":
+			var captions:=preload("res://scripts/campaign_cart_captions.gd")
+			var overlay=b.hud.get_node(captions.NODE_NAME)
+			expect("resting tribute has no stacked labels",l.bundles.size()==11 and l.bundles.all(func(u):return captions.world_labels_owned(u) and not captions.wants_info(u)))
+			var item=l.bundles[0]
+			item.set_inspected(true)
+			var cards:Array=overlay.compute_layout().filter(func(row):return row.kind=="cart")
+			expect("inspect original load",captions.wants_info(item) and cards.size()==1 and cards[0].entity_id==item.entity_id and cards[0].text==Localize.text(item.display_name))
+			await RenderingServer.frame_post_draw
+			expect("load card saved",get_viewport().get_texture().get_image().save_png(report_path.get_base_dir().path_join("inspected.png"))==OK)
+			item.set_inspected(false)
+			expect("dismiss load card",not captions.wants_info(item))
+			return
+		l.on_mission_action(b,"answer_yang",b.find_unit("liu_tang"))
+		if not expect("automatic wine arrival",await until(func():return l.st==l.WINE,50000)): return
+		var liu=b.find_unit("liu_tang")
+		var wu=b.find_unit("wu_yong")
+		var bai=b.find_unit("bai_sheng")
+		for actor in [liu,wu,bai]: actor.order_stop()
+		liu.position=b.map.cell_to_world(l.GOOD_WINE)
+		l.on_mission_action(b,"taste_wine",liu)
+		wu.position=b.map.cell_to_world(l.WU_STATION)
+		bai.position=b.map.cell_to_world(l.BAI_STATION)
+		liu.position=b.map.cell_to_world(l.DISTRACT)
+		l.on_mission_action(b,"distract_yang",liu)
+		if not expect("wine handoff",await until(func():return l.drug_done,6500)):return
+		if not expect("one of the seven carts loaded",await until(func():return not l.cargo.is_empty(),45000)):return
+		var last=l.cargo.values().front()
+		if variant=="wine_relay":
+			var cart:int=last.get_meta("carrying_tribute",-1)
+			if not expect("carrying a real cart",cart>=0 and l.cargo.get(cart)==last):return
+			last.take_damage(1000000.0,null,false,true)
+			expect("owner withdrew, original cart on ground",last.story_outcome=="retreated" and not last.visible and not l.cargo.has(cart) and l.cargo_ready.has(cart) and b.units.has(l.bundles[cart]))
+			expect("relay cart stays identified",preload("res://scripts/campaign_cart_captions.gd").wants_info(l.bundles[cart]))
+			expect("a single injury changes only the evacuation goal",l.drug_done and not l.force_started and mission.has_event("huangnigang_actor_lost"))
+			return
+		b.select_single(last,false)
+		b._order_hold_position()
+		expect("last load still on road",await until(func():return l._delivered_cart_indices(b).size()==6 and l.cargo.size()==1,60000))
+		await RenderingServer.frame_post_draw
+		_check_cart_cards(b)
+		return
+	if level_id=="level2":
+		var key := "disguise" if variant=="jiang_cover" else "chao_rally"
+		if not expect("expected deployment",rules.selected(mission)==key and not mission.has_event(rules.SPENT)):return
+		var prefix: String="jiang_porter_" if variant=="jiang_cover" else "jiang_west_"
+		var team: Array=b.units.filter(func(u):return mission.has_event(prefix+str(u.entity_id)))
+		if not expect("original relief units only",team.size()==(3 if variant=="jiang_cover" else 2)):return
+		if variant=="jiang_cover":
+			l._uprising(b,l._named_hero("chao_gai"))
+			expect("disguise in effect",team.all(func(u):return u._invis_t>0.0))
+		else:
+			b.select_members(team,false)
+			b.minimap_order(b.map.cell_to_world(Vector2i(21,28)),false)
+			expect("rally accelerates the two moved soldiers",await until(func():return team.all(func(u):return u._temp_move_boost_t>0.0),2000))
+	else:
+		if not expect("Lin in the camp",rules.selected(mission)=="lin_guard" and not mission.has_event(rules.SPENT)):return
+		var lin=b.find_unit("lin_chong")
+		var actor=b.units.filter(func(u):return u.faction==0 and u.key=="liang_qiang").front()
+		actor.position=l.hall.position+Vector2(-194,0)
+		lin.position=l.hall.position+Vector2(-109,32)
+		actor.take_damage(5.0,null,false,true)
+		actor.order_move(l.hall.position+Vector2(-74,0))
+		l._cover_retreat(b)
+		expect("retreat covered once",lin._damage_reduction_t>0.0 and actor._damage_reduction_t>0.0)
+	expect("first use recorded",mission.has_event(rules.SPENT))
+	var start_tick:int=b._run_clock._next_tick
+	await until(func():return b._run_clock._next_tick>start_tick+45,3000)
+
+
+
+func _pine_status(b:Node, waiting:bool) -> void:
+	var chips:Array=b.hud._hero_bar.get_children().filter(func(c):return c.roster_key=="lin_chong")
+	if not expect("one Lin in hero bar",chips.size()==1): return
+	var chip=chips[0]
+	expect("portrait follows prisoner, binding and rescue",chip._awaiting_rescue()==waiting and is_instance_valid(chip.hero)!=waiting)
+	expect("rescue or escort instructions visible",not b.level.top_status(b).is_empty())
+
+
+func _check_cart_cards(b:Node)->void:
+	var cards=b.hud.get_node("_TributeCartCaptions")
+	var hint=b.hud._contextual_hint
+	var rows:Array=cards.compute_layout()
+	expect("merchant cards visible",not rows.is_empty())
+	# Independently project the same pennant area used for clicks.
+	var camera:Transform2D=cards.get_global_transform_with_canvas().affine_inverse()*b.get_canvas_transform()
+	for task:Dictionary in b.mission.actions.values():
+		var flag=task.get("marker")
+		if not is_instance_valid(flag) or not flag.is_visible_in_tree():continue
+		var zone:Rect2=flag.NUMBER_BADGE.merge(flag.PENNANT_HIT_RECT)
+		zone.position+=b.to_screen(flag.position)
+		zone=camera*zone
+		expect("task marker clear "+str(flag.number),rows.all(func(row):return not row.rect.intersects(zone)),str(zone))
+	if is_instance_valid(hint) and hint.is_visible_in_tree():
+		var obstacle:Rect2=cards._control_rect(hint)
+		expect("no caption hidden by instruction",rows.all(func(row):return not row.rect.intersects(obstacle)))
+	for i in rows.size():
+		var rect:Rect2=rows[i].rect
+		expect("separate merchant caption "+str(i),rows.slice(i+1).all(func(row):return not rect.intersects(row.rect)))
+
+
+func _verify_hero_resume(b:Node,variant:String)->void:
+	if variant in ["wine_check","wine_last","wine_relay"]:_check_cart_cards(b)
+	var l=b.level
+	var m=b.mission
+	if variant in ["pine_wait","pine_escort"]:
+		_pine_status(b,variant=="pine_wait")
+	if variant=="pine_escort":
+		expect("no repeated plea on resume",m.report.filter(func(row):return "师兄住手" in row).size()==1)
+		expect("same living escorts",l.escorts.all(func(u):return is_instance_valid(u) and u.hp>0.0 and u.story_outcome=="subdued"))
+	if variant=="wine_relay":
+		expect("one injured merchant remains off the field",l.actors.filter(func(u):return is_instance_valid(u) and u.story_outcome=="retreated" and not u.visible).size()==1)
+		expect("drugged convoy does not switch to assault",l.drug_done and not l.force_started and m.has_event("huangnigang_actor_lost"))
+	if variant not in ["jiang_cover","jiang_rally","zhu_lin"]:return
+	var key:String={"jiang_cover":"disguise","jiang_rally":"chao_rally","zhu_lin":"lin_guard"}[variant]
+	var timer:String={"jiang_cover":"_invis_t","jiang_rally":"_temp_move_boost_t","zhu_lin":"_damage_reduction_t"}[variant]
+	var active:Array=b.units.filter(func(u):return u.get(timer)>0.0)
+	var expected:int=3 if variant=="jiang_cover" else 2
+	var limit:float={"jiang_cover":8.0,"jiang_rally":7.0,"zhu_lin":6.0}[variant]
+	if not expect("active once, retained time",active.size()==expected and active.all(func(u):return u.get(timer)<limit-0.35)):return
+	expect("correct support only",m.has_event("campaign_tactic:"+key) and m.has_event("campaign_tactic_spent") and m.events.keys().filter(func(v):return v.begins_with("campaign_tactic:")).size()==1)
+	if variant=="jiang_cover":
+		active[0]._break_invis()
+		expect("breaking cover affects only one porter",active[0]._invis_t==0 and active[1]._invis_t>0.0)
+	if not expect("old timer reaches zero",await until(func():return active.all(func(u):return is_instance_valid(u) and u.get(timer)<=0.0),12000)):return
+	if variant=="jiang_cover":
+		l._uprising(b,l._named_hero("chao_gai"))
+	elif variant=="jiang_rally":
+		b.select_members(active,false)
+		b.minimap_order(b.map.cell_to_world(Vector2i(14,28)),false)
+		l._first_rally(b)
+	else:
+		for u in active:
+			if u.key!="lin_chong":
+				u.position=l.hall.position+Vector2(-194,0)
+				u.take_damage(5.0,null,false,true)
+				u.order_move(l.hall.position+Vector2(-74,0))
+		l._cover_retreat(b)
+	expect("no second use",active.all(func(u):return u.get(timer)<=0.0) and m.has_event("campaign_tactic_spent"))

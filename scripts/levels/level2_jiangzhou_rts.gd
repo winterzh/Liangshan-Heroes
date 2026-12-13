@@ -267,14 +267,24 @@ func deploy(b) -> void:
 			u.art_variant = "li_kui_jiangzhou"
 		u.set_stance(Unit.STANCE_PASSIVE)
 	var relief := [["liang_qiang", Vector2i(25, 39)], ["liang_dao", Vector2i(23, 39)], ["liang_gong", Vector2i(24, 40)]]
-	if Support.selected(b.mission) == "dock_guard":
-		relief = [["liang_qiang", Vector2i(14, 46)], ["liang_dao", Vector2i(15, 46)], ["liang_gong", Vector2i(14, 47)]]
+	var choice := Support.selected(b.mission)
+	match choice:
+		"dock_guard":
+			relief = [["liang_qiang", Vector2i(14, 46)], ["liang_dao", Vector2i(15, 46)], ["liang_gong", Vector2i(14, 47)]]
+		"chao_rally":
+			relief = [["liang_qiang", Vector2i(14, 28)], ["liang_dao", Vector2i(14, 29)], ["liang_gong", Vector2i(24, 40)]]
+		"disguise":
+			relief = [["liang_qiang", Vector2i(21, 31)], ["liang_dao", Vector2i(22, 31)], ["liang_gong", Vector2i(21, 32)]]
 	for record in [["liang_dao", Vector2i(12, 29)], ["liang_dao", Vector2i(12, 30)], ["liang_gong", Vector2i(10, 30)]] + relief:
 		var u: Unit = b.spawn_at(record[0], 0, record[1])
 		if u == null:
 			b._gameplay_rng_stop("ENTITY_REQUIRED_UNIT")
 			return
 		u.set_stance(Unit.STANCE_PASSIVE)
+		if choice == "disguise" and record in relief:
+			b.mission.events["jiang_porter_%d" % u.entity_id] = true
+		elif choice == "chao_rally" and record in relief and record[1].x <= 14:
+			b.mission.events["jiang_west_%d" % u.entity_id] = true
 	for i in range(4):
 		var g2: Unit = _guard(b, "guan_dao" if i < 2 else "guan_gong", Vector2i(18 + i % 2, 24 + i / 2))
 		if g2 == null:
@@ -386,6 +396,14 @@ func _uprising(b, actor) -> void:
 				u.set_physics_process(true)
 			u.passive = false
 			u.set_stance(Unit.STANCE_DEFEND)
+	if b.mission.has_event(Support.PREFIX + "disguise") and not b.mission.has_event(Support.SPENT):
+		b.mission.events[Support.SPENT] = true
+		for porter in b.units:
+			if not active(porter) or not b.mission.has_event("jiang_porter_%d" % porter.entity_id): continue
+			if porter == actor or porter._combat_cool > 0.0 or is_instance_valid(porter._target): continue
+			porter.set_stance(Unit.STANCE_PASSIVE)
+			porter.apply_invis(8.0, 0.0)
+		b.msg("晁盖：还记得黄泥冈的枣客么？脚夫趁乱穿街，交手便会露馅。", 5.0)
 	b.mission.set_title("劫场 · 斩杀刽子手")
 	b.mission.set_objective("先集火两名刽子手停止行刑，随后可并行解缚宋江、戴宗。东街巡防营24秒后开始补兵，拆营可断援。")
 	for key in ["west_street", "south_lane", "first_axes"]:
@@ -1149,6 +1167,20 @@ func recheck_mission_state(b) -> void:
 	if not victory:
 		_update_escort_objective(b)
 
+func _first_rally(b) -> void:
+	if not b.mission.has_event(Support.PREFIX + "chao_rally") or b.mission.has_event(Support.SPENT): return
+	var west: Array[Unit] = []
+	var ordered := false
+	for u in b.units:
+		if not active(u) or not b.mission.has_event("jiang_west_%d" % u.entity_id): continue
+		west.append(u)
+		if u.manual_order_active or u.manual_order_t > 0.0: ordered = true
+	if not ordered: return
+	b.mission.events[Support.SPENT] = true
+	for u in west: u.apply_move_boost(1.18, 7.0)
+	b.msg("晁盖：还照黄泥冈那般分头行事，西街的人先跟我来！", 5.0)
+
+
 func process(b, delta: float) -> void:
 	elapsed += delta
 	_produce(b, delta)
@@ -1179,6 +1211,7 @@ func process(b, delta: float) -> void:
 	if strategy_t > 0.0:
 		return
 	strategy_t = 0.25
+	_first_rally(b)
 	if not _can_continue_rescue(b):
 		b.lose("救援队已覆没，接应营也无法再补兵。下次请善用英雄技能并夺取补给棚钱粮。")
 		return
