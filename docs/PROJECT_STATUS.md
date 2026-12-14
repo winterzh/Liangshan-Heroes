@@ -1,5 +1,13 @@
 # 当前项目总览
 
+## 2026-12-14 开发分支美术补全（头像 100% / 32 格战斗特效 / 156 项技能古铜圆徽）
+
+开发分支 `codex/sync-20260905-stable` 已完成一轮高体感美术资产补全（仅源码与资产入库，未合 `main`，Steam 线上正式版仍保持 Build `27375730`）：
+- **战斗单位头像 100%（`164/164`）**：补齐 `assets/characters/unit_portraits_20261214/` 下全部 11 枚原缺失战斗单位半身像（`liang_gong`、`liang_ma`、`lou_luo`、`jun_han`、`guan_musket`、`guan_bomber`、`camel_rider`、`war_elephant`、`siege_cata`、`siege_ram`、`dragon_summon`，`512×512` RGB）。
+- **战斗 VFX 图集重绘（`32/32`）**：`assets/fx_ability_projectiles.png` 与 `assets/fx_ability_impacts.png` 全面升级为 `1024×1024` RGBA 4×4 宋代工笔水墨图集（`256×256`/格，零白边）。
+- **技能图标覆盖扩容近 4 倍（`40 → 156`）**：新增 100 枚统一古铜云纹圆徽 `256×256` RGBA 技能图标（`assets/ui/skills_v2/*_v2.png`）及 16 项经典单技能别名，实现全部 8 幕战役可操控英雄（含第三幕武松孟州徒手 4 招、晁盖替天聚义、石秀白杨指路）及核心名将/官军主将 100% 实图覆盖。
+- 已通过 Godot 4.6.3 正式 `--import`、运行时全量资产校验（0 损坏）、`combat_controls_regression_qa`（95/95）、Steam 打包清单审计（0 泄露）及 5 张真实 Vulkan 1.4 `1280×720` 实机截图目检。详见 [ART_COMPLETION_20260926.md](ART_COMPLETION_20260926.md) 与 [WORKLOG.md](WORKLOG.md)。
+
 ## 2026-12-14 Windows 八幕战役
 
 Steam Windows 正式分支已更新至 [Build 27375730](STEAM_UPDATE_20261214.md)。江州起每场可部署一项支援，前三幕战果留到后幕使用。终幕可以收兵或亲押高俅。据守新增八波试炼《双滩告急》。全新下载与本机库内七份文件均已核验。[四语公告](https://store.steampowered.com/news/app/5088120/view/737064457493022334)已公开。

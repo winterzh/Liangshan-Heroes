@@ -1,5 +1,12 @@
 # 项目目录索引（2026-10-30）
 
+## 2026-12-14 全量美术补全资产索引
+
+- `assets/characters/unit_portraits_20261214/`：11 枚补齐的战斗单位 `512×512` 北宋工笔半身像及 `.png.import`（实现非建筑战斗单位 `164/164` 100% 头像覆盖）。
+- `assets/ui/skills_v2/`：全套 124 枚（本次新增 100 枚）`256×256` RGBA 宋代古铜云纹圆徽技能图标及 `.png.import`，经 `scripts/art_db.gd` `ART_ICON_PATHS` 映射至 156 项技能（覆盖全 8 幕战役可操控英雄及核心名将/官军主将）。
+- `assets/fx_ability_projectiles.png` 与 `assets/fx_ability_impacts.png`：升级后的 `1024×1024` RGBA 4×4 宋代工笔水墨弹道与命中爆裂图集（`256×256`/格）。
+- 完整记录见 [ART_COMPLETION_20260926.md](ART_COMPLETION_20260926.md) 与 [WORKLOG.md](WORKLOG.md)。
+
 ## 2026-12-14 Steam Windows 正式版
 
 - [发布记录](STEAM_UPDATE_20261214.md)和[验收目录](../qa/steam_release_20261214/README.md)记录 Build 27375730 的来源、服务器清单、公开公告、下载与客户端检查。

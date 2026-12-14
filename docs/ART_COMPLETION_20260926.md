@@ -1,3 +1,11 @@
+## 2026-12-14 战斗单位头像 100% 补齐、32 格战斗特效重绘与 100 枚技能古铜圆徽
+
+基于 `codex/sync-20260905-stable`（`c54e048c` / 线上 Build `27375730`）执行的全工程美术盘点，集中补齐玩家在实战 HUD 与战场画面中最直接感知的三类短板：
+1. **11 枚缺失战斗单位头像（非建筑战斗单位覆盖率 `153/164 → 164/164 = 100.0%`）**：在 `assets/characters/unit_portraits_20261214/` 新增 `liang_gong`、`liang_ma`、`lou_luo`、`jun_han`、`guan_musket`、`guan_bomber`、`camel_rider`、`war_elephant`、`siege_cata`、`siege_ram`、`dragon_summon`（统一 `512×512` RGB 北宋工笔暖赭羊皮纸半身像，共约 5.3 MiB），通过 `scripts/art_db.gd` `STANDALONE_PORTRAITS` 接入。
+2. **32 格战斗特效图集重绘（`256×256 → 1024×1024` RGBA）**：重绘 `assets/fx_ability_projectiles.png`（16 格弹道）与 `assets/fx_ability_impacts.png`（16 格命中爆裂），采用统一宋代暗墨描边工笔色彩与无白边透空抠像；暗底预览与真实 Vulkan 战场同屏 12 组特效均零白边、缩放比例正常。
+3. **100 枚专属技能古铜圆徽 + 16 项经典别名（`ART_ICON_PATHS` `40 → 156`）**：提取 `liu_tang_q.png` 原版古铜云纹圆框合成 `256×256` RGBA 图标于 `assets/ui/skills_v2/`，补齐鲁智深、吴用、白胜、阮氏水军、武松孟州徒手 4 招、戴宗、张顺、燕顺、张横、石秀（含 `shi_xiu_path`）、扈三娘、孙立、徐宁、汤隆、卢俊义、柴进、乐和、时迁、晁盖（`chao_rally`）、关胜、秦明、杨志、呼延灼、张清及官军主将/栾廷玉（`guan_barrage`/`guan_charge`/`guan_valor`/`guan_rally`/`luan_smash`/`guan_fury`）。全部 8 幕战役可操控英雄技能图标覆盖率达 100%。
+4. **验收与范围边界**：Godot 4.6.3 `--headless --import` 生成全部 `.png.import`；运行时无头校验 `164/164` 头像、`156/156` 技能图、`32/32` 特效格全绿通过；`build_steam_candidate.py --audit-inventory` 0 `.gdignore` 泄露（`staged_runtime_files=6389`）；`combat_controls_regression_qa.gd` 95/95 通过；真实 Vulkan 1.4 `1280×720` 抓取 5 张实机 HUD/头像/特效截图全部直审通过。本轮未改动战斗数值/存档结构，未冻结新 Steam 包、未合 `main`、未上传 Steam。
+
 ## 2026-10-06 获救造型与当前八关直接证据
 
 当前七人为时迁、石秀、秦明、杨林、黄信、王英、邓飞，选用135张原生源/140姿态。新原Battle946项、16截图、4904冻结输入零漂移，实际八关325原演员开场及祝家庄七人解救/撤回通过。原生命值依次330/230/180/420/600/560/520保留，获救速度82、攻击0、非英雄/非战斗/槽0；此前110仅为脱离Battle的候选夹具。身体四向原生取图与标准所属头像一致，缺失武装动作不借普通英雄，角色姿态分别处理。证据qa/zhu_wounded_20261005/original_rescued_seven_production_route_v4.json及对应visual_review。

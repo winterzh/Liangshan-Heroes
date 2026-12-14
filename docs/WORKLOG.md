@@ -1,5 +1,13 @@
 # 开发日志
 
+## 2026-12-14 全量美术补全（头像 100% / 32 格战斗特效 / 100 枚技能古铜圆徽）
+
+- **战斗单位头像补齐至 100%（`164/164`）**：补全 `liang_gong`、`liang_ma`、`lou_luo`、`jun_han`、`guan_musket`、`guan_bomber`、`camel_rider`、`war_elephant`、`siege_cata`、`siege_ram`、`dragon_summon` 共 11 枚北宋工笔暖赭羊皮纸半身像（`512×512` RGB，存放于 `assets/characters/unit_portraits_20261214/`，经 `STANDALONE_PORTRAITS` 接入 `scripts/art_db.gd`），非建筑战斗单位头像缺失数由 11 降至 0（23 项纯建筑/资源节点沿用 `building_texture` 路线）。
+- **战斗弹道与命中特效重绘（`32/32`）**：将 `assets/fx_ability_projectiles.png`（原 4 KB）与 `assets/fx_ability_impacts.png`（原 7 KB）升级为 `1024×1024` RGBA 4×4 宋代工笔水墨手绘图集（单格 `256×256`，边缘去白晕与环状中心透空经暗底实检零白边），无缝对接 `AbilityProjectileFx` 与 `AbilityImpactFx`。
+- **全战役与核心名将技能古铜圆徽补全（`+100` 专属图 + `16` 经典别名，`ART_ICON_PATHS` 40 → 156）**：基于 `liu_tang_q.png` 提取统一宋代古铜云纹圆框，新增 100 枚 `256×256` RGBA 专属技能图标（`assets/ui/skills_v2/*_v2.png`），覆盖全部 8 幕战役可操控英雄（鲁智深、吴用、白胜、阮氏水军、武松孟州徒手 4 招、戴宗、张顺、燕顺、张横、石秀含白杨指路、扈三娘、孙立、徐宁、汤隆、卢俊义、柴进、乐和、时迁、晁盖替天聚义）及经典 30 波/聚义厅核心名将与官军主将（关胜、秦明、杨志、呼延灼、张清、栾廷玉及官军将领技能）。
+- **导入与实机验收**：Godot 4.6.3 `--headless --import` 生成全部 11 + 100 + 2 份 `.png.import`；无头运行时校验 `COMBAT_PORTRAITS=164/164`、`ART_ICON_PATHS=156/156`、`VFX=32/32` 全绿通过；`combat_controls_regression_qa.gd` 95/95 通过；`build_steam_candidate.py --audit-inventory` 0 `.gdignore` 泄露（`staged_runtime_files=6389`），存档白名单、音频溯源与 7 语 `6480/6480` 全部通过；真实 Vulkan 1.4（RTX 4060 / `1280×720`）实机抓取 5 张覆盖野猪林、快活林孟州徒手、卢俊义、全 11 枚新头像编队栏与关胜战地 12 组新特效截图并全部目检通过。仅同步开发分支 `codex/sync-20260905-stable`，未合并 `main`、未上传 Steam（线上仍为 Build `27375730`）。
+- **玩家体感检验**：在全部 8 幕战役与经典/遭遇战中框选任意战斗单位或切换英雄时，底部 HUD 头像栏已彻底消除空白/缺图占位，所有战役可操控英雄的技能栏均呈现统一古铜云纹圆徽，战斗弹道与命中爆裂呈现清晰的工笔水墨轮廓且在暗草/土地上无白边杂 halo。
+
 ## 2026-12-14 Steam Windows 更新
 
 正式分支已由 27310426 切换至 [27375730](STEAM_UPDATE_20261214.md)。七个文件逐项核对，只有 PCK 变化。全新下载后离线启动 900 帧通过，本机 Steam 更新后两次启动均正常退出，第二次核实主菜单。[四语补丁说明](https://store.steampowered.com/news/app/5088120/view/737064457493022334)已关联新 Build，公开标题、摘要和正文逐项回读一致。未合并 main。真人试玩仍暂缓。

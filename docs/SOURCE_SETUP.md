@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-14 全量美术补全资产复验
+
+本批在 `codex/sync-20260905-stable` 新增 `assets/characters/unit_portraits_20261214/`（11 枚 `512×512` 头像）、`assets/ui/skills_v2/`（+100 枚 `256×256` RGBA 技能圆徽）并升级 `assets/fx_ability_projectiles.png` / `assets/fx_ability_impacts.png`（`1024×1024` RGBA 4×4）。所有 `.png.import` 均已由 Godot 4.6.3 `--headless --import` 生成并随仓提交，拉取源码后直接运行 `python tools/build_steam_candidate.py --audit-inventory` 与 Godot 4.6.3 即可验证零缺失加载（线上 Steam Build 仍保持 `27375730`，未重新出包上传）。
+
 ## 2026-12-14 Steam 正式版 27375730
 
 Windows 发布源码为 [bcfb0513](https://github.com/winterzh/Liangshan-Heroes/commit/bcfb0513ac911aaf3cd402fe316a345b8dab1e77)。下方实战计时中的同一冻结成品已上传。使用原 ZIP 内七个文件，保留两份许可文本。[发布收据](../qa/steam_release_20261214/release_27375730.json)含文件哈希、存档内容标识和 Windows 拆包标识。后续内容变更前，用本次正式版的真实测试档复核战役和经典驻守兼容性。
