@@ -1,8 +1,12 @@
 # 源码设置与换机（2026-10-30）
 
-## 2026-12-14 Windows 八幕候选
+## 2026-12-14 Windows 性能候选
 
-当前核验目录为 `.godot/steam_candidates/20261213_211652_d6cb60cf/windows`，PCK 的 SHA-256 为 `36a464a00d29b988a3ebd97d9819081c0e7a5a8c308a10a98c63e635ea509bb2`。仅本机生成，未随源码上传。测试运行独立桌面和隔离档，未调用真实 Steam。生产文件以 a238d248 为准。最终提交仅调整试炼验收等待和整理报告。
+当前候选目录为 `.godot/steam_candidates/20261214_064435_066165db/windows`，PCK 的 SHA-256 为 `c166c0415b961643f92ee76d3dc2305263b5fa5ce31e49a9e62dea194c369863`。正常运行沿用原显示配置。Windows Steam 私有构建新增 18 张 BC7 战斗图，保持原多级纹理和逻辑尺寸，八张可跨局复用。主工程直接运行无法覆盖成品压缩和复用路径。用 `tools/run_windows_atlas_comparison.py` 对比两份 Windows Split 包，环境、参数和验收条件见[性能复测](WINDOWS_PERFORMANCE_20261214.md)。
+
+## 2026-12-14 Windows 八幕候选（性能修复前）
+
+当时核验目录为 `.godot/steam_candidates/20261213_211652_d6cb60cf/windows`，PCK 的 SHA-256 为 `36a464a00d29b988a3ebd97d9819081c0e7a5a8c308a10a98c63e635ea509bb2`。仅本机生成，未随源码上传。测试运行独立桌面和隔离档，未调用真实 Steam。生产文件以 a238d248 为准。最终提交仅调整试炼验收等待和整理报告。
 
 [验收记录](WINDOWS_CAMPAIGN_ACCEPTANCE_20261214.md)中列出测试范围和当时的存放位置。完整界面套件使用 `tools/run_windows_ui_acceptance.py` 配合 `--kind briefing --kind hints --kind hints_expanded --kind transition --kind trial`，各次都指定 `--bundles` 与新的 `--output`。试炼侦报仅观察游戏自然刷新，最多 500 毫秒，再检查坐标与选路。三版旧档使用 `tools/run_windows_save_compatibility.py`。模拟云端另由 `tools/run_campaign_cloud_logic_qa.py` 在禁用 Steam 的隔离环境执行。
 

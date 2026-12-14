@@ -1,5 +1,10 @@
 # 项目目录索引（2026-10-30）
 
+## 2026-12-14 Windows 性能复测
+
+- [性能记录](WINDOWS_PERFORMANCE_20261214.md)与[数据](../qa/campaign_routes_20261213/performance.json)区分标准长测、原生显示设置和压力对照。
+- [图集比对脚本](../tools/run_windows_atlas_comparison.py)和[隔离探针](../tools/windows_atlas_residency_probe.gd)核对实际动作与纹理、提前退场及跨局复用。
+
 ## 2026-12-14 Windows 验收索引
 
 - [八幕测试说明](WINDOWS_CAMPAIGN_ACCEPTANCE_20261214.md)包含关卡路线、跨进程续玩、操作时序和多轮长测。

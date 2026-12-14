@@ -74,7 +74,27 @@ WINDOWS_COMBAT_ANIMATIONS = (
     "character_traits_v2_gongsun_sheng_daily_attack",
     "character_traits_v7_wu_song_combat_attack",
     "character_traits_v5_wu_song_gait_walk",
+    # The classic opening prefetch cycles these eight backing textures
+    # between the arena and the AI battle. Preserve each original mip policy.
+    "guan_dao_hurt",
+    "guan_gong_hurt",
+    "siege_cata_walk",
+    "siege_cata_attack",
+    "siege_cata_idle",
+    # These are first seen mid-fight. Skip image decoding on the first draw
+    # without adding more sheets to the persistent opening cache.
+    "siege_cata_death",
+    "guan_zhanzi_idle",
+    "guan_zhanzi_walk",
+    "guan_zhanzi_attack",
+    "guan_zhanzi_hurt",
+    "guan_zhanzi_death",
 )
+
+WINDOWS_SINGLE_LEVEL_ATLASES = frozenset({
+    "assets/characters/art_full_20260916/guan_dao_hurt_direction4.png.import",
+    "assets/characters/art_full_20260916/guan_gong_hurt_direction4.png.import",
+})
 
 
 def sha(path):
@@ -473,8 +493,14 @@ def windows_combat_texture_descriptors(project):
 
 
 def prepare_windows_combat_textures(project):
-    prepared = _prepare_windows_texture_imports(
-        project, windows_combat_texture_descriptors(project), b"compress/mode", b"0", b"2", b"true")
+    descriptors = windows_combat_texture_descriptors(project)
+    if not WINDOWS_SINGLE_LEVEL_ATLASES.issubset(descriptors):
+        raise RuntimeError("Missing shared directional atlas in Windows combat animations")
+    prepared = []
+    for single_level, mip_setting in ((False, b"true"), (True, b"false")):
+        group = [path for path in descriptors if (path in WINDOWS_SINGLE_LEVEL_ATLASES) == single_level]
+        prepared.extend(_prepare_windows_texture_imports(
+            project, group, b"compress/mode", b"0", b"2", mip_setting))
     for entry in prepared:
         descriptor = project / entry["descriptor"]
         data = descriptor.read_bytes()
@@ -502,8 +528,17 @@ def windows_combat_texture_receipt(project, prepared):
         storage, mipmaps, pixel_format = (struct.unpack_from("<I", header, offset)[0]
                                           for offset in (36, 44, 48))
         # GST2 stores logical dimensions ahead of the block-padded GPU image.
-        if (width, height) != struct.unpack_from(">II", png, 16) or storage != 0 or pixel_format != 22 or mipmaps == 0:
-            raise RuntimeError("Expected a mipmapped BC7 texture at its original logical size: " + entry["descriptor"])
+        needs_mips = entry["descriptor"] not in WINDOWS_SINGLE_LEVEL_ATLASES
+        expected = struct.unpack_from(">II", png, 16)
+        # Five existing portrait sheets use a 768 px import cap. Preserve the
+        # authored atlas coordinates at 512 x 768, including the supplement.
+        if entry["descriptor"].startswith("assets/characters/guan_zhanzi_direction4_20260915/") and expected == (1024, 1536):
+            if not re.search(rb"(?m)^process/size_limit=768\r?$", data):
+                raise RuntimeError("Unexpected import cap: " + entry["descriptor"])
+            expected = (512, 768)
+        if ((width, height) != expected or storage != 0
+                or pixel_format != 22 or bool(mipmaps) != needs_mips):
+            raise RuntimeError("Expected BC7 with original logical size and mip policy: " + entry["descriptor"])
         assets.append({**entry, "import_descriptor_sha256": hashlib.sha256(data).hexdigest(),
                        "format": "BC7_RGBA", "width": width, "height": height, "mipmaps": mipmaps,
                        "bytes": cache.stat().st_size, "sha256": sha(cache)})

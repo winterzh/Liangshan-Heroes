@@ -1063,6 +1063,21 @@ var _classic_prepared_frames: Dictionary[String, Dictionary] = {}
 var _classic_texture_users: Dictionary[Texture2D, int] = {}
 var _classic_prepared_bytes := 0
 
+# Only the packed Windows BC7 imports are eligible for cross-battle reuse.
+# Two 2508² base-only sheets and six 1254² mip chains total <25 MiB.
+# Keep the backing pixels in the shared opening cache, never the battle's
+# SpriteFrames, queue, owner, or direction-specific AtlasTexture objects.
+const CLASSIC_SHARED_SHEETS := {
+	"res://assets/characters/art_full_20260916/guan_dao_hurt_direction4.png": 2508,
+	"res://assets/characters/art_full_20260916/guan_gong_hurt_direction4.png": 2508,
+	"res://assets/characters/siege_cata_direction4_20261004/idle.png": 1254,
+	"res://assets/characters/siege_cata_direction4_20261004/raise.png": 1254,
+	"res://assets/characters/siege_cata_direction4_20261004/recover.png": 1254,
+	"res://assets/characters/siege_cata_direction4_20261004/release.png": 1254,
+	"res://assets/characters/siege_cata_direction4_20261004/walk_a.png": 1254,
+	"res://assets/characters/siege_cata_direction4_20261004/walk_b_v2.png": 1254,
+}
+
 
 func ability_icon_path(ability_id: String) -> String:
 	return String(ART_ICON_PATHS.get(ability_id, ""))
@@ -1366,9 +1381,21 @@ func _stage_classic_prefetch_frames(path: String, frames: Array) -> void:
 	if _classic_prepared_bytes + added_bytes > CLASSIC_PREFETCH_TEXTURE_BUDGET:
 		return
 	for texture: Texture2D in textures:
+		if _packed_unit_art and not _classic_texture_users.has(texture):
+			_share_classic_sheet(texture)
 		_classic_texture_users[texture] = int(_classic_texture_users.get(texture, 0)) + 1
 	_classic_prepared_frames[path] = {"frames": frames, "textures": textures.keys()}
 	_classic_prepared_bytes += added_bytes
+
+
+func _share_classic_sheet(texture: Texture2D) -> void:
+	var path := texture.resource_path
+	var side: int = CLASSIC_SHARED_SHEETS.get(path, 0)
+	if side == 0 or _prefetched_opening_textures.has(path):
+		return
+	if texture is CompressedTexture2D and texture.get_load_path().ends_with(".bptc.ctex") \
+			and texture.get_width() == side and texture.get_height() == side:
+		cache_prepared_opening_texture(path, texture)
 
 
 func _classic_texture_bytes(texture: Texture2D) -> int:
