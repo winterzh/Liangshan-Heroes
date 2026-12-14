@@ -40,13 +40,13 @@ func click(button: Button, label: String) -> bool:
 	var point := button.get_global_rect().get_center()
 	var m := InputEventMouseMotion.new(); m.position = point; m.global_position = point
 	if capture_start>0 and label==timing.step:_trace_prefs(label,true)
-	if kind=="wide": get_viewport().push_input(m,true)
+	if kind=="wide" or kind.ends_with("_hd"): get_viewport().push_input(m,true)
 	else:
 		Input.parse_input_event(m); Input.flush_buffered_events()
 	for down in [true, false]:
 		var e := InputEventMouseButton.new(); e.position = point; e.global_position = point
 		e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down
-		if kind=="wide": get_viewport().push_input(e,true)
+		if kind=="wide" or kind.ends_with("_hd"): get_viewport().push_input(e,true)
 		else:
 			Input.parse_input_event(e); Input.flush_buffered_events()
 	if capture_start>0 and label==timing.step:_trace_prefs(label,false)
@@ -106,7 +106,9 @@ func _run() -> void:
 	if not expect("startup ready", await until(func(): return ContinueFlow.can_launch(), startup_ms)): finish(); return
 	var menu := MENU.instantiate(); get_tree().root.add_child(menu); get_tree().current_scene = menu
 	await frames()
-	if kind=="modes":await _measure_mode_changes(menu)
+	if kind.begins_with("play_"):
+		await _measure_play(menu, OS.get_environment("LSH_ACCEPT_LEVEL"), int(kind.get_slice("_", 1)), kind.ends_with("_hd"))
+	elif kind=="modes":await _measure_mode_changes(menu)
 	elif kind in ["timed","wide","cancel"]: await measure_sortie(menu,OS.get_environment("LSH_ACCEPT_LEVEL"))
 	elif kind=="endings": await ending_matrix(menu)
 	elif kind == "retry_support": await retry_support(menu)
@@ -890,11 +892,11 @@ func _measure_begin(name:String,old_id:int) -> void:
 	capture_previous=capture_start
 
 
-func _time_command(b:Node) -> bool:
+func _time_command(b:Node, classic := false) -> bool:
 	var chosen
 	var dest:=Vector2.ZERO
 	for u in b.units:
-		if u.faction!=0 or not u.is_hero or u.hp<=0 or u.garrisoned or u.is_building or u.is_captive or u.is_noncombat or u.story_outcome!="":continue
+		if u.faction!=0 or (u.key!="liang_dao" if classic else not u.is_hero) or u.hp<=0 or u.garrisoned or u.is_building or u.is_captive or u.is_noncombat or u.story_outcome!="":continue
 		if b._unit_at(b.to_screen(u.position))!=u:continue
 		var cell:Vector2i=b.map.world_to_cell(u.position)
 		for offset in [Vector2i(2,0),Vector2i(-2,0),Vector2i(0,2),Vector2i(0,-2),Vector2i(1,1),Vector2i(-1,-1)]:
@@ -908,7 +910,7 @@ func _time_command(b:Node) -> bool:
 			dest=point
 			break
 		if chosen!=null:break
-	if not expect("visible hero with a clear destination",chosen!=null):return false
+	if not expect("visible soldier with a clear destination" if classic else "visible hero with a clear destination",chosen!=null):return false
 	var pos:Vector2=chosen.position
 	var order:int=chosen._order_serial
 	timing.hero=chosen.key
@@ -1010,8 +1012,21 @@ func measure_sortie(menu: Node,level:String) -> void:
 			await _check_hotkeys(b)
 		if step in ["lower","recovered","wide"]:break
 		var before:=Campaign.records.duplicate(true)
+		# Measure defeat-to-result separately, before clicking retry.
+		_play_times_us.clear()
+		_play_start = Time.get_ticks_usec()
+		RenderingServer.frame_post_draw.connect(_play_drawn)
 		b.lose("战斗失败")
-		if not expect("defeat settled",await until(func():return b.hud._end_root.visible,60000)):return
+		var settled := await until(func():return b.hud._end_root.visible,60000)
+		await RenderingServer.frame_post_draw
+		RenderingServer.frame_post_draw.disconnect(_play_drawn)
+		if not expect("defeat settled",settled):return
+		var last := 0
+		var peak := 0
+		for stamp in _play_times_us:
+			peak = maxi(peak, stamp - last)
+			last = stamp
+		report.entry_samples.back()["defeat"] = {"ms": last * 0.001, "frames": _play_times_us.size(), "max_ms": peak * 0.001}
 		expect("no grant",Campaign.records==before)
 		await frames(6)
 		var row:Control=b.hud._end_root.find_child("EndActions",true,false)
@@ -1059,3 +1074,115 @@ func _measure_mode_changes(menu:Node) -> void:
 		await key(KEY_ESCAPE)
 		expect(label+" close",not is_instance_valid(menu.find_child(old_screen,true,false)))
 		expect(label+" restore focus",get_viewport().gui_get_focus_owner()==action)
+
+# Wall-clock, post-draw intervals in a real fight. Include selection, movement
+# orders and camera input. Loading, retries and menu transitions are timed by
+# measure_sortie / _measure_mode_changes, never mixed into this frame series.
+var _play_times_us := PackedInt64Array()
+var _play_start := 0
+
+func _play_drawn() -> void:
+	_play_times_us.append(Time.get_ticks_usec() - _play_start)
+
+func _pan_key(code: Key, pressed: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func _measure_play(menu: Node, level: String, duration: int, full_hd: bool) -> void:
+	report.pid = OS.get_process_id()
+	report.level = level
+	report.seconds = duration
+	if not expect("play duration", duration >= 5 and duration <= 180): return
+	# The common test launcher passes --max-fps 90. Restore the project default.
+	Engine.max_fps = 0
+	Settings.game_speed = 1.0
+	Campaign.campaign_difficulty = "normal"
+	var pixels := Vector2i(1920, 1080) if full_hd else Vector2i(1280, 720)
+	if full_hd:
+		DisplayServer.window_set_size(pixels)
+		await frames(8)
+		if not expect("physical Full HD viewport", get_viewport().get_texture().get_image().get_size() == pixels): return
+	report.window = [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y]
+	if not expect("requested resolution", DisplayServer.window_get_size() == pixels): return
+	if level == "classic":
+		Campaign.defense_waves = 30
+		Campaign.defense_random = false
+		Campaign.ai_friendly = false
+		Campaign.scale_on = false
+		menu._show_defense()
+		await frames()
+		var classic: Button
+		for child in menu.find_children("*", "Button", true, false):
+			if child.is_visible_in_tree() and child.text.contains("30 关 · 经典"):
+				classic = child
+				break
+		if not await click(classic, "classic"): return
+	else:
+		menu._show_story()
+		await frames()
+		menu._open_campaign_briefing(Campaign.index_for_id(level))
+		await frames(6)
+		if not await click(menu.find_child("BriefingLaunch", true, false) as Button, "sortie"): return
+	var b := await _next_fight(-1)
+	if b == null: return
+	var expected := "skirmish" if level == "classic" else level
+	if not expect("requested battle", b.level.id() == expected, b.level.id()): return
+	report.vsync = DisplayServer.window_get_vsync_mode()
+	report.refresh_hz = DisplayServer.screen_get_refresh_rate()
+	report.max_fps = Engine.max_fps
+	expect("default display configuration", report.vsync == DisplayServer.VSYNC_ENABLED and Engine.max_fps == 0)
+	expect("normal speed", Engine.time_scale == 1.0 and Engine.physics_ticks_per_second == 60)
+	await RenderingServer.frame_post_draw
+	var start_center: Vector2 = b.camera.view_center()
+	var pan_distance := 0.0
+	var first_tick: int = b._ai_tick_frame
+	_play_start = Time.get_ticks_usec()
+	RenderingServer.frame_post_draw.connect(_play_drawn)
+	timing = {}
+	var ordered := await _time_command(b, level == "classic")
+	var held: Key = KEY_NONE
+	var active := true
+	var snapshots := []
+	var next_second := 0
+	var rescue_order := false
+	while ordered and (_play_times_us.is_empty() or _play_times_us[-1] < duration * 1000000):
+		if not is_instance_valid(b) or b.phase != b.Phase.FIGHT or get_tree().paused or Engine.time_scale != 1.0:
+			active = false
+			break
+		var elapsed := Time.get_ticks_usec() - _play_start
+		# A stationary party loses the forest mission to its countdown.
+		# Route the already selected actor through ordinary pathfinding.
+		if level == "level6" and not rescue_order and elapsed >= 7000000:
+			b.level.lu.order_move(b.map.cell_to_world(b.level.PINE))
+			rescue_order = true
+		# Pan away and back using actual input. Never teleport the camera or units.
+		var part := elapsed % 6000000
+		var key_now := KEY_RIGHT if part >= 1000000 and part < 1650000 else (KEY_LEFT if part >= 3000000 and part < 3650000 else KEY_NONE)
+		if key_now != held:
+			if held != KEY_NONE: _pan_key(held, false)
+			if key_now != KEY_NONE: _pan_key(key_now, true)
+			held = key_now
+		pan_distance = maxf(pan_distance, start_center.distance_to(b.camera.view_center()))
+		if elapsed >= next_second:
+			var attacking := 0
+			for u in b.units:
+				if is_instance_valid(u) and u.hp > 0.0 and u._lunge > 0.0: attacking += 1
+			snapshots.append([elapsed, b._mob_count, attacking])
+			next_second += 1000000
+		await RenderingServer.frame_post_draw
+	RenderingServer.frame_post_draw.disconnect(_play_drawn)
+	if held != KEY_NONE: _pan_key(held, false)
+	report.draw_us = _play_times_us
+	report.snapshots = snapshots
+	report.hero = timing.get("hero", "")
+	report.max_pan_px = pan_distance
+	expect("fight at 1x throughout", active and ordered and is_instance_valid(b) and b.phase == b.Phase.FIGHT)
+	expect("full sample", not _play_times_us.is_empty() and _play_times_us[-1] >= duration * 1000000)
+	expect("camera responds", pan_distance > 5.0)
+	if is_instance_valid(b):
+		report.ticks = b._ai_tick_frame - first_tick
+		expect("simulation advancing", report.ticks >= duration * 59)
+		expect("no RNG issue", b.gameplay_rng_fault().is_empty())

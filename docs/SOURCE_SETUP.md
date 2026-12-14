@@ -1,8 +1,12 @@
 # 源码设置与换机（2026-10-30）
 
-## 2026-12-14 Windows 单位绘制候选
+## 2026-12-14 Windows 实战计时
 
-本机成品目录为 `.godot/steam_candidates/20261214_105154_304bda44/windows`，PCK 的 SHA-256 为 `93c8ed2b9ed97eed7214cfcdf459abfdc710865ca251f07f29dad91ade3e67b7`。正常启动方式与画质设置不变。构建时可给 `tools/build_steam_candidate.py` 增加 `--wait-for-engine 秒数`，默认不等待。两包画面对照及旧版重建限制见[密集交战复测](WINDOWS_UNIT_PERFORMANCE_20261214.md)。
+本地成品 `.godot/steam_candidates/20261214_155343_28bc7363/windows`，PCK SHA-256 为 `91bd530236510032f2977b5eff5091b98e22ad92a99de2db70b23e0ba937963e`。启动、显示与操作设置不变。用 `tools/run_windows_campaign_entries.py --play-seconds 20` 配合成品清单和新目录检查八幕及经典驻守，完整命令、返回码和限制见[实战记录](WINDOWS_PLAY_60_20261214.md)。
+
+## 2026-12-14 Windows 单位绘制候选（上一版）
+
+历史成品目录为 `.godot/steam_candidates/20261214_105154_304bda44/windows`，PCK 的 SHA-256 为 `93c8ed2b9ed97eed7214cfcdf459abfdc710865ca251f07f29dad91ade3e67b7`。正常启动方式与画质设置不变。构建时可给 `tools/build_steam_candidate.py` 增加 `--wait-for-engine 秒数`，默认不等待。两包画面对照及旧版重建限制见[密集交战复测](WINDOWS_UNIT_PERFORMANCE_20261214.md)。
 
 ## 2026-12-14 Windows 图集候选（上版）
 

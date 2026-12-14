@@ -1888,3 +1888,10 @@ qa/campaign_routes_20261213/performance.json text eol=lf
 tools/windows_unit_render_probe.gd text eol=lf
 tools/run_windows_unit_render_compare.py text eol=lf
 qa/campaign_routes_20261213/unit_performance.json text eol=lf
+
+# Keep the imported map script's existing mixed line endings and the timing probes reproducible.
+scripts/game_map.gd -text whitespace=cr-at-eol
+tools/run_windows_campaign_entries.py text eol=lf
+tools/windows_ui_acceptance_probe.gd text eol=lf
+tools/windows_projection_qa.gd text eol=lf
+qa/campaign_routes_20261213/play_60.json text eol=lf

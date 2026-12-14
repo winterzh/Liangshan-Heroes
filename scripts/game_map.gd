@@ -97,6 +97,9 @@ func height_at(p: Vector2) -> float:
 
 
 func ground_basis(p: Vector2) -> Transform2D:
+	const Height := preload("res://scripts/liangshan_height.gd")
+	if height_field == null or (height_field is Height and height_field.level_ground(p)):
+		return Transform2D.IDENTITY
 	# 地面阴影沿当前位置坡面倾斜；不改变人物自身的直立绘制。
 	var dx := (height_at(p + Vector2(8, 0)) - height_at(p - Vector2(8, 0))) / 16.0
 	var dy := (height_at(p + Vector2(0, 8)) - height_at(p - Vector2(0, 8))) / 16.0

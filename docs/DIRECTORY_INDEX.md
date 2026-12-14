@@ -1,5 +1,10 @@
 # 项目目录索引（2026-10-30）
 
+## 2026-12-14 Windows 实战帧率
+
+- [开局实测与结算](WINDOWS_PLAY_60_20261214.md)及[逐场数据](../qa/campaign_routes_20261213/play_60.json)记录滚动帧数、超时帧和负载差异。
+- [运行入口](../tools/run_windows_campaign_entries.py)、[交互采样](../tools/windows_ui_acceptance_probe.gd)、[投影对照](../tools/windows_projection_qa.gd)和[网格检查](../tools/grid_build_qa.gd)。
+
 ## 2026-12-14 Windows 单位绘制与交战
 
 - [性能复测](WINDOWS_UNIT_PERFORMANCE_20261214.md)及[脱敏数据](../qa/campaign_routes_20261213/unit_performance.json)记录密集交战、六场景长测、八幕出征和旧档检查。

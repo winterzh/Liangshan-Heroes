@@ -1116,6 +1116,29 @@ func request_campaign_opening_frames(level_id: String) -> Dictionary[String, Str
 	for variant in variants:
 		var path := CampaignArt.native_body_path(variant, "idle", "se")
 		paths[path] = "native_body|" + path
+	# These first movement orders otherwise decode several full sheets at
+	# once in Unit._draw. Let the normal lookup select and annotate frames.
+	var leader: String = {"level1":"chao_gai", "level2":"chao_gai", "level3":"song_jiang",
+			"level4":"song_jiang", "level5":"song_jiang", "level8":"wu_yong"}.get(level_id, "")
+	if not leader.is_empty() and _packed_unit_art:
+		for direction: String in CampaignArt.DIRECTIONS:
+			var path: String
+			if level_id == "level1":
+				path = CampaignArt.native_body_path("hn_chao_gai", "walk", direction)
+				if _anim_cache.has("native_body|" + path): continue
+			else:
+				if _anim_cache.has("unit|%s|walk|%s" % [leader, direction]): continue
+				var png := _generic_directional_path(leader, "walk", direction)
+				path = png if ResourceLoader.exists(png) else png.get_basename() + ".tres"
+			paths[path] = "entry_action"
+	if level_id == "level8" and _packed_unit_art:
+		# The first exchange at the gate shares one large hurt atlas across
+		# four directions. Decode it alongside the opening assets, not on hit.
+		for direction: String in CampaignArt.DIRECTIONS:
+			if not _anim_cache.has("unit|guan_dao|hurt|%s" % direction):
+				paths["res://assets/anim/guan_dao_hurt_%s.tres" % direction] = "entry_action"
+		for action in ["liang_gong_attack", "liang_dao_attack", "guan_dao_attack_sw", "guan_dao_death_sw"]:
+			paths["res://assets/anim/%s.png" % action] = "entry_action"
 	var requests: Dictionary[String, String] = {}
 	for path in paths:
 		if path.is_empty() or _anim_cache.has(paths[path]) or not ResourceLoader.exists(path):
@@ -1123,6 +1146,13 @@ func request_campaign_opening_frames(level_id: String) -> Dictionary[String, Str
 		if ResourceLoader.load_threaded_request(path) == OK:
 			requests[path] = paths[path]
 	return requests
+
+
+# Pin the ResourceLoader entries only for this battle. Unused directions
+# leave with it, while frames actually drawn follow the ordinary Art caches.
+func retain_entry_actions(battle: Node, actions: Array[Resource]) -> void:
+	if not actions.is_empty():
+		battle.tree_exiting.connect(func(): actions.clear(), CONNECT_ONE_SHOT)
 
 
 func cache_prepared_opening_frames(cache_key: String, resource: Resource) -> void:

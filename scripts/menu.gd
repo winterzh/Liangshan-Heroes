@@ -128,7 +128,7 @@ func _launch(campaign_level_id := "") -> void:
 		if not _battle_launch_active(attempt):
 			return
 		_request_battle_environment(campaign_level_id)
-		if campaign_level_id in ["level1", "level3", "level5"]:
+		if campaign_level_id in ["level1", "level2", "level3", "level4", "level5", "level8"]:
 			_entry_opening_frame_requests = Art.request_campaign_opening_frames(campaign_level_id)
 			if campaign_level_id == "level1":
 				_entry_opening_portrait_requests = Art.request_huangnigang_opening_portraits()
@@ -358,11 +358,15 @@ func _finish_battle_launch(campaign_level_id: String, attempt: int) -> void:
 					return
 				calibration_frame = Engine.get_process_frames()
 				calibration_us = 0
+	var entry_actions: Array[Resource] = []
 	for path in _entry_opening_frame_requests.keys():
 		var frames := await _wait_for_battle_resource(path, attempt)
 		if not _battle_launch_active(attempt):
 			return
-		Art.cache_prepared_opening_frames(_entry_opening_frame_requests[path], frames)
+		if _entry_opening_frame_requests[path] == "entry_action":
+			if frames != null: entry_actions.append(frames)
+		else:
+			Art.cache_prepared_opening_frames(_entry_opening_frame_requests[path], frames)
 		_entry_opening_frame_requests.erase(path)
 	for path in _entry_opening_portrait_requests.duplicate():
 		var texture := (await _wait_for_battle_resource(path, attempt)) as Texture2D
@@ -389,7 +393,7 @@ func _finish_battle_launch(campaign_level_id: String, attempt: int) -> void:
 		await RenderingServer.frame_post_draw
 	if not _battle_launch_active(attempt):
 		return
-	_install_battle.call_deferred(identity, environment_textures, prepared_level_id, attempt)
+	_install_battle.call_deferred(identity, environment_textures, prepared_level_id, attempt, entry_actions)
 
 
 func _wait_for_battle_resource(path: String, attempt: int) -> Resource:
@@ -403,7 +407,7 @@ func _wait_for_battle_resource(path: String, attempt: int) -> Resource:
 
 
 func _install_battle(identity: Dictionary, environment_textures: Array[Texture2D],
-		prepared_level_id: String, attempt: int) -> void:
+		prepared_level_id: String, attempt: int, entry_actions: Array[Resource]) -> void:
 	if not _battle_launch_active(attempt):
 		return
 	var changed_installation := String(identity.get("code", "")).begins_with("SPLIT_PACK_")
@@ -412,6 +416,7 @@ func _install_battle(identity: Dictionary, environment_textures: Array[Texture2D
 		if scene != null:
 			var battle := scene.instantiate()
 			battle.prepare_new_gameplay_identity(identity)
+			Art.retain_entry_actions(battle, entry_actions)
 			if not _campaign_orders.is_empty():
 				battle.set_meta(&"campaign_orders", _campaign_orders.duplicate())
 			if not environment_textures.is_empty():

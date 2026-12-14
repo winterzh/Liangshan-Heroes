@@ -19,6 +19,17 @@ var samples := PackedFloat32Array():
 var texture: ImageTexture
 var _flat_cells := PackedByteArray()
 
+# The four central-difference probes are 8 px from the anchor, less
+# than one cell. Adjacent flat cells share corners and hence elevation.
+func level_ground(p: Vector2) -> bool:
+	if _flat_cells.is_empty(): return false
+	var c := p / CELL
+	if c.x < 1.0 or c.y < 1.0 or c.x >= width - 2 or c.y >= height - 2:
+		return false
+	var i := int(c.y) * width + int(c.x)
+	return _flat_cells[i] != 0 and _flat_cells[i-1] != 0 and _flat_cells[i+1] != 0 \
+			and _flat_cells[i-width] != 0 and _flat_cells[i+width] != 0
+
 func build(w: int, h: int, terrain: PackedInt32Array) -> void:
 	width = w + 1
 	height = h + 1

@@ -5,6 +5,14 @@ var old_script: GDScript
 var unit_states_compared := 0
 var query_results_compared := 0
 
+# The frozen scan predates saved entity IDs and camera clamping. Preserve
+# its independent bucket/projection logic but compare the current key space
+# and the actual viewport, including while the camera hits map boundaries.
+func _reference_source() -> String:
+	var source := FileAccess.get_file_as_string(REFERENCE)
+	return source.replace("ft.get_instance_id()", "ft.entity_id").replace("camera.position - half", "camera.view_center() - half")
+
+
 func _copy_context(b, target) -> void:
 	target.map=b.map;target.camera=b.camera;target.units=b.units
 	target.ai_friendly=b.ai_friendly;target._lite_fx=b._lite_fx
@@ -80,13 +88,23 @@ func _projection_counts(b) -> void:
 	for reference in [true,false]:
 		var script:=GDScript.new()
 		script.source_code='extends "res://scripts/battle.gd"\nvar projections := 0\nfunc _ready() -> void: pass\nfunc to_screen(p: Vector2) -> Vector2:\n\tprojections+=1\n\treturn super(p)\n'
-		if reference:script.source_code+=FileAccess.get_file_as_string(REFERENCE)
+		if reference:script.source_code+=_reference_source()
 		check(script.reload()==OK,"projection counter compiles reference="+str(reference))
 		var probe=script.new();probe.process_mode=Node.PROCESS_MODE_DISABLED;root.add_child(probe)
 		_copy_context(b,probe);probe._grid_build();probe.projections=0;probe._grid_build()
 		counts.append(probe.projections);states.append(_state(probe));probe.free()
 	check(states[0]==states[1] and counts[1]<counts[0],"same full rebuild output with fewer actual map projections")
 	report["projection_counts"]={"before":counts[0],"after":counts[1],"units":b.units.size(),"scope":"Separate instrumented call after visibility stabilizes; no timing from counters."}
+
+func _replace_roster(b) -> void:
+	b._perf_bench_setup(200)
+	b._prof_on = false
+	# The synthetic setup frees the original army directly, bypassing the
+	# normal death callbacks. Deselect before those queued frees run.
+	b._set_selection([])
+	await process_frame
+	check(b.selection.is_empty(), "fixture releases previous selection")
+
 
 func _edge_cases(b, old) -> void:
 	var ordinary: Array=b.units.duplicate()
@@ -152,7 +170,7 @@ func _defense() -> void:
 	b.hud._intro_root.hide();b._on_intro_done();b._on_start_battle();b.process_mode=Node.PROCESS_MODE_DISABLED
 	var old=old_script.new();old.process_mode=Node.PROCESS_MODE_DISABLED;root.add_child(old)
 	_compare(b,old,"real defense deployment");_benchmark(b,old,"defense deployment")
-	b._perf_bench_setup(200);b._prof_on=false;await process_frame
+	await _replace_roster(b)
 	_compare(b,old,"real defense 200 enemy fixture");_benchmark(b,old,"defense 200 enemy fixture")
 	for u in b.units:u.fog_visible=true
 	_compare(b,old,"defense stress with all units revealed");_benchmark(b,old,"defense stress all visible")
@@ -164,14 +182,14 @@ func _run() -> void:
 	output=ProjectSettings.globalize_path("res://.godot/grid_build_qa");DirAccess.make_dir_recursive_absolute(output)
 	var saved:=_save_hash()
 	check(FileAccess.get_sha256(REFERENCE)==REFERENCE_SHA,"frozen complete 877e713 grid rebuild hash matches")
-	old_script=GDScript.new();old_script.source_code='extends "res://scripts/battle.gd"\nfunc _ready() -> void: pass\n'+FileAccess.get_file_as_string(REFERENCE)
-	check(old_script.reload()==OK,"frozen full grid rebuild compiles")
+	old_script=GDScript.new();old_script.source_code='extends "res://scripts/battle.gd"\nfunc _ready() -> void: pass\n'+_reference_source()
+	check(old_script.reload()==OK,"reference grid compiles with current entity and camera contracts")
 	if not failures.is_empty():quit(2);return
 	for id in ["level1","level2","level3","level4","level5","level6","level7","level8"]:
 		var b=await _start(id);b.process_mode=Node.PROCESS_MODE_DISABLED
 		var old=old_script.new();old.process_mode=Node.PROCESS_MODE_DISABLED;root.add_child(old)
 		_compare(b,old,id+" original deployment");_benchmark(b,old,id+" original deployment")
-		b._perf_bench_setup(200);b._prof_on=false;await process_frame
+		await _replace_roster(b)
 		for tick in range(4):
 			for u in b.units:
 				if not u.is_building and not u.is_resource:u.position+=Vector2(7.25,-3.5)
@@ -182,6 +200,7 @@ func _run() -> void:
 		old.free();await _dispose(b,true)
 	await _defense()
 	check(_save_hash()==saved,"player campaign save bytes unchanged")
+	report["reference_adjustments"] = ["focus by entity_id", "actual camera view_center"]
 	report["passed"]=failures.is_empty();report["failures"]=failures
 	report["unit_states_compared"]=unit_states_compared;report["query_results_compared"]=query_results_compared
 	report["scope"]="Complete frozen 877e713 grid function vs production on shared real Units/maps. Ordered membership, focus, visual fields and downstream queries; eight deployments and moving synthetic crowds. Function-only paired timings, not live FPS or chapter playthrough."

@@ -4542,16 +4542,19 @@ func _fog_pass(delta: float) -> void:
 	# 4) 迷雾中的敌人：普通单位仅「明亮」时显示；建筑一旦探明便留在阴影里（记忆迷雾）。
 	#    fog 层绘制在 units 之后、已探索格罩 0.5 黑 → 保留的建筑自然呈半暗阴影轮廓，
 	#    玩家始终知道开过图处官军大营/箭楼/兵营的位置。
-	for u in units:
-		if is_instance_valid(u) and u.faction == Unit.FACTION_GUAN:
+	for candidate in units:
+		if not is_instance_valid(candidate): continue
+		var u: Unit = candidate
+		if u.faction == Unit.FACTION_GUAN:
 			if u.is_building:
 				u.fog_visible = is_explored_world(u.position)
 			else:
 				u.fog_visible = is_visible_world(u.position)
-			var reveal_now: bool = u.fog_visible and not u.garrisoned and u.story_outcome not in ["embarked", "retreated"] and unit_visual_active(u.position)
+			var reveal_now: bool = u.fog_visible and not u.garrisoned and u.story_outcome != "embarked" and u.story_outcome != "retreated" and unit_visual_active(u.position)
 			if reveal_now and not u.visible:
 				u.queue_redraw()   # 屏外/迷雾期间状态可能已结束，重新入画时丢弃旧绘制命令。
-			u.visible = reveal_now
+			if u.visible != reveal_now:
+				u.visible = reveal_now
 
 
 ## 临时照亮一片区域（技能落点等）：把范围内格设为「明亮」并给驻留时长，_fog_pass 会自然延时再退阴影。
@@ -4578,9 +4581,11 @@ func _refresh_sight_mask() -> void:
 	_sight_now.fill(0)
 	var stride := _sight_now.size()
 	var runs := PackedInt64Array()
-	for u in units:
+	for candidate in units:
 		# 资源和驻军不另供视野；驻军建筑自身提供视野。
-		if not is_instance_valid(u) or u.faction != Unit.FACTION_LIANG or u.hp <= 0.0 or u.is_resource or u.garrisoned or u.story_outcome != "":
+		if not is_instance_valid(candidate): continue
+		var u: Unit = candidate
+		if u.faction != Unit.FACTION_LIANG or u.hp <= 0.0 or u.is_resource or u.garrisoned or not u.story_outcome.is_empty():
 			continue
 		var radius := int(u.setup_def.get("sight", 10 if u.is_building else 8))
 		_append_sight_runs(runs, stride, map.world_to_cell(u.position), radius)
@@ -6231,7 +6236,19 @@ func _refresh_deferred_tree_sway() -> void:
 
 
 func unit_visual_active(world_pos: Vector2) -> bool:
-	return not _lite_fx or _unit_draw_rect.has_point(to_screen(world_pos))
+	if not _lite_fx:
+		return true
+	# Projecting onto terrain only moves the point upward, by at most
+	# MAX_HEIGHT. Only the two horizontal edge strips need a height lookup.
+	var flat := GameMap.ISO * world_pos
+	var top := _unit_draw_rect.position.y
+	var bottom := _unit_draw_rect.end.y
+	const RISE := preload("res://scripts/liangshan_height.gd").MAX_HEIGHT
+	if flat.x < _unit_draw_rect.position.x or flat.x >= _unit_draw_rect.end.x or flat.y < top:
+		return false
+	if flat.y - RISE >= top and flat.y < bottom:
+		return true
+	return _unit_draw_rect.has_point(to_screen(world_pos))
 
 
 ## 返回 pos 半径 radius 内(按网格粗筛、含相邻格)的候选单位；调用方自行做精确距离判定。

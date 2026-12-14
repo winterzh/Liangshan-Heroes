@@ -9,6 +9,7 @@ const SaveVersion := preload("res://scripts/run_campaign_save_version.gd")
 const SLOT_ROOT := "user://continue/v1"
 var _campaign: Node
 var _identity: Dictionary = {}
+var _live_check: RefCounted
 var _run_identity: Dictionary = {}
 var _issue := ""
 var _stage := "new"
@@ -243,9 +244,31 @@ func _credited_token(battle: Node) -> Dictionary:
 		return _bad("CAMPAIGN_CREDITED_PROFILE_OWNER_CHANGED")
 	return {"ok":true, "token":steam._local_runs._token}
 
-func _current_identity_ok() -> bool:
+# A fresh read for one upcoming live check only. Never accept a caller's
+# digest or reuse a startup identity. Finish and compare on the main thread
+# at the existing transaction boundary, including the final payload stamp.
+func begin_live_check() -> Error:
+	if _live_check != null: return ERR_BUSY
 	var provider: Resource = ResourceLoader.load("res://scripts/run_content_identity.gd", "Script", ResourceLoader.CACHE_MODE_REUSE)
-	var actual: Dictionary = provider.new().resolve_runtime_identity()
+	_live_check = provider.new()
+	return _live_check.begin_runtime_identity_scan(true)
+
+func live_check_pending() -> bool:
+	return _live_check != null and _live_check.runtime_identity_scan_pending()
+
+func cancel_live_check() -> void:
+	if _live_check != null:
+		_live_check.cancel_runtime_identity_scan()
+		_live_check = null
+
+func _current_identity_ok() -> bool:
+	var actual: Dictionary
+	if _live_check != null:
+		actual = _live_check.finish_runtime_identity_scan()
+		_live_check = null
+	else:
+		var provider: Resource = ResourceLoader.load("res://scripts/run_content_identity.gd", "Script", ResourceLoader.CACHE_MODE_REUSE)
+		actual = provider.new().resolve_runtime_identity()
 	return Intent.Profiles.trusted_identity(actual) and actual == _identity
 
 

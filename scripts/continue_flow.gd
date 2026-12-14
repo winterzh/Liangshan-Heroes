@@ -28,6 +28,7 @@ var _before_paused := false
 var _menu_buttons: Array = []
 var _terminal: Dictionary = {}
 var _campaign_terminal: RefCounted
+var _terminal_scan: RefCounted
 var _campaign_completion: Dictionary = {}
 var _startup_identity: Dictionary = {}
 var _startup_scan: RefCounted
@@ -473,6 +474,7 @@ func _cancel_restore_scan() -> void:
 		_restore_scan = null
 
 func _exit_tree() -> void:
+	_cancel_terminal_check()
 	_cancel_restore_scan()
 	if _startup_scan != null:
 		_startup_scan.cancel_runtime_identity_scan()
@@ -651,6 +653,33 @@ func _settle_defeat() -> void:
 func has_capture_request(battle: Node) -> bool:
 	return phase == Phase.SAVING and is_instance_valid(battle) and _source == battle and is_instance_valid(battle._save_barrier) and battle._save_barrier.input_closed()
 
+func _cancel_terminal_check() -> void:
+	if _terminal_scan != null:
+		_terminal_scan.cancel_runtime_identity_scan()
+		_terminal_scan = null
+	if _campaign_terminal != null:
+		_campaign_terminal.cancel_live_check()
+
+
+# The split Windows pack is over 1 GiB. Stream each full verification on
+# its own worker while the pause overlay remains responsive. Never dispatch
+# scene access, credit, transaction writes or rewards to the worker.
+func _prepare_terminal_check() -> bool:
+	var initial := _campaign_terminal == null
+	if initial: _terminal_scan = ContentIdentity.new()
+	var status: Error = _terminal_scan.begin_runtime_identity_scan(true) if initial else _campaign_terminal.begin_live_check()
+	if status != OK:
+		_terminal_failed(_bad("CAMPAIGN_TERMINAL_SCAN_START"))
+		return false
+	while (_terminal_scan.runtime_identity_scan_pending() if initial else _campaign_terminal.live_check_pending()):
+		await get_tree().process_frame
+	if phase != Phase.SETTLING or _terminal.is_empty() or not is_instance_valid(_source) \
+			or _source != get_tree().current_scene or _source.get_script() != Session.Core.B or not get_tree().paused:
+		_terminal_failed(_bad("LOCAL_TERMINAL_SOURCE_CHANGED"))
+		return false
+	return true
+
+
 func _commit_terminal() -> void:
 	if phase != Phase.SETTLING or _terminal.is_empty(): return
 	if Engine.is_in_physics_frame():
@@ -669,21 +698,28 @@ func _commit_terminal() -> void:
 		if not cancelled.ok: _terminal_failed(cancelled); return
 		_terminal.cancel_save = false
 	var ended: Dictionary
+	var background := campaign_end and OS.get_name() == "Windows" and OS.has_feature(ContentIdentity.SPLIT_PACK_FEATURE)
+	if background:
+		_show("正在确认战役进度，请稍候…")
 	if campaign_end:
 		if Campaign.persistence_busy() and _campaign_terminal == null:
 			var cloud := get_node("/root/SteamCloud")
 			var prior_write: Dictionary = cloud.retry_shared_profile() if cloud.shared_profile_pending() else Campaign.retry_persistence()
 			if not prior_write.ok and Campaign.persistence_busy(): _terminal_failed(prior_write); return
 		if _campaign_terminal == null:
-			var trusted: Dictionary = ContentIdentity.new().resolve_runtime_identity()
+			if background and not await _prepare_terminal_check(): return
+			var trusted: Dictionary = _terminal_scan.finish_runtime_identity_scan() if background else ContentIdentity.new().resolve_runtime_identity()
+			_terminal_scan = null
 			if not trusted.ok: _terminal_failed(trusted); return
 			_campaign_terminal = CampaignCoordinator.new(Campaign, trusted)
+		if background and not await _prepare_terminal_check(): return
 		ended = _campaign_terminal.retry() if _campaign_terminal.started() else _campaign_terminal.begin_live(_source, _terminal.victory)
 	else:
 		ended = {"ok":true} if _source._continue_receipt == null else _source._continue_receipt.terminal(_terminal.victory)
 	if not ended.ok:
 		_terminal_failed(ended); return
 	if campaign_end:
+		if background and not await _prepare_terminal_check(): return
 		var authorized: Dictionary = _campaign_terminal.consume_live_completion(_source)
 		if not authorized.ok: _terminal_failed(authorized); return
 		_campaign_completion = {"battle":weakref(_source), "victory":_terminal.victory, "result":authorized.result.duplicate(true)}
@@ -699,6 +735,7 @@ func _commit_terminal() -> void:
 	operation_finished.emit(last_result)
 
 func _terminal_failed(reason: Dictionary) -> void:
+	_cancel_terminal_check()
 	last_result = reason.duplicate(true)
 	last_result["battle_held"] = true
 	last_result["terminal_pending"] = true
