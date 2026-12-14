@@ -1321,15 +1321,13 @@ func _request_redraw() -> void:
 	if not is_inside_tree() or not Engine.is_in_physics_frame():
 		queue_redraw()
 		return
-	# CanvasItem queues a fresh draw when it becomes visible again.
-	if not is_visible_in_tree():
-		return
-	# Catch-up physics ticks share the process frame counter. The one-shot
-	# connection is consumed after those ticks, before the next counter value.
+	# Multiple effects on this actor can invalidate the same frame. An
+	# already scheduled draw still runs after all the catch-up ticks.
 	var frame := Engine.get_process_frames()
-	if frame != _queued_redraw_frame:
-		_queued_redraw_frame = frame
-		get_tree().process_frame.connect(queue_redraw, CONNECT_ONE_SHOT)
+	if frame == _queued_redraw_frame or not is_visible_in_tree():
+		return
+	_queued_redraw_frame = frame
+	get_tree().process_frame.connect(queue_redraw, CONNECT_ONE_SHOT)
 
 
 func _queue_animated_redraw(interval := 0.08, force := false) -> void:
@@ -2636,14 +2634,17 @@ func _acquire(range_override := -1.0, closest_first := false) -> void:
 	var my_pos := position
 	# 只在网格邻近格里找(按警戒/据守半径粗筛)——不再每帧全表扫描，是兵海索敌卡顿的主因之一。
 	var candidates: Array = battle.enemy_candidates_near(my_pos, range_cap, faction) if (real_battle or battle.has_method("enemy_candidates_near")) else battle.units_near(my_pos, range_cap)
-	for u in candidates:
+	for candidate in candidates:
+		if not is_instance_valid(candidate) or candidate == self:
+			continue
+		var u: Unit = candidate
 		# 资源点（金矿/林木）不是攻击目标——否则敌人冲过来一直砍树；
 		# 被绑缚待救者（captive）亦非攻击目标——否则刽子手会在救援前先把人砍死。
-		if u == self or not is_instance_valid(u) or u.faction == faction or u.hp <= 0.0 \
-				or u.is_resource or u.garrisoned or not u.story_outcome.is_empty() or u.is_captive or u._pending_build or u._invis_t > 0.0:
-			continue
-		var d2: float = my_pos.distance_squared_to(u.position)
-		if d2 > range_cap_sq:
+		# The grid returns a square. Reject distant entries before checking
+		# live combat flags, keeping bucket order (including equal scores).
+		var d2 := my_pos.distance_squared_to(u.position)
+		if d2 > range_cap_sq or u.faction == faction or u.hp <= 0.0 or u.is_resource \
+				or u.garrisoned or not u.story_outcome.is_empty() or u.is_captive or u._pending_build or u._invis_t > 0.0:
 			continue
 		var limit := minf(range_cap, 75.0) if u.hidden_in_reeds else range_cap
 		if u.hidden_in_reeds and d2 > limit * limit:
@@ -3892,10 +3893,12 @@ func _draw_sprite_animated(tex: Texture2D, tint: Color, death_f: float, ship_art
 		var gallop := 1.6 if is_cavalry else 1.0
 		var mb := _move_blend
 		# —— 步态：一个步幅 = 2π，含两次触地（cos(2θ)）——
-		var plant := (cos(_anim_t * 2.0) + 1.0) * 0.5        # 1=触地吃重 0=腾空过渡
-		var bodydown := cos(_anim_t * 2.0) * 2.2 * gallop * mb * fdamp
+		var stride_cos := cos(_anim_t * 2.0)
+		var stride_sin := sin(_anim_t)
+		var plant := (stride_cos + 1.0) * 0.5        # 1=触地吃重 0=腾空过渡
+		var bodydown := stride_cos * 2.2 * gallop * mb * fdamp
 		if is_cavalry:
-			bodydown += -absf(sin(_anim_t)) * 1.6 * mb       # 奔马腾空上扬
+			bodydown += -absf(stride_sin) * 1.6 * mb       # 奔马腾空上扬
 		off.y = bodydown
 		var breath := sin(_idle_t * 2.2) * 0.02 * (1.0 - mb) # 待机呼吸
 		# 触地压缩 / 腾空拉伸（squash & stretch）
@@ -3903,8 +3906,8 @@ func _draw_sprite_animated(tex: Texture2D, tint: Color, death_f: float, ship_art
 		sy = (1.0 - sq * 0.16) + breath
 		sx_scale *= (1.0 + sq * 0.11)
 		# 重心左右换步 + 躯干侧倾（每步幅一次）
-		off.x += sin(_anim_t) * 1.7 * gallop * mb * fdamp
-		ang += sin(_anim_t) * 0.06 * mb * fdamp
+		off.x += stride_sin * 1.7 * gallop * mb * fdamp
+		ang += stride_sin * 0.06 * mb * fdamp
 		# 行进前倾（即便用逐帧也保留，体现冲势）
 		ang += fwd * (0.045 + 0.05 * (gallop - 1.0)) * mb
 		off.x += fwd * 1.4 * mb
@@ -3915,8 +3918,9 @@ func _draw_sprite_animated(tex: Texture2D, tint: Color, death_f: float, ship_art
 			# 本批完整四向攻击已经画入身体和武器运动，禁止再移动/旋转整张图。
 			# 其他旧逐帧仍保留原有 25% 次级运动，程序图继续使用完整运动。
 			var swdamp := _programmatic_swing_scale()
-			off += _swing_offset() * swdamp
-			ang += _swing_rot() * swdamp
+			if swdamp != 0.0:
+				off += _swing_offset() * swdamp
+				ang += _swing_rot() * swdamp
 		# Authored catapult wheels and lever already carry all motion. A rigid
 		# timber chassis must not inherit infantry breathing, gait or bow lean.
 		if _authored_catapult_chassis_active():
@@ -3932,7 +3936,9 @@ func _draw_sprite_animated(tex: Texture2D, tint: Color, death_f: float, ship_art
 			ang += fwd * -0.16 * lift * k                      # 略后仰
 			sy += 0.07 * lift * k                              # 上扬拉伸
 
-	if not _campaign_tribute_push_state().is_empty():
+	var pushing := _campaign_tribute_push_active()
+	var push_frame := pushing and not _campaign_tribute_push_state().is_empty()
+	if push_frame:
 		# Authored legs already move; a wheeled cart must not squash or bob.
 		off = Vector2.ZERO
 		ang = 0.0
@@ -3946,8 +3952,7 @@ func _draw_sprite_animated(tex: Texture2D, tint: Color, death_f: float, ship_art
 		sx = 1.0
 		sy = 1.0
 	var body_transform := GameMap.ISO_INV * Transform2D(ang, Vector2(sx, sy), 0.0, off)
-	var parked_tribute := _campaign_tribute_push_active() and _campaign_tribute_push_state().is_empty()
-	var separate_tribute := parked_tribute or _campaign_tribute_layered_frame(frame)
+	var separate_tribute := pushing and (not push_frame or _campaign_tribute_layered_frame(frame))
 	if separate_tribute and animation_direction in ["ne", "nw"]:
 		_draw_parked_tribute_cart(s, tint)
 	draw_set_transform_matrix(body_transform)
@@ -3971,18 +3976,14 @@ func _draw_sprite_animated(tex: Texture2D, tint: Color, death_f: float, ship_art
 			draw_texture_rect(frame, Rect2(srect.position + Vector2(0, ow), srect.size), false, ocol)
 			draw_texture_rect(frame, Rect2(srect.position + Vector2(0, -ow), srect.size), false, ocol)
 	draw_texture_rect(frame, srect, false, tint)
-	var flag_route := _campaign_flag_route(true)
-	if not flag_route.is_empty():
-		var flag_object := String(flag_route.get("object_key", ""))
-		CampaignFlagOverlay.draw_dynamic_unit(self, key, flag_object, String(get_meta("campaign_flag_context", "")),
-			String(get_meta("ship_state", "default")), animation_direction, s,
-			Art.campaign_object_has_exact_directional_source(flag_object, String(get_meta("ship_state", "default")), animation_direction), tint.a)
+	if movement_profile == "water":
+		_draw_ship_flag(s, tint)
 	# 肩挑姿态已经画入两桶；只有精确动作缺失时才保留旧物件回退，避免四只桶。
 	var wine_overlay := bool(get_meta("carrying_wine", false)) and _campaign_wine_carry_state().is_empty()
 	if separate_tribute and animation_direction in ["se", "sw"]:
 		_draw_parked_tribute_cart(s, tint)
 		draw_set_transform_matrix(body_transform)
-	var carried_key := "tribute_load" if has_meta("carrying_tribute") and not _campaign_tribute_push_active() else ("wine_buckets" if wine_overlay else "")
+	var carried_key := "tribute_load" if not pushing and has_meta("carrying_tribute") else ("wine_buckets" if wine_overlay else "")
 	if carried_key != "":
 		# 黄泥冈任务物件走关卡隔离路由；源图缺失时保留原有 CampaignArt。
 		var carried := _campaign_carried_texture(carried_key)
@@ -4030,6 +4031,15 @@ func _campaign_carried_texture(carried_key: String) -> Texture2D:
 ## 动态旗文须同时命中单位、物件和需要时的剧情 context；普通船和冒用 object key 的单位均为空。
 func _campaign_flag_object_key() -> String:
 	return String(_campaign_flag_route().get("object_key", ""))
+
+
+func _draw_ship_flag(s: float, tint: Color) -> void:
+	var flag_route := _campaign_flag_route(true)
+	if not flag_route.is_empty():
+		var flag_object := String(flag_route.get("object_key", ""))
+		CampaignFlagOverlay.draw_dynamic_unit(self, key, flag_object, String(get_meta("campaign_flag_context", "")),
+			String(get_meta("ship_state", "default")), animation_direction, s,
+			Art.campaign_object_has_exact_directional_source(flag_object, String(get_meta("ship_state", "default")), animation_direction), tint.a)
 
 
 func _campaign_flag_route(for_render := false) -> Dictionary:
@@ -4202,8 +4212,9 @@ func _anim_key() -> String:
 	return key
 
 
-## 同一白胜造型的肩挑动作。精确检查不能把普通idle回退误判成挑酒素材。
+## 仅黄泥冈已取得纲担的七名推车者使用推车动作。
 func _campaign_tribute_push_active() -> bool:
+	if art_variant.is_empty() or not has_meta("carrying_tribute"): return false
 	return ((key == "liu_tang" and art_variant == "hn_liu_tang") \
 		or (key == "chao_gai" and art_variant == "hn_chao_gai") \
 		or (key == "wu_yong" and art_variant == "hn_wu_yong") \
@@ -4211,7 +4222,7 @@ func _campaign_tribute_push_active() -> bool:
 		or (key == "ruan_xiaoer" and art_variant == "hn_ruan_xiaoer") \
 		or (key == "ruan_xiaowu" and art_variant == "hn_ruan_xiaowu") \
 		or (key == "ruan_xiaoqi" and art_variant == "hn_ruan_xiaoqi")) and _active_campaign_level_id() == "level1" \
-		and has_meta("carrying_tribute") and not _dying and story_outcome.is_empty()
+		and not _dying and story_outcome.is_empty()
 
 
 ## Only the exact opt-in owner and its registered actor atlas can request its loaded cart.
@@ -4255,6 +4266,7 @@ func _campaign_tribute_label_y(fallback_y: float) -> float:
 	return label_y
 
 
+## 白胜挑酒时须命中专属动作，普通待机不能替代。
 func _campaign_wine_carry_state() -> String:
 	if key != "bai_sheng" or art_variant != "hn_bai_sheng" or not bool(get_meta("carrying_wine", false)) or _dying or story_outcome != "":
 		return ""
@@ -4267,14 +4279,14 @@ func _campaign_wine_carry_state() -> String:
 func _anim_frame_for_state(fallback: Texture2D) -> Texture2D:
 	var variant := visual_art_variant()
 	_frame_directional = false
-	if story_assistance_active():
+	if story_assist_partner != null and story_assistance_active():
 		var assisted: Array = Art.unit_anim_frames(key,"assisted",animation_direction,variant)
 		if not assisted.is_empty():
 			_real_frames = true
 			_frame_directional = Art.unit_anim_uses_directional_source(key, "assisted", animation_direction, variant)
 			var phase := fposmod(_anim_t,TAU)/TAU if _move_blend>0.3 else 0.0
 			return assisted[int(phase*assisted.size())%assisted.size()]
-	var push_state := _campaign_tribute_push_state()
+	var push_state := _campaign_tribute_push_state() if not art_variant.is_empty() else ""
 	if not push_state.is_empty():
 		var push_frames: Array = Art.unit_anim_frames(key, push_state, animation_direction, art_variant)
 		if not push_frames.is_empty():
@@ -4282,7 +4294,7 @@ func _anim_frame_for_state(fallback: Texture2D) -> Texture2D:
 			_frame_directional = Art.unit_anim_uses_directional_source(key, push_state, animation_direction, art_variant)
 			var push_phase := fposmod(_anim_t, TAU) / TAU if _move_blend > 0.3 else 0.0
 			return push_frames[int(push_phase * push_frames.size()) % push_frames.size()]
-	var carry_state := _campaign_wine_carry_state()
+	var carry_state := _campaign_wine_carry_state() if key == "bai_sheng" else ""
 	if not carry_state.is_empty():
 		var carried_frames: Array = Art.unit_anim_frames(key, carry_state, animation_direction, variant)
 		if not carried_frames.is_empty():
@@ -4290,19 +4302,20 @@ func _anim_frame_for_state(fallback: Texture2D) -> Texture2D:
 			_frame_directional = Art.unit_anim_uses_directional_source(key, carry_state, animation_direction, variant)
 			var carry_phase := fposmod(_anim_t, TAU) / TAU if _move_blend > 0.3 else 0.0
 			return carried_frames[int(carry_phase * carried_frames.size()) % carried_frames.size()]
-	if String(get_meta("story_pose", "")) == "intercept":
+	var pose := String(get_meta("story_pose", ""))
+	if pose == "intercept":
 		var intercept: Array = Art.unit_anim_frames(key, "intercept", animation_direction, variant)
 		if not intercept.is_empty():
 			_frame_directional = Art.unit_anim_uses_directional_source(key, "intercept", animation_direction, variant)
 			return intercept[0]
-	if String(get_meta("story_pose", "")) in ["windup", "rush_windup"] \
+	if (pose == "windup" or pose == "rush_windup") \
 			and art_variant == "jiang_menshen_fists":
 		var windup: Array = Art.unit_anim_frames(key, "attack", animation_direction, variant)
 		if not windup.is_empty():
 			_frame_directional = Art.unit_anim_uses_directional_source(key, "attack", animation_direction, variant)
 			return windup[0]
 	var ak := _anim_key()
-	if key in ["ruan_xiaoqi", "liu_tang", "ruan_xiaowu"] and art_variant.is_empty() and _cast_t > 0.0:
+	if _cast_t > 0.0 and art_variant.is_empty() and key in ["ruan_xiaoqi", "liu_tang", "ruan_xiaowu"]:
 		var ready: Array = Art.unit_anim_frames(ak, "attack", animation_direction, "")
 		if not ready.is_empty():
 			_real_frames = true
@@ -4385,7 +4398,12 @@ func _building_shadow_texture(visible_texture: Texture2D, scoped_texture: Textur
 
 
 func _draw() -> void:
-	var scoped_environment_tex := _campaign_environment_texture()
+	# Most mobile actors never carry a routed environment texture. Still let
+	# the resolver clear old calibration metadata after a route is removed.
+	var scoped_environment_tex: Texture2D
+	if key == "treasure_cart" or has_meta("campaign_environment_route") \
+			or has_meta("campaign_environment_foot") or has_meta("campaign_environment_visible_top"):
+		scoped_environment_tex = _campaign_environment_texture()
 	var local_shadow := (is_building or is_resource) and not bool(get_meta("campaign_environment_static_visual", false))
 	# Buildings resolve their body art in _draw_building. Only the gate's special
 	# shadow can need the animated Unit texture instead of the building atlas.
@@ -4528,7 +4546,7 @@ func _draw() -> void:
 		if key == "lin_chong_bound": bar_y = -77.0
 	elif as_sprite:
 		bar_y = -radius * 3.3 * visual_scale
-		bar_y = _campaign_tribute_label_y(bar_y)
+		if has_meta("carrying_tribute"): bar_y = _campaign_tribute_label_y(bar_y)
 	else:
 		bar_y = -radius - 9.0
 
@@ -4536,6 +4554,7 @@ func _draw() -> void:
 	var show_hp := hp > 0.0 and story_outcome == "" and Settings.show_healthbars \
 		and (not _mass_visuals() or hp < max_hp - 0.5)
 	var uses_screen_labels := (show_name or show_hp) \
+		and (is_hero or key == "treasure_cart" or key == "bai_sheng" or not story_outcome.is_empty()) \
 		and preload("res://scripts/campaign_cart_captions.gd").world_labels_owned(self)
 	# 名字（头领与建筑）
 	if show_name and not uses_screen_labels:

@@ -163,7 +163,9 @@ func _capture_mode(mode: String) -> void:
 		existing.hide()
 		existing.set_process(false)
 		existing.set_physics_process(false)
-	var cell := _probe_cell(battle, mode == "campaign")
+	# Classic and custom defense use the same elevated Liangshan map.
+	var sloped := mode in ["campaign", "skirmish", "custom_defense"]
+	var cell := _probe_cell(battle, sloped)
 	battle.camera.position = battle.to_screen(battle.map.cell_to_world(cell))
 	battle.camera.zoom = Vector2.ONE * 2.25
 	battle.camera.force_update_scroll()
@@ -187,10 +189,9 @@ func _capture_mode(mode: String) -> void:
 		var description: Dictionary = world_shadow.describe_unit(probe)
 		_check(bool(description.visible) and int(description.contact_layers) == 1 and String(description.projection) == "batched_ellipse" and bool(description.silhouette), mode + " troop receives batched contact and projection", JSON.stringify(description))
 		_check(String(description.light) == "upper_left" and description.cast_offset == [3.0, 3.0], mode + " uses fixed upper-left light", JSON.stringify(description))
-		var is_campaign := mode == "campaign"
-		_check((battle.map.sample_scenery != null) == is_campaign, mode + " map environment route", "sample_scenery=" + str(battle.map.sample_scenery != null))
-		if is_campaign:
-			_check(battle.map.height_field != null and battle.map.height_at(probe.position) > 0.0 and description.ground_basis != [1.0, 0.0, 0.0, 1.0], "campaign slope basis reaches shared shadow", JSON.stringify(description))
+		_check((battle.map.sample_scenery != null) == sloped, mode + " map environment route", "sample_scenery=" + str(battle.map.sample_scenery != null))
+		if sloped:
+			_check(battle.map.height_field != null and battle.map.height_at(probe.position) > 0.0 and description.ground_basis != [1.0, 0.0, 0.0, 1.0], mode + " slope basis reaches shared shadow", JSON.stringify(description))
 		else:
 			_check(battle.map.height_field == null and description.ground_basis == [1.0, 0.0, 0.0, 1.0], mode + " flat map uses identity shadow basis", JSON.stringify(description))
 		var tower_cell: Vector2i = battle.map.nearest_open(cell + Vector2i(4, -2), "land")
@@ -211,6 +212,10 @@ func _capture_mode(mode: String) -> void:
 		battle._fog_pass(0.0)
 		battle._fog_layer.queue_redraw()
 		_check(battle.is_lit_world(probe.position) and battle.is_lit_world(tower.position), mode + " fog settles around real probes", "probe=" + str(battle.map.world_to_cell(probe.position)) + " tower=" + str(battle.map.world_to_cell(tower.position)))
+	# Fog recomputes visibility on the existing force, especially in the
+	# final chapter. Restore the empty comparison before showing the probes.
+	for actor in battle.units:
+		actor.hide()
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var background_image: Image = root.get_texture().get_image().duplicate()
@@ -226,6 +231,13 @@ func _capture_mode(mode: String) -> void:
 	if probe != null:
 		var shadow_module = load("res://scripts/world_shadow.gd")
 		var batch_summary: Dictionary = shadow_module.batch_summary(battle)
+		# The probe is the only visible mobile actor. Verify the submitted
+		# transform too, independently of the renderer description above.
+		var batch = battle.world.get_node("WorldShadowBatch")
+		var anchor: Vector2 = probe.position - Vector2.ONE * battle.map.height_at(probe.position)
+		var expected: Transform2D = Transform2D(0.0, anchor) * battle.map.ground_basis(probe.position)
+		_check(batch.active_count == 1 and batch.paired_multimesh.get_instance_transform_2d(0).is_equal_approx(expected),
+			mode + " submitted shadow follows map height and slope")
 		_check(bool(batch_summary.get("exists", false)) and int(batch_summary.get("contact_instances", 0)) >= 1 and int(batch_summary.get("cast_instances", 0)) >= 1 and int(batch_summary.get("shapes_per_instance", 0)) == 2 and int(batch_summary.get("draw_submissions", 0)) == 1, mode + " visible troops use one paired-shape MultiMesh submission", JSON.stringify(batch_summary))
 		var routes: Dictionary = shadow_module.route_summary(battle)
 		_check(int(routes.get("mobile_units", 0)) >= 1 and int(routes.get("local_outline_units", 0)) >= 1 and int(routes.get("duplicate_routes", -1)) == 0 and int(routes.get("unrouted_units", -1)) == 0, mode + " mobile and local outline routes do not overlap", JSON.stringify(routes))
@@ -298,6 +310,16 @@ func _run() -> void:
 	DisplayServer.window_set_size(root.size)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	AudioServer.set_bus_mute(0, true)
+	# Otherwise the startup overlay can cover both sides of the first comparison.
+	var flow = root.get_node("ContinueFlow")
+	var deadline := Time.get_ticks_msec() + 90000
+	while not flow.can_launch() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	if not flow.can_launch():
+		push_error("Campaign startup did not finish before the shadow comparison")
+		quit(2)
+		return
+	await RenderingServer.frame_post_draw
 	var source := FileAccess.get_file_as_string("res://scripts/unit.gd")
 	_check(source.count("WorldShadow.ensure_batch(") == 1 and source.count("WorldShadow.draw_unit(") == 1 and not source.contains(".draw_unit_shadow(self"), "unit routes mobile shadows through one shared batch", "Unit.setup creates the shared batch; Unit._draw keeps only sparse building/resource outlines")
 	var scenery_source := FileAccess.get_file_as_string("res://scripts/liangshan_scenery.gd")

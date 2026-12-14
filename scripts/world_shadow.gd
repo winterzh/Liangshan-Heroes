@@ -190,16 +190,27 @@ void fragment() {
 		if paired_multimesh.visible_instance_count != active_count:
 			paired_multimesh.visible_instance_count = active_count
 
-	func _write_unit_shadow(unit, index: int) -> int:
-		if not WorldShadow._batch_eligible(unit, battle):
+	func _write_unit_shadow(candidate, index: int) -> int:
+		if not is_instance_valid(candidate):
 			return index
-		var opacity := WorldShadow._unit_opacity(unit, WorldShadow._death_fraction(unit))
+		# Resolve the type only after the stale-entry check. This loop also
+		# consumes a retained list whose actors may have left the tree.
+		var unit: Unit = candidate
+		if unit.is_building or unit.is_resource or unit.battle != battle or not unit.visible \
+				or not unit.is_visible_in_tree() or unit.story_assistance_hidden():
+			return index
+		if unit.hp <= 0.0 and not unit._dying:
+			return index
+		if not battle.unit_visual_active(unit.position):
+			return index
+		var death_f := clampf(unit._death_t / unit.DEATH_DUR, 0.0, 1.0) if unit._dying else 0.0
+		var opacity := (1.0 - death_f) * (0.35 if unit.is_constructing else 1.0)
 		if opacity <= 0.001:
 			return index
 		var radius: float = unit.radius * 0.9
 		# This is the same small walk-step contraction formerly applied in
 		# Unit._draw(), now calculated once in the shared batch.
-		var lift: float = maxf(0.0, -cos(unit._anim_t * 2.0)) * float(unit._move_blend)
+		var lift := maxf(0.0, -cos(unit._anim_t * 2.0)) * unit._move_blend if unit._move_blend != 0.0 else 0.0
 		radius *= 1.0 - 0.12 * lift
 		opacity *= 1.0 - 0.10 * lift
 		# Unit nodes receive `ground` as a local draw transform. The batch is
@@ -214,9 +225,10 @@ void fragment() {
 		# Map terrain is built once per height-field instance. A stationary
 		# slot can reuse its exact slope and elevation while it stays on it.
 		if not written or _slot_positions[index] != position or _slot_height_fields[index] != height_field_id:
-			var ground := WorldShadow._ground_basis(unit)
-			var origin := WorldShadow._render_origin(unit)
-			var transform := Transform2D(0.0, origin) * ground
+			var transform := Transform2D(0.0, position)
+			if height_field_id != 0:
+				transform.origin -= Vector2.ONE * unit.map.height_at(position)
+				transform = transform * unit.map.ground_basis(position)
 			if not written or _slot_transforms[index] != transform:
 				paired_multimesh.set_instance_transform_2d(index, transform)
 				_slot_transforms[index] = transform
@@ -452,16 +464,6 @@ static func draw_cast(canvas: Node2D, tex: Texture2D, rect: Rect2, origin: Vecto
 	canvas.draw_texture_rect(tex, rect, false, Color(0.03, 0.06, 0.04, alpha * 0.65))
 
 
-static func _batch_eligible(unit, battle) -> bool:
-	if not _uses_batch(unit) or unit.battle != battle:
-		return false
-	if not unit.visible or not unit.is_visible_in_tree() or unit.story_assistance_hidden():
-		return false
-	if unit.hp <= 0.0 and not bool(unit._dying):
-		return false
-	return bool(battle.call("unit_visual_active", unit.position))
-
-
 static func _uses_batch(unit) -> bool:
 	return unit != null and is_instance_valid(unit) and not unit.is_building and not unit.is_resource
 
@@ -483,14 +485,6 @@ static func _ground_basis(unit) -> Transform2D:
 			return Transform2D.IDENTITY
 		return unit.map.ground_basis(unit.position)
 	return Transform2D.IDENTITY
-
-
-static func _render_origin(unit) -> Vector2:
-	var origin: Vector2 = unit.position
-	# Same flat-map equivalence: height_at is exactly zero without a height field.
-	if unit.map != null and unit.map.height_field != null:
-		origin -= Vector2.ONE * unit.map.height_at(unit.position)
-	return origin
 
 
 static func _unit_texture(unit, fallback_texture: Texture2D) -> Texture2D:

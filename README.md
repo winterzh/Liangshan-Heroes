@@ -30,7 +30,7 @@ Liangshan Heroes · 基于 Godot 4.6.3 的水浒题材即时战略项目。
 
 ## Windows 开发候选（2026-12-14）
 
-[Windows 性能复测](docs/WINDOWS_PERFORMANCE_20261214.md)记录了驻守战图集复用和交战首次加载优化。默认垂直同步下 605.71 秒、98 次切换，最差分钟 P95 / P99 为 12.47 / 15.32 毫秒。关闭同步且不限帧的六轮独占长测，内存和显存回收六轮通过，帧时三轮通过。旧包的[八幕与 32 组回归](docs/WINDOWS_CAMPAIGN_ACCEPTANCE_20261214.md)另列八语、旧档和操作记录。开发候选未发布至 Steam。
+[Windows 密集交战复测](docs/WINDOWS_UNIT_PERFORMANCE_20261214.md)中，144 人固定画面重绘准备耗时降低 14.6%。3 轮独占长测共切换 291 次，内存和显存回收均通过，2 轮同时达到帧时要求。出征和切换仍有长帧。另见[图集复用](docs/WINDOWS_PERFORMANCE_20261214.md)和[早期候选的八语与 32 组验收](docs/WINDOWS_CAMPAIGN_ACCEPTANCE_20261214.md)。开发候选未发布至 Steam。
 
 ## 此前正式版本记录（2026-12-12）
 

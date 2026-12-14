@@ -1,8 +1,12 @@
 # 源码设置与换机（2026-10-30）
 
-## 2026-12-14 Windows 性能候选
+## 2026-12-14 Windows 单位绘制候选
 
-当前候选目录为 `.godot/steam_candidates/20261214_064435_066165db/windows`，PCK 的 SHA-256 为 `c166c0415b961643f92ee76d3dc2305263b5fa5ce31e49a9e62dea194c369863`。正常运行沿用原显示配置。Windows Steam 私有构建新增 18 张 BC7 战斗图，保持原多级纹理和逻辑尺寸，八张可跨局复用。主工程直接运行无法覆盖成品压缩和复用路径。用 `tools/run_windows_atlas_comparison.py` 对比两份 Windows Split 包，环境、参数和验收条件见[性能复测](WINDOWS_PERFORMANCE_20261214.md)。
+本机成品目录为 `.godot/steam_candidates/20261214_105154_304bda44/windows`，PCK 的 SHA-256 为 `93c8ed2b9ed97eed7214cfcdf459abfdc710865ca251f07f29dad91ade3e67b7`。正常启动方式与画质设置不变。构建时可给 `tools/build_steam_candidate.py` 增加 `--wait-for-engine 秒数`，默认不等待。两包画面对照及旧版重建限制见[密集交战复测](WINDOWS_UNIT_PERFORMANCE_20261214.md)。
+
+## 2026-12-14 Windows 图集候选（上版）
+
+该版原载荷已不可用，历史目录为 `.godot/steam_candidates/20261214_064435_066165db/windows`，PCK 的 SHA-256 为 `c166c0415b961643f92ee76d3dc2305263b5fa5ce31e49a9e62dea194c369863`。正常运行沿用原显示配置。Windows Steam 私有构建新增 18 张 BC7 战斗图，保持原多级纹理和逻辑尺寸，八张可跨局复用。主工程直接运行无法覆盖成品压缩和复用路径。用 `tools/run_windows_atlas_comparison.py` 对比两份 Windows Split 包，环境、参数和验收条件见[性能复测](WINDOWS_PERFORMANCE_20261214.md)。
 
 ## 2026-12-14 Windows 八幕候选（性能修复前）
 

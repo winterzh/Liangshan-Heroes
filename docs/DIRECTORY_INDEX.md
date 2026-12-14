@@ -1,5 +1,10 @@
 # 项目目录索引（2026-10-30）
 
+## 2026-12-14 Windows 单位绘制与交战
+
+- [性能复测](WINDOWS_UNIT_PERFORMANCE_20261214.md)及[脱敏数据](../qa/campaign_routes_20261213/unit_performance.json)记录密集交战、六场景长测、八幕出征和旧档检查。
+- [成品对照](../tools/run_windows_unit_render_compare.py)与[画面探针](../tools/windows_unit_render_probe.gd)比较单位画面、批量阴影和固定姿态下的耗时。
+
 ## 2026-12-14 Windows 性能复测
 
 - [性能记录](WINDOWS_PERFORMANCE_20261214.md)与[数据](../qa/campaign_routes_20261213/performance.json)区分标准长测、原生显示设置和压力对照。

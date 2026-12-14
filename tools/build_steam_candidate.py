@@ -616,6 +616,24 @@ def package_archive(run, windows):
             assert digest.hexdigest() == row["sha256"]
     return {"passed":True,"path":archive.name,"bytes":archive.stat().st_size,"sha256":sha(archive),"members":rows}
 
+def wait_for_engine(seconds):
+    """Optionally queue behind unrelated tests. The existing launch checks still apply."""
+    if not seconds:
+        return False
+    from run_windows_campaign_entries import activity
+
+    deadline = time.monotonic() + seconds
+    waiting = False
+    while activity():
+        if not waiting:
+            print("WAIT for a free Windows engine slot", flush=True)
+            waiting = True
+        if time.monotonic() >= deadline:
+            raise RuntimeError("Timed out waiting for the Windows engine slot")
+        time.sleep(0.5)
+    return waiting
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qa-run", type=Path)
@@ -624,7 +642,11 @@ def main():
     parser.add_argument("--split-pck", action="store_true", help="Export Windows EXE and PCK side by side")
     parser.add_argument("--audit-inventory", action="store_true", help="Read-only inventory, .gdignore, toolchain, and size-ledger audit")
     parser.add_argument("--run", action="store_true")
+    parser.add_argument("--wait-for-engine", type=int, default=0, metavar="SECONDS",
+                        help="Maximum queue time at each engine check. Default fails immediately.")
     args = parser.parse_args()
+    if args.wait_for_engine < 0:
+        parser.error("--wait-for-engine must be nonnegative")
 
     if args.audit_inventory:
         all_sources = sources()
@@ -692,6 +714,7 @@ def main():
             "profile_root": str(profile_root) if profile_root else None,
         }))
         return
+    wait_for_engine(args.wait_for_engine)
     running = subprocess.check_output(["powershell.exe", "-NoProfile", "-Command", "@(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'Godot*' } | ForEach-Object { $_.Id }) | ConvertTo-Json -Compress"], text=True).strip()
     if running and json.loads(running): raise RuntimeError("Godot engine slot occupied")
     run = ROOT / ".godot/steam_candidates" / (time.strftime("%Y%m%d_%H%M%S") + "_" + uuid.uuid4().hex[:8])
@@ -808,10 +831,17 @@ def main():
             for row in records:
                 if sha(ROOT / row["path"]) != row["sha256"]: raise RuntimeError("Production source changed before identity probe")
             verify_generated(project, identity_generation)
+        def checked_launch():
+            identity_guard()
+            # A new run can start during export or hashing. Revalidate the
+            # snapshot after a wait. The frozen runner checks exclusivity too.
+            if wait_for_engine(args.wait_for_engine):
+                identity_guard()
+
         for probe_stage, probe_pack in [("source_identity_probe", None), ("content_identity_probe", pack if args.split_pck else exe)]:
             receipt["identity_probe_exit_unconfirmed"] = True
             try:
-                receipt[probe_stage] = probe_content_identity(project, probe_pack, Path(engine), run / probe_stage, env, identity_generation["identity"], identity_guard)
+                receipt[probe_stage] = probe_content_identity(project, probe_pack, Path(engine), run / probe_stage, env, identity_generation["identity"], checked_launch)
             finally:
                 process_path = run / probe_stage / "process_receipt.json"
                 if process_path.is_file():
