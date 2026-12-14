@@ -8,6 +8,7 @@ var _cur := ""
 var _name_lbl: Label
 var _sub_lbl: Label
 var _abil_title: Label
+var _abil_cards: VBoxContainer
 var _abil_lbl: Label
 var _bio_lbl: Label
 var _lore_source: Label
@@ -15,6 +16,8 @@ var _port: AnimBox
 var _walk: AnimBox
 var _atk: AnimBox
 var _direction_picker: OptionButton
+var _dir_prev_btn: Button
+var _dir_next_btn: Button
 var _direction_index := 0
 const PREVIEW_DIRECTIONS := ["se", "sw", "ne", "nw"]
 var _lore_root: ColorRect
@@ -224,22 +227,39 @@ func _ready() -> void:
 	var direction_label := Label.new()
 	direction_label.text = Localize.text("动作朝向")
 	direction_row.add_child(direction_label)
+	_dir_prev_btn = Button.new()
+	_dir_prev_btn.text = "◀"
+	_dir_prev_btn.focus_mode = Control.FOCUS_NONE
+	_dir_prev_btn.custom_minimum_size = Vector2(36 if _touch else 30, 0)
+	_dir_prev_btn.pressed.connect(func() -> void: _on_direction_selected(posmod(_direction_index - 1, PREVIEW_DIRECTIONS.size())))
+	direction_row.add_child(_dir_prev_btn)
 	_direction_picker = OptionButton.new()
 	for direction_name in ["东南", "西南", "东北", "西北"]:
 		_direction_picker.add_item(Localize.text(direction_name))
 	_direction_picker.item_selected.connect(_on_direction_selected)
 	direction_row.add_child(_direction_picker)
+	_dir_next_btn = Button.new()
+	_dir_next_btn.text = "▶"
+	_dir_next_btn.focus_mode = Control.FOCUS_NONE
+	_dir_next_btn.custom_minimum_size = Vector2(36 if _touch else 30, 0)
+	_dir_next_btn.pressed.connect(func() -> void: _on_direction_selected(posmod(_direction_index + 1, PREVIEW_DIRECTIONS.size())))
+	direction_row.add_child(_dir_next_btn)
 
-	# 技能数值（仅有技能组的英雄显示）
+	# 技能数值（仅有技能组的英雄显示，配青铜技能徽章卡片）
 	_abil_title = Label.new()
 	_abil_title.add_theme_font_size_override("font_size", 20)
 	_abil_title.add_theme_color_override("font_color", UITheme.PAPER_DARK)
 	detail.add_child(_abil_title)
+	_abil_cards = VBoxContainer.new()
+	_abil_cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_abil_cards.add_theme_constant_override("separation", 8)
+	detail.add_child(_abil_cards)
 	_abil_lbl = Label.new()
 	_abil_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_abil_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_abil_lbl.add_theme_font_size_override("font_size", 16)
 	_abil_lbl.add_theme_color_override("font_color", UITheme.PAPER)
+	_abil_lbl.visible = false
 	detail.add_child(_abil_lbl)
 
 	var bio_head := HBoxContainer.new()
@@ -480,11 +500,19 @@ func _select(key: String) -> void:
 	var abil: Array = d.get("abilities", [])
 	if abil.is_empty() and String(d.get("ability", "")) != "":
 		abil = [d["ability"]]
+	for c in _abil_cards.get_children():
+		c.queue_free()
 	if abil.is_empty():
 		_abil_title.text = ""
+		_abil_title.visible = false
+		_abil_cards.visible = false
 		_abil_lbl.text = ""
+		_abil_lbl.visible = false
 	else:
 		_abil_title.text = Localize.text("技能（数值＝1级 / 2级 / 3级）")
+		_abil_title.visible = true
+		_abil_cards.visible = true
+		_abil_lbl.visible = false
 		var slots := Settings.command_key_labels()
 		var txt := ""
 		for i in abil.size():
@@ -510,9 +538,11 @@ func _select(key: String) -> void:
 				if is_passive and has_active:
 					head += Localize.text("（被动+主动）")
 			# 技能详情：说明文字 + 各级数值速览
-			var desc_txt := Defs.ability_desc(aid, 1).replace("\n", "\n    ")
+			var raw_desc := Defs.ability_desc(aid, 1)
+			var desc_txt := raw_desc.replace("\n", "\n    ")
 			var lv_txt := Defs.ability_levels(aid)
 			txt += head + "\n    " + desc_txt + ("\n    " + lv_txt if lv_txt != "" else "") + "\n\n"
+			_add_ability_card(aid, head, raw_desc, lv_txt)
 		_abil_lbl.text = txt.strip_edges()
 	# 塔：图鉴展示「旋转」——头像=中心格底座；移动/攻击框=循环塔自带的 8 向帧（已脚底对齐→塔身不跳、只武器转）
 	if bool(d.get("building", false)) and bool(d.get("ranged", false)) and Art.tower_sheet(key) != null:
@@ -526,6 +556,8 @@ func _select(key: String) -> void:
 		_walk.set_frames(tf)
 		_atk.set_frames(tf)
 		_direction_picker.disabled = true
+		if _dir_prev_btn != null: _dir_prev_btn.disabled = true
+		if _dir_next_btn != null: _dir_next_btn.disabled = true
 		return
 	# 头像：肖像 → 头像图标 → 立绘
 	var ptex: Texture2D = Art.ui_portrait_texture(key)
@@ -533,6 +565,79 @@ func _select(key: String) -> void:
 		ptex = Art.unit_texture(key)
 	_port.set_frames([ptex] if ptex != null else [])
 	_refresh_animations()
+
+
+func _add_ability_card(aid: String, head: String, desc_txt: String, lv_txt: String) -> void:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var csb := StyleBoxFlat.new()
+	csb.bg_color = Color(0.15, 0.12, 0.08, 0.52)
+	csb.border_color = Color(0.66, 0.50, 0.25, 0.70)
+	csb.border_width_left = 3
+	csb.border_width_top = 1
+	csb.border_width_right = 1
+	csb.border_width_bottom = 1
+	csb.corner_radius_top_left = 4
+	csb.corner_radius_top_right = 4
+	csb.corner_radius_bottom_left = 4
+	csb.corner_radius_bottom_right = 4
+	csb.content_margin_left = 10
+	csb.content_margin_right = 10
+	csb.content_margin_top = 8
+	csb.content_margin_bottom = 8
+	card.add_theme_stylebox_override("panel", csb)
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 12)
+	card.add_child(row)
+	var icon_path: String = Art.ability_icon_path(aid)
+	var icon_tex: Texture2D = Art.ability_icon_texture(icon_path) if not icon_path.is_empty() else null
+	if icon_tex != null:
+		var holder := CenterContainer.new()
+		holder.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var frame := PanelContainer.new()
+		var fsb := StyleBoxFlat.new()
+		fsb.bg_color = Color(0.08, 0.07, 0.05, 0.92)
+		fsb.border_color = Color(0.84, 0.67, 0.36, 0.92)
+		fsb.set_border_width_all(2)
+		fsb.set_corner_radius_all(4)
+		fsb.set_content_margin_all(2)
+		frame.add_theme_stylebox_override("panel", fsb)
+		var tr := TextureRect.new()
+		tr.texture = icon_tex
+		tr.custom_minimum_size = Vector2(36, 36)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		frame.add_child(tr)
+		holder.add_child(frame)
+		row.add_child(holder)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 3)
+	row.add_child(col)
+	var h_lbl := Label.new()
+	h_lbl.text = head
+	h_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h_lbl.add_theme_font_size_override("font_size", 17)
+	h_lbl.add_theme_color_override("font_color", Color("ffe8a3"))
+	col.add_child(h_lbl)
+	var d_lbl := Label.new()
+	d_lbl.text = desc_txt
+	d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	d_lbl.add_theme_font_size_override("font_size", 15)
+	d_lbl.add_theme_color_override("font_color", UITheme.PAPER)
+	col.add_child(d_lbl)
+	if not lv_txt.is_empty():
+		var l_lbl := Label.new()
+		l_lbl.text = lv_txt
+		l_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l_lbl.add_theme_font_size_override("font_size", 14)
+		l_lbl.add_theme_color_override("font_color", UITheme.PAPER_MUTED)
+		col.add_child(l_lbl)
+	_abil_cards.add_child(card)
 
 
 func _on_direction_selected(index: int) -> void:
@@ -559,6 +664,8 @@ func _refresh_animations() -> void:
 			if Art.unit_anim_uses_directional_source(_cur, state, direction):
 				has_direction = true
 	_direction_picker.disabled = not has_direction
+	if _dir_prev_btn != null: _dir_prev_btn.disabled = not has_direction
+	if _dir_next_btn != null: _dir_next_btn.disabled = not has_direction
 	var direction: String = PREVIEW_DIRECTIONS[_direction_index] if has_direction else ""
 	# One fit envelope for both actions and all views prevents body-size changes
 	# when a larger padded attack frame or a different facing is selected.

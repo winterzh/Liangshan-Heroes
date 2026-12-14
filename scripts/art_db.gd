@@ -1227,17 +1227,30 @@ func request_campaign_opening_frames(level_id: String) -> Dictionary[String, Str
 	if level_id == "level1":
 		for key: String in CampaignArt.HUANGNIGANG_MERCHANTS:
 			variants.append("hn_" + key)
-		# 黄泥冈开场杨志押送队立即行军，提前预载杨志与军汉常用朝向避免首步解码卡顿。
-		for dir_y: String in ["se", "nw"]:
-			for st_y: String in ["idle", "walk"]:
-				var yp := _generic_directional_path("yang_zhi", st_y, dir_y)
-				paths[yp if ResourceLoader.exists(yp) else yp.get_basename() + ".tres"] = "entry_action"
-		paths["res://assets/anim/jun_han_idle_nw.png"] = "entry_action"
-		paths["res://assets/anim/jun_han_walk.png"] = "entry_action"
+		# 黄泥冈开场杨志押送队立即行军，提前预载杨志与新四向押送/卖酒单位常用朝向避免首步解码卡顿。
+		for uk1: String in ["yang_zhi", "jun_han", "lao_duguan", "yu_hou", "bai_sheng"]:
+			for dir_y: String in ["se", "nw"]:
+				for st_y: String in ["idle", "walk"]:
+					var yp := _generic_directional_path(uk1, st_y, dir_y)
+					paths[yp if ResourceLoader.exists(yp) else yp.get_basename() + ".tres"] = "entry_action"
+	elif level_id == "level2":
+		for uk2: String in ["li_kui", "dai_zong", "zhang_shun", "zhang_heng", "guan_laozi"]:
+			for dir2: String in ["se", "sw"]:
+				for st2: String in ["idle", "walk"]:
+					paths[_generic_directional_path(uk2, st2, dir2)] = "entry_action"
 	elif level_id == "level3":
 		variants.assign(CampaignArt.NATIVE_BOUND_VARIANTS.keys())
 		var path := _ordinary_character_path("lin_chong", "idle", "se")
 		paths[path] = "ordinary_character|" + path
+		for uk3: String in ["yan_shun", "shi_xiu", "luan_tingyu", "liang_dao", "liang_qiang", "liang_gong"]:
+			for dir3: String in ["se", "sw"]:
+				for st3: String in ["idle", "walk"]:
+					paths[_generic_directional_path(uk3, st3, dir3)] = "entry_action"
+	elif level_id == "level4":
+		for uk4: String in ["liang_dao", "liang_qiang", "liang_ma", "siege_ram"]:
+			for dir4: String in ["se", "sw"]:
+				for st4: String in ["idle", "walk"]:
+					paths[_generic_directional_path(uk4, st4, dir4)] = "entry_action"
 	elif level_id == "level5":
 		var liu_idle := _ordinary_character_path("liu_tang", "idle", "se")
 		paths[liu_idle] = "ordinary_character|" + liu_idle
@@ -1250,6 +1263,10 @@ func request_campaign_opening_frames(level_id: String) -> Dictionary[String, Str
 				path = path.get_basename() + ".tres"
 			# Let normal lookup apply its direction checks and frame alignment.
 			paths[path] = "validated|" + path
+		for uk5: String in ["liang_dao", "liang_qiang", "liang_gong", "liang_ma", "guan_musket", "siege_ram"]:
+			for dir5: String in ["se", "sw"]:
+				for st5: String in ["idle", "walk"]:
+					paths[_generic_directional_path(uk5, st5, dir5)] = "entry_action"
 	for variant in variants:
 		var path := CampaignArt.native_body_path(variant, "idle", "se")
 		paths[path] = "native_body|" + path
@@ -1272,7 +1289,9 @@ func request_campaign_opening_frames(level_id: String) -> Dictionary[String, Str
 		for direction: String in CampaignArt.DIRECTIONS:
 			for state: String in ["walk", "attack", "hurt", "death"]:
 				paths["res://assets/campaign/anim/lu_zhishen_rescue_%s_%s.png" % [state, direction]] = "entry_action"
-			paths["res://assets/campaign/anim/dong_chao_escort_attack_%s.png" % direction] = "entry_action"
+			for st_esc: String in ["attack", "hurt", "death"]:
+				paths["res://assets/campaign/anim/dong_chao_escort_%s_%s.png" % [st_esc, direction]] = "entry_action"
+				paths["res://assets/campaign/anim/xue_ba_escort_%s_%s.png" % [st_esc, direction]] = "entry_action"
 		# 野猪林开场林冲与董超/薛霸沿林道行进，提前预载护送队 SE/NW 站走帧消除首步停顿。
 		for escort_v: String in ["lin_chong_prisoner", "dong_chao_escort", "xue_ba_escort"]:
 			for dir_e: String in ["se", "nw"]:
@@ -1282,13 +1301,23 @@ func request_campaign_opening_frames(level_id: String) -> Dictionary[String, Str
 		for direction: String in CampaignArt.DIRECTIONS:
 			paths["res://assets/campaign/anim/jiang_menshen_fists_death_%s.png" % direction] = "entry_action"
 			paths["res://assets/campaign/anim/jiang_menshen_fists_attack_%s.png" % direction] = "entry_action"
+		for dir7: String in ["se", "sw"]:
+			for st7: String in ["idle", "walk", "attack"]:
+				paths[_generic_directional_path("jiang_thug", st7, dir7)] = "entry_action"
 	if level_id == "level8" and _packed_unit_art:
 		# The first exchange at the gate shares one large hurt atlas across
 		# four directions. Decode it alongside the opening assets, not on hit.
 		for direction: String in CampaignArt.DIRECTIONS:
 			if not _anim_cache.has("unit|guan_dao|hurt|%s" % direction):
 				paths["res://assets/anim/guan_dao_hurt_%s.tres" % direction] = "entry_action"
-		for action in ["liang_gong_attack", "liang_dao_attack", "guan_dao_attack_sw", "guan_dao_death_sw"]:
+			paths[_generic_directional_path("liang_gong", "attack", direction)] = "entry_action"
+			paths[_generic_directional_path("liang_dao", "attack", direction)] = "entry_action"
+		for dir8: String in ["se", "sw"]:
+			paths[_generic_directional_path("liang_qiang", "attack", dir8)] = "entry_action"
+		for dir8m: String in ["sw", "nw"]:
+			for st8m: String in ["idle", "walk", "attack"]:
+				paths[_generic_directional_path("guan_musket", st8m, dir8m)] = "entry_action"
+		for action in ["guan_dao_attack_sw", "guan_dao_death_sw"]:
 			paths["res://assets/anim/%s.png" % action] = "entry_action"
 	var requests: Dictionary[String, String] = {}
 	for path in paths:
