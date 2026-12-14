@@ -128,7 +128,7 @@ func _launch(campaign_level_id := "") -> void:
 		if not _battle_launch_active(attempt):
 			return
 		_request_battle_environment(campaign_level_id)
-		if campaign_level_id in ["level1", "level2", "level3", "level4", "level5", "level8"]:
+		if campaign_level_id in ["level1", "level2", "level3", "level4", "level5", "level6", "level7", "level8"]:
 			_entry_opening_frame_requests = Art.request_campaign_opening_frames(campaign_level_id)
 			if campaign_level_id == "level1":
 				_entry_opening_portrait_requests = Art.request_huangnigang_opening_portraits()

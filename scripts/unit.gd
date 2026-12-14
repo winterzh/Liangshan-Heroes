@@ -9,6 +9,11 @@ const CampaignArt := preload("res://scripts/campaign_art.gd")
 const TributeCartWheel := preload("res://scripts/tribute_cart_wheel_visual.gd")
 const CampaignFlagOverlay := preload("res://scripts/campaign_flag_overlay.gd")
 const WorldShadow := preload("res://scripts/world_shadow.gd")
+const COL_NAME_LIANG := Color("ffd866")
+const COL_NAME_GUAN := Color("ff8866")
+const COL_GARRISON_TXT := Color("9fe8b0")
+const COL_GROUP_BORDER := Color("ffd866")
+const COL_GROUP_TXT := Color("ffe9a8")
 const LIVE_TAVERN_FALLBACK := preload("res://assets/campaign/objects/roadside_tavern_default.png")
 # Canvas draw commands retain texture RIDs, not a strong Resource reference.
 # Keep the scoped texture alive between redraws instead of showing a white quad.
@@ -4560,7 +4565,7 @@ func _draw() -> void:
 	if show_name and not uses_screen_labels:
 		var f := ThemeDB.fallback_font
 		var ty := bar_y - 6.0
-		var nc := Color("ffd866") if faction == FACTION_LIANG else Color("ff8866")
+		var nc := COL_NAME_LIANG if faction == FACTION_LIANG else COL_NAME_GUAN
 		UITheme.draw_compact_label(self, f, Vector2(-50.0, ty), Localize.text(display_name), 100.0, 13, nc,
 			Vector2.ONE, Color(0, 0, 0, 0.8))
 		# 驻军占用徽标：建筑里有兵时在名字上方显示「▣ N/容量」，一眼看出驻军情况
@@ -4568,7 +4573,7 @@ func _draw() -> void:
 			var gt := "▣ %d/%d" % [passengers.size(), garrison_cap]
 			var gy := ty - 14.0
 			draw_string(f, Vector2(-49.0, gy + 1.0), gt, HORIZONTAL_ALIGNMENT_CENTER, 100.0, 12, Color(0, 0, 0, 0.8))
-			draw_string(f, Vector2(-50.0, gy), gt, HORIZONTAL_ALIGNMENT_CENTER, 100.0, 12, Color("9fe8b0"))
+			draw_string(f, Vector2(-50.0, gy), gt, HORIZONTAL_ALIGNMENT_CENTER, 100.0, 12, COL_GARRISON_TXT)
 
 	# 极端兵海下满血普通单位省略血条；受伤/英雄/选中单位仍完整显示，减少每帧上千次矩形绘制。
 	if story_outcome != "" and not preload("res://scripts/campaign_cart_captions.gd").person_owned(self):
@@ -4601,8 +4606,8 @@ func _draw() -> void:
 		for i in group_nums.size():
 			var cx := bx + cw * float(i)
 			draw_rect(Rect2(cx, by, cw + 1.0, 16), Color(0.10, 0.08, 0.05, 0.92))
-			draw_rect(Rect2(cx, by, cw + 1.0, 16), Color("ffd866"), false, 1.0)
-			draw_string(gf, Vector2(cx + 3.0, by + 13.0), str(group_nums[i]), HORIZONTAL_ALIGNMENT_LEFT, cw, 13, Color("ffe9a8"))
+			draw_rect(Rect2(cx, by, cw + 1.0, 16), COL_GROUP_BORDER, false, 1.0)
+			draw_string(gf, Vector2(cx + 3.0, by + 13.0), str(group_nums[i]), HORIZONTAL_ALIGNMENT_LEFT, cw, 13, COL_GROUP_TXT)
 
 	# 引导进度条（凌振轰天连炮等）：头顶一条青蓝色余量条 + 上方脉冲光点（正在引导）
 	if _channel_t > 0.0 and _channel_dur > 0.0 and not _dying:

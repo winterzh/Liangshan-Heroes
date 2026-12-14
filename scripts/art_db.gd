@@ -1261,6 +1261,15 @@ func request_campaign_opening_frames(level_id: String) -> Dictionary[String, Str
 				var png := _generic_directional_path(leader, "walk", direction)
 				path = png if ResourceLoader.exists(png) else png.get_basename() + ".tres"
 			paths[path] = "entry_action"
+	if level_id == "level6":
+		for direction: String in CampaignArt.DIRECTIONS:
+			for state: String in ["walk", "attack", "hurt", "death"]:
+				paths["res://assets/campaign/anim/lu_zhishen_rescue_%s_%s.png" % [state, direction]] = "entry_action"
+			paths["res://assets/campaign/anim/dong_chao_escort_attack_%s.png" % direction] = "entry_action"
+	elif level_id == "level7":
+		for direction: String in CampaignArt.DIRECTIONS:
+			paths["res://assets/campaign/anim/jiang_menshen_fists_death_%s.png" % direction] = "entry_action"
+			paths["res://assets/campaign/anim/jiang_menshen_fists_attack_%s.png" % direction] = "entry_action"
 	if level_id == "level8" and _packed_unit_art:
 		# The first exchange at the gate shares one large hurt atlas across
 		# four directions. Decode it alongside the opening assets, not on hit.

@@ -377,13 +377,34 @@ func _build_hero_column(parent: VBoxContainer, hero_key: String, partner_key: St
 			var aid := String(skill_ids[i])
 			var adef: Dictionary = abilities_map.get(aid, Defs.ABILITIES.get(aid, {}))
 			var sname := String(adef.get("name", aid))
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			row.mouse_filter = Control.MOUSE_FILTER_STOP
+			var desc_tip := Defs.ability_desc(aid, 1)
+			var lv_tip := Defs.ability_levels(aid)
+			row.tooltip_text = desc_tip + ("\n" + lv_tip if not lv_tip.is_empty() else "")
+			var icon_path := Art.ability_icon_path(aid)
+			var icon_tex: Texture2D = Art.ability_icon_texture(icon_path) if not icon_path.is_empty() else null
+			if icon_tex != null:
+				var itex := TextureRect.new()
+				itex.custom_minimum_size = Vector2(22, 22)
+				itex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				itex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				itex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				itex.texture = icon_tex
+				itex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				row.add_child(itex)
 			var slbl := Label.new()
+			slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			slbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			slbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			Localize.bind_render(slbl, func() -> String:
 				return "[%s] %s" % [keys[i], Localize.text(sname)])
 			slbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			slbl.add_theme_font_size_override("font_size", 13)
 			slbl.add_theme_color_override("font_color", UITheme.PAPER)
-			parent.add_child(slbl)
+			row.add_child(slbl)
+			parent.add_child(row)
 
 
 func _add_dossier_section(parent: VBoxContainer, heading: String, content: String, head_col: Color) -> void:

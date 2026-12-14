@@ -3558,6 +3558,16 @@ func _input(event: InputEvent) -> void:
 ## 小地图：地形底图（取贴图平均色）+ 敌我光点 + 视野框，点击/拖拽跳转视角
 class Minimap extends Control:
 	const DOT_SIZE := Vector2(3, 3)
+	const COL_LIANG := Color("67e58a")
+	const COL_GUAN := Color("ff5544")
+	const COL_GOLD := Color("ffd34d")
+	const COL_WOOD := Color("5fbf62")
+	const COL_BLD_LIANG := Color("7be0ff")
+	const COL_BLD_GUAN := Color("e75b52")
+	const COL_BLD_GUAN_FOG := Color("793b38")
+	const COL_HERO_LIANG := Color("ffe066")
+	const COL_HERO_GUAN := Color("ff4055")
+	const COL_HERO_OUTLINE := Color(0.05, 0.04, 0.03, 0.95)
 	var battle = null
 	var _bg: Texture2D
 	var _accum := 0.0
@@ -3629,6 +3639,8 @@ class Minimap extends Control:
 		if battle.fog and battle._fog_tex != null:
 			draw_texture_rect(battle._fog_tex, Rect2(Vector2.ZERO, size), false)
 		var ws := _ws()
+		var scale_to_map := size / ws
+		var hero_marks: Array = []
 		for u in battle.units:
 			if not is_instance_valid(u) or u.hp <= 0.0 or u.garrisoned:
 				continue   # 驻军单位藏在建筑里，小地图不另外画点
@@ -3639,15 +3651,24 @@ class Minimap extends Control:
 					# 普通敌人离开真实视野立即消失；探明建筑只留记忆点。
 					if not (u.is_building and battle.is_explored_world(u.position)):
 						continue
-			var p: Vector2 = u.position / ws * size
-			var col := Color("67e58a") if u.faction == Unit.FACTION_LIANG else Color("ff5544")
+			var p: Vector2 = u.position * scale_to_map
+			if u.is_hero and not u.is_building:
+				hero_marks.append([p, COL_HERO_LIANG if u.faction == Unit.FACTION_LIANG else COL_HERO_GUAN])
+				continue
+			var col := COL_LIANG if u.faction == Unit.FACTION_LIANG else COL_GUAN
 			if u.is_resource:
-				col = Color("ffd34d") if u.res_kind == "gold" else Color("5fbf62")
+				col = COL_GOLD if u.res_kind == "gold" else COL_WOOD
 			elif u.is_building:
-				col = Color("7be0ff") if u.faction == Unit.FACTION_LIANG else Color("e75b52")
+				col = COL_BLD_LIANG if u.faction == Unit.FACTION_LIANG else COL_BLD_GUAN
 				if u.faction == Unit.FACTION_GUAN and battle.fog and not battle.is_visible_world(u.position):
-					col = Color("793b38")   # 阴影中的敌方建筑记忆
+					col = COL_BLD_GUAN_FOG   # 阴影中的敌方建筑记忆
 			draw_rect(Rect2(p - DOT_SIZE * 0.5, DOT_SIZE), col)
+		# 英雄压在普通兵点之上，以暗边菱形高亮，团战中一眼定位己方与敌方主将。
+		for hm in hero_marks:
+			var hp: Vector2 = hm[0]
+			var hcol: Color = hm[1]
+			draw_colored_polygon(PackedVector2Array([hp + Vector2(0, -4.0), hp + Vector2(4.0, 0), hp + Vector2(0, 4.0), hp + Vector2(-4.0, 0)]), COL_HERO_OUTLINE)
+			draw_colored_polygon(PackedVector2Array([hp + Vector2(0, -2.7), hp + Vector2(2.7, 0), hp + Vector2(0, 2.7), hp + Vector2(-2.7, 0)]), hcol)
 		var cam: Camera2D = battle.camera
 		var vp: Vector2 = get_viewport().get_visible_rect().size / cam.zoom.x
 		var minp := Vector2(INF, INF)
