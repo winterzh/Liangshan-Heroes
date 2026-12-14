@@ -91,8 +91,10 @@ const INFO_LOG_CAP := 50
 
 # 悬浮技能说明（鼠标移到命令卡/技能图标上即时浮现一张说明卡）
 var _tip_panel: PanelContainer
+var _tip_icon: TextureRect
 var _tip_title: Label
 var _tip_body: Label
+var _last_fps := -1
 var _tip_foot: Label
 var _tip_owner = null
 var _tip_anchor := Rect2()
@@ -1251,11 +1253,25 @@ func _build_skill_tip() -> void:
 	vb.add_theme_constant_override("separation", 4)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip_panel.add_child(vb)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(head)
+	_tip_icon = TextureRect.new()
+	_tip_icon.custom_minimum_size = Vector2(34, 34)
+	_tip_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tip_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_tip_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_tip_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tip_icon.visible = false
+	head.add_child(_tip_icon)
 	_tip_title = Label.new()
 	_tip_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tip_title.custom_minimum_size.x = 320
+	_tip_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tip_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tip_title.custom_minimum_size.x = 278
 	_tip_title.add_theme_font_size_override("font_size", 17)
-	vb.add_child(_tip_title)
+	head.add_child(_tip_title)
 	_tip_body = Label.new()
 	_tip_body.add_theme_font_size_override("font_size", 14)
 	_tip_body.add_theme_color_override("font_color", UITheme.PAPER)
@@ -1272,11 +1288,14 @@ func _build_skill_tip() -> void:
 
 
 ## 显示说明卡：owner=触发的按钮（用于 exit 时只关自己那张），anchor=按钮全局矩形（卡浮在其上方）。
-func show_skill_tip(owner, anchor: Rect2, title: String, body: String, foot: String, col: Color) -> void:
+func show_skill_tip(owner, anchor: Rect2, title: String, body: String, foot: String, col: Color, icon: Texture2D = null) -> void:
 	if _tip_panel == null:
 		return
 	_tip_owner = owner
 	_tip_anchor = anchor
+	if _tip_icon != null:
+		_tip_icon.texture = icon
+		_tip_icon.visible = icon != null
 	Localize.bind_text(_tip_title, title)
 	_tip_title.add_theme_color_override("font_color", col if col.a > 0.0 else UITheme.PAPER_DARK)
 	Localize.bind_text(_tip_body, body)
@@ -1364,9 +1383,11 @@ func _process(delta: float) -> void:
 		_refresh_contextual_hint()
 		if _fps_label != null:
 			var fps := int(round(Engine.get_frames_per_second()))
-			_fps_label.text = "FPS %d" % fps
-			_fps_label.add_theme_color_override("font_color",
-				Color("9fe89f") if fps >= 50 else (Color("f0d060") if fps >= 30 else Color("f07a6a")))
+			if fps != _last_fps:
+				_last_fps = fps
+				_fps_label.text = "FPS %d" % fps
+				_fps_label.add_theme_color_override("font_color",
+					Color(0.624, 0.910, 0.624) if fps >= 50 else (Color(0.941, 0.816, 0.376) if fps >= 30 else Color(0.941, 0.478, 0.416)))
 		_refresh_resource_values()
 		_layout_top_status()
 		_layout_info_panel()
@@ -3951,7 +3972,12 @@ class CmdButton extends Control:
 			var kit := _train_kit_summary(String(spec.get("key", "")))
 			if kit != "":
 				sub = (sub + "\n" + kit) if sub != "" else kit
-		hud.show_skill_tip(self, get_global_rect(), Localize.text(String(spec.get("label", ""))), sub, foot, Color("ffd866"))
+		var tip_key := String(spec.get("key", ""))
+		var tip_icon: Texture2D = null
+		if kind == "train" or kind == "cancel_train": tip_icon = Art.ui_portrait_texture(tip_key)
+		elif kind == "build": tip_icon = Art.building_texture(tip_key)
+		elif kind == "trap": tip_icon = Art.trap_texture(tip_key)
+		hud.show_skill_tip(self, get_global_rect(), Localize.text(String(spec.get("label", ""))), sub, foot, Color("ffd866"), tip_icon)
 
 	func _on_hover_out() -> void:
 		if hud != null:
@@ -4365,7 +4391,7 @@ class HeroSlotButton extends Control:
 		if detail != "":
 			body += Localize.text("\n〔1/2/3级〕") + detail
 		hud.show_skill_tip(self, get_global_rect(), Localize.text(String(ad.get("name", ""))),
-			body, foot, ad.get("color", Color.WHITE))
+			body, foot, ad.get("color", Color.WHITE), _ability_art_icon(String(s["id"])))
 
 	func _on_hover_out() -> void:
 		if hud != null:
@@ -4806,7 +4832,7 @@ class InventorySlotButton extends Control:
 		if tip.is_empty():
 			return
 		hud.show_skill_tip(self, get_global_rect(), String(tip.get("title", Localize.text("物品"))),
-			String(tip.get("body", "")), String(tip.get("foot", "")), tip.get("color", Color("d9bd75")))
+			String(tip.get("body", "")), String(tip.get("foot", "")), tip.get("color", Color("d9bd75")), _icon_tex)
 
 	func _on_hover() -> void:
 		if hud != null and not hud.touch_ui:
@@ -5035,17 +5061,17 @@ class HeroChip extends Control:
 				body += "\n" + String(hud.battle.level.spy_cover_hint(hud.battle, hero))
 				if cover != &"recovering":
 					foot = Localize.text("左键选中 · 右键退回蔡福家")
-			hud.show_skill_tip(self, get_global_rect(), title, body, foot, accent)
+			hud.show_skill_tip(self, get_global_rect(), title, body, foot, accent, hero.ui_portrait_texture())
 		else:
 			var name_src := String(hud.battle._defs.get(roster_key, {}).get("name", roster_key))
 			var title := Localize.text(name_src) + hk
 			if _awaiting_rescue():
-				hud.show_skill_tip(self, get_global_rect(), title, Localize.text("待营救"), "", Color("d9a84e"))
+				hud.show_skill_tip(self, get_global_rect(), title, Localize.text("待营救"), "", Color("d9a84e"), Art.ui_portrait_texture(roster_key))
 				return
 			var rev_left: float = hud.battle.hero_revive_left(roster_key) if hud.battle.has_method("hero_revive_left") else -1.0
 			var body := Localize.format_text("正在祭坛复活 · 剩余 %d 秒", int(ceil(rev_left))) if rev_left > 0.0 else Localize.text("已阵亡 · 可在聚义厅或祭坛复活")
 			var foot := Localize.text("英雄复活后将自动回到原槽位")
-			hud.show_skill_tip(self, get_global_rect(), title, body, foot, Color("d9a84e") if rev_left > 0.0 else UITheme.PAPER_MUTED)
+			hud.show_skill_tip(self, get_global_rect(), title, body, foot, Color("d9a84e") if rev_left > 0.0 else UITheme.PAPER_MUTED, Art.ui_portrait_texture(roster_key))
 
 	func _on_hover_out() -> void:
 		if hud != null:
