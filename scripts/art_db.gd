@@ -1227,6 +1227,13 @@ func request_campaign_opening_frames(level_id: String) -> Dictionary[String, Str
 	if level_id == "level1":
 		for key: String in CampaignArt.HUANGNIGANG_MERCHANTS:
 			variants.append("hn_" + key)
+		# 黄泥冈开场杨志押送队立即行军，提前预载杨志与军汉常用朝向避免首步解码卡顿。
+		for dir_y: String in ["se", "nw"]:
+			for st_y: String in ["idle", "walk"]:
+				var yp := _generic_directional_path("yang_zhi", st_y, dir_y)
+				paths[yp if ResourceLoader.exists(yp) else yp.get_basename() + ".tres"] = "entry_action"
+		paths["res://assets/anim/jun_han_idle_nw.png"] = "entry_action"
+		paths["res://assets/anim/jun_han_walk.png"] = "entry_action"
 	elif level_id == "level3":
 		variants.assign(CampaignArt.NATIVE_BOUND_VARIANTS.keys())
 		var path := _ordinary_character_path("lin_chong", "idle", "se")
@@ -1266,6 +1273,11 @@ func request_campaign_opening_frames(level_id: String) -> Dictionary[String, Str
 			for state: String in ["walk", "attack", "hurt", "death"]:
 				paths["res://assets/campaign/anim/lu_zhishen_rescue_%s_%s.png" % [state, direction]] = "entry_action"
 			paths["res://assets/campaign/anim/dong_chao_escort_attack_%s.png" % direction] = "entry_action"
+		# 野猪林开场林冲与董超/薛霸沿林道行进，提前预载护送队 SE/NW 站走帧消除首步停顿。
+		for escort_v: String in ["lin_chong_prisoner", "dong_chao_escort", "xue_ba_escort"]:
+			for dir_e: String in ["se", "nw"]:
+				for st_e: String in ["idle", "walk"]:
+					paths[CampaignArt.animation_path(escort_v, st_e, dir_e)] = "entry_action"
 	elif level_id == "level7":
 		for direction: String in CampaignArt.DIRECTIONS:
 			paths["res://assets/campaign/anim/jiang_menshen_fists_death_%s.png" % direction] = "entry_action"

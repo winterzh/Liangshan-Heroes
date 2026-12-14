@@ -24,6 +24,10 @@ var _lore_text: Label
 var _lore_scroll: ScrollContainer
 var _detail_scroll: ScrollContainer
 var _list_scroll: ScrollContainer
+var _search_edit: LineEdit
+var _list_btns: Dictionary = {}
+var _list_groups: Array = []
+var _selected_btn_style: StyleBoxFlat
 
 # 触屏：手指拖动滚动列表（原生 ScrollContainer 在密集小按钮上不跟手，这里显式接管）
 var _touch := false
@@ -64,6 +68,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_ESCAPE:
 		if _lore_root != null and _lore_root.visible:
 			_hide_lore()
+		elif _search_edit != null and (_search_edit.has_focus() or not _search_edit.text.is_empty()):
+			_search_edit.clear()
+			_search_edit.release_focus()
 		else:
 			get_tree().change_scene_to_file.call_deferred("res://scenes/menu.tscn")
 		get_viewport().set_input_as_handled()
@@ -102,11 +109,33 @@ func _ready() -> void:
 	body.add_theme_constant_override("separation", 16)
 	add_child(body)
 
-	# 左：分组单位列表（触屏或宽体欧语加宽，便于完整展示单位名）
+	# 左：快捷检索框 + 分组单位列表（触屏或宽体欧语加宽，便于完整展示单位名）
+	var left_col := VBoxContainer.new()
+	left_col.custom_minimum_size = Vector2(340 if _touch or Localize.is_wide_locale() else 232, 0)
+	left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_col.add_theme_constant_override("separation", 6)
+	body.add_child(left_col)
+	_search_edit = LineEdit.new()
+	_search_edit.placeholder_text = "🔍"
+	_search_edit.clear_button_enabled = true
+	_search_edit.custom_minimum_size = Vector2(0, 38 if _touch else 30)
+	_search_edit.add_theme_font_size_override("font_size", 18 if _touch else 15)
+	_search_edit.text_changed.connect(_on_search_changed)
+	left_col.add_child(_search_edit)
+	_selected_btn_style = StyleBoxFlat.new()
+	_selected_btn_style.bg_color = Color(0.24, 0.18, 0.10, 0.96)
+	_selected_btn_style.border_color = UITheme.COPPER_LIGHT
+	_selected_btn_style.set_border_width_all(2)
+	_selected_btn_style.set_corner_radius_all(3)
+	_selected_btn_style.content_margin_left = 6
+	_selected_btn_style.content_margin_right = 6
+	_selected_btn_style.content_margin_top = 3
+	_selected_btn_style.content_margin_bottom = 3
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(340 if _touch or Localize.is_wide_locale() else 232, 0)
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(scroll)
+	left_col.add_child(scroll)
 	_list_scroll = scroll
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 5 if _touch else 3)
@@ -366,6 +395,7 @@ func _add_group(list: VBoxContainer, title: String, keys: Array) -> void:
 	hd.add_theme_font_size_override("font_size", 18 if _touch else 15)
 	hd.add_theme_color_override("font_color", UITheme.COPPER_LIGHT)
 	list.add_child(hd)
+	var entries: Array = []
 	for k in keys:
 		var b := Button.new()
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -382,6 +412,25 @@ func _add_group(list: VBoxContainer, title: String, keys: Array) -> void:
 				return
 			_select(key))
 		list.add_child(b)
+		_list_btns[key] = b
+		var raw_name := String(Defs.UNITS.get(key, {}).get("name", key))
+		var hay := (b.text + " " + raw_name + " " + key).to_lower()
+		entries.append({"btn": b, "hay": hay})
+	_list_groups.append({"header": hd, "entries": entries})
+
+
+func _on_search_changed(query: String) -> void:
+	var q := query.strip_edges().to_lower()
+	for grp in _list_groups:
+		var any_vis := false
+		for entry in grp["entries"]:
+			var show_btn: bool = q.is_empty() or String(entry["hay"]).find(q) != -1
+			(entry["btn"] as Button).visible = show_btn
+			if show_btn:
+				any_vis = true
+		(grp["header"] as Label).visible = any_vis
+	if _list_scroll != null:
+		_list_scroll.scroll_vertical = 0
 
 
 ## 一列：标题 + 动画框
@@ -402,7 +451,18 @@ func _img_col(parent: Container, cap: String) -> AnimBox:
 
 
 func _select(key: String) -> void:
+	var prev_key := _cur
 	_cur = key
+	if _list_btns.has(prev_key):
+		var pb: Button = _list_btns[prev_key]
+		if is_instance_valid(pb):
+			pb.remove_theme_stylebox_override("normal")
+			pb.remove_theme_color_override("font_color")
+	if _list_btns.has(key) and _selected_btn_style != null:
+		var cb: Button = _list_btns[key]
+		if is_instance_valid(cb):
+			cb.add_theme_stylebox_override("normal", _selected_btn_style)
+			cb.add_theme_color_override("font_color", Color("ffe8a3"))
 	if _detail_scroll != null:
 		_detail_scroll.scroll_vertical = 0   # 切换武将→右侧详情回到顶部（修「共享滚动」）
 	var d: Dictionary = Defs.UNITS.get(key, {})
