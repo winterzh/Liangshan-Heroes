@@ -4347,21 +4347,30 @@ class HeroSlotButton extends Control:
 			else:
 				draw_string(f, Vector2(ir.position.x, ir.position.y + ir.size.y * 0.71), nm.substr(0, 1), HORIZONTAL_ALIGNMENT_CENTER, ir.size.x, int(30 * ds),
 					Color(1, 1, 1, 0.94) if learned else Color(0.85, 0.85, 0.85, 0.6))
-		# 被动角标
+		# 被动角标（半透暗底玉边横条，保证青铜徽章与 8 语言清晰可读）
 		if passive:
-			draw_string(f, Vector2(ir.position.x, ir.position.y + 13.0 * ds), Localize.text("被动"), HORIZONTAL_ALIGNMENT_CENTER, ir.size.x, int(11 * ds), Color(0.78, 0.92, 0.78))
-		# 多充能技能：图标右上画能量格，左上标下一面忠/义旗。
+			var badge_h := maxf(12.0, 14.0 * ds)
+			var badge_r := Rect2(ir.position.x + 1.0, ir.position.y + 1.0, ir.size.x - 2.0, badge_h)
+			draw_rect(badge_r, Color(0.05, 0.045, 0.035, 0.82))
+			draw_line(Vector2(badge_r.position.x, badge_r.end.y), Vector2(badge_r.end.x, badge_r.end.y), Color(0.54, 0.72, 0.54, 0.55), 1.0)
+			UITheme.draw_compact_label(self, f, Vector2(badge_r.position.x + 1.0, badge_r.position.y + badge_h - 2.5 * ds), Localize.text("被动"), badge_r.size.x - 2.0, maxi(9, int(round(10.5 * ds))), Color(0.84, 0.96, 0.84), Vector2(0, 1), Color(0, 0, 0, 0.65))
+		# 多充能技能：桌面端在热键帽下方竖排能量格（防与热键重叠），左上标下一面忠/义旗。
 		if max_charges > 0 and learned:
+			var has_keycap := hotkey != "" and not passive and not big
 			for ci in range(max_charges):
-				var cp := Vector2(ir.end.x - (7.0 + float(ci) * 11.0) * ds, ir.position.y + 8.0 * ds)
-				draw_circle(cp, 4.2 * ds, Color("ffe38a") if ci < charges else Color(0.12, 0.10, 0.08, 0.85))
-				draw_circle(cp, 4.2 * ds, Color(1.0, 0.86, 0.42, 0.9), false, 1.2 * ds)
+				var cp := Vector2(ir.end.x - 6.5 * ds, ir.position.y + (21.0 + float(ci) * 10.5) * ds) if has_keycap else Vector2(ir.end.x - (7.0 + float(ci) * 11.0) * ds, ir.position.y + 8.0 * ds)
+				draw_circle(cp, 5.2 * ds, Color(0.05, 0.04, 0.03, 0.85))
+				draw_circle(cp, 3.8 * ds, Color("ffe38a") if ci < charges else Color(0.16, 0.13, 0.10, 0.92))
+				draw_circle(cp, 3.8 * ds, Color(1.0, 0.86, 0.42, 0.95), false, 1.2 * ds)
 			var variants: Array = ad.get("effect", {}).get("banner_variants", [])
 			if not variants.is_empty():
 				var next_kind := String(variants[hero.slot_cast_sequence(slot) % variants.size()])
 				var next_label := Localize.text("忠") if next_kind == "loyalty" else Localize.text("义")
 				var next_col := Color("b9dcff") if next_kind == "loyalty" else Color("ffe69a")
-				draw_string(f, ir.position + Vector2(3.0 * ds, 14.0 * ds), next_label, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * ds), next_col)
+				var tag_r := Rect2(ir.position.x + 1.0, ir.position.y + 1.0, maxf(15.0, 16.0 * ds), maxf(14.0, 15.0 * ds))
+				draw_rect(tag_r, Color(0.05, 0.045, 0.035, 0.82))
+				draw_rect(tag_r, Color(next_col.r, next_col.g, next_col.b, 0.55), false, 1.0)
+				UITheme.draw_compact_label(self, f, Vector2(tag_r.position.x, tag_r.end.y - 2.5 * ds), next_label, tag_r.size.x, maxi(9, int(round(11.0 * ds))), next_col)
 		# 等级圆点（满 3 级）叠在图标底部
 		for i in range(3):
 			var px := ir.position.x + 8.0 * ds + float(i) * 13.0 * ds
@@ -4416,9 +4425,9 @@ class HeroSlotButton extends Control:
 		# 热键键帽（触屏隐藏，手机无键盘）
 		if hotkey != "" and not passive and not _touch:
 			var kr := Rect2(size.x - 17, 3, 15, 15)
-			draw_rect(kr, Color(0, 0, 0, 0.6))
-			draw_rect(kr, Color(0.75, 0.62, 0.34), false, 1.0)
-			draw_string(f, Vector2(size.x - 14, 15), hotkey, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("ffe9a8"))
+			draw_rect(kr, Color(0.05, 0.04, 0.03, 0.84))
+			draw_rect(kr, Color(0.82, 0.68, 0.38, 0.92), false, 1.0)
+			draw_string(f, Vector2(kr.position.x, kr.position.y + 12.0), hotkey, HORIZONTAL_ALIGNMENT_CENTER, kr.size.x, 12, Color("fff0ba"))
 		# 学习按钮 +（图标右下角）；触屏放大到易点
 		if hero.can_learn(slot):
 			var pc := _learn_plus_center()
@@ -4452,7 +4461,7 @@ class HeroSlotButton extends Control:
 		_art_icon_tex = null
 		var path := Art.ability_icon_path(ability_id)
 		# 原生大图在41/52像素按钮内使用mipmap，避免细纹闪烁；不改其他技能采样。
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if (path.begins_with("res://assets/ui/ruan_xiaowu_skills_20261016/") or path.begins_with("res://assets/ui/liu_tang_pudao_skills_20261016/") or path.begins_with("res://assets/ui/shi_en_staff_skills_20261015/") or path.begins_with("res://assets/ui/ruan_xiaoqi_spear_skills_20261016/")) else CanvasItem.TEXTURE_FILTER_PARENT_NODE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if (path.begins_with("res://assets/ui/skills_v2/") or path.begins_with("res://assets/ui/ruan_xiaowu_skills_20261016/") or path.begins_with("res://assets/ui/liu_tang_pudao_skills_20261016/") or path.begins_with("res://assets/ui/shi_en_staff_skills_20261015/") or path.begins_with("res://assets/ui/ruan_xiaoqi_spear_skills_20261016/")) else CanvasItem.TEXTURE_FILTER_PARENT_NODE
 		if path != "":
 			_art_icon_tex = Art.ability_icon_texture(path)
 		return _art_icon_tex

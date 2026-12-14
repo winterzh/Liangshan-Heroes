@@ -28,11 +28,11 @@ func _await_continue_flow_ready(allow_editor_settlement_dismiss := false, timeou
 		await process_frame
 	return {"state": "timeout", "phase": flow.phase, "code": String(flow.last_result.get("code", ""))}
 
-func _start(mode := "", index := 2):
+func _start(mode := "", index := 2, gameplay_seed: Variant = null):
 	var ready := await _await_continue_flow_ready(true)
 	if ready.get("state") != "ready":
 		check(false, "ContinueFlow ready before battle fixture (" + str(ready) + ")")
-	return await super._start(mode, index)
+	return await super._start(mode, index, gameplay_seed)
 
 func _freeze(b) -> void:
 	Engine.time_scale = 1.0

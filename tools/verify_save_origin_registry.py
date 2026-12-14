@@ -33,24 +33,29 @@ def parse_save_version(text: str) -> tuple[dict[str, str], dict[str, str], set[s
 
 def load_release_receipts() -> list[tuple[str, dict]]:
     entries: dict[str, bytes] = {}
-    # 1. Tracked receipts in HEAD (works even under sparse-checkout)
+    receipt_re = re.compile(
+        r"^(?:qa/battle_entry_timing_20261116/windows_steam_release_\d+\.json|qa/steam_release_\d+/release_\d+\.json)$"
+    )
+    # 1. Tracked receipts in HEAD across both legacy and steam_release_YYYYMMDD folders (works under sparse-checkout)
     listed = subprocess.check_output(
-        ["git", "ls-tree", "-r", "--name-only", "HEAD", RECEIPT_REL_DIR],
+        ["git", "ls-tree", "-r", "--name-only", "HEAD", "qa"],
         cwd=ROOT,
         text=True,
         encoding="utf-8",
     ).splitlines()
     for rel in sorted(listed):
-        name = Path(rel).name
-        if re.fullmatch(r"windows_steam_release_\d+\.json", name):
+        if receipt_re.fullmatch(rel):
             raw = subprocess.check_output(["git", "show", f"HEAD:{rel}"], cwd=ROOT)
-            entries[name] = raw
+            entries[rel] = raw
     # 2. Override / supplement with any working-tree files on disk
-    disk_dir = ROOT / RECEIPT_REL_DIR
-    if disk_dir.is_dir():
-        for path in sorted(disk_dir.glob("windows_steam_release_*.json")):
-            entries[path.name] = path.read_bytes()
-    return [(name, json.loads(raw)) for name, raw in sorted(entries.items())]
+    qa_dir = ROOT / "qa"
+    if qa_dir.is_dir():
+        for pattern in ("battle_entry_timing_20261116/windows_steam_release_*.json", "steam_release_*/release_*.json"):
+            for path in sorted(qa_dir.glob(pattern)):
+                rel = path.relative_to(ROOT).as_posix()
+                if receipt_re.fullmatch(rel):
+                    entries[rel] = path.read_bytes()
+    return [(rel, json.loads(raw)) for rel, raw in sorted(entries.items())]
 
 
 def main() -> None:

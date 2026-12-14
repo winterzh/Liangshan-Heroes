@@ -1,5 +1,11 @@
 # 当前项目总览
 
+## 2026-12-14 夜间优化第 1 批 & 四向动作推进中（`37/68`）
+
+开发分支 `codex/sync-20260905-stable` 已追加两轮实测入库（未合 `main`，Steam 线上仍为 Build `27375730`）：
+- **四向动作阶段 1（`d78100ff`，`34 → 37` 完整 5 态四向）**：李逵、蒋门神、鲁智深补齐完整 5 态真实四向（含图鉴四向解锁），董超补齐四向攻击；图像配额重置（约 03:35）后将继续完成剩余 31 名高频单位至 `68/68`。
+- **Build 27375730 旧档白名单 & HUD 精修**：补录 Build `27375730` 存档源至 `run_campaign_save_version.gd` 并升级 `verify_save_origin_registry.py` 扫描目录；为 124 枚 `skills_v2` 徽章与 11 枚新肖像启用 Mipmap 抗锯齿，升级 HUD 被动条、忠/义角标、热键帽与多充能圆点排布（零遮挡），并修复 `gao_capture_test.gd`（19/19）与 `campaign_controls_regression_qa.gd`（36/36）及 `combat_controls_regression_qa.gd`（95/95）三套回归全绿。
+
 ## 2026-12-14 开发分支美术补全（头像 100% / 32 格战斗特效 / 156 项技能古铜圆徽）
 
 开发分支 `codex/sync-20260905-stable` 已完成一轮高体感美术资产补全（仅源码与资产入库，未合 `main`，Steam 线上正式版仍保持 Build `27375730`）：

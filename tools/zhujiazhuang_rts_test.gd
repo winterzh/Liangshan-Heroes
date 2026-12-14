@@ -50,6 +50,10 @@ func _start(mode := "", index := 2, gameplay_seed: Variant = null):
 			return null
 	root.add_child(b)
 	current_scene = b
+	var flow := root.get_node_or_null("ContinueFlow")
+	var flow_deadline := Time.get_ticks_msec() + 60000
+	while flow != null and flow.busy() and Time.get_ticks_msec() < flow_deadline:
+		await process_frame
 	await process_frame
 	b.hud._intro_root.hide()
 	b._on_intro_done()

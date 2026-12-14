@@ -1,5 +1,13 @@
 # 开发日志
 
+## 2026-12-14 夜间优化第 1 批（Build 27375730 存档白名单 + HUD 徽章可读性/Mipmap + 回归脚本修复）
+
+- **Build 27375730 存档源登记（防线上老玩家旧档被拒）**：在 `scripts/run_campaign_save_version.gd` 的 `APPROVED_WINDOWS_ORIGINS`（11 → 12）与 `classic_from_release`（9 → 10）补齐正式发版 Build `27375730` 的 `content_version` 与 `split_id`；同步扩展 `tools/verify_save_origin_registry.py` 扫描 `qa/steam_release_*/release_*.json`，确保后续 Steam 正式版收据不再漏检。`verify_save_origin_registry.py` 与 Godot 无头 `SaveVersion.resolve()` 17/17 全绿通过。
+- **HUD 技能圆徽、头像 Mipmap 与角标精修**：为全部 124 枚 `assets/ui/skills_v2/*_v2.png.import` 及 11 枚 `assets/characters/unit_portraits_20261214/*.png.import` 开启 `mipmaps/generate=true` 并完成 Godot 4.6.3 `--import`，同时在 `scripts/hud.gd` 对 `skills_v2/` 启用 `TEXTURE_FILTER_LINEAR_WITH_MIPMAPS`；将被动角标升级为半透暗底玉边横条并接入 `UITheme.draw_compact_label`（8 语自动收缩防裁切），为宋江「忠/义」旗与热键帽增加高对比暗底框，并将桌面端多充能圆点移至热键帽正下方竖排，彻底消除「能量圆点被 W 热键帽遮挡」问题。
+- **四向动作阶段 1 实机验收（`34 → 37` 完整 5 态四向单位，提交 `d78100ff`）**：李逵、蒋门神、鲁智深三名角色补齐完整 5 态真实四向（含鲁智深图鉴 `动作朝向` 解锁西北等四向实景预览），董超补齐四向攻击；等待图像生成配额重置（约 03:35）前先持续推进零生图工程与渲染优化。
+- **回归工具修复与全量验绿**：修复 `tools/campaign_controls_regression_qa.gd` `_start()` 签名失配、`tools/gao_capture_test.gd` `_fixture()` 遗漏清掉十节度使 `generals` 及 `tools/zhujiazhuang_rts_test.gd` `_start()` 未等待 `ContinueFlow` 启动就绪的问题。隔离环境无头复跑 `gao_capture_test.gd`（19/19）、`campaign_controls_regression_qa.gd`（36/36）、`combat_controls_regression_qa.gd`（95/95）、`verify_save_origin_registry.py`、`build_steam_candidate.py --audit-inventory`（0 `.gdignore` 泄露）及 7 语 `6480/6480` 全部通过；真实 Vulkan 1.4（RTX 4060 / `1280×720`）抓取 6 张涵盖中英文 HUD 技能条、宋江双充能圆点、鲁智深四向站位/图鉴及战象肖像截图并逐张目检通过。
+- **玩家体感检验**：在 1280×720 实战中选中鲁智深与宋江时，古铜圆徽边缘柔顺无闪烁，「被动 / Passive」玉边暗底条与居中「Q/W/E/R」键帽在亮色徽章上一眼可辨，宋江 W 技「忠」字角标与右侧两枚金色能量点互不遮挡；图鉴中鲁智深已开放东南/西南/东北/西北四向切换，战象等新绘肖像无锯齿。
+
 ## 2026-12-14 全量美术补全（头像 100% / 32 格战斗特效 / 100 枚技能古铜圆徽）
 
 - **战斗单位头像补齐至 100%（`164/164`）**：补全 `liang_gong`、`liang_ma`、`lou_luo`、`jun_han`、`guan_musket`、`guan_bomber`、`camel_rider`、`war_elephant`、`siege_cata`、`siege_ram`、`dragon_summon` 共 11 枚北宋工笔暖赭羊皮纸半身像（`512×512` RGB，存放于 `assets/characters/unit_portraits_20261214/`，经 `STANDALONE_PORTRAITS` 接入 `scripts/art_db.gd`），非建筑战斗单位头像缺失数由 11 降至 0（23 项纯建筑/资源节点沿用 `building_texture` 路线）。

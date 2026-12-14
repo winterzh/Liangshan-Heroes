@@ -26,6 +26,8 @@ func _fixture():
 		if u.faction==1 or u.is_worker: u.set_physics_process(false)
 	for group in l.water_groups+l.land_groups:
 		for u in group: u.take_damage(10000,null,false,true)
+	for u in l.generals:
+		if alive(u): u.take_damage(10000,null,false,true)
 	l.flagship.position=b.map.cell_to_world(Vector2i(43,40))
 	l.flagship.take_damage(10000,null,false,true)
 	await _wait(0.4)
