@@ -28,19 +28,19 @@ Liangshan Heroes · 基于 Godot 4.6.3 的水浒题材即时战略项目。
 
 首次直接选江州可用渡口接应，直接选祝家庄可用北矿先遣。江州胜利后可改用前营接应。若同一胜局在白龙庙会合，还能用故人探路。一次只用一项。续玩恢复之前的部署和剩余效果，旧版中途档在下一次新出征时才应用支援。详见[战役路线和奖励](docs/CAMPAIGN_ROUTES_20261213.md)。
 
-## Windows 开发候选（2026-12-14）
+## Windows 正式版（2026-12-14）
 
-[Windows 60 帧实测](docs/WINDOWS_PLAY_60_20261214.md)对比了八幕的开局移动和镜头操作。八幕和经典驻守每处各测 20 秒，1280×720 与 1920×1080 均 9/9 通过，最低连续一秒分别为 101 和 111 帧。整局及转场仍需分开验证。另见[密集交战](docs/WINDOWS_UNIT_PERFORMANCE_20261214.md)和[早期八语与 32 组验收](docs/WINDOWS_CAMPAIGN_ACCEPTANCE_20261214.md)。当前候选未发布至 Steam。
+[Windows 60 帧实测](docs/WINDOWS_PLAY_60_20261214.md)对比了八幕的开局移动和镜头操作。八幕和经典驻守每处各测 20 秒，1280×720 与 1920×1080 均 9/9 通过，最低连续一秒分别为 101 和 111 帧。整局及转场仍需分开验证。另见[密集交战](docs/WINDOWS_UNIT_PERFORMANCE_20261214.md)和[早期八语与 32 组验收](docs/WINDOWS_CAMPAIGN_ACCEPTANCE_20261214.md)。本次实测包已上线，详见[发布记录](docs/STEAM_UPDATE_20261214.md)。
 
-## 此前正式版本记录（2026-12-12）
+## 发布与源码
 
 | 入口 | 版本与用途 |
 | --- | --- |
-| [Steam Windows](https://store.steampowered.com/app/5088120/) | 正式 Build **27310426**（Depot `5088121` 清单 `2202650356560569256`）。[四语公告](https://store.steampowered.com/news/app/5088120/view/737064457493021364) · [发布收据](qa/battle_entry_timing_20261116/windows_steam_release_27310426.json) |
-| [main](https://github.com/winterzh/Liangshan-Heroes/tree/main) · [开发分支](https://github.com/winterzh/Liangshan-Heroes/tree/codex/sync-20260905-stable) | `main` 正式生产源码为 `75ad8ab3`（收尾 `bc72d851`）；开发分支已完成 D0 → D4 共 12 项。冻结后修正了《双滩告急》的[开局提示](qa/battle_entry_timing_20261116/windows_twin_shoals_opening_20261212.json)，并为试炼接入[可点击侦报](qa/battle_entry_timing_20261116/windows_trial_scouting_20261212.json)，尚未合入 `main` 或发布至 Steam。 |
+| [Steam Windows](https://store.steampowered.com/app/5088120/) | 正式 Build **27375730**（Depot `5088121` 清单 `1851334167089631455`）。[四语公告](https://store.steampowered.com/news/app/5088120/view/737064457493022334) · [发布收据](qa/steam_release_20261214/release_27375730.json) |
+| [main](https://github.com/winterzh/Liangshan-Heroes/tree/main) · [开发分支](https://github.com/winterzh/Liangshan-Heroes/tree/codex/sync-20260905-stable) | Steam 正式版对应开发分支提交 [bcfb0513](https://github.com/winterzh/Liangshan-Heroes/commit/bcfb0513ac911aaf3cd402fe316a345b8dab1e77)。`main` 仍为 `bc72d851`，本次未合并。 |
 | [GitHub Releases](https://github.com/winterzh/Liangshan-Heroes/releases) | GitHub 历史安装包，平台和版本见[更新记录](CHANGELOG.md)。 |
 
-当前试玩入口使用 Steam Windows 正式版 Build **27310426**；开发分支上一份冻结候选的验收与性能基线详见 [D3-A 候选验收收据](qa/battle_entry_timing_20261116/windows_candidate_acceptance_d3a_20261212.json) 与 [D3-B 独占长测收据](qa/battle_entry_timing_20261116/windows_vulkan_soak_d3b_20261212.json)。[试玩步骤](docs/PLAYTEST_CHECKLIST_20260906.md)
+当前试玩入口为 Steam Windows 正式版 Build **27375730**。[试玩步骤](docs/PLAYTEST_CHECKLIST_20260906.md)
 
 开发分支的 Windows「驻守战 → 双滩告急」与经典 30 波可在顶栏下方查看侦报。悬停路线查看兵种，点击地名定位，再右键调防。原先选中的士兵会保持选中。
 

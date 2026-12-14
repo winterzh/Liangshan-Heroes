@@ -1,5 +1,9 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-14 Steam 正式版 27375730
+
+Windows 发布源码为 [bcfb0513](https://github.com/winterzh/Liangshan-Heroes/commit/bcfb0513ac911aaf3cd402fe316a345b8dab1e77)。下方实战计时中的同一冻结成品已上传。使用原 ZIP 内七个文件，保留两份许可文本。[发布收据](../qa/steam_release_20261214/release_27375730.json)含文件哈希、存档内容标识和 Windows 拆包标识。后续内容变更前，用本次正式版的真实测试档复核战役和经典驻守兼容性。
+
 ## 2026-12-14 Windows 实战计时
 
 本地成品 `.godot/steam_candidates/20261214_155343_28bc7363/windows`，PCK SHA-256 为 `91bd530236510032f2977b5eff5091b98e22ad92a99de2db70b23e0ba937963e`。启动、显示与操作设置不变。用 `tools/run_windows_campaign_entries.py --play-seconds 20` 配合成品清单和新目录检查八幕及经典驻守，完整命令、返回码和限制见[实战记录](WINDOWS_PLAY_60_20261214.md)。

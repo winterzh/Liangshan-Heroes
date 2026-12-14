@@ -1,5 +1,9 @@
 # 项目目录索引（2026-10-30）
 
+## 2026-12-14 Steam Windows 正式版
+
+- [发布记录](STEAM_UPDATE_20261214.md)和[验收目录](../qa/steam_release_20261214/README.md)记录 Build 27375730 的来源、服务器清单、公开公告、下载与客户端检查。
+
 ## 2026-12-14 Windows 实战帧率
 
 - [开局实测与结算](WINDOWS_PLAY_60_20261214.md)及[逐场数据](../qa/campaign_routes_20261213/play_60.json)记录滚动帧数、超时帧和负载差异。
