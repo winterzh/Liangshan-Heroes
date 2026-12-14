@@ -3711,6 +3711,7 @@ class UnitIcon extends Control:
 	var _tip_hp := -1
 	var _tip_max_hp := -1
 	var _tip_locale := ""
+	var _draw_sig: Variant = null
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(44, 44)
@@ -3721,6 +3722,7 @@ class UnitIcon extends Control:
 		if _redraw_accum < 0.1:
 			return
 		_redraw_accum = 0.0
+		var valid := is_instance_valid(unit) and unit.hp > 0.0
 		if is_instance_valid(unit):
 			var cur_hp := int(ceil(unit.hp)) if count <= 1 else -1
 			var cur_max := int(ceil(unit.max_hp)) if count <= 1 else -1
@@ -3731,7 +3733,13 @@ class UnitIcon extends Control:
 				_tip_max_hp = cur_max
 				_tip_locale = Localize.locale
 				tooltip_text = Localize.format_text("%s · 生命 %d/%d", [Localize.text(_tip_name), cur_hp, cur_max]) if count <= 1 else Localize.format_text("%s ×%d · 点击仅选此类", [Localize.text(_tip_name), count])
-		queue_redraw()
+		var hp_pct := int(round(clampf(unit.hp / maxf(unit.max_hp, 1.0), 0.0, 1.0) * 100.0)) if valid else -1
+		var multi: bool = hud != null and hud._sel_ref.size() > 1
+		var act: bool = (multi and hud.battle != null and hud.battle.active_unit() == unit) if valid else false
+		var sig := [valid, hp_pct, count, act, unit.art_variant if valid else "", size, Localize.locale]
+		if sig != _draw_sig:
+			_draw_sig = sig
+			queue_redraw()
 
 	func _draw() -> void:
 		if not is_instance_valid(unit) or unit.hp <= 0.0:
@@ -3848,6 +3856,7 @@ class CmdButton extends Control:
 	var _press_pos := Vector2.ZERO   # 触屏：按下位置（判定是否「拖出按钮」）
 	var _aiming := false             # 触屏：建造/陷阱按下即 arm，拖动选址、松手落地
 	var _redraw_accum := 0.0
+	var _draw_sig: Variant = null
 
 	func _blocked_reason() -> String:
 		if String(spec.get("kind", "")) != "train" or hud == null or hud.battle == null:
@@ -3876,7 +3885,19 @@ class CmdButton extends Control:
 		var target_sz: Vector2 = (Vector2(74, 68) if _t else Vector2(62, 68)) if compact else (Vector2(88, 104) if _t else Vector2(76, 88))
 		if custom_minimum_size != target_sz:
 			custom_minimum_size = target_sz
-		queue_redraw()
+		var b = hud.battle if hud != null else null
+		var bld = spec.get("bld", null)
+		var bld_ok := is_instance_valid(bld)
+		var q_sz: int = int(bld._train_queue.size()) if bld_ok else 0
+		var tr_i := int(ceil(bld._train_t)) if (bld_ok and q_sz > 0) else 0
+		var rs_key := String(bld._research_key) if bld_ok else ""
+		var rs_i := int(ceil(bld._research_t)) if (bld_ok and rs_key != "") else 0
+		var pb := bool(bld.production_blocked) if bld_ok else false
+		var aff: bool = b != null and bool(b.can_afford(int(spec.get("cost_g", 0)), int(spec.get("cost_w", 0))))
+		var sig := [aff, _blocked_reason(), q_sz, tr_i, rs_key, rs_i, pb, get_index(), compact, _t, size, Localize.locale, Settings.command_key_labels()]
+		if sig != _draw_sig:
+			_draw_sig = sig
+			queue_redraw()
 
 	func _on_hover_in() -> void:
 		if hud == null:
@@ -4104,9 +4125,9 @@ class CmdButton extends Control:
 		if slot < 4 and kind not in NON_SLOT_COMMANDS and not (hud != null and hud.touch_ui):
 			var keyc: String = Settings.command_key_labels()[slot]
 			var kr := Rect2(size.x - 17, 3, 15, 15)
-			draw_rect(kr, Color(0, 0, 0, 0.6))
-			draw_rect(kr, Color(0.75, 0.62, 0.34), false, 1.0)
-			draw_string(f, Vector2(size.x - 14, 15), keyc, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("ffe9a8"))
+			draw_rect(kr, Color(0.05, 0.04, 0.03, 0.84))
+			draw_rect(kr, Color(0.82, 0.68, 0.38, 0.92), false, 1.0)
+			draw_string(f, Vector2(kr.position.x, kr.position.y + 12.0), keyc, HORIZONTAL_ALIGNMENT_CENTER, kr.size.x, 12, Color("fff0ba"))
 		draw_rect(Rect2(Vector2.ZERO, size), accent if aff else Color(0.4, 0.32, 0.24), false, 1.5)
 
 	func _execute(batch_requested := false) -> void:
@@ -4231,6 +4252,7 @@ class HeroSlotButton extends Control:
 	var _art_icon_id := ""
 	var _art_icon_tex: Texture2D = null
 	var _redraw_accum := 0.0
+	var _draw_sig: Variant = null
 
 	# 按效果 kind 回退的技能图标：400+ 生成技能没有专属 token 时用它，避免一律「名称首字」（信息噪声）。
 	const KIND_ICON := {
@@ -4269,7 +4291,25 @@ class HeroSlotButton extends Control:
 		var target_sz: Vector2 = (hud._skill_rail_cell if compact else Vector2(88, 104)) if (hud != null and hud.touch_ui) else (Vector2(76, 68) if desktop_dense else Vector2(76, 88))
 		if custom_minimum_size != target_sz:
 			custom_minimum_size = target_sz
-		if is_instance_valid(hero) and slot < hero.slot_count():
+		var valid := is_instance_valid(hero) and slot < hero.slot_count()
+		var sig: Array
+		if valid:
+			var s_d: Dictionary = hero.ability_slots[slot]
+			var cd_l := float(s_d["cd_t"])
+			var cd_i := int(ceil(cd_l)) if cd_l > 0.0 else 0
+			var max_ch := hero.slot_max_charges(slot)
+			var ch := hero.slot_charges(slot) if max_ch > 0 else 0
+			var rch_i := int(ceil(hero.slot_recharge_left(slot))) if (max_ch > 0 and ch <= 0) else 0
+			var cmd_st: Dictionary = hud._hero_skill_state(hero, slot) if (hud != null and hud.battle != null) else {}
+			sig = [true, String(s_d["id"]), int(s_d["rank"]), cd_i, ch, rch_i,
+				hero.slot_cast_sequence(slot) if max_ch > 0 else 0, hero.can_learn(slot),
+				hud.battle.is_cast_pending(hero, slot) if (hud != null and hud.battle != null) else false,
+				String(cmd_st.get("state", "")), String(cmd_st.get("label", "")),
+				hotkey, compact, desktop_dense, display_only, size, Localize.locale, Settings.show_cooldown]
+		else:
+			sig = [false, roster_ability_id, hotkey, size, Localize.locale]
+		if sig != _draw_sig:
+			_draw_sig = sig
 			queue_redraw()
 
 	func _on_hover_in() -> void:
@@ -4727,6 +4767,8 @@ class InventorySlotButton extends Control:
 			and hero.faction == Unit.FACTION_LIANG
 
 	func _process(delta: float) -> void:
+		if not is_visible_in_tree():
+			return
 		_draw_acc += delta
 		if _draw_acc >= 0.1:
 			_draw_acc = 0.0
@@ -4886,6 +4928,7 @@ class HeroChip extends Control:
 	var _redraw_accum := 0.0
 	var _last_drawn_art_variant := ""
 	var _last_drawn_portrait_path := ""
+	var _draw_sig: Variant = null
 
 	func _init() -> void:
 		custom_minimum_size = Vector2(72, 72)
@@ -4899,15 +4942,31 @@ class HeroChip extends Control:
 
 	func _on_appearance_changed(changed: Unit) -> void:
 		# 解枷、乔装等事件立即换头像；血条与战绩仍保留10Hz常规刷新。
+		_draw_sig = null
 		queue_redraw()
 		if hud != null and hud._sel_ref.has(changed):
 			hud._refresh_panel()
 
 	func _process(delta: float) -> void:
-		# 头像原本每帧重绘；战绩/血条 10Hz 已足够实时，大幅减少文字排版与绘制调用。
+		# 头像原本每帧重绘；10Hz 脏状态比对，静态时跳过重复重绘与文字排版。
 		_redraw_accum += delta
-		if _redraw_accum >= 0.1:
-			_redraw_accum = 0.0
+		if _redraw_accum < 0.1:
+			return
+		_redraw_accum = 0.0
+		var valid := is_instance_valid(hero)
+		var sig: Array
+		if valid:
+			var hp_pct := int(round(clampf(hero.hp / maxf(hero.max_hp, 1.0), 0.0, 1.0) * 100.0))
+			var sel: bool = hud != null and hud.battle != null and bool(hud.battle.selection.has(hero))
+			var rec: Dictionary = hud.battle.hero_combat_stat(hero.key) if (show_combat_stats and hud != null and hud.battle != null) else {}
+			sig = [true, hp_pct, sel, hero.garrisoned, hero.auto_micro, hero.art_variant, _spy_cover_state(),
+				show_combat_stats, int(rec.get("damage", 0)), int(rec.get("taken", 0)), int(rec.get("kills", 0)),
+				roster_hotkey, size, Localize.locale]
+		else:
+			var rev_i := int(ceil(hud.battle.hero_revive_left(roster_key))) if (hud != null and hud.battle != null and hud.battle.has_method("hero_revive_left")) else -1
+			sig = [false, maxi(rev_i, -1), _awaiting_rescue(), roster_hotkey, size, Localize.locale]
+		if sig != _draw_sig:
+			_draw_sig = sig
 			queue_redraw()
 
 	func _gui_input(event: InputEvent) -> void:

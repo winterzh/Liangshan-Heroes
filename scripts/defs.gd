@@ -1099,15 +1099,84 @@ static func armor_for(key: String, def: Dictionary) -> float:
 
 ## 技能说明按当前等级缩放主数值：把描述里的 {v} 占位符替换为 base*(0.6+0.4*rank)
 ## ——与 Battle._do_ability 的 sc 一致（伤害/回血随技能等级放大）。rank<=0 按 1 级预览。
+static func _fmt_num(v: float) -> String:
+	var r := roundf(v)
+	if absf(v - r) < 0.05:
+		return str(int(r))
+	return "%.1f" % v
+
+
+static func _pick_rank(arr: Array, rank: int) -> float:
+	if arr.is_empty():
+		return 0.0
+	return float(arr[clampi(rank - 1, 0, arr.size() - 1)])
+
+
 static func ability_desc(aid: String, rank: int) -> String:
 	var ad: Dictionary = ABILITIES.get(aid, {})
-	var desc := Localize.text(String(ad.get("desc", "")))
+	var raw_desc := String(ad.get("desc", ""))
+	var desc := Localize.text(raw_desc)
 	if desc.find("{v}") == -1:
 		return desc
 	var eff: Dictionary = ad.get("effect", {})
+	var kind := String(eff.get("kind", ""))
+	var r := maxi(rank, 1)
+	var sc := 0.6 + 0.4 * float(r)
+	# 双占位符技能（如张横 W「伤{v}并定身{v}秒」）：8 语顺序均为 1=伤害、2=控制秒数。
+	if desc.count("{v}") >= 2 and eff.has("dmg"):
+		var first_val := _fmt_num(float(eff["dmg"]) * sc)
+		var sec_raw := float(eff.get("stun", eff.get("root", eff.get("dur", 0.0))))
+		var i1 := desc.find("{v}")
+		desc = desc.substr(0, i1) + first_val + desc.substr(i1 + 3)
+		return desc.replace("{v}", _fmt_num(sec_raw))
+	# 文本显式指向时长/倍率/移速百分比时，展示对应真实数值而非 dmg/heal。
+	if "{v}秒" in raw_desc or "{v} 秒" in raw_desc:
+		var dur_v := float(eff.get("stun", 0.0))
+		if dur_v <= 0.0:
+			dur_v = float(eff.get("root", 0.0))
+		if dur_v <= 0.0:
+			dur_v = float(eff.get("def_down_dur", 0.0))
+		if dur_v <= 0.0:
+			dur_v = float(eff.get("dur", 0.0))
+		if dur_v > 0.0:
+			return desc.replace("{v}", _fmt_num(dur_v))
+	if "{v} 时" in raw_desc:
+		var chrono_dur := float(eff.get("dur", 0.0))
+		if chrono_dur > 0.0:
+			return desc.replace("{v}", _fmt_num(chrono_dur) + "s")
+	if "{v} 倍" in raw_desc and float(eff.get("self_atk", 0.0)) > 0.0:
+		return desc.replace("{v}", _fmt_num(float(eff["self_atk"])))
+	if "{v} 移速" in raw_desc:
+		if float(eff.get("speed_mult", 0.0)) > 1.0:
+			return desc.replace("{v}", "+%d%%" % int(round((float(eff["speed_mult"]) - 1.0) * 100.0)))
+		if float(eff.get("slow", 0.0)) > 0.0:
+			return desc.replace("{v}", "%d%%" % int(round(float(eff["slow"]) * 100.0)))
+	# 主数值：伤害/治疗，其次护盾/攻强/炮台/召唤/被动真实效果。
 	var base := float(eff.get("dmg", eff.get("heal", 0.0)))
-	var sc := 0.6 + 0.4 * float(maxi(rank, 1))
-	return desc.replace("{v}", str(int(round(base * sc))))
+	if base > 0.0:
+		return desc.replace("{v}", _fmt_num(base * sc))
+	match kind:
+		"shield":
+			base = float(eff.get("shield", 0.0)) * sc
+		"self_buff":
+			base = float(eff.get("atk_add", 0.0)) * sc
+		"ward":
+			base = _pick_rank(eff.get("dmg_ranks", []), r) if eff.has("dmg_ranks") else float(eff.get("dmg", 0.0))
+		"summon":
+			base = _pick_rank(eff.get("atk", []), r) if eff.get("atk") is Array else float(eff.get("dur", 0.0))
+		"passive":
+			var scale := 1.0 if "每级" in raw_desc else float(r)
+			if float(eff.get("on_hit_dmg", 0.0)) > 0.0:
+				base = float(eff["on_hit_dmg"]) * scale
+			elif float(eff.get("hp_add", 0.0)) > 0.0:
+				base = float(eff["hp_add"]) * scale
+			elif float(eff.get("atk_add", 0.0)) > 0.0:
+				base = float(eff["atk_add"]) * scale
+			elif float(eff.get("regen", 0.0)) > 0.0:
+				base = float(eff["regen"]) * scale
+		_:
+			base = float(eff.get("dur", 0.0)) if not ("伤" in raw_desc) else 0.0
+	return desc.replace("{v}", _fmt_num(base))
 
 
 ## 图鉴用：技能 1/2/3 级主数值速览。主动伤害/回血 ×(0.6+0.4·级)；被动加成 ×级；特殊字段单列。

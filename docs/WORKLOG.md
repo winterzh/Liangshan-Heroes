@@ -1,5 +1,13 @@
 # 开发日志
 
+## 2026-12-14 夜间优化第 2 批（46 项英雄技能说明勘误 + HUD 脏态重绘减负 99.8% + 经典驻守四向 PNG 后台预载）
+
+- **修复全游戏 46 项英雄技能说明数值错漏（`scripts/defs.gd` + `scripts/codex.gd`）**：实查图鉴截图发现 `Defs.ability_desc()` 仅读取 `dmg/heal` 替换 `{v}`，导致 38 项护盾/攻强/移速/时长/被动/召唤/炮台技能在战中悬浮卡与英雄图鉴中全语种误显 `0`（如鲁智深 W「平攻暴增 0」、吴用 R、呼延灼 E/R、柴进 R、杨志 Q、戴宗 W、孙立 R、扈三娘 E、安道全 W、凌振 R 等），且另有 8 项技能因复用 `dmg/heal` 误显夸张秒数/移速（如徐宁 R「定身 40 秒」实为 2.5 秒、雷横 R「定身 120 秒」实为 2 秒、张横 W 双占位符「定身 20 秒」实为 2 秒、石勇 R「持续 120 秒」实为 8 秒、董平 Q「迟滞 50 移速」实为 50%）。现按真实运行时字段与语义精准格式化（零新增本地化词条，8 语全部自然对齐），并消除 `scripts/codex.gd` 无升级行被动技的冗余空行。
+- **HUD 控件脏态重绘优化与热键帽统一（`scripts/hud.gd` + `scripts/unit.gd`）**：为 `UnitIcon`、`CmdButton`、`HeroSlotButton`、`HeroChip` 引入轻量状态签名比对（`_draw_sig`）与 `InvSlot` 可见性守卫，同时统一 `CmdButton` 与 `HeroSlotButton` 的暗底金边居中热键帽；并将 `scripts/unit.gd` `story_label()` 及剧情状态绘制改为零分配 `match` 分支。真实 Vulkan 1.4（RTX 4060 / `1280×720` / 105 单位交战 6 秒）实测：HUD 控件重绘次数由 `1,604` 次降至 `3` 次（降低 **99.8%**），并经独立触发测试确认静态 `idle=[0,0,0]`、血量/冷却变化瞬间响应 `after_hp_cd_change=[1,1,1]`。
+- **经典驻守四向 `.png` 与 `death` 后台预载升级（`scripts/art_db.gd`）**：逐帧尖峰定位发现经典驻守原 `prefetch_classic_defense_art()` 仅预载 `.tres` 且忽略 `death` 态与我方小兵，导致首次接战主线程同步解码大量四向 PNG 产生 `139.6–164.0 ms` 单帧卡顿。现扩展为同时按需后台预载 `.png` 与 `.tres` 四向动作（含 `death` 与在场梁山兵种），严格遵守原 `320 MiB` 预算并在退战时完整回收（实测 `PRE_EXIT prepared=8` → `POST_EXIT prepared=0 bytes=0 active=false`，0 泄漏）；106 单位接战 6 秒最长单帧由 **`155.49 / 163.97 ms` 降至 `33.89 ms`**（降幅约 **4.8 倍**，均值 `6.25 ms` / 160 FPS，`P99 = 15.79 ms`）。
+- **全量回归与视觉目检**：468 项技能跨简中/英/德全检通过（`FAIL=0`）；7 语本地化 `6480/6480`（100.0%，`v_mismatch=0`）；Python 单测 9/9 通过；无头 `campaign_controls_regression_qa.gd`（36/36）与 `combat_controls_regression_qa.gd`（95/95）全绿；真实 Vulkan 1.4 `1280×720` 图鉴截图实检鲁智深 W「平攻暴增 40」与英文版徐宁图鉴版式清晰无误。
+- **玩家体感检验**：在英雄图鉴和战中悬浮技能卡查阅鲁智深、徐宁、吴用、呼延灼、张横等英雄技能时，所有数值均与实战效果一一吻合，不再出现「暴增 0」或「定身 40 秒」误导；驻守模式大兵团初次接战与阵亡瞬间画面顺滑无明显卡顿，静态选中大编队时底栏 HUD 几乎零无效重绘且受击/冷却反馈依旧瞬时。
+
 ## 2026-12-14 夜间优化第 1 批（Build 27375730 存档白名单 + HUD 徽章可读性/Mipmap + 回归脚本修复）
 
 - **Build 27375730 存档源登记（防线上老玩家旧档被拒）**：在 `scripts/run_campaign_save_version.gd` 的 `APPROVED_WINDOWS_ORIGINS`（11 → 12）与 `classic_from_release`（9 → 10）补齐正式发版 Build `27375730` 的 `content_version` 与 `split_id`；同步扩展 `tools/verify_save_origin_registry.py` 扫描 `qa/steam_release_*/release_*.json`，确保后续 Steam 正式版收据不再漏检。`verify_save_origin_registry.py` 与 Godot 无头 `SaveVersion.resolve()` 17/17 全绿通过。

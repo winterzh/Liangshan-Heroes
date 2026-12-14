@@ -4574,7 +4574,10 @@ func _draw() -> void:
 	if story_outcome != "" and not preload("res://scripts/campaign_cart_captions.gd").person_owned(self):
 		var status_text := story_label()
 		if not is_hero and not is_building and not inspected and movement_profile!="water":
-			status_text = {"unconscious":Localize.text("昏"), "subdued":Localize.text("服"), "captured":Localize.text("俘")}.get(story_outcome,status_text)
+			match story_outcome:
+				"unconscious": status_text = Localize.text("昏")
+				"subdued": status_text = Localize.text("服")
+				"captured": status_text = Localize.text("俘")
 		draw_string(ThemeDB.fallback_font, Vector2(-45,bar_y+12), status_text, HORIZONTAL_ALIGNMENT_CENTER, 90, 13, Color(0.96,0.83,0.53))
 	if is_bound_person() and CampaignArt.native_bound_owner(art_variant).is_empty():
 		for rope_y in [-22,-19]: draw_line(Vector2(-7,rope_y),Vector2(7,rope_y),Color(0.65,0.48,0.27),1.7)
@@ -5131,9 +5134,18 @@ func resolve_story(outcome: String) -> bool:
 
 
 func story_label() -> String:
-	if movement_profile=="water" and story_outcome=="subdued":
-		return {"damaged":Localize.text("已停航"),"flooding":Localize.text("正在进水"),"disabled":Localize.text("已沉陷")}.get(String(get_meta("ship_state","")),Localize.text("已停航"))
-	return {"unconscious":Localize.text("昏迷"), "subdued":Localize.text("已制服"), "captured":Localize.text("已被擒"), "retreated":Localize.text("已撤离"), "embarked":Localize.text("已登船")}.get(story_outcome, "")
+	if movement_profile == "water" and story_outcome == "subdued":
+		match String(get_meta("ship_state", "")):
+			"flooding": return Localize.text("正在进水")
+			"disabled": return Localize.text("已沉陷")
+			_: return Localize.text("已停航")
+	match story_outcome:
+		"unconscious": return Localize.text("昏迷")
+		"subdued": return Localize.text("已制服")
+		"captured": return Localize.text("已被擒")
+		"retreated": return Localize.text("已撤离")
+		"embarked": return Localize.text("已登船")
+		_: return ""
 
 func play_story_pose(pose: String, variant: String, duration := 2.0) -> void:
 	if _story_pose_t <= 0.0: _pose_previous_variant = art_variant

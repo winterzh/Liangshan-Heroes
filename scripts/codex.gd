@@ -451,7 +451,8 @@ func _select(key: String) -> void:
 					head += Localize.text("（被动+主动）")
 			# 技能详情：说明文字 + 各级数值速览
 			var desc_txt := Defs.ability_desc(aid, 1).replace("\n", "\n    ")
-			txt += head + "\n    " + desc_txt + "\n    " + Defs.ability_levels(aid) + "\n\n"
+			var lv_txt := Defs.ability_levels(aid)
+			txt += head + "\n    " + desc_txt + ("\n    " + lv_txt if lv_txt != "" else "") + "\n\n"
 		_abil_lbl.text = txt.strip_edges()
 	# 塔：图鉴展示「旋转」——头像=中心格底座；移动/攻击框=循环塔自带的 8 向帧（已脚底对齐→塔身不跳、只武器转）
 	if bool(d.get("building", false)) and bool(d.get("ranged", false)) and Art.tower_sheet(key) != null:

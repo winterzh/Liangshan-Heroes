@@ -1462,7 +1462,7 @@ func prefetch_classic_defense_art(battle: Node, wave: int) -> void:
 			continue
 		if unit.faction == Unit.FACTION_GUAN and not unit.is_building:
 			enemies[unit.key] = true
-		if unit.is_hero:
+		if unit.is_hero or (unit.faction == Unit.FACTION_LIANG and not unit.is_building and not unit.is_resource):
 			keys[unit.key] = true
 	for lane: Dictionary in battle.level.next_wave_forecast(battle.enemy_count_mult()):
 		for key: String in lane.groups:
@@ -1470,7 +1470,7 @@ func prefetch_classic_defense_art(battle: Node, wave: int) -> void:
 	# A single opening attack can trigger hurt sprites for several enemy types.
 	_queue_classic_animations(enemies, "hurt")
 	keys.merge(enemies)
-	for state: String in ["walk", "attack", "idle", "hurt"]:
+	for state: String in ["walk", "attack", "idle", "hurt", "death"]:
 		_queue_classic_animations(keys, state)
 	if not _classic_prefetch_active:
 		_classic_prefetch_active = true
@@ -1488,7 +1488,14 @@ func _queue_classic_animations(keys: Dictionary, state: String) -> void:
 			if not ordinary.is_empty():
 				_classic_prefetch_paths[ordinary] = "ordinary_character|" + ordinary
 				continue
-			var native := _generic_directional_path(generic_key, state, direction).get_basename() + ".tres"
+			var png := _generic_directional_path(generic_key, state, direction)
+			var tres := png.get_basename() + ".tres"
+			var prefer_tres := generic_key in ["guan_zhanzi", "siege_cata", "zhu_qi", "zhu_gong", "zhu_keke", "gou_lian", "lian_huan_ma", "xu_ning", "han_tao"]
+			var native := tres
+			if not prefer_tres and ResourceLoader.exists(png):
+				native = png
+			elif not ResourceLoader.exists(tres) and ResourceLoader.exists(png):
+				native = png
 			_classic_prefetch_paths[native] = "unit|%s|%s|%s" % [generic_key, state, direction]
 
 
@@ -1514,7 +1521,8 @@ func _drain_classic_prefetch() -> void:
 				or _anim_cache.has("validated|" + path) or not ResourceLoader.exists(path):
 			continue
 		var owner := _classic_prefetch_owner_id
-		if ResourceLoader.load_threaded_request(path, "SpriteFrames") != OK:
+		var type_hint := "SpriteFrames" if path.ends_with(".tres") else "Texture2D"
+		if ResourceLoader.load_threaded_request(path, type_hint) != OK:
 			continue
 		var resource := await _collect_menu_request(path)
 		if owner != _classic_prefetch_owner_id or AppLifecycle.quit_started() or _anim_cache.has(cache_key):
