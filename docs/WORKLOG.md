@@ -15,7 +15,7 @@
   - `campaign_controls_regression_qa.gd`：**`36/36 PASS`**（0 失败）。
   - `gao_capture_test.gd`：**`19/19 PASS`**（0 失败）。
   - `verify_save_origin_registry.py`（`27290244`/`27310426`/`27375730`，12 源 / 10 经典）、`verify_audio_provenance.py`（`pending_external_supply`）、`build_steam_candidate.py --audit-inventory`（`staged_runtime_files=7325`，53 处 `.gdignore` **0 泄露**）及 7 语词典（`de`/`en`/`es`/`ja`/`ko`/`ru`/`zh_TW` 全部 **`6480/6480`**）均全绿通过。
-  - 仅同步 `codex/sync-20260905-stable`，未合并 `main`、未重新出包或上传 Steam（线上仍为 Build `27375730`）。
+  - 经用户 2026-12-15 明确指示，已将 `codex/sync-20260905-stable` 快进合并至 `main` 并同步整理 `README.md`、`CHANGELOG.md`、`docs/README.md` 与 `.github/ISSUE_TEMPLATE`（仅源码与文档整理，未重新出包或上传 Steam，线上仍为 Build `27375730`）。
 - **玩家体感检验**：梁山核心兵种、官军火铳/牢子、野猪林解差、大名府及江州/祝家庄主力英雄均已具备完整四向五态独立绘制，转向与交战不再单向镜像生硬翻转；图鉴可直接用 `◀/▶` 旋转检视四向动作并配古铜技能徽章卡片，成就页 60 枚徽章缩小时边缘柔和无锯齿。
 
 ## 2026-12-14 夜间优化第 6 批（全库 189/189 独立头像与技能圆徽 100% Mipmap 抗锯齿覆盖）

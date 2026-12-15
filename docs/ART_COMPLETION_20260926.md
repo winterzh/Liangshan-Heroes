@@ -6,7 +6,7 @@
 3. **Wave C（`1eadb9a3`，`51 → 57/68`）**：`bai_sheng`、`dai_zong`、`zhang_shun`、`zhang_heng`、`yan_shun`、`shi_xiu`（6 名第 2–5 幕主力英雄）。
 4. **Wave D 阶段入库（`e72d5353` / `bb2fdb5c`，`57 → 60/68`）**：`luan_tingyu`、`tang_long`、`chai_jin`。
 5. **成就与肖像 Mipmap（`4504dfe0`）**：`assets/ui/achievements/` 60 枚成就徽章及 `gongsun_sheng_portrait_20260916.png` 启用 `mipmaps/generate=true` 并完成重导，配合 `d1794dfc` 图鉴古铜技能卡片与四向转台预览及八幕预载升级。
-6. **验收与剩余缺口**：Godot 4.6.3 全部 `.png.import` 随仓入库；独立干净目录无头回归 `combat_controls_regression_qa.gd` 95/95、`campaign_controls_regression_qa.gd` 36/36、`gao_capture_test.gd` 19/19 全绿，`build_steam_candidate.py --audit-inventory` 0 `.gdignore` 泄露（`staged_runtime_files=7325`），7 语 `6480/6480` 完整。剩余 8 名单位待生图额度重置后继续收齐至 `68/68`：`yue_he`（待机四向原稿已留存本机，余 4 态）、`shi_qian`、`ruan_brother`、`zhang_qing`、`guan_bomber`、`war_elephant`、`camel_rider`、`dragon_summon`。仅同步 `codex/sync-20260905-stable`，未合 `main`、未上传 Steam。
+6. **验收与剩余缺口**：Godot 4.6.3 全部 `.png.import` 随仓入库；独立干净目录无头回归 `combat_controls_regression_qa.gd` 95/95、`campaign_controls_regression_qa.gd` 36/36、`gao_capture_test.gd` 19/19 全绿，`build_steam_candidate.py --audit-inventory` 0 `.gdignore` 泄露（`staged_runtime_files=7325`），7 语 `6480/6480` 完整。剩余 8 名单位待生图额度重置后继续收齐至 `68/68`：`yue_he`（待机四向原稿已留存本机，余 4 态）、`shi_qian`、`ruan_brother`、`zhang_qing`、`guan_bomber`、`war_elephant`、`camel_rider`、`dragon_summon`。已按用户 2026-12-15 指示快进同步至 `main`，未重新出包或上传 Steam。
 
 ## 2026-12-14 战斗单位头像 100% 补齐、32 格战斗特效重绘与 100 枚技能古铜圆徽
 

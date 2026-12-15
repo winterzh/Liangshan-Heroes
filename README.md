@@ -16,33 +16,34 @@ Liangshan Heroes · 基于 Godot 4.6.3 的水浒题材即时战略项目。
 
 大名府可以用“切换 · 内应与外军”找回上次选过的人。时迁举火后，趁箭楼停射让鲁智深或武松带队接应。错过火号仍能强攻南门。卢俊义和石秀都要活着出城。
 
-## Windows 开发分支的前三幕
+## Windows 八幕战役前三幕
 
 前三幕首玩和重玩都能直接出征。野猪林可以等解差举棍再现身，或先出手救林冲。黄泥冈可用酒计，也能集结强夺。七辆车装载十一担财物，推车人负伤后，其他空闲的七星好汉可以接手。快活林可沿途饮酒选酒势，也能直奔店门。蒋门神告饶后当场还店。
 
 前三幕的战果会在后续关卡提供选择。江州可以调用晁盖聚众或分路乔装，祝家庄可以让林冲护阵。重打早先章节不需要先改动任何部署。
 
-## Windows 开发分支的出征支援
+## Windows 八幕战役出征支援
 
 江州起，战前简报显示本役部署。按回车即可出征。可选多种支援时，点「更换支援」，用方向键预览、回车选定，或按 Esc 放弃改选。返回简报后再按回车出征。已出征的手动选择会按当前玩家和关卡记住。重打本关与降难重试沿用刚才的支援，选择「调整支援」可重回简报。
 
 首次直接选江州可用渡口接应，直接选祝家庄可用北矿先遣。江州胜利后可改用前营接应。若同一胜局在白龙庙会合，还能用故人探路。一次只用一项。续玩恢复之前的部署和剩余效果，旧版中途档在下一次新出征时才应用支援。详见[战役路线和奖励](docs/CAMPAIGN_ROUTES_20261213.md)。
 
-## Windows 正式版（2026-12-14）
+## Windows 正式版与主线进展
 
-[Windows 60 帧实测](docs/WINDOWS_PLAY_60_20261214.md)对比了八幕的开局移动和镜头操作。八幕和经典驻守每处各测 20 秒，1280×720 与 1920×1080 均 9/9 通过，最低连续一秒分别为 101 和 111 帧。整局及转场仍需分开验证。另见[密集交战](docs/WINDOWS_UNIT_PERFORMANCE_20261214.md)和[早期八语与 32 组验收](docs/WINDOWS_CAMPAIGN_ACCEPTANCE_20261214.md)。本次实测包已上线，详见[发布记录](docs/STEAM_UPDATE_20261214.md)。
+- **Steam 线上正式版（2026-12-14 · Build 27375730）**：[Windows 60 帧实测](docs/WINDOWS_PLAY_60_20261214.md)对比了八幕的开局移动和镜头操作。八幕和经典驻守每处各测 20 秒，1280×720 与 1920×1080 均 9/9 通过，最低连续一秒分别为 101 和 111 帧。整局及转场仍需分开验证。另见[密集交战](docs/WINDOWS_UNIT_PERFORMANCE_20261214.md)、[早期八语与 32 组验收](docs/WINDOWS_CAMPAIGN_ACCEPTANCE_20261214.md)与[发布记录](docs/STEAM_UPDATE_20261214.md)。
+- **主线最新源码进展（2026-12-15 · 已快进合并至 `main`，尚未重新打包发 Steam）**：战斗单位半身像补齐至 **164/164（100%）**，战斗弹道与命中特效重绘为 **32/32** 工笔水墨图集，英雄技能古铜云纹圆徽扩至 **156 项**，真实四向五态动作精灵推进至 **60/68**（余 8 单位待收尾）；同步完成 46 项技能数值勘误、图鉴检索与四向转台、战前简报与战中悬浮徽章、全库独立头像/成就 Mipmap 及八幕预载优化。详见[项目总览](docs/PROJECT_STATUS.md)与[美术台账](docs/ART_COMPLETION_20260926.md)。
 
 ## 发布与源码
 
 | 入口 | 版本与用途 |
 | --- | --- |
-| [Steam Windows](https://store.steampowered.com/app/5088120/) | 正式 Build **27375730**（Depot `5088121` 清单 `1851334167089631455`）。[四语公告](https://store.steampowered.com/news/app/5088120/view/737064457493022334) · [发布收据](qa/steam_release_20261214/release_27375730.json) |
-| [main](https://github.com/winterzh/Liangshan-Heroes/tree/main) · [开发分支](https://github.com/winterzh/Liangshan-Heroes/tree/codex/sync-20260905-stable) | Steam 正式版对应开发分支提交 [bcfb0513](https://github.com/winterzh/Liangshan-Heroes/commit/bcfb0513ac911aaf3cd402fe316a345b8dab1e77)。`main` 仍为 `bc72d851`，本次未合并。 |
-| [GitHub Releases](https://github.com/winterzh/Liangshan-Heroes/releases) | GitHub 历史安装包，平台和版本见[更新记录](CHANGELOG.md)。 |
+| [Steam Windows](https://store.steampowered.com/app/5088120/) | 正式 Build **27375730**（Depot `5088121` 清单 `1851334167089631455`，源码基线 [bcfb0513](https://github.com/winterzh/Liangshan-Heroes/commit/bcfb0513ac911aaf3cd402fe316a345b8dab1e77)）。[四语公告](https://store.steampowered.com/news/app/5088120/view/737064457493022334) · [发布收据](qa/steam_release_20261214/release_27375730.json) |
+| [main](https://github.com/winterzh/Liangshan-Heroes/tree/main) · [开发分支](https://github.com/winterzh/Liangshan-Heroes/tree/codex/sync-20260905-stable) | 两分支已于 2026-12-15 快进同步，包含 Build `27375730` 及其后 12/14–12/15 美术、UI 与性能打磨源码（Steam 线上仍为 Build `27375730`）。 |
+| [GitHub Releases](https://github.com/winterzh/Liangshan-Heroes/releases) | GitHub 历史安装包（最新附件为 Android `v2.0`），平台和版本见[更新记录](CHANGELOG.md)。 |
 
 当前试玩入口为 Steam Windows 正式版 Build **27375730**。[试玩步骤](docs/PLAYTEST_CHECKLIST_20260906.md)
 
-开发分支的 Windows「驻守战 → 双滩告急」与经典 30 波可在顶栏下方查看侦报。悬停路线查看兵种，点击地名定位，再右键调防。原先选中的士兵会保持选中。
+Windows「驻守战 → 双滩告急」与经典 30 波可在顶栏下方查看侦报。悬停路线查看兵种，点击地名定位，再右键调防。原先选中的士兵会保持选中。
 
 Windows 战役多页开场可点「跳过对话」进入备战（自 Build 26915924 起已上线正式版）。回车每次继续一页，到备战后照常点「开战」。[操作验收记录](qa/battle_entry_timing_20261116/windows_dialogue_skip_04a227d6.json)
 

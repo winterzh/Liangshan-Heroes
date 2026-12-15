@@ -57,6 +57,8 @@
 
 ## 当前 GitHub 接入状态
 
+2026-12-15：用户本轮明确指示“先合并到主线吧，然后整理下 GitHub”，已将 `codex/sync-20260905-stable` 快进合并至 `main` 并同步整理 `README.md`、`CHANGELOG.md`、`docs/README.md` 与 `.github/ISSUE_TEMPLATE`。后续日常开发继续使用 `codex/sync-20260905-stable`；本轮授权仅限本次合并与仓库整理，不扩展为今后自行合并 `main` 或发布 Steam。
+
 2026-09-06：用户本轮明确要求“合并，然后发布”，并确认“更新 Steam”。PR #1 已合并，合并提交为 `37d3e363847ff37177ef62ce8927db5f4a270bc6`，与统一源码 `954ffde683e79fe90656e5acba78692bc5de67b8` 同树；该 PR 已关闭，不能继续当作开放 PR 使用。本次 Steam 更新的实际状态以 `docs/STEAM_UPDATE_20260906.md` 与对应 QA 收据为准。后续开发继续使用既定 stable 分支；本轮授权不扩展为今后自行合并 main 或发布。
 
 2026-09-05 跨任务核实：用户已在“接收 GitHub 协作邀请并更新”任务明确授权同步，`gaojing-ops` 已取得 `https://github.com/winterzh/Liangshan-Heroes.git` 协作权限。
