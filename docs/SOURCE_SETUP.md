@@ -1,5 +1,13 @@
 # 源码设置与换机
 
+## 2026-12-15 Windows 启动和结算回归
+
+在 D 盘用已导出的 EXE、PCK 与三个 DLL 运行下列命令。输出目录须为新路径。脚本在隔离桌面和独立存档中模拟 Steam 云读写，进入黄泥冈战斗，分别触发胜利、战败和安装校验失效。单独运行无头启动无法覆盖账号绑定和云档合并。详见[检查记录](../qa/windows_transactions_20261215/README.md)。
+
+```powershell
+python tools/run_windows_save_compatibility.py --transactions .godot/steam_candidates/20261215_200842_e8dc0c69/windows --output D:/CodexTemp/lsh_transactions_rerun
+```
+
 ## 首次参与和日常同步
 
 首次克隆参照[轻量检出与启动](../CONTRIBUTING.md#2-在-windows-获取源码)，可跳过大部分历史 QA。多人协作使用短期分支，日常 PR 选 `codex/sync-20260905-stable`。已有维护工作区沿用[换机与 Git 同步](#换机与-git-同步)流程。检查命令见[模块与验证入口](../CONTRIBUTING.md#4-找到代码和验证入口)，平台发布另按[仓库约定](GITHUB_REPOSITORY.md)处理。

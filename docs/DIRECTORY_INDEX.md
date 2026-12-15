@@ -1,5 +1,7 @@
 # 项目目录索引
 
+- [Windows 启动与战报检查](../qa/windows_transactions_20261215/README.md)记录云档接入和结算耗时、异常拦截及旧档复测。脚本入口见[换机说明](SOURCE_SETUP.md)。
+
 ## GitHub 协作入口
 
 - [贡献指南](../CONTRIBUTING.md)列出首次检出、模块分工和验证步骤。[仓库约定](GITHUB_REPOSITORY.md)说明分支、任务认领和复测。

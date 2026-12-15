@@ -1,0 +1,124 @@
+{
+  "released_build": 27404859,
+  "steam_live": false,
+  "steam_cloud": "in-memory fake",
+  "windows": "Vulkan 1280x720",
+  "candidate": "20261215_200842_e8dc0c69",
+  "archive_sha256": "e5b9b810bc161556dbe31f191410515e0e8268d9315280f66d2a652ff52056f4",
+  "source_files_verified": 7325,
+  "native_checks": 225,
+  "package_checks": 1764,
+  "original_receipt_complete": false,
+  "separate_source_and_pack_checks": [
+    10,
+    10
+  ],
+  "content_version": "source-v1:3d61f92b504961f909e644d9058192903749066967899f2c66706d304597e39e",
+  "split_sha256": "fdd0ee51f30cae3fdab1d0049345d5dccede25c4bcc1f720d38c59900aacbc1f",
+  "baseline": {
+    "cloud": {
+      "checks": 11,
+      "passed": true,
+      "cloud_ms": 21249.285,
+      "startup_gap_ms": 120.901,
+      "startup_ms": 6701
+    },
+    "loss": {
+      "checks": 20,
+      "passed": true,
+      "settlement_gap_ms": 135.061,
+      "settlement_ms": 3962.523,
+      "startup_gap_ms": 77.786,
+      "startup_ms": 6401
+    }
+  },
+  "candidate_tests": {
+    "cloud": {
+      "checks": 11,
+      "passed": true,
+      "cloud_ms": 274.336,
+      "startup_gap_ms": 103.681,
+      "startup_ms": 6640
+    },
+    "win": {
+      "checks": 20,
+      "passed": true,
+      "settlement_gap_ms": 235.947,
+      "settlement_ms": 249.978,
+      "startup_gap_ms": 134.163,
+      "startup_ms": 6548
+    },
+    "loss": {
+      "checks": 20,
+      "passed": true,
+      "settlement_gap_ms": 149.208,
+      "settlement_ms": 160.498,
+      "startup_gap_ms": 122.803,
+      "startup_ms": 6315
+    },
+    "invalid": {
+      "checks": 19,
+      "passed": true,
+      "settlement_gap_ms": 15.83,
+      "settlement_ms": 20.15,
+      "startup_gap_ms": 136.019,
+      "startup_ms": 6663
+    }
+  },
+  "regression": {
+    "cloud": {
+      "checks": 11,
+      "passed": true,
+      "cloud_ms": 284.554,
+      "startup_ms": 6643
+    },
+    "win": {
+      "checks": 21,
+      "passed": true,
+      "settlement_ms": 278.448,
+      "startup_ms": 6807
+    },
+    "loss": {
+      "checks": 21,
+      "passed": true,
+      "settlement_ms": 165.266,
+      "startup_ms": 6696
+    },
+    "invalid": {
+      "checks": 20,
+      "passed": true,
+      "settlement_ms": 19.299,
+      "startup_ms": 7166
+    }
+  },
+  "save_compatibility": {
+    "level1": {
+      "seed": {
+        "checks": 19,
+        "passed": true
+      },
+      "resume_resave": {
+        "checks": 17,
+        "passed": true
+      },
+      "resume_verify": {
+        "checks": 11,
+        "passed": true
+      }
+    },
+    "classic30": {
+      "seed": {
+        "checks": 15,
+        "passed": true
+      },
+      "resume_resave": {
+        "checks": 17,
+        "passed": true
+      },
+      "resume_verify": {
+        "checks": 11,
+        "passed": true
+      }
+    }
+  }
+}

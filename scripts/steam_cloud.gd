@@ -5,6 +5,7 @@ extends Node
 signal changed
 
 const Tactics := preload("res://scripts/campaign_tactics.gd")
+const ContentIdentity := preload("res://scripts/run_content_identity.gd")
 const CLOUD_FILE := "liangshan_profile_v1.json"
 const MIRROR_PATH := "user://steam_cloud_profile.json" # Legacy: retained, never overwritten/deleted.
 const OWNER_PATH := "user://steam_cloud_owner.cfg"
@@ -778,8 +779,8 @@ func _mirror_write_ready() -> bool:
 	return _campaign_io_ready() and not shared_profile_pending()
 
 func _actual_installed_identity() -> Dictionary:
-	var provider: Resource = ResourceLoader.load("res://scripts/run_content_identity.gd", "Script", ResourceLoader.CACHE_MODE_REUSE)
-	return provider.new().resolve_runtime_identity()
+	# Attach and the first pull can check identity five times in one frame.
+	return ContentIdentity.new().resolve_transaction_identity()
 
 
 func _read_shared_confirmation() -> Dictionary:

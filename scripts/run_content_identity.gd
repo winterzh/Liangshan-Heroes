@@ -299,6 +299,18 @@ func resolve_runtime_identity() -> Dictionary:
 	return _complete_runtime_identity(context, _read_runtime_identity_files(context))
 
 
+# The Windows split build has already streamed both files on a worker. Each
+# transaction must recheck that same installation, including mount and DLLs.
+# Never accept a digest from a caller or rebaseline after a failed check.
+func resolve_transaction_identity() -> Dictionary:
+	if not OS.has_feature(SPLIT_PACK_FEATURE): return resolve_runtime_identity()
+	var tree := Engine.get_main_loop() as SceneTree
+	var flow := tree.root.get_node_or_null("ContinueFlow") if tree != null else null
+	if flow == null: return _bad("SPLIT_PACK_CHANGED_RESTART")
+	var actual: Dictionary = flow.revalidate_startup_identity()
+	return actual if actual.get("ok", false) else _bad("SPLIT_PACK_CHANGED_RESTART")
+
+
 func begin_runtime_identity_scan(prewarm := false) -> Error:
 	_scan_context = _prepare_runtime_identity()
 	if not _scan_context.ok: return OK
@@ -333,7 +345,10 @@ func revalidate_prepared_runtime_identity() -> Dictionary:
 	if _prepared_pack_files.is_empty(): return {}
 	var mount := _mount_status()
 	if not mount.ok or _prepared_pack_files.executable_stamp != _installed_payload_stamp(_scan_context): return {}
-	return _complete_runtime_identity(_scan_context, _prepared_pack_files)
+	var result := _complete_runtime_identity(_scan_context, _prepared_pack_files)
+	if not _scan_context.split_pack.is_empty() and _prepared_pack_files.executable_stamp != _installed_payload_stamp(_scan_context):
+		return _bad("SPLIT_PACK_CHANGED_RESTART")
+	return result
 
 
 func cancel_runtime_identity_scan() -> void:

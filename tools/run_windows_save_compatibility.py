@@ -65,7 +65,13 @@ def run_case(source, out, profile, build, stage, level, variant, previous):
     game=out/"game";game.mkdir()
     for name in CORE:
         os.link(source/name,game/name)
-    shutil.copyfile(PROBE,game/"probe.gd")
+    if stage in ("cloud", "win", "loss", "invalid"):
+        (game/"tools").mkdir()
+        for script in (PROBE, PROBE.with_name("steam_fake_api.gd")):
+            shutil.copyfile(script, game/"tools"/script.name)
+        shutil.copyfile(PROBE.with_name("windows_transaction_probe.gd"), game/"probe.gd")
+    else:
+        shutil.copyfile(PROBE,game/"probe.gd")
     (game/"probe.tscn").write_text('[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://probe.gd" id="1"]\n[node name="Compatibility" type="Node"]\nscript=ExtResource("1")\n',encoding="utf-8")
     (game/"override.cfg").write_text('[application]\nrun/main_scene="res://probe.tscn"\nrun/flush_stdout_on_print=true\n',encoding="utf-8")
     env={k:v for k,v in os.environ.items() if not k.startswith(("LSH_","STEAM_","CAMPAIGN_")) and k not in ("LEVEL","SCENARIO","CUSTOM_DEFENSE","SKIRMISH","SKIRMISH_AI","ARENA","SCREENSHOT_DIR","AUTO_MICRO","AUTOMICRO")}
@@ -120,14 +126,28 @@ def run_case(source, out, profile, build, stage, level, variant, previous):
 
 def main():
     parser=argparse.ArgumentParser(description="Isolated Windows three-release save/restore matrix. Never controls the active desktop.")
-    parser.add_argument("--bundles",type=Path,required=True,help="Pinned build id -> directory and files with SHA-256")
+    sources=parser.add_mutually_exclusive_group(required=True)
+    sources.add_argument("--bundles",type=Path,help="Pinned build id -> directory and files with SHA-256")
+    sources.add_argument("--transactions",type=Path,help="Windows split bundle for isolated Cloud and settlement probes")
     parser.add_argument("--output",type=Path,required=True,help="New absolute directory below D:/CodexTemp")
     parser.add_argument("--chain",action="append",help="Optional build:level:variant chain; repeat to run selected remaining cases")
     args=parser.parse_args()
+    if args.transactions and args.chain:
+        parser.error("--chain requires --bundles")
     output=args.output.resolve()
     if not output.is_relative_to(Path("D:/CodexTemp").resolve()) or output.exists():
         raise RuntimeError("A new directory below D:/CodexTemp is required")
     output.mkdir(parents=True)
+    if args.transactions:
+        source=args.transactions.resolve()
+        pins={name:sha256(source/name) for name in CORE}
+        for stage in ("cloud","loss","win","invalid"):
+            entry=run_case(source,output/stage,output/"profiles"/stage,"split",stage,"level1","opening",None)
+            if not entry["passed"]:
+                raise RuntimeError("Failed " + stage + " probe: " + entry["log"])
+        if pins!={name:sha256(source/name) for name in CORE}:
+            raise RuntimeError("Bundle changed during transaction probes")
+        return
     bundles=json.loads(args.bundles.read_bytes())
     if set(bundles)!={"candidate","27310426","27290244","27252273"}:raise RuntimeError("Exact three-release manifest required")
     for meta in bundles.values():
