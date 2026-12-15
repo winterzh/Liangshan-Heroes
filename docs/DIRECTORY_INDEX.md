@@ -6,6 +6,10 @@
 - [.github/ISSUE_TEMPLATE](../.github/ISSUE_TEMPLATE/) 存放问题、建议、开发任务表单及导航。[PR 模板](../.github/PULL_REQUEST_TEMPLATE.md)用于记录改动范围、证据与未测项。
 - [.github/workflows](../.github/workflows/) 存放协作检查工作流。[.github/scripts](../.github/scripts/) 中的链接检查读取 Git 索引，支持稀疏检出。
 
+## 2026-12-15 Steam Windows 正式版
+
+- [发布记录](STEAM_UPDATE_20261215.md)和[验收目录](../qa/steam_release_20261215/README.md)记录 Build 27404859 的来源、服务器清单、四语公开公告与服务端隔离下载校验。
+
 ## 2026-12-14 全量美术补全资产索引
 
 - `assets/characters/unit_portraits_20261214/`：11 枚补齐的战斗单位 `512×512` 北宋工笔半身像及 `.png.import`（实现非建筑战斗单位 `164/164` 100% 头像覆盖）。

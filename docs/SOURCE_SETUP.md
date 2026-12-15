@@ -4,6 +4,10 @@
 
 首次克隆参照[轻量检出与启动](../CONTRIBUTING.md#2-在-windows-获取源码)，可跳过大部分历史 QA。多人协作使用短期分支，日常 PR 选 `codex/sync-20260905-stable`。已有维护工作区沿用[换机与 Git 同步](#换机与-git-同步)流程。检查命令见[模块与验证入口](../CONTRIBUTING.md#4-找到代码和验证入口)，平台发布另按[仓库约定](GITHUB_REPOSITORY.md)处理。
 
+## 2026-12-15 Steam 正式版 27404859
+
+Windows 发布源码为 [51cf0db8](https://github.com/winterzh/Liangshan-Heroes/commit/51cf0db847e02c87f02296e7769fdf1e2e3c205a)（冻结候选 `.godot/steam_candidates/20261215_153346_eda59407`，原生 QA `.godot/steam_integration_qa/20261215_152925_ff40d104`），上传 Windows Depot `5088121` 清单 `7219063074003571579` 并上线 `default`。[发布收据](../qa/steam_release_20261215/release_27404859.json)记录全部 7 文件哈希、服务端干净下载校验、四语公告与存档内容/拆包标识，对应标识已登记至 `scripts/run_campaign_save_version.gd`。
+
 ## 2026-12-15 四向五态精灵 `60/68`、成就 Mipmap 与独立隔离回归复验
 
 本批在 `codex/sync-20260905-stable`（`731be7bc` → `4504dfe0`）新增 23 个单位的完整五态四向精灵与 `.png.import`（累计 `60/68`），开启 60 枚成就徽章与公孙胜肖像 Mipmap，并升级图鉴四向转台与全八幕四向预载。拉取源码后运行以下门禁与隔离回归可完整复验：

@@ -14,7 +14,7 @@
 | 人物原著身份与实现依据 | [人物身份说明](CHARACTER_IDENTITY_CODEX_20260913.md)及人物专题 |
 | 美术缺口及逐批记录 | [美术台账](ART_COMPLETION_20260926.md)及当前总览；旧覆盖数字不直接当当前全库完成率 |
 | 音频授权台账与双状态记账 | [音频授权台账](AUDIO_PROVENANCE.md) · [音频清单](../assets/audio/manifest.json) |
-| Steam Windows 正式更新与开发候选验收 | [Build 27375730 正式更新](STEAM_UPDATE_20261214.md) · [Build 27375730 收据](../qa/steam_release_20261214/release_27375730.json) · [Build 27310426 收据](../qa/battle_entry_timing_20261116/windows_steam_release_27310426.json) · [D3-A 候选验收](../qa/battle_entry_timing_20261116/windows_candidate_acceptance_d3a_20261212.json) · [D3-B 独占长测](../qa/battle_entry_timing_20261116/windows_vulkan_soak_d3b_20261212.json) · [历史更新记录](../CHANGELOG.md) |
+| Steam Windows 正式更新与开发候选验收 | [Build 27404859 正式更新](STEAM_UPDATE_20261215.md) · [Build 27404859 收据](../qa/steam_release_20261215/release_27404859.json) · [Build 27375730 正式更新](STEAM_UPDATE_20261214.md) · [Build 27375730 收据](../qa/steam_release_20261214/release_27375730.json) · [Build 27310426 收据](../qa/battle_entry_timing_20261116/windows_steam_release_27310426.json) · [D3-A 候选验收](../qa/battle_entry_timing_20261116/windows_candidate_acceptance_d3a_20261212.json) · [D3-B 独占长测](../qa/battle_entry_timing_20261116/windows_vulkan_soak_d3b_20261212.json) · [历史更新记录](../CHANGELOG.md) |
 | Steam发布步骤 | [发布指南](STEAM_RELEASE_GUIDE.md) |
 | 平台功能顺序 | [Steam功能优先级](STEAM_FEATURE_PRIORITY_20260921.md) |
 | 实际验证、候选及失败证据 | [QA导航](../qa/README.md) |

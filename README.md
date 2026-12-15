@@ -19,18 +19,18 @@ Liangshan Heroes · 基于 Godot 4.6.3 的水浒题材即时战略项目。
 
 ## Windows 正式版与主线进展
 
-- **Steam 线上正式版（2026-12-14 · Build 27375730）**：[Windows 60 帧实测](docs/WINDOWS_PLAY_60_20261214.md)对比了八幕的开局移动和镜头操作。八幕和经典驻守每处各测 20 秒，1280×720 与 1920×1080 均 9/9 通过，最低连续一秒分别为 101 和 111 帧。整局及转场仍需分开验证。另见[密集交战](docs/WINDOWS_UNIT_PERFORMANCE_20261214.md)、[早期八语与 32 组验收](docs/WINDOWS_CAMPAIGN_ACCEPTANCE_20261214.md)与[发布记录](docs/STEAM_UPDATE_20261214.md)。
-- **主线最新源码进展（2026-12-15 · 已快进合并至 `main`，尚未重新打包发 Steam）**：战斗单位半身像补齐至 **164/164（100%）**，战斗弹道与命中特效重绘为 **32/32** 工笔水墨图集，英雄技能古铜云纹圆徽扩至 **156 项**，真实四向五态动作精灵推进至 **60/68**（余 8 单位待收尾）；同步完成 46 项技能数值勘误、图鉴检索与四向转台、战前简报与战中悬浮徽章、全库独立头像/成就 Mipmap 及八幕预载优化。详见[项目总览](docs/PROJECT_STATUS.md)与[美术台账](docs/ART_COMPLETION_20260926.md)。
+- **Steam 线上正式版（2026-12-15 · Build 27404859）**：战斗单位半身像补齐至 **164/164（100%）**，战斗弹道与命中特效重绘为 **32/32** 工笔水墨图集，英雄技能古铜云纹圆徽扩至 **156 项**，**26 名高频单位**升级真实四向五态动作（累计 `60/68`，余 8 单位待收尾）；同步上线 46 项技能说明数值勘误、图鉴检索与四向转台、战前简报与战中悬浮徽章、全库独立头像/成就 Mipmap 及八幕/经典驻守预载优化。详见[发布记录](docs/STEAM_UPDATE_20261215.md)、[项目总览](docs/PROJECT_STATUS.md)与[美术台账](docs/ART_COMPLETION_20260926.md)。
+- **上一版基线（2026-12-14 · Build 27375730）**：[Windows 60 帧实测](docs/WINDOWS_PLAY_60_20261214.md)对比了八幕开局移动和镜头操作（720p/1080p 均 9/9 通过，最低连续一秒 101 / 111 帧）。另见[密集交战](docs/WINDOWS_UNIT_PERFORMANCE_20261214.md)、[早期八语与 32 组验收](docs/WINDOWS_CAMPAIGN_ACCEPTANCE_20261214.md)与[上一版发布记录](docs/STEAM_UPDATE_20261214.md)。
 
 ## 发布与源码
 
 | 入口 | 版本与用途 |
 | --- | --- |
-| [Steam Windows](https://store.steampowered.com/app/5088120/) | 正式 Build **27375730**（Depot `5088121` 清单 `1851334167089631455`，源码基线 [bcfb0513](https://github.com/winterzh/Liangshan-Heroes/commit/bcfb0513ac911aaf3cd402fe316a345b8dab1e77)）。[四语公告](https://store.steampowered.com/news/app/5088120/view/737064457493022334) · [发布收据](qa/steam_release_20261214/release_27375730.json) |
-| [main](https://github.com/winterzh/Liangshan-Heroes/tree/main) · [开发分支](https://github.com/winterzh/Liangshan-Heroes/tree/codex/sync-20260905-stable) | 2026-12-15 主线已纳入 Build `27375730` 及其后 12/14–12/15 美术、UI 与性能打磨源码（Steam 线上仍为 Build `27375730`）。 |
+| [Steam Windows](https://store.steampowered.com/app/5088120/) | 正式 Build **27404859**（Depot `5088121` 清单 `7219063074003571579`，源码基线 [51cf0db8](https://github.com/winterzh/Liangshan-Heroes/commit/51cf0db847e02c87f02296e7769fdf1e2e3c205a)）。[四语公告](https://store.steampowered.com/news/app/5088120/view/737064457493022731) · [发布收据](qa/steam_release_20261215/release_27404859.json) |
+| [main](https://github.com/winterzh/Liangshan-Heroes/tree/main) · [开发分支](https://github.com/winterzh/Liangshan-Heroes/tree/codex/sync-20260905-stable) | Build `27404859` 对应的游戏生产源码已在 `main` 与 `codex/sync-20260905-stable`；发布收据与后续日常开发增量同步在 `codex/sync-20260905-stable`。 |
 | [GitHub Releases](https://github.com/winterzh/Liangshan-Heroes/releases) | GitHub 历史安装包（最新附件为 Android `v2.0`），平台和版本见[更新记录](CHANGELOG.md)。 |
 
-当前试玩入口为 Steam Windows 正式版 Build **27375730**。[试玩步骤](docs/PLAYTEST_CHECKLIST_20260906.md)
+当前试玩入口为 Steam Windows 正式版 Build **27404859**。[试玩步骤](docs/PLAYTEST_CHECKLIST_20260906.md)
 
 Windows「驻守战 → 双滩告急」与经典 30 波可在顶栏下方查看侦报。悬停路线查看兵种，点击地名定位，再右键调防。原先选中的士兵会保持选中。
 

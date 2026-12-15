@@ -1,5 +1,12 @@
 # 开发日志
 
+## 2026-12-15 Steam Windows 正式版更新（Build `27404859`）
+
+- **用户授权与冻结候选**：按用户“推送到steam”指示，基于已同步 `main` 的干净提交 `51cf0db8` 完成原生 Steam 整合 QA（`20261215_152925_ff40d104`，`225/225` PASS）并导出 Windows 拆包候选（`20261215_153346_eda59407`，`1,764/1,764` PASS，含 3 DLL `exe_smoke`、来源/内容身份探针与 53 处 `.gdignore` 0 泄露；冻结 EXE 通过 900 帧隔离无头冒烟，`19.14s` / 0 告警 / 玩家目录零改动）。
+- **SteamPipe 上传、`default` 上线与服务端回验**：纯 ASCII 7 文件白名单通过 SteamPipe Preview（7/7 SHA-1 匹配）并上传生成 **Build `27404859`** / Manifest **`7219063074003571579`**（仅 `LiangshanHeroes.pck` 变化，156 chunks / 预估下载 `141.5 MB`，回滚基线 Build `27375730`）。Steamworks 服务端清单 7/7 逐项核对一致，经手机验证器确认切换至 `default`，Builds 页标签与 SteamCMD `app_info_print` 双回读确认上线。SteamCMD 隔离全新下载验证 7/7 SHA-256 一致，下载版 EXE 通过 900 帧无头冒烟（`19.34s` / 0 告警）。
+- **四语补丁说明公开回读**：在 Steamworks 发布关联 Build `27404859` 的小型更新/补丁说明（Event GID `737064457493022731`，共用 `announcement_800x450.png`），新闻列表及简中/繁中/英语/日语 4 个公开页全部逐语核对标题、副标题、4 段正文与封面图加载一致。
+- **收尾与后续兼容**：落盘 [STEAM_UPDATE_20261215.md](STEAM_UPDATE_20261215.md) 与 [release_27404859.json](../qa/steam_release_20261215/release_27404859.json)，并将 Build `27404859` 存档身份（`content_version` / `split_engine_sha256`）同步登记至 `scripts/run_campaign_save_version.gd` 通过 `verify_save_origin_registry.py`。本轮未执行本机 Steam 客户端启动、真人完整通关或新独占长测。
+
 ## 2026-12-15 GitHub 协作开发入口
 
 - 从 `51cf0db8` 整理[首页](../README.md)、[协作指南](../CONTRIBUTING.md)与[分支约定](GITHUB_REPOSITORY.md)。新增开发任务表单、模块与复测标签，补充 PR 验证和交接栏。现有问题和建议模板沿用原用途。

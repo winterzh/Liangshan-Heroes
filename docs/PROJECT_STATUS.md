@@ -1,5 +1,11 @@
 # 当前项目总览
 
+## 2026-12-15 Steam Windows 正式版（Build `27404859`）已上线
+
+Steam Windows 正式分支 `default` 已由 Build `27375730` 更新至 **[Build 27404859](STEAM_UPDATE_20261215.md)**（Windows Depot `5088121` 清单 `7219063074003571579`，增量预估 `141.5 MB`，源提交 `51cf0db8`，回滚基线 Build `27375730`）：
+- **上线验收**：原生 Steam 整合 QA `225/225`、拆包候选探针 `1,764/1,764`、SteamPipe Preview/Upload、服务端清单 7/7 SHA-1、Builds 页 `default` 标签与 SteamCMD `app_info_print` 回读、隔离全新下载 7/7 SHA-256 及 900 帧离线冒烟（`exit=0`、`19.34s`、0 告警）均全绿通过；[四语公告](https://store.steampowered.com/news/app/5088120/view/737064457493022731)（Event ID `737064457493022731`）已公开并逐语回读一致；本机 Steam 客户端 GUI 启动、真人完整通关及新独占长测未在本次执行。
+- **后续存档兼容已预登记**：Build `27404859` 的内容标识与拆包身份已同步登记到 `scripts/run_campaign_save_version.gd` 并通过 `verify_save_origin_registry.py`（`13/11`）。详见[机器收据](../qa/steam_release_20261215/release_27404859.json)。
+
 ## 2026-12-15 四向五态精灵推进至 `60/68`、图鉴与成就 Mipmap 升级及阶段收尾
 
 开发分支 `codex/sync-20260905-stable` 已完成 `Wave A–D` 阶段推进与两批渲染/图鉴打磨（代码与资产至 `4504dfe0`），并已按用户指示于 2026-12-15 快进合并同步至 `main`（Steam 线上正式版仍为 Build `27375730`，未重新出包或上传）：
