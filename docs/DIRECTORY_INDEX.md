@@ -1,4 +1,10 @@
-# 项目目录索引（2026-10-30）
+# 项目目录索引
+
+## GitHub 协作入口
+
+- [贡献指南](../CONTRIBUTING.md)列出首次检出、模块分工和验证步骤。[仓库约定](GITHUB_REPOSITORY.md)说明分支、任务认领和复测。
+- [.github/ISSUE_TEMPLATE](../.github/ISSUE_TEMPLATE/) 存放问题、建议、开发任务表单及导航。[PR 模板](../.github/PULL_REQUEST_TEMPLATE.md)用于记录改动范围、证据与未测项。
+- [.github/workflows](../.github/workflows/) 存放协作检查工作流。[.github/scripts](../.github/scripts/) 中的链接检查读取 Git 索引，支持稀疏检出。
 
 ## 2026-12-14 全量美术补全资产索引
 

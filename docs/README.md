@@ -4,14 +4,12 @@
 
 | 需要的信息 | 入口 |
 | --- | --- |
-| 现行后续开发总计划（Build 27310426 后 `D0 → D4`，12/12 已收官） | [后续开发总计划](NEXT_STAGE_PLAN_20261211.md) · [执行队列](NIGHTLY_QUEUE.md) |
-| 历史八幕战役重塑计划（已收官，2026-12-10） | [八幕战役重塑总计划](CAMPAIGN_REWORK_PLAN_20261210.md) |
+| 参与开发、认领任务和提交 PR | [协作指南](../CONTRIBUTING.md) · [仓库约定](GITHUB_REPOSITORY.md) · [自动检查](../.github/workflows/collaboration.yml) |
 | 当前版本、已交付与未完成项 | [项目总览](PROJECT_STATUS.md) |
 | 下一步与完整验收条件 | [开发计划](DEVELOPMENT_PLAN.md) |
 | 启动、换机、Godot路径与Git同步 | [源码设置](SOURCE_SETUP.md) |
 | 玩家更新及历史安装包 | [更新记录](../CHANGELOG.md) |
 | 开发批次摘要 | [开发日志](WORKLOG.md) |
-| 仓库分支、版本与管理边界 | [GitHub仓库约定](GITHUB_REPOSITORY.md) |
 | 文件和目录用途 | [目录索引](DIRECTORY_INDEX.md) |
 | 人物原著身份与实现依据 | [人物身份说明](CHARACTER_IDENTITY_CODEX_20260913.md)及人物专题 |
 | 美术缺口及逐批记录 | [美术台账](ART_COMPLETION_20260926.md)及当前总览；旧覆盖数字不直接当当前全库完成率 |
@@ -20,6 +18,7 @@
 | Steam发布步骤 | [发布指南](STEAM_RELEASE_GUIDE.md) |
 | 平台功能顺序 | [Steam功能优先级](STEAM_FEATURE_PRIORITY_20260921.md) |
 | 实际验证、候选及失败证据 | [QA导航](../qa/README.md) |
+| 已收官的计划与执行记录 | [12 月 12 日阶段计划](NEXT_STAGE_PLAN_20261211.md) · [执行队列](NIGHTLY_QUEUE.md) · [八幕战役重塑](CAMPAIGN_REWORK_PLAN_20261210.md) |
 | 历史入口文档全文 | [归档与恢复](../qa/storage_cleanup_20261020/README.md) |
 
 人物/场景/玩法专题文档仍保留原文件名与相对链接。新批次只在开发日志写摘要，具体命令与收据放对应实现和QA，不再把一段过程日志重复写进所有入口。

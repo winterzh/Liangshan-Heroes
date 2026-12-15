@@ -1,0 +1,49 @@
+name: 协作检查
+
+on:
+  pull_request:
+    branches: [main, codex/sync-20260905-stable]
+  push:
+    branches: [main, codex/sync-20260905-stable]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: collaboration-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 按需检出检查脚本与数据
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/
+            /README.md
+            /CONTRIBUTING.md
+            /docs/README.md
+            /docs/GITHUB_REPOSITORY.md
+            /qa/README.md
+            /assets/audio/
+            /assets/localization/
+            /scripts/run_campaign_save_version.gd
+            /qa/battle_entry_timing_20261116/windows_steam_release_*.json
+            /qa/steam_release_*/release_*.json
+            /tools/manage_locales.py
+            /tools/verify_audio_provenance.py
+            /tools/verify_save_origin_registry.py
+      - name: 协作文档链接
+        run: python3 -X utf8 .github/scripts/check_links.py
+      - name: 语言包覆盖率与占位符
+        run: python3 -X utf8 tools/manage_locales.py status
+      - name: 战役和经典驻守的存档来源
+        run: python3 -X utf8 tools/verify_save_origin_registry.py
+      - name: 音频清单与来源
+        run: python3 -X utf8 tools/verify_audio_provenance.py

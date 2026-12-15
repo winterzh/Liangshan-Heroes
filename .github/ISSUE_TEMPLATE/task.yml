@@ -1,0 +1,56 @@
+name: 开发任务
+description: 拆分可独立交付的工作，约定负责人、文件范围和验收方法
+title: "[Task] "
+labels: ["task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先搜索已有任务，认领已有工作可直接在原任务下留言。公开内容请隐去真实账号、个人路径和存档。
+  - type: dropdown
+    id: area
+    attributes:
+      label: 主要模块
+      options:
+        - 战役、战斗与驻守
+        - 美术与动画
+        - 界面与交互
+        - 本地化
+        - 平台、存档与构建
+        - 工具与 QA
+        - 文档
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 交付目标和范围
+      description: 哪个场景会发生什么变化？这次保留哪些现有行为？
+    validations:
+      required: true
+  - type: textarea
+    id: ownership
+    attributes:
+      label: 分工与可能冲突的文件
+      description: 写明拟修改的路径、共享文件的合入人或待认领部分。涉及原著或素材时附出处。
+      placeholder: |
+        认领状态：待认领
+        负责路径：
+        需协调的共享文件：
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 如何验收
+      description: 写出可重复的操作和预期结果，注明需要的测试环境。
+      placeholder: |
+        - [ ] 在指定关卡或图鉴中复现并验证目标行为
+        - [ ] 检查相关旧行为并附脱敏证据
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: 依赖和交接
+      description: 可附关联任务、所需输入、起始提交、分支及下一步。

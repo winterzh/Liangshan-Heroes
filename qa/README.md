@@ -4,6 +4,8 @@ QA目录包含已完成验证、候选、失败与原著/美术来源。文件�
 
 | 当前查询入口 | 范围 |
 | --- | --- |
+| [GitHub 协作检查](../docs/GITHUB_REPOSITORY.md) | [本地复验命令](../CONTRIBUTING.md#4-找到代码和验证入口)与 [Actions 运行记录](https://github.com/winterzh/Liangshan-Heroes/actions/workflows/collaboration.yml)，仅覆盖静态检查。 |
+| [Steam Windows Build 27375730](steam_release_20261214/README.md) | [发布收据](steam_release_20261214/release_27375730.json)、[八幕战役回归](../docs/WINDOWS_CAMPAIGN_ACCEPTANCE_20261214.md)与[实战帧率](../docs/WINDOWS_PLAY_60_20261214.md)。 |
 | [Steam Windows Build 26873421](steam_release_20261124/README.md) | 正式分支与七文件回读、干净下载、成品启动、旧档续玩、Steam 云同步和四语公告。 |
 | [提示布局开销对比](caption_layout_cost_20261030/README.md) | 原Git模块同场景45组布局一致/173项/6图；密集中位降21%，非完整帧性能 |
 | [剧情状态标签](story_captions_20261030/README.md) | 735项/11图显示专项；普通押队/原姿态回退，首次入场夹具失败保留；密集布局开销待优化 |
@@ -25,7 +27,7 @@ QA目录包含已完成验证、候选、失败与原著/美术来源。文件�
 | [107个文件补交](pending_source_sync_20261020/README.md) | 81份导入配置和26份候选源码的完整清单及哈希 |
 | [10月20日冗余整理](storage_cleanup_20261020/README.md) | 文档归档、重复缓存映射、保护后验及恢复 |
 | [10月19日缓存清理](storage_cleanup_20261019/README.md) | 上一批独立记录，数字不与新批重复累计 |
-| [GitHub本次整理](github_organization_20261020/README.md) | 仓库分支、历史版本、导航及验证快照 |
+| [GitHub 2026-10-20 整理](github_organization_20261020/README.md) | 仓库分支、历史版本、导航及验证快照 |
 
 其他批次继续保留原目录和收据，从[开发日志](../docs/WORKLOG.md)、[文档导航](../docs/README.md)或对应专题进入。复用旧工具前核对固定来源、实际准入、外部目录和共享引擎；旧PID和“正在等待”不表示今天仍运行。
 

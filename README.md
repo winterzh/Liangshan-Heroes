@@ -4,6 +4,41 @@ Liangshan Heroes · 基于 Godot 4.6.3 的水浒题材即时战略项目。
 
 人物、兵器、服饰与剧情调整先核对《水浒传》百二十回本，具体动作编排、配色与招式数值属于游戏表现。**游戏已有发布版本，完整开发计划仍在进行。**
 
+[Steam 正式版](https://store.steampowered.com/app/5088120/) · [当前进度](docs/PROJECT_STATUS.md) · [参与开发](CONTRIBUTING.md) · [任务列表](https://github.com/winterzh/Liangshan-Heroes/issues?q=is%3Aissue%20is%3Aopen%20label%3Atask) · [提交反馈](https://github.com/winterzh/Liangshan-Heroes/issues/new/choose) · [自动检查](https://github.com/winterzh/Liangshan-Heroes/actions/workflows/collaboration.yml)
+
+## 协作开发
+
+**日常开发和 PR 目标分支为 `codex/sync-20260905-stable`**。[查看开发分支](https://github.com/winterzh/Liangshan-Heroes/tree/codex/sync-20260905-stable) · [查看与 main 的差异](https://github.com/winterzh/Liangshan-Heroes/compare/main...codex/sync-20260905-stable)
+
+| 协作环节 | 入口 |
+| --- | --- |
+| 第一次运行项目 | [轻量克隆、Godot 4.6.3 与启动步骤](CONTRIBUTING.md#2-在-windows-获取源码) |
+| 找工作或分工 | [待认领](https://github.com/winterzh/Liangshan-Heroes/issues?q=is%3Aissue%20is%3Aopen%20label%3Atask%20no%3Aassignee) · [拆分新任务](https://github.com/winterzh/Liangshan-Heroes/issues/new?template=task.yml) · [美术缺口](docs/ART_COMPLETION_20260926.md) |
+| 修改代码或资源 | [模块与验证入口](CONTRIBUTING.md#4-找到代码和验证入口) · [QA 导航](qa/README.md) |
+| 提交或审查 | [提交步骤](CONTRIBUTING.md#5-提交与审查) · [待审 PR](https://github.com/winterzh/Liangshan-Heroes/pulls) · [分支与交接](docs/GITHUB_REPOSITORY.md) |
+
+## Windows 正式版与主线进展
+
+- **Steam 线上正式版（2026-12-14 · Build 27375730）**：[Windows 60 帧实测](docs/WINDOWS_PLAY_60_20261214.md)对比了八幕的开局移动和镜头操作。八幕和经典驻守每处各测 20 秒，1280×720 与 1920×1080 均 9/9 通过，最低连续一秒分别为 101 和 111 帧。整局及转场仍需分开验证。另见[密集交战](docs/WINDOWS_UNIT_PERFORMANCE_20261214.md)、[早期八语与 32 组验收](docs/WINDOWS_CAMPAIGN_ACCEPTANCE_20261214.md)与[发布记录](docs/STEAM_UPDATE_20261214.md)。
+- **主线最新源码进展（2026-12-15 · 已快进合并至 `main`，尚未重新打包发 Steam）**：战斗单位半身像补齐至 **164/164（100%）**，战斗弹道与命中特效重绘为 **32/32** 工笔水墨图集，英雄技能古铜云纹圆徽扩至 **156 项**，真实四向五态动作精灵推进至 **60/68**（余 8 单位待收尾）；同步完成 46 项技能数值勘误、图鉴检索与四向转台、战前简报与战中悬浮徽章、全库独立头像/成就 Mipmap 及八幕预载优化。详见[项目总览](docs/PROJECT_STATUS.md)与[美术台账](docs/ART_COMPLETION_20260926.md)。
+
+## 发布与源码
+
+| 入口 | 版本与用途 |
+| --- | --- |
+| [Steam Windows](https://store.steampowered.com/app/5088120/) | 正式 Build **27375730**（Depot `5088121` 清单 `1851334167089631455`，源码基线 [bcfb0513](https://github.com/winterzh/Liangshan-Heroes/commit/bcfb0513ac911aaf3cd402fe316a345b8dab1e77)）。[四语公告](https://store.steampowered.com/news/app/5088120/view/737064457493022334) · [发布收据](qa/steam_release_20261214/release_27375730.json) |
+| [main](https://github.com/winterzh/Liangshan-Heroes/tree/main) · [开发分支](https://github.com/winterzh/Liangshan-Heroes/tree/codex/sync-20260905-stable) | 2026-12-15 主线已纳入 Build `27375730` 及其后 12/14–12/15 美术、UI 与性能打磨源码（Steam 线上仍为 Build `27375730`）。 |
+| [GitHub Releases](https://github.com/winterzh/Liangshan-Heroes/releases) | GitHub 历史安装包（最新附件为 Android `v2.0`），平台和版本见[更新记录](CHANGELOG.md)。 |
+
+当前试玩入口为 Steam Windows 正式版 Build **27375730**。[试玩步骤](docs/PLAYTEST_CHECKLIST_20260906.md)
+
+Windows「驻守战 → 双滩告急」与经典 30 波可在顶栏下方查看侦报。悬停路线查看兵种，点击地名定位，再右键调防。原先选中的士兵会保持选中。
+
+Windows 战役多页开场可点「跳过对话」进入备战（自 Build 26915924 起已上线正式版）。回车每次继续一页，到备战后照常点「开战」。[操作验收记录](qa/battle_entry_timing_20261116/windows_dialogue_skip_04a227d6.json)
+
+<details>
+<summary>展开八幕战役玩法与出征支援（含终幕剧情）</summary>
+
 ## Windows 战役终幕与聚义录
 
 守住忠义堂和宋江，击退三批水陆主力，打停高俅座船后即可收兵。也可以接着封港、凿船，把高俅亲自押抵堂前。岸军可一键接手押送。阮小七诱敌和押堂各自记功。
@@ -28,26 +63,9 @@ Liangshan Heroes · 基于 Godot 4.6.3 的水浒题材即时战略项目。
 
 首次直接选江州可用渡口接应，直接选祝家庄可用北矿先遣。江州胜利后可改用前营接应。若同一胜局在白龙庙会合，还能用故人探路。一次只用一项。续玩恢复之前的部署和剩余效果，旧版中途档在下一次新出征时才应用支援。详见[战役路线和奖励](docs/CAMPAIGN_ROUTES_20261213.md)。
 
-## Windows 正式版与主线进展
+</details>
 
-- **Steam 线上正式版（2026-12-14 · Build 27375730）**：[Windows 60 帧实测](docs/WINDOWS_PLAY_60_20261214.md)对比了八幕的开局移动和镜头操作。八幕和经典驻守每处各测 20 秒，1280×720 与 1920×1080 均 9/9 通过，最低连续一秒分别为 101 和 111 帧。整局及转场仍需分开验证。另见[密集交战](docs/WINDOWS_UNIT_PERFORMANCE_20261214.md)、[早期八语与 32 组验收](docs/WINDOWS_CAMPAIGN_ACCEPTANCE_20261214.md)与[发布记录](docs/STEAM_UPDATE_20261214.md)。
-- **主线最新源码进展（2026-12-15 · 已快进合并至 `main`，尚未重新打包发 Steam）**：战斗单位半身像补齐至 **164/164（100%）**，战斗弹道与命中特效重绘为 **32/32** 工笔水墨图集，英雄技能古铜云纹圆徽扩至 **156 项**，真实四向五态动作精灵推进至 **60/68**（余 8 单位待收尾）；同步完成 46 项技能数值勘误、图鉴检索与四向转台、战前简报与战中悬浮徽章、全库独立头像/成就 Mipmap 及八幕预载优化。详见[项目总览](docs/PROJECT_STATUS.md)与[美术台账](docs/ART_COMPLETION_20260926.md)。
-
-## 发布与源码
-
-| 入口 | 版本与用途 |
-| --- | --- |
-| [Steam Windows](https://store.steampowered.com/app/5088120/) | 正式 Build **27375730**（Depot `5088121` 清单 `1851334167089631455`，源码基线 [bcfb0513](https://github.com/winterzh/Liangshan-Heroes/commit/bcfb0513ac911aaf3cd402fe316a345b8dab1e77)）。[四语公告](https://store.steampowered.com/news/app/5088120/view/737064457493022334) · [发布收据](qa/steam_release_20261214/release_27375730.json) |
-| [main](https://github.com/winterzh/Liangshan-Heroes/tree/main) · [开发分支](https://github.com/winterzh/Liangshan-Heroes/tree/codex/sync-20260905-stable) | 两分支已于 2026-12-15 快进同步，包含 Build `27375730` 及其后 12/14–12/15 美术、UI 与性能打磨源码（Steam 线上仍为 Build `27375730`）。 |
-| [GitHub Releases](https://github.com/winterzh/Liangshan-Heroes/releases) | GitHub 历史安装包（最新附件为 Android `v2.0`），平台和版本见[更新记录](CHANGELOG.md)。 |
-
-当前试玩入口为 Steam Windows 正式版 Build **27375730**。[试玩步骤](docs/PLAYTEST_CHECKLIST_20260906.md)
-
-Windows「驻守战 → 双滩告急」与经典 30 波可在顶栏下方查看侦报。悬停路线查看兵种，点击地名定位，再右键调防。原先选中的士兵会保持选中。
-
-Windows 战役多页开场可点「跳过对话」进入备战（自 Build 26915924 起已上线正式版）。回车每次继续一页，到备战后照常点「开战」。[操作验收记录](qa/battle_entry_timing_20261116/windows_dialogue_skip_04a227d6.json)
-
-## 从这里开始
+## 文档与源码
 
 | 你要做什么 | 入口 |
 | --- | --- |
@@ -61,6 +79,6 @@ Windows 战役多页开场可点「跳过对话」进入备战（自 Build 26915
 
 ## 源码启动
 
-需要Godot **4.6.3**。在仓库根目录运行 `Play.cmd`，进入编辑器用 `Play.cmd -Mode editor`。引擎路径配置见[源码设置](docs/SOURCE_SETUP.md)。Steam安装包不存放在源码目录。
+使用 Godot **4.6.3**。在仓库根目录运行 `.\Play.cmd`，进入编辑器用 `.\Play.cmd -Mode editor`。引擎路径见[启动与导入](docs/SOURCE_SETUP.md#启动与导入)。Steam 安装包单独存放。
 
-当前保留 `main`（主线）和 `codex/sync-20260905-stable`（开发同步）两个分支；提交时保留候选与生产的状态区别。分支、标签和Release说明见[仓库约定](docs/GITHUB_REPOSITORY.md)。历史文档全文仍可[查询与恢复](qa/storage_cleanup_20261020/README.md)。
+长期维护 `main`（主线）和 `codex/sync-20260905-stable`（开发同步）两个分支；提交时保留候选与生产的状态区别。分支、标签和Release说明见[仓库约定](docs/GITHUB_REPOSITORY.md)。历史文档见[归档记录](qa/storage_cleanup_20261020/README.md)。

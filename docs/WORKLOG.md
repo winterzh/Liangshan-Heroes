@@ -1,5 +1,11 @@
 # 开发日志
 
+## 2026-12-15 GitHub 协作开发入口
+
+- 从 `51cf0db8` 整理[首页](../README.md)、[协作指南](../CONTRIBUTING.md)与[分支约定](GITHUB_REPOSITORY.md)。新增开发任务表单、模块与复测标签，补充 PR 验证和交接栏。现有问题和建议模板沿用原用途。
+- Windows 独立本地克隆按指南检出，基线 50,455 份跟踪文件展开 9,851 份，按需取回发布收据成功。按 [Actions 配置](../.github/workflows/collaboration.yml)在独立稀疏目录运行四项检查，5 页 129 条相对链接无缺失，临时坏链接触发失败。三份表单所需标签均已在远端核对。7 个语言包各 6,480 项，存档登记 3 个 Build，音频清单通过且仍为 `pending_external_supply`。
+- 用户授权仅限此次协作整理验证后快进同步 main。结果见 [Actions 记录](https://github.com/winterzh/Liangshan-Heroes/actions/workflows/collaboration.yml)。本批不改游戏运行内容、用户权限或发布版本，未进行游戏实机回归。
+
 ## 2026-12-15 四向五态精灵推进至 `60/68`（Wave A–D）+ 图鉴四向转台/成就 Mipmap + 阶段回归收尾
 
 - **真实四向五态动作精灵增量入库（`37 → 60/68`，+23 单位，全部含 Godot 4.6.3 `.png.import`）**：
