@@ -1,5 +1,12 @@
 # 源码设置与换机（2026-10-30）
 
+## 2026-12-15 四向五态精灵 `60/68`、成就 Mipmap 与独立隔离回归复验
+
+本批在 `codex/sync-20260905-stable`（`731be7bc` → `4504dfe0`）新增 23 个单位的完整五态四向精灵与 `.png.import`（累计 `60/68`），开启 60 枚成就徽章与公孙胜肖像 Mipmap，并升级图鉴四向转台与全八幕四向预载。拉取源码后运行以下门禁与隔离回归可完整复验：
+- 清单/门禁：`python -X utf8 tools/verify_save_origin_registry.py`、`python -X utf8 tools/verify_audio_provenance.py`、`python -X utf8 tools/build_steam_candidate.py --audit-inventory`（当前 `staged_runtime_files=7325`，53 处 `.gdignore` `0` 泄露）。
+- 回归脚本：`combat_controls_regression_qa.gd`（95/95）、`campaign_controls_regression_qa.gd`（36/36）、`gao_capture_test.gd`（19/19）无头复跑时，**每套脚本须使用各自全新的 `D:/CodexTemp/<新目录>` 私有 `APPDATA`/`LSH_CONTINUE_FLOW_PROFILE`**；切勿多个脚本共用或复用含旧 `continue/v1` 残留的目录，否则会触发 `STARTUP_PENDING_SCOPE_CHANGED` 假失败或因 `_run()` 提前异常中断导致无头 Godot 不退出。
+- 当前线上 Steam Build 仍为 `27375730`，未合 `main`、未重新打包上传。
+
 ## 2026-12-14 全量美术补全资产复验
 
 本批在 `codex/sync-20260905-stable` 新增 `assets/characters/unit_portraits_20261214/`（11 枚 `512×512` 头像）、`assets/ui/skills_v2/`（+100 枚 `256×256` RGBA 技能圆徽）并升级 `assets/fx_ability_projectiles.png` / `assets/fx_ability_impacts.png`（`1024×1024` RGBA 4×4）。所有 `.png.import` 均已由 Godot 4.6.3 `--headless --import` 生成并随仓提交，拉取源码后直接运行 `python tools/build_steam_candidate.py --audit-inventory` 与 Godot 4.6.3 即可验证零缺失加载（线上 Steam Build 仍保持 `27375730`，未重新出包上传）。

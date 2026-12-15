@@ -1,5 +1,23 @@
 # 开发日志
 
+## 2026-12-15 四向五态精灵推进至 `60/68`（Wave A–D）+ 图鉴四向转台/成就 Mipmap + 阶段回归收尾
+
+- **真实四向五态动作精灵增量入库（`37 → 60/68`，+23 单位，全部含 Godot 4.6.3 `.png.import`）**：
+  - **Wave A（`731be7bc`，`37 → 41/68`）**：补齐 `dong_chao`、`xue_ba`（含 `assets/campaign/anim/` 护送变体）、`jun_han`、`siege_ram` 共 176 份精灵与导入文件。
+  - **Wave B（`7dafcb52`，`41 → 51/68`）**：补齐梁山核心兵种与高频官军/剧情兵共 10 单位（`lou_luo`、`liang_dao`、`liang_qiang`、`liang_gong`、`liang_ma`、`guan_musket`、`guan_laozi`、`jiang_thug`、`lao_duguan`、`yu_hou`），共 320 份文件。
+  - **Wave C（`1eadb9a3`，`51 → 57/68`）**：补齐第 2–5 幕主力英雄 6 单位（`bai_sheng`、`dai_zong`、`zhang_shun`、`zhang_heng`、`yan_shun`、`shi_xiu`），共 240 份文件。
+  - **Wave D 阶段成果（`e72d5353` / `bb2fdb5c`，`57 → 60/68`）**：补齐 `luan_tingyu`（40 文件）及 `tang_long`、`chai_jin`（80 文件）；`yue_he`（乐和）已生成待机四向原稿留存本机（未提前拆入仓库以免残态），待图像额度重置后与其余 7 单位（`shi_qian`、`ruan_brother`、`zhang_qing`、`guan_bomber`、`war_elephant`、`camel_rider`、`dragon_summon`）一并冲齐 `68/68`。
+- **图鉴质感、61 枚 Mipmap 与八幕四向预载（`d1794dfc` / `4504dfe0`）**：
+  - `scripts/codex.gd` 升级古铜金边技能徽章卡片与动作朝向 `◀/▶` 四向转台切换；`scripts/art_db.gd` 扩充全八幕开场四向动作预载，并解除第 7 幕（大名府）四向散图预载仅在打包态生效的限制。
+  - 为 `assets/ui/achievements/` 全部 60 枚 Steam 成就徽章（解锁/锁定）与 `gongsun_sheng_portrait_20260916.png` 共 61 份 `.png.import` 开启 `mipmaps/generate=true`。
+- **全量回归与发布门禁验证（各自全新独立隔离目录，避免旧 `continue/v1` 残留干扰）**：
+  - `combat_controls_regression_qa.gd`：**`95/95 PASS`**（0 失败）。
+  - `campaign_controls_regression_qa.gd`：**`36/36 PASS`**（0 失败）。
+  - `gao_capture_test.gd`：**`19/19 PASS`**（0 失败）。
+  - `verify_save_origin_registry.py`（`27290244`/`27310426`/`27375730`，12 源 / 10 经典）、`verify_audio_provenance.py`（`pending_external_supply`）、`build_steam_candidate.py --audit-inventory`（`staged_runtime_files=7325`，53 处 `.gdignore` **0 泄露**）及 7 语词典（`de`/`en`/`es`/`ja`/`ko`/`ru`/`zh_TW` 全部 **`6480/6480`**）均全绿通过。
+  - 仅同步 `codex/sync-20260905-stable`，未合并 `main`、未重新出包或上传 Steam（线上仍为 Build `27375730`）。
+- **玩家体感检验**：梁山核心兵种、官军火铳/牢子、野猪林解差、大名府及江州/祝家庄主力英雄均已具备完整四向五态独立绘制，转向与交战不再单向镜像生硬翻转；图鉴可直接用 `◀/▶` 旋转检视四向动作并配古铜技能徽章卡片，成就页 60 枚徽章缩小时边缘柔和无锯齿。
+
 ## 2026-12-14 夜间优化第 6 批（全库 189/189 独立头像与技能圆徽 100% Mipmap 抗锯齿覆盖）
 
 - **补齐剩余 18 枚核心主力独立肖像与寨门 UI 图标 Mipmap**：全库排查 `STANDALONE_PORTRAITS`、`CHAPTER_PORTRAITS`、`ART_ICON_PATHS` 与寨门 UI 图标共 189 项独立单图资源，发现鲁智深、武松、晁盖、吴用、卢俊义、关胜、秦明、呼延灼、花荣、杨志、李逵、孙立、扈三娘、陆谦、祝朝奉、蔡九、史文恭及 `stockade_gate_20260926.png` 共 18 份 `.png.import` 仍为 `mipmaps/generate=false`。现全部开启 `mipmaps/generate=true` 并完成 Godot 4.6.3 `--headless --import`（`REIMPORT_EXIT=0`），实现全库独立肖像/技能圆徽 **189/189（100%）** 硬件三线性抗锯齿（保留多格图集 `portraits*.png` 与动作帧带 `mipmaps=false` 杜绝跨格渗色）。

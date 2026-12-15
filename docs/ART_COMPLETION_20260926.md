@@ -1,3 +1,13 @@
+## 2026-12-15 真实四向五态精灵推进至 `60/68`（Wave A–D）与 61 枚成就/肖像 Mipmap
+
+基于 `codex/sync-20260905-stable` 接续 `d78100ff`（`37/68`），分 5 个已验证提交将完整 5 态（`idle`/`walk`/`attack`/`hurt`/`death`）真实 4 向（`se`/`sw`/`ne`/`nw`）单位推进至 **`60/68`**，并同步完成 61 枚 UI/肖像 Mipmap 升级：
+1. **Wave A（`731be7bc`，`37 → 41/68`）**：`dong_chao`、`xue_ba`（含 `assets/campaign/anim/` 护送变体）、`jun_han`、`siege_ram`。
+2. **Wave B（`7dafcb52`，`41 → 51/68`）**：`lou_luo`、`liang_dao`、`liang_qiang`、`liang_gong`、`liang_ma`、`guan_musket`、`guan_laozi`、`jiang_thug`、`lao_duguan`、`yu_hou`（10 名核心兵种与剧情兵）。
+3. **Wave C（`1eadb9a3`，`51 → 57/68`）**：`bai_sheng`、`dai_zong`、`zhang_shun`、`zhang_heng`、`yan_shun`、`shi_xiu`（6 名第 2–5 幕主力英雄）。
+4. **Wave D 阶段入库（`e72d5353` / `bb2fdb5c`，`57 → 60/68`）**：`luan_tingyu`、`tang_long`、`chai_jin`。
+5. **成就与肖像 Mipmap（`4504dfe0`）**：`assets/ui/achievements/` 60 枚成就徽章及 `gongsun_sheng_portrait_20260916.png` 启用 `mipmaps/generate=true` 并完成重导，配合 `d1794dfc` 图鉴古铜技能卡片与四向转台预览及八幕预载升级。
+6. **验收与剩余缺口**：Godot 4.6.3 全部 `.png.import` 随仓入库；独立干净目录无头回归 `combat_controls_regression_qa.gd` 95/95、`campaign_controls_regression_qa.gd` 36/36、`gao_capture_test.gd` 19/19 全绿，`build_steam_candidate.py --audit-inventory` 0 `.gdignore` 泄露（`staged_runtime_files=7325`），7 语 `6480/6480` 完整。剩余 8 名单位待生图额度重置后继续收齐至 `68/68`：`yue_he`（待机四向原稿已留存本机，余 4 态）、`shi_qian`、`ruan_brother`、`zhang_qing`、`guan_bomber`、`war_elephant`、`camel_rider`、`dragon_summon`。仅同步 `codex/sync-20260905-stable`，未合 `main`、未上传 Steam。
+
 ## 2026-12-14 战斗单位头像 100% 补齐、32 格战斗特效重绘与 100 枚技能古铜圆徽
 
 基于 `codex/sync-20260905-stable`（`c54e048c` / 线上 Build `27375730`）执行的全工程美术盘点，集中补齐玩家在实战 HUD 与战场画面中最直接感知的三类短板：

@@ -1,5 +1,17 @@
 # 当前项目总览
 
+## 2026-12-15 四向五态精灵推进至 `60/68`、图鉴与成就 Mipmap 升级及阶段收尾
+
+开发分支 `codex/sync-20260905-stable` 已完成 `Wave A–D` 阶段推进与两批渲染/图鉴打磨（最新代码与资产提交 `4504dfe0`，未合 `main`，Steam 线上仍为 Build `27375730`）：
+- **真实四向五态精灵（`37 → 60/68`，+23 单位全量 `.png` + `.png.import` 入库）**：
+  - **Wave A（`731be7bc`，`41/68`）**：董超、薛霸（含护送变体）、军汉、攻城冲车。
+  - **Wave B（`7dafcb52`，`51/68`）**：梁山五核心兵种（喽啰、刀手、枪兵、弓手、轻骑）+ 官军火铳兵、牢子、蒋门神打手、老都管、虞候。
+  - **Wave C（`1eadb9a3`，`57/68`）**：白胜、戴宗、张顺、张横、燕顺、石秀。
+  - **Wave D 已完成（`e72d5353` / `bb2fdb5c`，`60/68`）**：栾廷玉、汤隆、柴进。
+- **图鉴质感、成就 Mipmap 与八幕四向预载（`d1794dfc` / `4504dfe0`）**：`scripts/codex.gd` 升级古铜金边技能徽章卡片与 `◀/▶` 四向转台预览；为 60 枚 Steam 成就徽章与公孙胜独立肖像共 61 份 `.png.import` 开启 Mipmap；`scripts/art_db.gd` 升级全八幕四向预载并放开第 7 幕大名府散图四向预载。
+- **全绿回归与发布门禁复核**：各自全新隔离目录无头实测 `combat_controls_regression_qa.gd`（`95/95`）、`campaign_controls_regression_qa.gd`（`36/36`）、`gao_capture_test.gd`（`19/19`）全部 0 失败；`verify_save_origin_registry.py`（`27290244`/`27310426`/`27375730`，`12/10`）、`verify_audio_provenance.py`（`pending_external_supply`）、`build_steam_candidate.py --audit-inventory`（`staged_runtime_files=7325`，53 处 `.gdignore` 0 泄露）及 7 语词典 `6480/6480` 全绿通过。
+- **剩余待办（`60 → 68/68`）**：生图额度待重置后补完最后 8 名单位（`yue_he` 乐和待机四向原稿已留存本机待补其余 4 态，另余 `shi_qian`、`ruan_brother`、`zhang_qing`、`guan_bomber`、`war_elephant`、`camel_rider`、`dragon_summon`）。详见 [WORKLOG.md](WORKLOG.md) 与 [ART_COMPLETION_20260926.md](ART_COMPLETION_20260926.md)。
+
 ## 2026-12-14 夜间优化第 6 批（全库 189/189 独立肖像与技能徽章 100% Mipmap）
 
 开发分支 `codex/sync-20260905-stable` 已将剩余 18 枚主力英雄独立肖像（鲁智深/武松/晁盖/卢俊义/关胜/花荣/吴用/李逵等）与寨门 UI 图标全部开启 Mipmap 并重导，达成独立肖像/技能圆徽 **189/189（100%）** 抗锯齿覆盖，经真 Vulkan 720p 山河舆图目检与 Steam 清单审计通过。
