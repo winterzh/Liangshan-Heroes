@@ -1304,12 +1304,16 @@ func request_campaign_opening_frames(level_id: String) -> Dictionary[String, Str
 		for dir7: String in ["se", "sw"]:
 			for st7: String in ["idle", "walk", "attack"]:
 				paths[_generic_directional_path("jiang_thug", st7, dir7)] = "entry_action"
-	if level_id == "level8" and _packed_unit_art:
-		# The first exchange at the gate shares one large hurt atlas across
-		# four directions. Decode it alongside the opening assets, not on hit.
+	if level_id == "level8":
+		if _packed_unit_art:
+			# The first exchange at the gate shares one large hurt atlas across
+			# four directions. Decode it alongside the opening assets, not on hit.
+			for direction: String in CampaignArt.DIRECTIONS:
+				if not _anim_cache.has("unit|guan_dao|hurt|%s" % direction):
+					paths["res://assets/anim/guan_dao_hurt_%s.tres" % direction] = "entry_action"
+			for action in ["guan_dao_attack_sw", "guan_dao_death_sw"]:
+				paths["res://assets/anim/%s.png" % action] = "entry_action"
 		for direction: String in CampaignArt.DIRECTIONS:
-			if not _anim_cache.has("unit|guan_dao|hurt|%s" % direction):
-				paths["res://assets/anim/guan_dao_hurt_%s.tres" % direction] = "entry_action"
 			paths[_generic_directional_path("liang_gong", "attack", direction)] = "entry_action"
 			paths[_generic_directional_path("liang_dao", "attack", direction)] = "entry_action"
 		for dir8: String in ["se", "sw"]:
@@ -1317,8 +1321,6 @@ func request_campaign_opening_frames(level_id: String) -> Dictionary[String, Str
 		for dir8m: String in ["sw", "nw"]:
 			for st8m: String in ["idle", "walk", "attack"]:
 				paths[_generic_directional_path("guan_musket", st8m, dir8m)] = "entry_action"
-		for action in ["guan_dao_attack_sw", "guan_dao_death_sw"]:
-			paths["res://assets/anim/%s.png" % action] = "entry_action"
 	var requests: Dictionary[String, String] = {}
 	for path in paths:
 		if path.is_empty() or _anim_cache.has(paths[path]) or not ResourceLoader.exists(path):
