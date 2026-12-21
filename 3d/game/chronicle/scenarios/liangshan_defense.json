@@ -1,0 +1,630 @@
+{
+  "id": "example_liangshan",
+  "title": "梁山泊保卫战",
+  "subtitle": "守聚义厅、破四波官军",
+  "map": {
+    "w": 60,
+    "h": 60,
+    "theme": "marsh",
+    "base": "WATER"
+  },
+  "camera_start": [
+    30,
+    30
+  ],
+  "deploy_hint": "左键框选兵马，右键布防。长枪手把守堤口克制骑兵，弓手伏于芦苇荡。妥当后点「开战」。",
+  "start_age": 3,
+  "hero_cap": 4,
+  "intro": [
+    {
+      "who": "旁白",
+      "key": "narrator",
+      "text": "宣和年间，太尉高俅奏请天子，亲点十节度大军，水陆并进，征讨梁山泊。八百里水泊烟波浩渺，只有两条窄堤可通山寨……"
+    },
+    {
+      "who": "吴用",
+      "key": "wu_yong",
+      "text": "兄长勿忧。长堤狭窄，马军难以展开；芦苇荡中再藏一支伏兵，待其半渡而击，可获全胜。"
+    },
+    {
+      "who": "宋江",
+      "key": "song_jiang",
+      "text": "好！众兄弟依军师之计布阵——守住聚义厅，叫高俅有来无回！"
+    }
+  ],
+  "terrain": [
+    {
+      "op": "fill_ellipse",
+      "c": [
+        20,
+        30
+      ],
+      "rx": 19,
+      "ry": 16,
+      "t": "MARSH"
+    },
+    {
+      "op": "fill_ellipse",
+      "c": [
+        20,
+        30
+      ],
+      "rx": 14,
+      "ry": 11,
+      "t": "GRASS"
+    },
+    {
+      "op": "scatter",
+      "of": "MARSH",
+      "into": "REEDS",
+      "density": 6
+    },
+    {
+      "op": "fill_ellipse",
+      "c": [
+        36,
+        25
+      ],
+      "rx": 3,
+      "ry": 2,
+      "t": "REEDS",
+      "only": [
+        "MARSH"
+      ]
+    },
+    {
+      "op": "fill_ellipse",
+      "c": [
+        34,
+        40
+      ],
+      "rx": 3,
+      "ry": 2,
+      "t": "REEDS",
+      "only": [
+        "MARSH"
+      ]
+    },
+    {
+      "op": "paint_path",
+      "pts": [
+        [
+          59,
+          22
+        ],
+        [
+          42,
+          22
+        ],
+        [
+          38,
+          27
+        ],
+        [
+          34,
+          29
+        ],
+        [
+          20,
+          30
+        ]
+      ],
+      "brush": 1,
+      "t": "ROAD"
+    },
+    {
+      "op": "paint_path",
+      "pts": [
+        [
+          59,
+          46
+        ],
+        [
+          46,
+          46
+        ],
+        [
+          38,
+          39
+        ],
+        [
+          33,
+          36
+        ],
+        [
+          22,
+          32
+        ]
+      ],
+      "brush": 1,
+      "t": "ROAD"
+    },
+    {
+      "op": "fill_ellipse",
+      "c": [
+        14,
+        24
+      ],
+      "rx": 3,
+      "ry": 2,
+      "t": "FOREST",
+      "only": [
+        "GRASS"
+      ]
+    },
+    {
+      "op": "fill_ellipse",
+      "c": [
+        13,
+        37
+      ],
+      "rx": 3,
+      "ry": 2,
+      "t": "FOREST",
+      "only": [
+        "GRASS"
+      ]
+    },
+    {
+      "op": "fill_ellipse",
+      "c": [
+        25,
+        22
+      ],
+      "rx": 2,
+      "ry": 2,
+      "t": "FOREST",
+      "only": [
+        "GRASS"
+      ]
+    },
+    {
+      "op": "fill_rect",
+      "x": 15,
+      "y": 29,
+      "w": 3,
+      "h": 3,
+      "t": "HALL"
+    }
+  ],
+  "decor": [
+    [
+      "tower",
+      [
+        33,
+        32
+      ],
+      76.0
+    ],
+    [
+      "tower",
+      [
+        31,
+        38
+      ],
+      76.0
+    ],
+    [
+      "banner",
+      [
+        18,
+        27
+      ],
+      52.0
+    ],
+    [
+      "banner",
+      [
+        14,
+        33
+      ],
+      52.0
+    ],
+    [
+      "tent",
+      [
+        55,
+        21
+      ],
+      68.0
+    ],
+    [
+      "tent",
+      [
+        58,
+        23
+      ],
+      68.0
+    ],
+    [
+      "tent",
+      [
+        55,
+        45
+      ],
+      68.0
+    ],
+    [
+      "tent",
+      [
+        58,
+        47
+      ],
+      68.0
+    ],
+    [
+      "boat",
+      [
+        24,
+        14
+      ],
+      56.0
+    ],
+    [
+      "boat",
+      [
+        42,
+        34
+      ],
+      56.0
+    ],
+    [
+      "boat",
+      [
+        28,
+        46
+      ],
+      56.0
+    ],
+    [
+      "bridge",
+      [
+        24,
+        16
+      ],
+      72.0
+    ],
+    [
+      "rocks",
+      [
+        22,
+        26
+      ],
+      48.0
+    ],
+    [
+      "rocks",
+      [
+        10,
+        33
+      ],
+      48.0
+    ]
+  ],
+  "deploy": [
+    {
+      "key": "hall",
+      "faction": "LIANG",
+      "cell": [
+        16,
+        30
+      ],
+      "ref": "hall"
+    },
+    {
+      "key": "song_jiang",
+      "faction": "LIANG",
+      "cell": [
+        30,
+        31
+      ]
+    },
+    {
+      "key": "wu_yong",
+      "faction": "LIANG",
+      "cell": [
+        29,
+        33
+      ]
+    },
+    {
+      "key": "liang_qiang",
+      "faction": "LIANG",
+      "cell": [
+        33,
+        28
+      ]
+    },
+    {
+      "key": "liang_qiang",
+      "faction": "LIANG",
+      "cell": [
+        33,
+        30
+      ]
+    },
+    {
+      "key": "liang_qiang",
+      "faction": "LIANG",
+      "cell": [
+        32,
+        35
+      ]
+    },
+    {
+      "key": "liang_qiang",
+      "faction": "LIANG",
+      "cell": [
+        31,
+        37
+      ]
+    },
+    {
+      "key": "liang_dao",
+      "faction": "LIANG",
+      "cell": [
+        31,
+        29
+      ]
+    },
+    {
+      "key": "liang_dao",
+      "faction": "LIANG",
+      "cell": [
+        31,
+        31
+      ]
+    },
+    {
+      "key": "liang_dao",
+      "faction": "LIANG",
+      "cell": [
+        30,
+        30
+      ]
+    },
+    {
+      "key": "liang_dao",
+      "faction": "LIANG",
+      "cell": [
+        30,
+        34
+      ]
+    },
+    {
+      "key": "liang_dao",
+      "faction": "LIANG",
+      "cell": [
+        29,
+        35
+      ]
+    },
+    {
+      "key": "liang_dao",
+      "faction": "LIANG",
+      "cell": [
+        30,
+        36
+      ]
+    },
+    {
+      "key": "liang_gong",
+      "faction": "LIANG",
+      "cell": [
+        29,
+        28
+      ]
+    },
+    {
+      "key": "liang_gong",
+      "faction": "LIANG",
+      "cell": [
+        29,
+        31
+      ]
+    },
+    {
+      "key": "liang_gong",
+      "faction": "LIANG",
+      "cell": [
+        28,
+        33
+      ]
+    },
+    {
+      "key": "liang_gong",
+      "faction": "LIANG",
+      "cell": [
+        27,
+        35
+      ]
+    },
+    {
+      "key": "liang_gong",
+      "faction": "LIANG",
+      "cell": [
+        36,
+        25
+      ]
+    },
+    {
+      "key": "liang_gong",
+      "faction": "LIANG",
+      "cell": [
+        35,
+        26
+      ]
+    }
+  ],
+  "gates": {
+    "E": [
+      57,
+      22
+    ],
+    "S": [
+      57,
+      46
+    ]
+  },
+  "target": [
+    16,
+    30
+  ],
+  "wave_faction": "GUAN",
+  "wave_gap": 9.0,
+  "start_msg": "战鼓擂动——官军围剿大军压境！",
+  "wave_gap_msg": "官军暂退！抓紧时间重整阵型……",
+  "waves": [
+    {
+      "msg": "斥候来报——官军先锋已上东面长堤！",
+      "delay": 6.0,
+      "groups": [
+        {
+          "key": "guan_dao",
+          "n": 6,
+          "gate": "E"
+        },
+        {
+          "key": "guan_gong",
+          "n": 3,
+          "gate": "E"
+        }
+      ]
+    },
+    {
+      "msg": "官军马军自东南堤道突进，小心骑兵冲阵！",
+      "groups": [
+        {
+          "key": "guan_dao",
+          "n": 5,
+          "gate": "S"
+        },
+        {
+          "key": "guan_gong",
+          "n": 3,
+          "gate": "S"
+        },
+        {
+          "key": "guan_qi",
+          "n": 3,
+          "gate": "S"
+        }
+      ]
+    },
+    {
+      "msg": "官军两路齐攻，狼烟四起！",
+      "reinforce": {
+        "msg": "芦苇荡中喊声大震——林冲、花荣引伏兵杀到！",
+        "units": [
+          {
+            "key": "lin_chong",
+            "faction": "LIANG",
+            "cell": [
+              33,
+              40
+            ]
+          },
+          {
+            "key": "hua_rong",
+            "faction": "LIANG",
+            "cell": [
+              35,
+              41
+            ]
+          },
+          {
+            "key": "liang_gong",
+            "faction": "LIANG",
+            "cell": [
+              34,
+              39
+            ]
+          },
+          {
+            "key": "liang_gong",
+            "faction": "LIANG",
+            "cell": [
+              35,
+              40
+            ]
+          }
+        ]
+      },
+      "groups": [
+        {
+          "key": "guan_dao",
+          "n": 5,
+          "gate": "E"
+        },
+        {
+          "key": "guan_gong",
+          "n": 3,
+          "gate": "E"
+        },
+        {
+          "key": "guan_dao",
+          "n": 4,
+          "gate": "S"
+        },
+        {
+          "key": "guan_gong",
+          "n": 2,
+          "gate": "S"
+        },
+        {
+          "key": "guan_qi",
+          "n": 2,
+          "gate": "S"
+        }
+      ]
+    },
+    {
+      "msg": "高俅亲临阵前：『梁山草寇，还不下马受缚！』——擒贼先擒王！",
+      "groups": [
+        {
+          "key": "gao_qiu",
+          "n": 1,
+          "gate": "E",
+          "ref": "boss"
+        },
+        {
+          "key": "guan_dao",
+          "n": 8,
+          "gate": "E"
+        },
+        {
+          "key": "guan_gong",
+          "n": 4,
+          "gate": "E"
+        },
+        {
+          "key": "guan_qi",
+          "n": 4,
+          "gate": "S"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "type": "ref_dead",
+      "ref": "boss",
+      "msg": "高俅中箭落马，官军群龙无首，四散溃逃！"
+    },
+    {
+      "type": "survive_waves",
+      "msg": "官军四波攻势尽数瓦解，水泊上漂满了官军的旗帜。"
+    }
+  ],
+  "lose": [
+    {
+      "type": "ref_dead",
+      "ref": "hall",
+      "msg": "聚义厅燃起大火，杏黄旗倒下了……"
+    },
+    {
+      "type": "no_army",
+      "msg": "梁山兵马折损殆尽，水泊易主……"
+    }
+  ]
+}

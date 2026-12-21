@@ -1,0 +1,25 @@
+extends RefCounted
+## qa/studio_herd_fit78.gd，按人物志机位记录同伴的六向支撑距离，单位毫米。
+const PLANES := {
+	"ensemble/dong_ping/Cast/28/11/dong_ping_r": [1706,-48,1767,1281,1814,1246],
+	"ensemble/gong_wang/NightMarch/20/11/gong_wang_r": [783,241,1181,1058,1180,1074],
+	"ensemble/gu_dasao/Cast/28/11/gu_dasao_e": [841,-51,1289,992,1279,995],
+	"ensemble/huangfu_duan/Cast/28/11/huangfu_duan_w": [538,85,1115,1129,1104,1104],
+	"ensemble/lei_heng/Cast/28/11/lei_heng_w": [573,95,1132,1231,1120,1200],
+	"ensemble/li_li/Cast/28/11/li_li_r": [1813,-711,1276,1333,1278,1335],
+	"ensemble/ruan_brother/Cast/28/11/ruan_brother_r": [2049,-105,1954,-417,1933,-412],
+	"ensemble/shi_jin/Cast/28/11/shi_jin_r": [703,185,1008,991,1016,1002],
+	"ensemble/sun_li/Cast/28/11/sun_li_r": [1784,-105,1628,1067,1653,1091],
+	"ensemble/tong_meng/Cast/28/11/tong_meng_r": [242,159,1206,1089,1206,1092],
+	"ensemble/wang_dingliu/Cast/28/11/wang_dingliu_r": [1528,-120,1516,-773,1531,-765],
+	"ensemble/wu_song/TigerCall/12/11/wu_tigers": [545,154,1071,1120,1048,1109],
+	"ensemble/yan_shun/Cast/28/11/yan_shun_q": [538,85,1115,1129,1104,1104],
+	"ensemble/yan_shun/Cast/28/11/yan_shun_r": [1548,338,1697,1481,1649,1602],
+	"ensemble/zhang_heng/Cast/28/11/zhang_heng_q": [1909,-152,1820,1018,1790,1060],
+	"ensemble/zheng_tianshou/Cast/28/11/zheng_tianshou_w": [990,-47,1329,1033,1337,1027],
+	"ensemble/zhu_tong/Cast/28/11/zhu_tong_r": [2775,59,1670,1385,1617,1522],
+	"ensemble/zou_run/Cast/28/11/zou_run_r": [751,78,1110,1054,1130,1075],
+	"ensemble/zou_yuan/Cast/28/11/zou_yuan_w": [1855,-212,1894,1096,1891,1120],
+	"gongsun/BeastCall/28/11/gong_slow": [631,424,1490,1025,1466,1040],
+	"gongsun/DragonSeal/28/11/gong_dragon": [2826,-739,390,1458,371,1481],
+}

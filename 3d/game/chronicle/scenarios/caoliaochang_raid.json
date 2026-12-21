@@ -1,0 +1,426 @@
+{
+  "id": "caoliao_raid",
+  "title": "草料场夜袭",
+  "subtitle": "地形/装饰/剧情/布兵/波次/增援/胜负",
+  "map": {
+    "w": 40,
+    "h": 40,
+    "theme": "marsh",
+    "base": "GRASS"
+  },
+  "camera_start": [
+    20,
+    20
+  ],
+  "deploy_hint": "守住草料场（中央地基）。武松、李逵据守，长枪手把口、弓手压阵。妥当后点「开战」。",
+  "start_age": 3,
+  "hero_cap": 4,
+  "intro": [
+    {
+      "who": "旁白",
+      "key": "narrator",
+      "text": "是夜，孟州道草料场。火把通明，远处马蹄声渐起——官军循着风声摸来了。"
+    },
+    {
+      "who": "武松",
+      "key": "wu_song",
+      "text": "哥哥放心，凭这条哨棒，今夜叫他们有来无回！"
+    },
+    {
+      "who": "李逵",
+      "key": "li_kui",
+      "text": "铁牛的板斧也渴了！来一个砍一个！"
+    }
+  ],
+  "terrain": [
+    {
+      "op": "fill_ellipse",
+      "c": [
+        20,
+        20
+      ],
+      "rx": 18,
+      "ry": 16,
+      "t": "GRASS"
+    },
+    {
+      "op": "fill_ellipse",
+      "c": [
+        9,
+        30
+      ],
+      "rx": 5,
+      "ry": 4,
+      "t": "MARSH"
+    },
+    {
+      "op": "scatter",
+      "of": "MARSH",
+      "into": "REEDS",
+      "density": 7
+    },
+    {
+      "op": "fill_ellipse",
+      "c": [
+        30,
+        9
+      ],
+      "rx": 3,
+      "ry": 2,
+      "t": "FOREST",
+      "only": [
+        "GRASS"
+      ]
+    },
+    {
+      "op": "fill_ellipse",
+      "c": [
+        11,
+        11
+      ],
+      "rx": 3,
+      "ry": 2,
+      "t": "FOREST",
+      "only": [
+        "GRASS"
+      ]
+    },
+    {
+      "op": "paint_path",
+      "pts": [
+        [
+          39,
+          20
+        ],
+        [
+          30,
+          20
+        ],
+        [
+          24,
+          20
+        ]
+      ],
+      "brush": 1,
+      "t": "ROAD"
+    },
+    {
+      "op": "paint_path",
+      "pts": [
+        [
+          1,
+          20
+        ],
+        [
+          10,
+          20
+        ],
+        [
+          16,
+          20
+        ]
+      ],
+      "brush": 1,
+      "t": "ROAD"
+    },
+    {
+      "op": "fill_rect",
+      "x": 19,
+      "y": 19,
+      "w": 3,
+      "h": 3,
+      "t": "HALL"
+    }
+  ],
+  "decor": [
+    [
+      "banner",
+      [
+        18,
+        17
+      ],
+      50.0
+    ],
+    [
+      "banner",
+      [
+        23,
+        17
+      ],
+      50.0
+    ],
+    [
+      "tower",
+      [
+        17,
+        23
+      ],
+      70.0
+    ],
+    [
+      "tower",
+      [
+        24,
+        23
+      ],
+      70.0
+    ],
+    [
+      "tent",
+      [
+        37,
+        19
+      ],
+      64.0
+    ],
+    [
+      "tent",
+      [
+        37,
+        22
+      ],
+      64.0
+    ],
+    [
+      "tent",
+      [
+        2,
+        19
+      ],
+      64.0
+    ],
+    [
+      "tent",
+      [
+        3,
+        22
+      ],
+      64.0
+    ],
+    [
+      "rocks",
+      [
+        12,
+        27
+      ],
+      46.0
+    ],
+    [
+      "pine",
+      [
+        31,
+        31
+      ],
+      56.0
+    ],
+    [
+      "bridge",
+      [
+        9,
+        27
+      ],
+      64.0
+    ]
+  ],
+  "deploy": [
+    {
+      "key": "hall",
+      "faction": "LIANG",
+      "cell": [
+        20,
+        20
+      ],
+      "ref": "hall"
+    },
+    {
+      "key": "wu_song",
+      "faction": "LIANG",
+      "cell": [
+        23,
+        21
+      ]
+    },
+    {
+      "key": "li_kui",
+      "faction": "LIANG",
+      "cell": [
+        22,
+        23
+      ]
+    },
+    {
+      "key": "liang_qiang",
+      "faction": "LIANG",
+      "cell": [
+        25,
+        20
+      ]
+    },
+    {
+      "key": "liang_qiang",
+      "faction": "LIANG",
+      "cell": [
+        15,
+        20
+      ]
+    },
+    {
+      "key": "liang_dao",
+      "faction": "LIANG",
+      "cell": [
+        24,
+        19
+      ]
+    },
+    {
+      "key": "liang_dao",
+      "faction": "LIANG",
+      "cell": [
+        16,
+        21
+      ]
+    },
+    {
+      "key": "liang_dao",
+      "faction": "LIANG",
+      "cell": [
+        22,
+        24
+      ]
+    },
+    {
+      "key": "liang_gong",
+      "faction": "LIANG",
+      "cell": [
+        20,
+        17
+      ]
+    },
+    {
+      "key": "liang_gong",
+      "faction": "LIANG",
+      "cell": [
+        21,
+        17
+      ]
+    },
+    {
+      "key": "liang_gong",
+      "faction": "LIANG",
+      "cell": [
+        19,
+        23
+      ]
+    }
+  ],
+  "gates": {
+    "E": [
+      38,
+      20
+    ],
+    "W": [
+      2,
+      20
+    ]
+  },
+  "target": [
+    20,
+    20
+  ],
+  "wave_faction": "GUAN",
+  "wave_mode": "clear",
+  "wave_gap": 7.0,
+  "start_msg": "火把骤灭——官军杀进草料场！",
+  "wave_gap_msg": "官军退了一阵，趁隙喘口气！",
+  "waves": [
+    {
+      "delay": 5.0,
+      "msg": "东路官军先锋摸上来了！",
+      "groups": [
+        {
+          "key": "guan_dao",
+          "n": 4,
+          "gate": "E"
+        },
+        {
+          "key": "guan_gong",
+          "n": 2,
+          "gate": "E"
+        }
+      ]
+    },
+    {
+      "msg": "西路官军包抄，马军压上！",
+      "reinforce": {
+        "msg": "禅杖飞舞——花和尚鲁智深赶到助阵！",
+        "units": [
+          {
+            "key": "lu_zhishen",
+            "faction": "LIANG",
+            "cell": [
+              18,
+              22
+            ]
+          },
+          {
+            "key": "liang_dao",
+            "faction": "LIANG",
+            "cell": [
+              19,
+              22
+            ]
+          }
+        ]
+      },
+      "groups": [
+        {
+          "key": "guan_dao",
+          "n": 4,
+          "gate": "W"
+        },
+        {
+          "key": "guan_qi",
+          "n": 2,
+          "gate": "W"
+        }
+      ]
+    },
+    {
+      "msg": "官军倾巢而出，两路夹击！",
+      "groups": [
+        {
+          "key": "guan_dao",
+          "n": 5,
+          "gate": "E"
+        },
+        {
+          "key": "guan_gong",
+          "n": 3,
+          "gate": "W"
+        },
+        {
+          "key": "guan_qi",
+          "n": 2,
+          "gate": "E"
+        }
+      ]
+    }
+  ],
+  "win": [
+    {
+      "type": "survive_waves",
+      "msg": "三路夜袭尽数击退——草料场安然无恙！"
+    }
+  ],
+  "lose": [
+    {
+      "type": "ref_dead",
+      "ref": "hall",
+      "msg": "草料场烈焰冲天，粮草尽毁……"
+    },
+    {
+      "type": "no_army",
+      "msg": "守军力竭，草料场失守……"
+    }
+  ]
+}
