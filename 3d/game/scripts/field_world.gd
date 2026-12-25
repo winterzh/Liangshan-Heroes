@@ -65,7 +65,7 @@ func setup(chart:Map,sight:Sight,view:Camera3D,quality:=1) -> void:
 	geo.load_library("village")
 	geo.load_library("harbour")
 	geo.chunk_size=19.
-	geo.forest_cells=not OS.has_feature("mobile")
+	geo.forest_cells=not DesktopHost.mobile
 	update_mask()
 	geo.sight=fog_mask
 	clear_wood=surface_material(FORT)
@@ -477,7 +477,7 @@ func update_environment(t:float,desired:float,ritual:float,w:float,flash:float,c
 		if moving:
 			geo.animate_surface(air_time,drift)
 			for banner_mat in cloth:banner_mat.set_shader_parameter("air_time",air_time)
-		climate.sync(air_time,night,storm,w,shading)
+		climate.sync(air_time,night,storm,w,shading,drift)
 		return
 	previous_tick=frame
 	var forced_night:=style=="night"
@@ -495,7 +495,7 @@ func update_environment(t:float,desired:float,ritual:float,w:float,flash:float,c
 	for light in lights:
 		light.visible=night+storm*.66>.25
 		light.light_energy=(night+storm*.599)*4.8*float(light.get_meta("output"))
-	climate.sync(air_time,night,storm,w,shading)
+	climate.sync(air_time,night,storm,w,shading,drift)
 	for banner_mat in cloth:
 		banner_mat.set_shader_parameter("wind",w)
 		banner_mat.set_shader_parameter("air_time",air_time)

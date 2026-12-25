@@ -68,6 +68,14 @@ const DefenseRoads=preload("res://chronicle/defense/roads.gd")
 var roads:DefenseRoads
 const Clearance=preload("res://chronicle/defense/clearance.gd")
 var clearance:Clearance
+# 公共地图的寨门始终占满地基，只有驻守战我方陆上英雄使用独立的动态通行层。
+# 它由首次登记关隘时创建，在读档重烘焙时重建，不写入存档也不改动公共寻路。
+var stockade_sites: Dictionary[Vector2i, String] = {}
+var hero_route: GameMap
+var _passages: Dictionary[int, Rect2i] = {}
+# Same lifetime as the solid site. Never serialised. Restoring a game
+# registers each real building again, including its own persistent id.
+var gate_occupants: Dictionary[String, Node] = {}
 var decor: Array = []   # [tex_key, Vector2i cell, float size]，由关卡设置
 
 var sample_scenery:=StoryState.new()
@@ -237,6 +245,11 @@ func scatter(of_type: int, into: int, density: int, seed_mix: int = 0) -> void:
 ## ---------- 寻路烘焙 ----------
 
 func bake() -> void:
+	if hero_route:
+		hero_route.free()
+		hero_route = null
+	_passages.clear()
+	gate_occupants.clear()
 	roads=DefenseRoads.new() if has_meta("liangshan_rts_court") else null
 	clearance=Clearance.new(w) if roads or has_meta("exercise_shore") else null
 	var region := Rect2i(0, 0, w, h)
@@ -489,6 +502,32 @@ func body_open(a:Vector2,b:Vector2,profile:String,radius:float)->bool:
 	if not _segment_open(a,b,profile):return false
 	return not clearance or profile!="land" or radius<=0. or clearance.clear(a,b,radius)
 
+# 短距离拳脚。中心连线被实墙截断时禁止命中。若只有肩膀擦到方柱，
+# 允许从一处外角错步。两段都须容得下整个人，不能绕墙追击。
+# 返回逻辑坐标中的折点。可直行时为起点，不可达时为 INF。
+func strike_pivot(a: Vector2, b: Vector2, radius: float) -> Vector2:
+	if not _segment_open(a,b,"land"):return Vector2.INF
+	if not clearance or clearance.clear(a,b,radius):return a
+	var best := a.distance_to(b)+CELL*.49
+	var pivot := Vector2.INF
+	for plot: Rect2 in clearance.plots.values():
+		var margin := plot.grow(minf(radius,16.)+3.)
+		if not margin.has_point(a) and not margin.has_point(b) and not margin.intersects(Rect2(a.min(b),(b-a).abs()).grow(.01)):continue
+		for x: float in [margin.position.x,margin.end.x]:
+			for y: float in [margin.position.y,margin.end.y]:
+				var p := Vector2(x,y)
+				var length := a.distance_to(p)+p.distance_to(b)
+				if length>=best or not body_open(a,p,"land",radius) or not body_open(p,b,"land",radius):continue
+				best=length
+				pivot=p
+	return pivot
+
+
+func strike_open(a: Vector2, b: Vector2, radius: float) -> bool:
+	# 贴身时无需踏到对方脚下。一米一以内只检查攻击连线，迈步时再算全身宽度。
+	return _segment_open(a,b,"land") and strike_pivot(a,b.move_toward(a,17.6),radius).is_finite()
+
+
 func separate_body(a:Vector2,b:Vector2,profile:String,radius:float)->Vector2:
 	if clearance and profile=="land":
 		b=clearance.fit(b,radius)
@@ -558,6 +597,120 @@ func _trace_open_cells(a: Vector2, b: Vector2, c: Vector2i, cb: Vector2i, nav: A
 	return c == cb
 
 
+## 驻守战英雄沿用普通陆军的所有寻路与碰撞代码。仅把可通行的格子、
+## 净空索引和连通区分开，保留原本的地形花费、对角规则与高度采样。
+func _make_hero_route() -> void:
+	hero_route = GameMap.new()
+	hero_route.name = "HeroRoute"
+	hero_route.visible = false
+	add_child(hero_route, false, Node.INTERNAL_MODE_BACK)
+	hero_route.w = w
+	hero_route.h = h
+	hero_route.grid = grid
+	hero_route.theme = theme
+	hero_route.height_field = height_field
+	hero_route._base_solid = _base_solid
+	hero_route._block_count = _block_count.duplicate()
+	hero_route._navigation_revision = _navigation_revision
+	hero_route.astar_static = astar_static
+	hero_route.astar_static_guan = astar_static_guan
+	hero_route.astar_water = astar_water
+	hero_route.astar_guan = astar_guan
+	hero_route.roads = DefenseRoads.new()
+	hero_route.clearance = Clearance.new(w)
+	for id: int in clearance.plots:
+		var rect: Rect2 = clearance.plots[id]
+		hero_route.clearance.register_cells(id, Rect2i(Vector2i(rect.position / CELL), Vector2i(rect.size / CELL)))
+	var nav := hero_route.astar
+	nav.region = astar.region
+	nav.cell_size = astar.cell_size
+	nav.offset = astar.offset
+	nav.diagonal_mode = astar.diagonal_mode
+	nav.update()
+	for y in h:
+		for x in w:
+			var c := Vector2i(x, y)
+			nav.set_point_solid(c, astar.is_point_solid(c))
+			nav.set_point_weight_scale(c, astar.get_point_weight_scale(c))
+
+
+func _sync_hero_cell(cell: Vector2i, i: int) -> void:
+	var count := _block_count[i]
+	if count > 0:
+		for id: int in _passages:
+			if _passages[id].has_point(cell):
+				count -= 1
+				break
+	hero_route._block_count[i] = count
+	hero_route.astar.set_point_solid(cell, count > 0 or _base_solid[i] != 0)
+
+
+func _sync_passage(cells: Rect2i) -> void:
+	for y in range(cells.position.y, cells.end.y):
+		for x in range(cells.position.x, cells.end.x):
+			_sync_hero_cell(Vector2i(x, y), idx(x, y))
+	hero_route.roads.revision = -1
+
+
+## 地图可由工具在自动加载之前读取，保留对战斗实体的单向依赖，避免静态引用 SagaUnit。
+## 由建造与读档复用。实体编号为正，英雄通行层用其负值索引另一侧门垛。
+func register_clearance(building, cell: Vector2i, half: int) -> void:
+	var id: int = building.entity_id
+	var gate: bool = roads != null and half == 2 and stockade_sites.has(cell) \
+			and building.key == "stockade_gate" and building.faction == building.FACTION_LIANG
+	if gate and not hero_route:
+		_make_hero_route()
+	clearance.register(id, cell, half)
+	if not hero_route: return
+	if not gate:
+		hero_route.clearance.register(id, cell, half)
+		return
+	var gate_id := stockade_sites[cell]
+	building.set_meta("liangshan_gate_id", gate_id)
+	gate_occupants[gate_id] = building
+	var plot := Rect2i(cell - Vector2i.ONE * half, Vector2i.ONE * (2 * half + 1))
+	var side := Vector2i.DOWN if gate_id == "east" else Vector2i.RIGHT
+	var wall := plot.size - side * (2 * half)
+	hero_route.clearance.register_cells(id, Rect2i(plot.position, wall))
+	hero_route.clearance.register_cells(-id, Rect2i(plot.end - wall, wall))
+	_passages[id] = Rect2i(plot.position + side, plot.size - 2 * side)
+	_sync_passage(_passages[id])
+
+
+func remove_clearance(id: int) -> void:
+	clearance.remove(id)
+	if not hero_route: return
+	hero_route.clearance.remove(id)
+	if _passages.has(id):
+		hero_route.clearance.remove(-id)
+		var cells := _passages[id]
+		_passages.erase(id)
+		for key in gate_occupants.keys():
+			var gate = gate_occupants[key]
+			if not is_instance_valid(gate) or gate.get("entity_id") == id:
+				gate_occupants.erase(key)
+		_sync_passage(cells)
+
+
+## 门扇由附近英雄驱动，整段通行不改变官军碰撞，也不逐帧重建连通区。
+## 行进中的英雄提前两格触发，停在门洞内时保持开启，离开后自动关闭。
+func passage_open(gate) -> bool:
+	if not is_instance_valid(gate) or gate.hp <= 0.0 or not _passages.has(gate.entity_id):
+		return false
+	var cells := _passages[gate.entity_id]
+	var east := cells.size.x > cells.size.y
+	for actor in gate.battle.units_near(gate.position, 5.0 * CELL):
+		if not is_instance_valid(actor) or not actor.is_hero or actor.hp <= 0.0 or actor.garrisoned \
+				or not actor.story_outcome.is_empty() or actor.map != hero_route:
+			continue
+		var distance: Vector2 = (actor.position - gate.position).abs()
+		var along := distance.x if east else distance.y
+		var across := distance.y if east else distance.x
+		if across <= 1.7 * CELL and along <= (4.5 if actor.walking_route() else 3.1) * CELL:
+			return true
+	return false
+
+
 ## 建造占地：把 (2*half+1)² 范围内格子在寻路网格里设/清 solid（建筑挡路）
 func block_footprint(c: Vector2i, half: int, solid: bool) -> void:
 	var changed := false
@@ -573,8 +726,10 @@ func block_footprint(c: Vector2i, half: int, solid: bool) -> void:
 				astar.set_point_solid(n, blocked)
 				astar_guan.set_point_solid(n, blocked)
 				astar_water.set_point_solid(n, t_at(n.x, n.y) != T.WATER or _block_count[i] > 0)
+				if hero_route: _sync_hero_cell(n, i)
 	if changed:
 		_navigation_revision += 1
+		if hero_route: hero_route._navigation_revision = _navigation_revision
 
 
 ## 该范围能否建造：全部在界内且当前可通行（非水/崖/已占建筑）

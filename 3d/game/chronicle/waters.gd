@@ -180,7 +180,7 @@ static func _lake(pen,b,eye,level)->void:
 			var flag:Dictionary=b.mission.actions.get("gao_land",{})
 			# Standard already labels hovered or highlighted flags.
 			var hot:Vector2=eye.pixel(quay,.1)-eye.FLAG_RISE
-			if is_instance_valid(flag.get("marker")) and not flag.marker.show_caption and flag.marker._locator_highlight<=0. \
+			if pen.story.goal.get("flag","")!="gao_land" and is_instance_valid(flag.get("marker")) and not flag.marker.show_caption and flag.marker._locator_highlight<=0. \
 				and hot.distance_to(pen.pointer)>=44. and b.mission.active_action_id!="gao_land" and flag.marker._progress_step==0:
 				pen._text(hot-Vector2(0,21),Localize.text("押送艇：主码头交接"),pen.ALLY,15)
 	elif level.flagship_disabled and not level.recovered and is_instance_valid(admiral) and pen.stage.in_sight(admiral,true):

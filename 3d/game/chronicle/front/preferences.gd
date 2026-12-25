@@ -37,6 +37,8 @@ func _base() -> void:
 		body.draw_line(Vector2(0,y),Vector2(w,y),Color("87aa9859"),1.,true)
 
 func build() -> void:
+	if not Settings.pc_resolution_changed.is_connected(_sync_profile):
+		Settings.pc_resolution_changed.connect(_sync_profile)
 	heading = words("设置")
 	subheading = words("返回时自动保存。语言切换立即生效。")
 	tab = clampi(home.state.get("preference_tab",0),0,TABS.size()-1)
@@ -88,7 +90,7 @@ func _touch_preferences() -> void:
 			_touch_toggle("muted","静音",104.,498.)
 			if not battle:button("Audio","音频馆",Rect2(1106,581,391,74),_audio)
 		1:
-			_touch_choices("game_speed","游戏速度",236.,["× 1.0","× 1.2","× 1.5"],[1.,1.2,1.5])
+			_touch_choices("game_speed","游戏速度",236.,Settings.SPEED_LABELS,Settings.SPEEDS)
 			var modes := [_switch_label(false),"弱托管","强托管"]
 			var levels := [0,1,2]
 			if battle and bool(data.get("friendly",false)):
@@ -101,7 +103,7 @@ func _touch_preferences() -> void:
 			_touch_choices("ai_difficulty","对手难度",538.,["简单","普通","困难"],["easy","normal","hard"])
 			_touch_choices("victory_mode","胜利条件",627.,["征服","斩首"],["conquest","regicide"])
 		2:
-			_touch_choices("quality","三维画质",250.,["流畅","均衡","精细"],[0,1,2])
+			_touch_choices("quality","三维画质",250.,["低画质","中画质","高画质","自定义"],[0,1,2,3])
 			_touch_choices("effects_quality","特效细节",352.,["标准","精简"],["standard","reduced"])
 			_touch_toggle("atmosphere",Phrases.WEATHER,104.,454.)
 			rule(96.,555.,1409.,Color("80aaa449"))
@@ -141,15 +143,20 @@ func _touch_slider(key: String, title: String, y: float, low: float, high: float
 func _touch_toggle(key: String, title: String, x: float, y: float) -> void:
 	button(key,title,Rect2(x,y,674,78),_toggle_setting.bind(key),"switch",bool(settings[key]))
 
+# 保持焦点记录与既有 PC/触屏的设置项 ID，按低到高的次序排列。
+static func choice_key(key: String, i: int) -> String:
+	return key + str([3,4,0,1,2][i]) if key == "game_speed" else key + str(i)
+
 func _touch_choices(key: String, title: String, y: float, names: Array, choices: Array) -> void:
 	label(title,Rect2(101,y,310,72),25)
 	var captions := []
 	for v in names:captions.append(words(v))
 	var widths := line_widths(captions,1075.-(names.size()-1)*10.,25,2)
 	var x := 430.
+	var current:Variant=Settings.selected_profile() if key=="quality" else settings[key]
 	for i in names.size():
-		var id := key+str(i)
-		button(id,names[i],Rect2(x,y,widths[i],72),_change.bind(key,choices[i],id),"tab",settings[key]==choices[i])
+		var id := choice_key(key,i)
+		button(id,names[i],Rect2(x,y,widths[i],72),_change.bind(key,choices[i],id),"tab",current==choices[i])
 		x += widths[i]+10.
 
 # 缩小实际最小高度，避免隐藏的默认字号撑大键位按钮，遮住下一行。
@@ -204,7 +211,7 @@ func _choices(key:String, name_text:String, y:float, labels:Array, choices:Array
 	for v in labels: captions.append(words(v))
 	var widths := line_widths(captions,body.size.x-x-(labels.size()-1)*6.,15,2)
 	for i in labels.size():
-		var id := key+str(i)
+		var id := choice_key(key,i)
 		button(id,labels[i],Rect2(x,y,widths[i],28),_change.bind(key,choices[i],id),"tab",settings[key]==choices[i])
 		x += widths[i]+6.
 
@@ -227,11 +234,23 @@ func _slide(value: float, key: String) -> void:
 func _range_text(key: String) -> void:
 	values[key].text = "%d%%" % roundi(100.*settings[key]) if key in ["bgm","sfx"] else "× %.1f" % settings[key]
 
+func _sync_profile()->void:
+	if is_queued_for_deletion() or not is_inside_tree():return
+	if settings.quality!=Settings.quality:
+		settings.quality=Settings.quality
+		home.apply_settings()
+	if touch_ui and tab==2:
+		for i in 4:choose("quality"+str(i),i==Settings.selected_profile())
+
 func _change(key: String, value: Variant, focus: String) -> void:
+	if key=="quality":
+		if (value==3 and Settings.selected_profile()==3) or not Settings.set_preset(int(value)):
+			_advanced()
+		return
 	settings[key] = value
 	if key in ["victory_mode","ai_difficulty"]:
 		prefs[key] = value
-	if key in ["muted","quality","fullscreen"]:
+	if key in ["muted","fullscreen","auto_frame_pacing"]:
 		home.apply_settings()
 	refresh(focus)
 
@@ -247,7 +266,7 @@ func _audio() -> void:
 	go("audio")
 
 func _play() -> void:
-	_choices("game_speed","游戏速度",76,["× 1.0","× 1.2","× 1.5"],[1.,1.2,1.5])
+	_choices("game_speed","游戏速度",76,Settings.SPEED_LABELS,Settings.SPEEDS)
 	_choices("auto_micro_level","手动驻守托管",107,[_switch_label(false),"弱托管","强托管"],[0,1,2])
 	_choices("formation_mode","行军阵型",138,["松散","方阵","横列"],["loose","box","line"])
 	var controls := [
@@ -273,7 +292,7 @@ func _display() -> void:
 	var x:=roundf(body.size.x*.274)
 	var res:=preload("res://chronicle/interface/pc_resolution.gd").new()
 	label("三维分辨率",Rect2(5,81,x-15,28),15,PAPER)
-	if DisplayServer.get_name()=="Windows":
+	if DesktopHost.has_display():
 		var mode:=preload("res://chronicle/interface/pc_window.gd").new()
 		body.add_child(mode)
 		Ink.at(mode,Rect2(body.size.x-174,81,173,28))
@@ -284,7 +303,12 @@ func _display() -> void:
 	body.add_child(res)
 	Ink.at(res,Rect2(x,81,body.size.x-x-186.,28))
 	nodes["PCResolution"]=res
-	_choices("quality","三维画质",119,["流畅","均衡","精细"],[0,1,2])
+	label("三维画质",Rect2(5,119,x-15,28),15,PAPER)
+	var quality:=preload("res://chronicle/interface/quality_picker87.gd").new()
+	quality.custom_requested.connect(GraphicsOptions.open.bind(self,quality))
+	body.add_child(quality)
+	Ink.at(quality,Rect2(x,119,body.size.x-x,28))
+	nodes["GraphicsQuality"]=quality
 	_choices("effects_quality","特效细节",153,["标准","精简"],["standard","reduced"])
 	rule(0,187,body.size.x,Color("80aaa42b"))
 	var toggles := [
@@ -293,12 +317,13 @@ func _display() -> void:
 		["show_command_queue","指令队列"],["show_target_lines","攻击目标线"],
 		["show_range_rings","攻击范围圈"],["show_control_help","战场快捷键提示"]
 	]
+	if not DesktopHost.windows:toggles.remove_at(1) # Windows swap-chain pacing only.
 	var width := body.size.x*.5-17.
 	for i in toggles.size():
 		var help:=""
 		match toggles[i][0]:
 			"atmosphere":help=Phrases.WEATHER_HELP
-			"auto_frame_pacing":help="垂直同步持续拖慢战斗时临时关闭同步，可能出现画面撕裂"
+			"auto_frame_pacing":help="菜单或战斗因垂直同步持续卡顿时临时关闭同步，可能出现画面撕裂"
 		_switcher(toggles[i][0],toggles[i][1],5+(i%2)*(width+29.),191+floorf(i/2.)*29.,width,help)
 	button("Advanced","高级画面",Rect2(body.size.x-413,PANEL_H-33.,200,30),_advanced)
 

@@ -1,5 +1,7 @@
 extends PanelContainer
 
+const Tally = preload("res://chronicle/interface/tally90.gd")
+const SHORT_ROUTE := {"山前大路":"山前道", "鸭嘴滩":"鸭嘴", "金沙滩":"金沙"}
 var _heading: Label
 var _advice: Label
 var _fronts: Array[Button] = []
@@ -17,7 +19,7 @@ func _ready() -> void:
 	set_process(false)
 	hide()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var panel_style := UITheme.glass(UITheme.GLASS,15,4)
+	var panel_style := Tally.band()
 	panel_style.content_margin_left = 16
 	panel_style.content_margin_right = 8
 	panel_style.content_margin_top = 5
@@ -44,7 +46,7 @@ func _ready() -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.custom_minimum_size = Vector2(133,32)
 		button.add_theme_font_size_override("font_size", 16)
-		UITheme.action_style(button)
+		Tally.tile(button)
 		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		button.pressed.connect(_locate.bind(i))
 		row.add_child(button)
@@ -123,8 +125,22 @@ func _update_text() -> void:
 			if definition.get("hero",false):elite=true
 			total += count
 			detail.append("%s ×%d" % [unit_name, count])
-		button.text = "%s · %d" % [Localize.text(front.name), total]
-		if elite:button.text="◆ "+button.text
+		var lane:=Localize.text(front.name)
+		var badge:="◆ " if elite else ""
+		var prefix:=badge+str(total)+" · "
+		var caption:=badge+lane+" · "+str(total)
+		var font:=button.get_theme_font("font")
+		var pt:=button.get_theme_font_size("font_size")
+		var wide:=Localize.is_wide_locale()
+		var budget:=(173. if wide else 132.)-button.get_theme_stylebox("normal").get_minimum_size().x
+		if font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pt).x>budget:
+			var brief:=Localize.text(SHORT_ROUTE.get(front.name,front.name))
+			caption=badge+brief+" · "+str(total)
+			# 在特殊字体或第三方语言包中，优先保留精锐标记和来敌人数。
+			if font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pt).x>budget:
+				caption=prefix+brief
+		button.text=caption
+		detail.push_front(badge+lane+" · "+str(total))
 		button.add_theme_color_override("font_color",UITheme.WARNING if elite else UITheme.PAPER)
 		button.tooltip_text = "\n".join(detail)
 

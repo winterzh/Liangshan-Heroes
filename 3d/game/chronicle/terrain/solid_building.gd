@@ -43,6 +43,9 @@ var half:=0
 var _tier:=-3
 var _work_frame:=false
 var _platform:=false
+var _portal:=false
+var _leaf_pose:=Vector2.ZERO
+var _fixed_envelope:=AABB()
 
 func _shape(low:float,high:float,w:float,d:float,x:float,z:float,k:Vector2)->void:
 	var start:=Vector3(x-w,low,z-d)
@@ -65,8 +68,19 @@ func setup(site)->void:
 	var k:Vector2=site.get_meta("shore_scale",Vector2.ONE)
 	var key:String=site.key
 	var rows:Array=PROFILES.get("barracks" if key=="siege_workshop" else key,[])
+	_portal=key=="stockade_gate" and site.portal!=null
+	var raised:float=site.house.position.y if _portal else .0
+	if _portal:
+		# 门洞中经常有英雄，物理拾取、头顶标记与视线需能穿透真实的开口。
+		# 保留门墩、抱柱、横梁和屋盖，下面两层原实心墙由活动门扇代替。
+		for side:float in [-1.,1.]:
+			_shape(-.21,.56,.71,1.54,side*4.45,.22,k)
+			_shape(.56,2.42,.53,1.28,side*4.49,.0,k)
+			_shape(-.12,raised+.028,.233,1.485,side*3.61,-3.11,k)
+		_shape(2.42,3.12+raised,5.02,1.28,.0,.0,k)
+		rows=rows.slice(2)
 	for row:Array in rows:
-		_shape(row[0],row[1],row[2],row[3],row[4] if row.size()>4 else 0.,row[5] if row.size()>5 else 0.,k)
+		_shape(row[0]+raised,row[1]+raised,row[2],row[3],row[4] if row.size()>4 else 0.,row[5] if row.size()>5 else 0.,k)
 	if key=="siege_workshop":_shape(.03,1.59,2.33,.49,.0,2.45,k)
 	if rows.is_empty():
 		var bounds:AABB=site.house.mesh.get_aabb()
@@ -76,6 +90,19 @@ func setup(site)->void:
 	if is_instance_valid(site.pad):
 		local_boxes.append(global_transform.affine_inverse()*site.pad.global_transform*site.pad.mesh.get_aabb())
 	refresh(site)
+
+func _leaves(site)->void:
+	var frame:=global_transform.affine_inverse()*(site.house as MeshInstance3D).global_transform
+	for leaf:MeshInstance3D in site.doors:
+		var placed:=frame*leaf.transform
+		var piece:=leaf.mesh.get_aabb()
+		# 两扇之间约 1 cm 的门缝不可成为指针穿透闭合寨门的孔洞。
+		piece.size.x+=.018
+		# 斜开时，整扇门的轴对齐包围盒会凭空填住三角空隙。分段仍复用已有碰撞节点。
+		piece.size.x*=.25
+		for i in 4:
+			_append(placed*piece)
+			piece.position.x+=piece.size.x
 
 func _append(box:AABB)->void:
 	var i:=boxes.size()
@@ -120,7 +147,10 @@ func refresh(site)->void:
 		tier=ceili(25.*lerpf(.136,site.house.mesh.get_aabb().end.y*site.scale_hint,smoothstep(.02,.965,ratio)))
 	var work_frame:bool=tier>0 and is_instance_valid(site.scaffold) and site.scaffold.visible
 	var platform:bool=tier>=0 and is_instance_valid(site.plinth) and site.plinth.visible
-	if tier!=_tier or work_frame!=_work_frame or platform!=_platform:
+	var pose:=Vector2(site.gate_angle,site.doors[0].rotation.z) if _portal else Vector2.ZERO
+	var swing:bool=_portal and not _leaf_pose.is_equal_approx(pose)
+	var rebuilt:=tier!=_tier or work_frame!=_work_frame or platform!=_platform
+	if rebuilt:
 		_tier=tier
 		_work_frame=work_frame
 		_platform=platform
@@ -132,11 +162,18 @@ func refresh(site)->void:
 				box.size.y=minf(box.size.y,cut-box.position.y)
 				if box.size.y<.01:continue
 			_append(box)
+		if _portal and tier<0:_fixed_envelope=envelope
 		if platform:
 			_append(global_transform.affine_inverse()*site.plinth.global_transform*site.plinth.mesh.get_aabb())
 		if work_frame:
 			_append(global_transform.affine_inverse()*site.scaffold.global_transform*site.scaffold.mesh.get_aabb())
-	elif permitted and active==occupied:
+	if _portal and tier<0 and (rebuilt or swing):
+		# 仅移动门叶上的碰撞分段，不重设门楼、墙身和门柱。
+		boxes.resize(local_boxes.size())
+		envelope=_fixed_envelope
+		_leaf_pose=pose
+		_leaves(site)
+	if not rebuilt and permitted and active==occupied:
 		return
 	permitted=true
 	occupied=active

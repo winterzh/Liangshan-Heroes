@@ -19,7 +19,13 @@ var bgm := 0.8
 var sfx := 0.9
 var muted := false
 # —— 游戏 ——
-var game_speed := 1.0       # 战斗节奏倍率：0.5 慢 / 1.0 正常 / 1.5 快
+const SPEEDS := [0.5, 0.8, 1.0, 1.2, 1.5]
+const SPEED_LABELS := ["× 0.5", "× 0.8", "× 1.0", "× 1.2", "× 1.5"]
+var game_speed := 1.0
+
+static func normalize_speed(raw: float) -> float:
+	if not is_finite(raw): return 1.0
+	return clampf(raw, 0.5, 1.5)
 var atmosphere := true      # 日照、雨雾与昼夜变化，不影响战斗判定
 # 菜单里的手动驻守偏好不随自动指挥、战中接管或读档改变。
 var manual_micro_level := 0
@@ -49,18 +55,18 @@ var show_control_help := false # 战斗右下角操作提示；默认关闭，�
 func _ready() -> void:
 	process_mode=Node.PROCESS_MODE_ALWAYS
 	_load()
-	if not OS.has_feature("mobile") and DisplayServer.get_name()!="headless":
+	if DesktopHost.has_display():
 		get_window().size_changed.connect(_resize_pc_scene,CONNECT_DEFERRED)
 	observe_menu_display()
 	apply_audio()
 
 
-func observe_menu_display() -> void:
-	if DisplayServer.get_name() != "Windows": return
-	if not auto_frame_pacing:
+func observe_menu_display(fresh := false) -> void:
+	if not DesktopHost.supports_frame_pacing(): return
+	if fresh or not auto_frame_pacing:
 		if startup_display_sample: startup_display_sample.release()
 		startup_display_sample = null
-		return
+		if not auto_frame_pacing: return
 	if not startup_display_sample:
 		startup_display_sample = preload("res://chronicle/core/battle_frame_pacing.gd").new()
 	startup_display_sample.observe_startup(get_window())
@@ -125,8 +131,13 @@ func _settings_config() -> ConfigFile:
 	c.set_value("show", "control_help", show_control_help)
 	for key in graphics:c.set_value("render",key,graphics[key])
 	c.set_value("render","quality",quality)
+	c.set_value("render","preset_version",2)
+	if not custom_profile.is_empty():
+		c.set_value("render_custom","quality",custom_profile.quality)
+		for key in custom_profile.graphics:
+			c.set_value("render_custom",key,custom_profile.graphics[key])
 	c.set_value("render","fullscreen",fullscreen)
-	if not OS.has_feature("mobile"):
+	if DesktopHost.supported:
 		c.set_value("render","pc_height",pc_height)
 		if pc_window!=Vector2i.ZERO:c.set_value("render","pc_window",pc_window)
 	return c
@@ -137,23 +148,40 @@ func _load() -> void:
 	if c.load(PATH) != OK:
 		return
 	_load_config(c)
-	var values:={}
-	for key in RenderProfile.DEFAULTS:
-		values[key]=c.get_value("render",key,RenderProfile.DEFAULTS[key])
-	graphics=RenderProfile.clean(values)
 	quality=clampi(int(c.get_value("render","quality",1)),0,2)
+	graphics=_read_profile(c,"render",quality)
+	# Older low profiles ignored the default bloom slider entirely.
+	if quality==0 and graphics.glow==100 and not c.has_section_key("render","preset_version"):
+		graphics.glow=0
 	fullscreen=bool(c.get_value("render","fullscreen",false))
 	pc_height=RenderProfile.clean_height(c.get_value("render","pc_height",0))
-	if OS.has_feature("windows"):pc_window=DesktopWindow.clean(c.get_value("render","pc_window",Vector2i.ZERO))
+	if DesktopHost.supported:pc_window=DesktopWindow.clean(c.get_value("render","pc_window",Vector2i.ZERO))
+	custom_profile={}
+	if selected_profile()==RenderProfile.CUSTOM:
+		_remember_profile()
+	elif c.has_section("render_custom"):
+		var grade:Variant=c.get_value("render_custom","quality",-1)
+		if grade is int and grade>=0 and grade<=2:
+			var stored:=_read_profile(c,"render_custom",grade)
+			# Before v2 a height alone could create a custom slot. Keep the active
+			# display limit from [render] and recover only genuine overrides here.
+			if RenderProfile.selected(grade,stored)==RenderProfile.CUSTOM:
+				custom_profile={"quality":grade,"graphics":stored}
+
+
+func _read_profile(c:ConfigFile,section:String,grade:int)->Dictionary:
+	var values:=RenderProfile.preset(grade)
+	for key in values:
+		var entry:Variant=c.get_value(section,key,values[key])
+		if entry is int:values[key]=entry
+	return RenderProfile.clean(values)
 
 
 func _load_config(c: ConfigFile) -> void:
 	bgm = float(c.get_value("audio", "bgm", bgm))
 	sfx = float(c.get_value("audio", "sfx", sfx))
 	muted = bool(c.get_value("audio", "muted", muted))
-	game_speed = float(c.get_value("game", "speed", game_speed))
-	if game_speed < 1.0:
-		game_speed = 1.0   # 旧档「慢=0.8」迁移到新档位最低速 1.0（新：慢1.0/中1.2/快1.5）
+	game_speed = normalize_speed(float(c.get_value("game", "speed", game_speed)))
 	atmosphere = bool(c.get_value("game", "atmosphere", atmosphere))
 	var saved_mode := int(c.get_value("game", "auto_micro", 0))
 	manual_micro_level = saved_mode if saved_mode in [0, 1, 2] else 0
@@ -309,24 +337,66 @@ func reset_keybinds() -> void:
 
 const RenderProfile=preload("res://scripts/render_profile.gd")
 var graphics:=RenderProfile.DEFAULTS.duplicate()
+var custom_profile:Dictionary={}
+var quality:=1:
+	set(value):
+		var auto:=graphics==RenderProfile.preset(quality)
+		quality=clampi(value,0,2)
+		if auto:graphics=RenderProfile.preset(quality)
 
 const DesktopWindow=preload("res://chronicle/core/desktop_window.gd")
 var pc_window:=Vector2i.ZERO
+var _window_revision:=0
 signal pc_window_changed
 
 # A saved size applies to the normal launch only. Ignore an explicit engine
 # size or an unsuitable display. Never substitute a smaller saved option.
 func restore_pc_window()->void:
-	if pc_window==Vector2i.ZERO or DisplayServer.get_name()!="Windows":return
+	if not DesktopHost.has_display() or (pc_window==Vector2i.ZERO and not DesktopHost.mac):return
 	var win:=get_window()
 	if win.mode!=Window.MODE_WINDOWED:return
 	var project_size:=Vector2i(ProjectSettings.get_setting("display/window/size/window_width_override",0),
 		ProjectSettings.get_setting("display/window/size/window_height_override",0))
 	if win.size!=project_size:return
-	DesktopWindow.apply(win,pc_window)
+	if pc_window!=Vector2i.ZERO:
+		DesktopWindow.apply(win,pc_window)
+	elif not fullscreen:
+		var area:=DisplayServer.screen_get_usable_rect(win.current_screen)
+		var initial:=DesktopWindow.first_mac_size(area,DesktopWindow.border(win),
+			DisplayServer.screen_get_scale(win.current_screen),win.size)
+		if initial!=win.size:DesktopWindow.apply(win,initial)
 
 func select_pc_window(pixels:Vector2i)->bool:
-	if DisplayServer.get_name()!="Windows" or preload("res://scripts/touch_shell.gd").enabled():return false
+	if not DesktopHost.has_display() or preload("res://scripts/touch_shell.gd").enabled():return false
+	if DesktopWindow.clean(pixels)==Vector2i.ZERO:return false
+	_window_revision+=1
+	if DesktopHost.mac and is_fullscreen():
+		var win:=get_window()
+		if not DesktopWindow.fits(pixels,DisplayServer.screen_get_usable_rect(win.current_screen),DesktopWindow.border(win)):return false
+		var previous:=win.size
+		set_fullscreen(false)
+		_finish_window_request(pixels,previous,_window_revision)
+		return true
+	return _commit_window(pixels)
+
+func _finish_window_request(pixels:Vector2i,previous:Vector2i,revision:int)->void:
+	# Cocoa 在离开全屏动画结束前就会报告窗口模式，过早设定大小会被覆盖。
+	var win:=get_window()
+	var start:=Time.get_ticks_msec()
+	var changed:=start
+	var last:=previous
+	while Time.get_ticks_msec()-start<1800:
+		await get_tree().process_frame
+		if revision!=_window_revision or fullscreen or not is_instance_valid(win):return
+		if last!=win.size:
+			last=win.size
+			changed=Time.get_ticks_msec()
+		if win.mode==Window.MODE_WINDOWED and last!=previous and Time.get_ticks_msec()-changed>=120:break
+	if revision==_window_revision and win.mode==Window.MODE_WINDOWED and not _commit_window(pixels):
+		save()
+		pc_window_changed.emit()
+
+func _commit_window(pixels:Vector2i)->bool:
 	if not DesktopWindow.apply(get_window(),pixels):return false
 	pc_window=pixels
 	fullscreen=false
@@ -348,20 +418,39 @@ func _resize_pc_scene(force:=false)->void:
 func set_pc_height(height:int)->void:
 	set_graphics(graphics,height)
 
-func set_graphics(values:Dictionary,height:int=pc_height)->void:
+func selected_profile()->int:
+	return RenderProfile.selected(quality,graphics)
+
+func _remember_profile()->void:
+	custom_profile={"quality":quality,"graphics":graphics.duplicate()}
+
+func set_preset(id:int)->bool:
+	if id==RenderProfile.CUSTOM:
+		if custom_profile.is_empty():return false
+		set_graphics(custom_profile.graphics,pc_height,custom_profile.quality)
+	elif id>=0 and id<=2:
+		set_graphics(RenderProfile.preset(id),pc_height,id)
+	else:return false
+	return true
+
+func set_graphics(values:Dictionary,height:int=pc_height,grade:int=-1)->void:
 	var next:=RenderProfile.clean(values)
 	var requested:=RenderProfile.clean_height(height)
 	var resize:=pc_height!=requested
-	var repaint:=graphics!=next
+	var base:=grade if grade>=0 and grade<=2 else quality
+	var repaint:=graphics!=next or quality!=base
 	if not resize and not repaint:return
+	if repaint and selected_profile()==RenderProfile.CUSTOM:_remember_profile()
+	var change_grid:bool=resize or graphics.aa!=next.aa
+	quality=base
 	graphics=next
 	pc_height=requested
+	if repaint and selected_profile()==RenderProfile.CUSTOM:_remember_profile()
 	save()
-	if resize:_resize_pc_scene(true)
+	if change_grid:_resize_pc_scene(true)
 	if repaint:settings_applied.emit()
 	if resize or repaint:pc_resolution_changed.emit()
 
-var quality:=1
 var fullscreen:=false
 const OPTIONS:=["quality","fullscreen","bgm","sfx","muted","game_speed","atmosphere","auto_micro_level","formation_mode","keybinds","cast_on_release","hold_to_move","quick_amove","edge_scroll","cam_speed","zoom_sens","effects_quality","auto_frame_pacing","show_damage","show_healthbars","show_cooldown","show_command_queue","show_target_lines","show_range_rings","show_control_help"]
 func options()->Dictionary:
@@ -383,7 +472,7 @@ func update(values:Dictionary)->void:
 		manual_micro_level=clampi(auto_micro_level,0,2)
 		auto_micro_level=manual_micro_level
 	quality=clampi(quality,0,2)
-	game_speed=clampf(game_speed,.1,1.5)
+	game_speed=normalize_speed(game_speed)
 	if DisplayServer.get_name()!="headless":
 		set_fullscreen(fullscreen)
 	apply_audio()
@@ -394,9 +483,10 @@ func update(values:Dictionary)->void:
 func is_fullscreen()->bool:
 	return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 func set_fullscreen(on:bool)->void:
-	if OS.has_feature("android"):return
+	if DesktopHost.mobile:return
 	fullscreen=on
 	if is_fullscreen()!=on:
+		_window_revision+=1
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
 		pc_window_changed.emit()
 

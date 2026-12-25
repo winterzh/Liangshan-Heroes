@@ -413,7 +413,7 @@ func _input(event:InputEvent)->void:
 		elif event.keycode==KEY_TAB:
 			get_viewport().set_input_as_handled()
 			_move_focus(-1 if event.shift_pressed else 1)
-		elif event.ctrl_pressed and event.keycode in [KEY_ENTER,KEY_KP_ENTER]:
+		elif DesktopHost.shortcut(event) and event.keycode in [KEY_ENTER,KEY_KP_ENTER]:
 			get_viewport().set_input_as_handled()
 			if not modal:apply()
 			elif nodes.has("Choose"):_take()

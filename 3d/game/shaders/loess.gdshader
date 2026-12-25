@@ -8,7 +8,10 @@ uniform sampler2D silt : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D thatch : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D shale : filter_linear_mipmap, repeat_enable;
 uniform sampler2D trails : filter_linear_mipmap_anisotropic, repeat_disable;
+#include "res://effects/climate/rain_contact84.gdshaderinc"
 uniform float rain = 0.;
+uniform float drop_time = 0.;
+uniform sampler2D rooftops : hint_default_black, filter_nearest, repeat_disable;
 uniform float gust = 0.;
 uniform float air_time = 0.;
 varying vec3 wp;
@@ -129,6 +132,15 @@ void fragment() {
 	float wet=clamp(max(.69*rain,tide)+.276*film,0.,1.);
 	ground*=1.-.255*wet-.121*tide;
 	relief*=1.-.913*film;
+	float droplet84 = .0;
+	vec2 span84 = fwidth(p);
+	if (rain>.42 && range_m<64.) {
+		float open84 = 1. - step(.001,textureLod(rooftops,chart,0.).r);
+		float weight84 = smoothstep(.42,.94,rain) * (1.-smoothstep(20.,64.,range_m)) * open84;
+		weight84 *= smoothstep(-.02,.11,wp.y) * smoothstep(.51,.92,up);
+		vec4 hit84 = rain_contact84(p,drop_time,min(.118,max(span84.x,span84.y)),weight84);
+		droplet84 = rain_soil84(hit84,stone,film,ground,relief);
+	}
 	if(rain>.17 && range_m<16.) {
 		relief+=drizzle(p*4.23,air_time)*film*.074*(1.-smoothstep(9.,16.,range_m));
 	}
@@ -141,7 +153,7 @@ void fragment() {
 	float vis=mix(texture(sight,chart).r,.34,smoothstep(0.,9.,max(fringe.x,fringe.y)));
 	float grey=dot(ground,vec3(.225,.654,.121));
 	ALBEDO=max(mix(vec3(.84,.96,1.09)*grey,ground,vis),vec3(.001))*vis;
-	ROUGHNESS=clamp(.919-.137*pebbles-.091*stone-.064*pressure-.292*wet-.282*film,.383,.96);
+	ROUGHNESS=clamp(.919-.137*pebbles-.091*stone-.064*pressure-.292*wet-.282*film-.156*droplet84,.383-.115*droplet84,.96);
 	SPECULAR=vis*(.112+.096*wet+.083*film);
 	EMISSION=vec3(.0015,.006,.008)*(1.-vis);
 }

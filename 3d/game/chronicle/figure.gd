@@ -16,6 +16,12 @@ var _boxing:Boxing
 const Pike=preload("res://chronicle/ensemble/pike79.gd")
 const Mengzhou=preload("res://chronicle/ensemble/mengzhou79.gd")
 var _duel:Mengzhou
+const Stampede:=preload("res://chronicle/effects/stampede94.gd")
+const Brace:=preload("res://chronicle/ensemble/brace94.gd")
+var _slide:Stampede.Slide
+var _brace:Brace
+const Fury=preload("res://chronicle/ensemble/fury84.gd")
+var _fury:Fury
 var _pike:Pike
 var _contact_shown:=false
 var _approach_seen:=false
@@ -189,7 +195,7 @@ func prepare(payload:Dictionary)->void:
 	pose_span=1.1 if special!="Cast" else maxf(.68,float(payload.duration)+.27)
 	released=false
 	_cast_hold=.0
-	need_strike=true
+	need_strike=skill_key!="mengzhou_step"
 	elapsed=.0
 	delay=.0
 
@@ -200,6 +206,11 @@ func impact(id:String)->void:
 	# 让收势从此刻继续，保留原生 Cast 片段、打断条件和混合进度。
 	if special=="Cast" and not released:_cast_hold=maxf(.0,pose_time-Casting.CONTACT)
 	released=true
+	if id=="mengzhou_step":
+		# 腿脚完整交给玉环步。底层从护手待机过渡至下一条真实的行走或攻击。
+		special=""
+		cast_face=.0
+		return
 	if special!="Cast":
 		# The drawn arrow already flew during the closing part of the aim.
 		# Continue the recovery instead of snapping the hands back to full draw.
@@ -226,7 +237,17 @@ func counter(id:String,aim:Vector2)->void:
 	pose_rate=1.55
 	released=true
 
+func shoved(slide:Stampede.Slide)->void:
+	if slide.victim!=u:return
+	_slide=slide
+	rush_left=.0
+	_brake_left=.0
+	_resume_left=.0
+	_planted_left=.0
+	_preview_heading=false
+
 func rush(from:Vector2,seconds:float)->void:
+	_slide=null
 	_preview_heading=false
 	_brake_left=.0
 	rush_start=from
@@ -457,7 +478,7 @@ func _change_model(detail:int,role:String) -> void:
 	var progress:=phase*1.6
 	var prior:=body
 	_feet=null
-	_skip_feet=OS.has_feature("mobile")
+	_skip_feet=DesktopHost.mobile
 	if body:
 		clip=body.clip
 		progress=body.elapsed
@@ -501,6 +522,7 @@ func _change_model(detail:int,role:String) -> void:
 	_pike=Pike.bind(self) if not mounted and not aboard else null
 	_boxing=Boxing.bind(self) if not mounted and not aboard else null
 	_cut=Cut.bind(self) if not mounted and not aboard and not _pike and not _boxing else null
+	_fury=Fury.bind(self,_fury) if u.key in ["li_kui","wu_song"] and not mounted and not aboard else null
 
 func _waterline(p:Vector2,distance:float)->void:
 	# Mirrored rays hit y=0 first. Only remove the mirror layer when even
@@ -529,7 +551,10 @@ func _foot_contact(distance:float)->void:
 		if _feet.active!=near:_feet.active=near
 
 func fall() -> void:
+	if _brace:_brace.restore()
+	if _slide:_slide.dead=true
 	if _duel:_duel.restore()
+	if _fury:_fury.fall()
 	if _pike:_pike.restore()
 	if _boxing:_boxing.restore()
 	if _cut:_cut.restore()
@@ -545,6 +570,11 @@ func fall() -> void:
 func settle(dt:float) -> bool:
 	fallen+=dt
 	if not body or not visible or fallen>4.:return true
+	if _slide:
+		if stage.stampede.tracks.get(_slide.id)!=_slide:_slide=null
+		else:
+			if stage.battle.fog and not stage.battle.is_visible_world(_slide.spot):return true
+			position=stage.region.world(_slide.spot,aboard)
 	body.advance(dt)
 	body.position.y=-smoothstep(2.48,4.,fallen)*.93
 	return false
@@ -620,6 +650,8 @@ func _turn_toward(dt:float,alpha:float,melee:bool)->float:
 			cap=minf(cap,PI/(3.*dt))
 			gain=maxf(gain,2.4/left)
 			acceleration=maxf(TAU*140.,cap/.018)
+	if _slide and not striking and not melee and special.is_empty() and _slide.amount<1.:
+		cap=lerpf(.47,cap,_slide.steer())
 	var target_rate:=clampf(offset*(1.-exp(-dt*gain))/dt,-cap,cap)
 	_turn_velocity=move_toward(_turn_velocity,target_rate,dt*acceleration)
 	var shift:=dt*_turn_velocity
@@ -778,8 +810,13 @@ func _aim_chest(alpha:float,shown:float)->Vector3:
 	return body.to_local(stage.region.world(target.position,false)+Vector3.UP*(1.3 if target.is_hero else 1.21))
 
 
-func step(dt:float,alpha:float,budget:bool) -> bool:
+const Outskirts=preload("res://chronicle/defense/outskirts93.gd")
+
+
+func step(dt:float,alpha:float,budget:bool,limits:Outskirts=null) -> bool:
+	if _brace:_brace.restore()
 	if _duel:_duel.restore()
+	if _fury:_fury.restore()
 	if _pike:_pike.restore()
 	if _boxing:_boxing.restore()
 	if _cut:_cut.restore()
@@ -808,12 +845,21 @@ func step(dt:float,alpha:float,budget:bool) -> bool:
 			else:_resume_left=.0
 	if rush_left>0.:
 		rush_left=maxf(.0,rush_left-dt)
-		p=rush_start.lerp(u.position,1.-pow(rush_left/rush_length,2.))
+		if _duel and _duel.step and _duel.step.age>=.0:
+			p=_duel.step.course(self,p)
+		else:
+			p=rush_start.lerp(u.position,1.-pow(rush_left/rush_length,2.))
 	elif previous!=newest and u.movement_profile=="land" and u.map and u.map.clearance and u.map.clearance.close_to_wall(p):
 		# The first stroke can seal a previously legal interpolation point.
 		# Snap an interior point to the exit chosen by the simulation.
 		# Outside the plot, slide the rendered body to the same safe edge.
 		p=newest if u.map.is_dynamic_blocked(u.map.world_to_cell(p)) else u.map.clearance.fit(p,u.radius)
+	if _slide:
+		if stage.stampede.tracks.get(_slide.id)!=_slide:
+			_slide=null
+			_brace=null
+		elif not aboard and _slide.amount<1.:
+			p=_slide.sample(p)
 	if special!="":
 		pose_time+=dt*pose_rate
 		if (_quick_shot or special=="FarShot") and not released:
@@ -834,7 +880,10 @@ func step(dt:float,alpha:float,budget:bool) -> bool:
 			and is_instance_valid(u._pending_target) and u._swing_kind!=SagaUnit.WK.BOW \
 			and special.is_empty() and cast_face<=.0 and cast_clock<=.0 and u._cast_t<=.0 and u._channel_t<=.0 \
 			and u._stun_t<=.0 and u._charge_t<=.0 and not u.dashing() and rush_left<=.0
-	var seen:bool=stage.in_sight(u)
+	# This test never advances, slows or pauses the simulation. Wait for
+	# the actual interpolated point, including a charge or a forced move.
+	var distant:=limits!=null and not aboard and not u.is_cavalry and not u.is_captive and limits.outside(p)
+	var seen:bool=not distant and stage.in_sight(u)
 	var point:=Vector3.ZERO
 	if seen:
 		if aboard and is_instance_valid(stage.forts):
@@ -925,6 +974,8 @@ func step(dt:float,alpha:float,budget:bool) -> bool:
 		if body.clip==clip and body.elapsed>=21./30.:body.seek(CONTACT+fmod(body.elapsed-21./30.,11./30.))
 		cast_face=u._channel_t
 		rate=.73333
+	elif special!="" and skill_key=="mengzhou_step" and _duel and _duel.step:
+		clip="Idle"
 	elif special!="" and (special!="SpearGuard" or u._lunge<=0.):
 		clip=special if body.clip_lengths.has(special) else "Cast"
 		rate=pose_rate
@@ -946,7 +997,7 @@ func step(dt:float,alpha:float,budget:bool) -> bool:
 		rate=1.0 if wind else clampf(body.clip_lengths.Cast/maxf(u._cast_dur,1.),1.,1.8)
 	# A blow received mid-swing can leave one tick of hurt by the time the
 	# strike finishes. Don't start a flinch too short to finish its own fade.
-	elif u._stun_t>.0 or (hurt>(.0 if body.clip=="Hurt" else .085) and speed<9. and (u._lunge<=0. or not labor.is_empty())):
+	elif (_slide and _slide.amount<.93 and u._lunge<=.0) or u._stun_t>.0 or (hurt>(.0 if body.clip=="Hurt" else .085) and speed<9. and (u._lunge<=0. or not labor.is_empty())):
 		clip="Hurt"
 		rate=1.34
 	elif not labor.is_empty() and body.clip_lengths.has(labor):
@@ -960,7 +1011,7 @@ func step(dt:float,alpha:float,budget:bool) -> bool:
 		var stride:=1.44 if clip=="Walk" else (2.77 if _costume=="gongsun_sheng" else 3.04)
 		rate=clampf(speed*body.clip_lengths[clip]/(16.*body.scale.x*stride),.55,1.53)
 	# 只在真正闲置后进入人物志。攻击冷却、劳动间隙与场景演出保持原战姿。
-	var free:=clip=="Idle" and not is_instance_valid(u._target) and u._state in [SagaUnit.ST_IDLE,SagaUnit.ST_FOLLOW]
+	var free:=clip=="Idle" and special.is_empty() and not is_instance_valid(u._target) and u._state in [SagaUnit.ST_IDLE,SagaUnit.ST_FOLLOW]
 	rest_time=minf(.7,rest_time+dt) if free else .0
 	if rest_time>=.48 and not body.rest_role.is_empty():
 		clip="Rest"
@@ -1044,5 +1095,9 @@ func step(dt:float,alpha:float,budget:bool) -> bool:
 		# Visible actors animate on the actual display cadence. Simulation remains fixed at 30 Hz.
 		delay=.0 if stage.quality>=1 or special!="" or clip==basic or detail==0 or u.selected or distance<20. else (1./35. if detail==1 else 1./21.)
 	if _feet or (distance<16. and not _skip_feet):_foot_contact(distance)
+	if _fury:_fury.apply(self,dt,alpha)
 	if _duel:_duel.apply(self,dt,alpha)
+	if _slide:
+		if not _brace:_brace=Brace.new()
+		_brace.apply(self,_slide)
 	return changed

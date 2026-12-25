@@ -81,7 +81,7 @@ func paint() -> void:
 	footer_line(731.)
 
 func handle_key(event:InputEventKey) -> bool:
-	if event.ctrl_pressed and event.keycode==KEY_F:
+	if DesktopHost.shortcut(event) and event.keycode==KEY_F:
 		at("Search").grab_focus()
 		at("Search").select_all()
 		return true
@@ -279,11 +279,12 @@ func _entry(id:String, entry:Dictionary, note:String, kind:String, tab:int, pref
 	y+=11.
 
 func _intro() -> void:
-	var plan:=Plan.new({"id":"skirmish","defense_waves":20})
+	var rotate:bool=prefs.get("defense_rotation",true)
+	var plan:=Plan.new({"id":"skirmish","defense_waves":20,"defense_rotation":rotate})
 	var first:=plan.forecast(0)
 	var chart:=RouteMap.new()
 	chart.setup(paper,Rect2(5,4,410,222),words,first)
-	label("速战首波    ·    三路来敌示意",Rect2(9,233,407,35),18,QUIET,2,HORIZONTAL_ALIGNMENT_CENTER,paper)
+	label("速战首波    ·    轮番来攻" if rotate else "速战首波    ·    三路来敌示意",Rect2(9,233,407,35),18,QUIET,2,HORIZONTAL_ALIGNMENT_CENTER,paper)
 	section("先保忠义堂",445,0,477,paper)
 	var top:=text_block(paper,"忠义堂一破便告负。守到最后一波，再清掉残敌，才算得胜。",460.,46.,469.,21,PAPER)+16.
 	var guide:="山前大路向西攻东山关，鸭嘴滩从东南攻水寨关，金沙滩往北攻山前关。点击上方的寨门耐久条便能定位，派喽啰右击受损寨门维修。"
@@ -292,6 +293,8 @@ func _intro() -> void:
 	_line("一　分工采办","推荐先选速战。开局两名朴刀手护寨，五名喽啰中一人在矿旁建仓库，一人采金，三人伐木。仓库完工后，建仓的喽啰也会去伐木。")
 	_line("二　趁首波前布防","首波前有 %d 秒。先让一名喽啰修兵营，练几名步卒拦路，再补弓手。选中忠义堂可招募英雄，选中英雄后点技能角上的「＋」加点。"%int(first.delay))
 	_line("三　看侦报换防","首波过后，留意下一波的方向和倒计时。点击侦报中的来路可查看登陆口，提早调兵，在两次交战间派喽啰修门。")
+	_line("轮番来攻","前三波每波只攻一关，之后分攻两关，每十波三路齐攻。关闭后恢复三路齐攻。")
+	_line("出关与回防","我方英雄靠近自动开门，敌军必须破门。点击上方倍速可切到半速，再点恢复。")
 	_line("第一位英雄怎么选","缺前排可先招林冲，守在寨门迎敌。已有步卒拦路，可让花荣在后方射击。想支援全队可选宋江。招募前先看「六将与技能」里的花费和技能。")
 
 func _movement() -> void:

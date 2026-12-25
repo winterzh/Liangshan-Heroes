@@ -1,9 +1,10 @@
 extends Control
-## 战斗层只多一张折叠的演武页，选人、编队、技能、物品、小地图和暂停都由 SagaHUD 处理。
+## 演武、换将、唤敌共用折叠区，选人、编队、技能、物品、小地图和暂停都由 SagaHUD 处理。
 const Ink=preload("res://ui/ink.gd")
 const Book=preload("res://chronicle/exercise/record.gd")
 const Roster=preload("res://chronicle/exercise/roster.gd")
 const Coach=preload("res://chronicle/exercise/coaching.gd")
+const Sandbox=preload("res://chronicle/exercise/sandbox.gd")
 const DARK:=Color("0e2326ee")
 const JADE:=Color("a8d7c3")
 const GOLD:=Color("f1cc8b")
@@ -17,6 +18,7 @@ var action:Button
 var status:Button
 var fold:Button
 var panel:Panel
+var sandbox:=Sandbox.new()
 var panel_title:Button
 var balance:Label
 var drawer:Dictionary={}
@@ -27,6 +29,7 @@ var refresh:=.0
 var active_id:=-1
 var key_label:=""
 var fold_label:=""
+var _fold_caption:=""
 var _touch:=false
 var _desktop_rects:={}
 
@@ -35,16 +38,21 @@ func _init()->void:
 	name="WindExercise"
 
 func _btn(host:Control,key:String,text:String,box:Rect2,handler:Callable,hot:=false,points:=16)->Button:
+	var b:=make_button(host,key,text,box,handler,hot,points)
+	drawer[key]=b
+	return b
+
+func make_button(host:Control,key:String,text:String,box:Rect2,handler:Callable,hot:=false,points:=16)->Button:
 	var b:=Ink.button(host,text,box,handler,points,2)
 	b.name=key
 	b.clip_text=true
+	b.mouse_force_pass_scroll_events=false
 	var normal:=Color("8d392b") if hot else Color("224344")
 	for pair in [["normal",normal],["hover",normal.lightened(.14)],["pressed",normal.darkened(.2)],["disabled",Color("162d2e")]]:
 		b.add_theme_stylebox_override(pair[0],Ink.box(pair[1],Color("bda57376") if hot else Color("95b9ab4d"),1,3))
 	for option in ["font_color","font_hover_color","font_pressed_color"]:
 		b.add_theme_color_override(option,IVORY)
 	b.add_theme_color_override("font_disabled_color",Color("768980"))
-	drawer[key]=b
 	return b
 
 func setup(host)->void:
@@ -61,7 +69,7 @@ func setup(host)->void:
 	status.name="Locate"
 	status.tooltip_text="查看当前军令位置"
 	action=_btn(strip,"Advance","",Rect2(193,11,116,38),issue,true)
-	fold=_btn(self,"Practice","",Rect2(0,70,190,30),toggle,false,15)
+	fold=_btn(self,"Practice","",Rect2(0,70,136,30),toggle,false,15)
 	fold.tooltip_text="调整当前英雄等级和技能，恢复生命或清除冷却。"
 	panel=Ink.panel(self,Rect2(0,105,WIDTH,280),DARK,Color("b4996cba"),1)
 	panel.name="Coaching"
@@ -92,6 +100,8 @@ func setup(host)->void:
 	_btn(panel,"full","满级",Rect2(86,237,66,31),adjust.bind("full"))
 	_btn(panel,"teacher","召来教头",Rect2(159,237,143,31),spar)
 	panel.hide()
+	add_child(sandbox)
+	sandbox.setup(self)
 	_rebind()
 	_update()
 	stage.marks.draw.connect(_mark)
@@ -103,6 +113,7 @@ func _place_touch(control:Control,box:Rect2,points:=0)->void:
 
 func _switch_touch(enabled:bool)->void:
 	_touch=enabled
+	sandbox.layout(enabled)
 	if not enabled:
 		scale=Vector2.ONE
 		for control:Control in _desktop_rects:
@@ -116,7 +127,7 @@ func _switch_touch(enabled:bool)->void:
 	# share a vertical axis so the fourth skill is easy to adjust repeatedly.
 	_place_touch(get_node("Objective"),Rect2(0,0,380,64))
 	_place_touch(action,Rect2(194,6,178,52),18)
-	_place_touch(fold,Rect2(0,70,260,50),18)
+	_place_touch(fold,Rect2(0,70,154,50),18)
 	_place_touch(panel,Rect2(0,126,380,401))
 	_place_touch(panel_title,Rect2(12,6,220,48),20)
 	_place_touch(drawer.down,Rect2(237,6,62,48),24)
@@ -186,8 +197,16 @@ func _update()->void:
 	action.disabled=course.channel>=.0
 	action.tooltip_text=course.hint()
 	var unit:=_pilot()
-	var detail:="   "+unit.display_name if is_instance_valid(unit) else ""
-	fold.text=("▾  收起" if panel.visible else "▸  演武")+detail+("" if _touch else "   "+fold_label)
+	var title:=Localize.text("演武")
+	var tail:="" if _touch else "  "+fold_label
+	var detail:="  "+unit.display_name if is_instance_valid(unit) else ""
+	var prefix:=("▾ " if panel.visible else "▸ ")+title
+	if prefix+detail+tail!=_fold_caption:
+		_fold_caption=prefix+detail+tail
+		if Ink.face(2).get_string_size(_fold_caption,HORIZONTAL_ALIGNMENT_LEFT,-1,18 if _touch else 15).x>fold.size.x-6.:
+			detail=""
+		fold.text=prefix+detail+tail
+	sandbox.refresh()
 	var sig:="%d_%s_%s"%[course.step,label,course.hint()]
 	if sig!=signature or course.channel>=0.:
 		status.get_parent().queue_redraw()
@@ -222,6 +241,7 @@ func _update()->void:
 
 func toggle()->void:
 	if battle.phase!=SagaBattle.Phase.FIGHT or get_tree().paused:return
+	sandbox.close()
 	panel.visible=not panel.visible
 	_update()
 
@@ -269,6 +289,9 @@ func save()->Dictionary:
 
 func _input(event:InputEvent)->void:
 	if not visible or not is_instance_valid(stage) or stage.released or get_tree().paused or battle.phase!=SagaBattle.Phase.FIGHT:return
+	if sandbox.handle_event(event):
+		get_viewport().set_input_as_handled()
+		return
 	if not event is InputEventKey or not event.pressed or event.echo or get_viewport().gui_get_focus_owner() is LineEdit:return
 	var code:int=event.keycode
 	if (event.ctrl_pressed or event.meta_pressed) and not event.alt_pressed and code==KEY_S:

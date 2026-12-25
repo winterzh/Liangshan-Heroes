@@ -64,7 +64,7 @@ func deploy_hint() -> String:
 	var message := Localize.format_text("首波将在 %d 秒后从%s来袭。", [
 		ceili(float(waves[0]["t"])), _next_attack_lanes()
 	])
-	if OS.get_name() == "Windows" and not preload("res://scripts/touch_shell.gd").enabled():
+	if DesktopHost.supported and not preload("res://scripts/touch_shell.gd").enabled():
 		message += " " + Localize.text("双击士兵选中同类，右键调防。")
 	return message
 

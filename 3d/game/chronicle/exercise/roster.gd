@@ -5,8 +5,10 @@ const Rep = preload("res://chronicle/front/repertoire.gd")
 const Keys := ["Q","W","E","R"]
 const CODES := [KEY_Q, KEY_W, KEY_E, KEY_R]
 const DEF := "res://chronicle/core/defs.gd"
+const STORY_HEROES := ["gongsun_sheng", "liu_tang"]
 static var _defs: Dictionary = {}
 static var _abilities: Dictionary = {}
+static var _choices: Array[String] = []
 
 static func _index() -> void:
 	if not _defs.is_empty():
@@ -31,11 +33,24 @@ static func combatant(model: String) -> bool:
 	var unit := definition(model)
 	return unit.get("hero",false) or unit.get("hero_trainable",false)
 
+## 只列战斗身份，同一人的剧情装束共用一个位置。梁山座次在前，其他大将在后。
+static func candidates() -> Array[String]:
+	_index()
+	if _choices.is_empty():
+		for key: String in _defs:
+			if key not in STORY_HEROES and identity(key)==key and combatant(key):
+				_choices.append(key)
+		_choices.sort_custom(func(a: String,b: String) -> bool:
+			var first := Bios.star_rank(a)
+			var second := Bios.star_rank(b)
+			return a<b if first==second else first<second)
+	return _choices.duplicate()
+
 ## Keep the loading card, companion and combat data in agreement, including
 ## portraits without playable abilities and alternate costumes.
 static func guest(model: String) -> String:
 	var key := identity(model)
-	return key if combatant(key) else "lin_chong"
+	return key if key not in STORY_HEROES and combatant(key) else "lin_chong"
 
 static func skills(model: String) -> Array:
 	var unit := definition(model)

@@ -273,12 +273,16 @@ func _fasten(c:Vector2i,boat:MeshInstance3D,phase:float) -> void:
 		p=base+Vector3.UP*.737
 	else:
 		return
+	_moor(boat,p,phase)
+
+# 两滩旧局和三路新局的系缆共用船体坐标，风浪改变船头时缆绳随动。
+func _moor(boat:MeshInstance3D,p:Vector3,phase:float) -> void:
 	var along:=boat.basis.z.normalized()
 	var forward:=along.dot(p-boat.position)>.0
 	var post:=Vector3(.0,.619,1.61) if forward else Vector3(.0,.635,-1.566)
 	var line:MeshInstance3D=village._part("Towline",p,.0,Vector3.ONE,false,self)
 	line.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	line.visibility_range_end=38.
+	line.visibility_range_end=64. if expanded else 38.
 	var item:=[boat,p,line,post,boat.rotation.y,phase,boat.scale.x]
 	lines.append(item)
 	_tie(item)
@@ -337,6 +341,7 @@ func setup(host) -> void:
 	geo=host.geo
 	expanded=Causeways.applies(land)
 	if expanded:
+		geo.joinery.command_roofs=true
 		ARRIVAL=Causeways.Roads.CAMPS
 		WATCH=Causeways.WATCH
 	beacons.resize(FRONT.size())
@@ -351,6 +356,7 @@ func setup(host) -> void:
 	_clear_ways()
 	if expanded:
 		Causeways.new().dress(self)
+		preload("res://chronicle/terrain/defense_wharf.gd").dress(self)
 		return
 	_milestones()
 	_shoulders()
@@ -367,4 +373,4 @@ func observe(battle:SagaBattle,region,t:float,wind:float,night:float) -> void:
 
 func weather(t:float,wind:float,rain:float,eye:=Vector3.ZERO,standard_phase:=-1.) -> void:
 	standards.sync(t,wind,rain,village.sightlines,eye,standard_phase)
-	if not expanded:_buoyancy(t,wind)
+	if not lines.is_empty():_buoyancy(t,wind)

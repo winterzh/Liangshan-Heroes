@@ -31,6 +31,18 @@ void fragment() {
 		// Illuminated airborne droplets have a small reflected highlight.
 		ink*=.73+1.53*(1.-facing);
 		opacity*=.46+.49*facing;
+	} else if(state.x>3.5) {
+		// Loam kicked backwards by a paw or a boot. Self-shadow the low
+		// clumps, erode the rim and keep the small grains attached to it.
+		vec2 q=vec2(local.x-.63*local.z,local.y+.42*local.z);
+		vec2 drift=vec2(state.y*.76,-.33*state.y);
+		float coarse=sparks(q*4.62+drift);
+		float fine=sparks(q*13.26+drift*1.27+coarse*.37);
+		float turbulent=mix(coarse,fine,.32);
+		float cloud=smoothstep(.23,.864,turbulent+.212*facing);
+		float shape=smoothstep(.12,.86,facing+coarse*.29-.13);
+		ink*=.568+.53*fine+.332*local.y;
+		opacity*=cloud*shape*facing*.79;
 	} else {
 		// Object-space density stays attached to the rolling ellipsoid.
 		vec2 p=vec2(local.x-.59*local.z,local.y+.64*local.z)*3.2;

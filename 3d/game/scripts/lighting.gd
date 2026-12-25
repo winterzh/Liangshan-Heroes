@@ -28,12 +28,13 @@ func valley(size:Vector2) -> void:
 	valley_size=size
 	# Keep deep timber and green foliage distinct in the same shadow. The
 	# amber colour of timber should come from bounce and material response.
-	env.tonemap_agx_white=12.36
-	env.tonemap_agx_contrast=1.593
-	env.ssao_light_affect=.164
-	env.ssil_intensity=1.68
+	env.tonemap_agx_white=12.84
+	env.tonemap_agx_contrast=1.618
+	env.ssao_light_affect=.196
+	env.ssao_detail=1.54
+	env.ssil_intensity=1.76
 	env.volumetric_fog_albedo=Color("d9dfdf")
-	env.volumetric_fog_anisotropy=.67
+	env.volumetric_fog_anisotropy=.695
 	env.volumetric_fog_temporal_reprojection_amount=.826
 	env.fog_aerial_perspective=.481
 	env.fog_sun_scatter=.244
@@ -125,6 +126,12 @@ func setup(environment:Environment,direct:DirectionalLight3D,eye:Camera3D,studio
 
 func set_quality(level:int) -> void:
 	quality=clampi(level,0,2)
+	if forward and not DesktopHost.mobile:
+		# The shadow atlas is global. Restore the original size on every switch
+		# out of low, including the gallery and a return to the home screen.
+		var atlas:=int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size",4096))
+		var short_depth:=bool(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/16_bits",true))
+		RenderingServer.directional_shadow_atlas_set_size(mini(2048,atlas) if quality==0 else atlas,short_depth)
 	var full:=quality>=2 and forward
 	var medium:=quality>=1 and forward
 	var viewport:=camera.get_viewport()
@@ -136,12 +143,12 @@ func set_quality(level:int) -> void:
 	ev_multiplier=pow(2.,options.ev*.1)
 	env.tonemap_exposure=(1.11 if portrait else 1.125)*ev_multiplier
 	env.glow_intensity=(.185 if portrait else .208)*options.glow*.01
-	relief_enabled=Profile.resolve(options.relief,true)
-	reflection_enabled=Profile.resolve(options.water,quality>0)
+	relief_enabled=Profile.resolve(options.relief,Profile.automatic("relief",quality))
+	reflection_enabled=Profile.resolve(options.water,Profile.automatic("water",quality))
 	viewport.use_debanding=quality>0
 	env.ssao_enabled=medium
 	env.ssil_enabled=full
-	env.glow_enabled=quality>=1 and options.glow>0
+	env.glow_enabled=options.glow>0 and (quality>0 or Settings.quality==0)
 	env.volumetric_fog_enabled=forward and Profile.resolve(options.fog,full)
 	sun.light_angular_distance=1.426 if full else 0.
 	if portrait:
@@ -188,20 +195,31 @@ func focus(distance:float,closeup:bool) -> void:
 		# Near faces and helmet rims need sub-centimetre shadows. Keep the
 		# second range for the dais and nearby willow as the lens moves.
 		shade_distance=maxf(10.,distance+4.)
+		# At skin distance the first cascade has a tiny world footprint.
+		# A grazing ear then resolves the depth comparison kernel itself.
+		# Move the depth test a fraction of a texel, keeping the contact
+		# normal, filter width, shadow resolution and combat cameras intact.
+		sun.shadow_bias=lerpf(.393,.046,smoothstep(1.34,4.26,distance))
 		sun.directional_shadow_max_distance=shade_distance
 		sun.directional_shadow_split_1=clampf((distance+1.32)/shade_distance,.242,.695)
 	else:
 		# Keep contact occlusion local in a close view. Avoid a dark halo
 		# around a head against a distant wall as the lens comes in.
 		var wide:=smoothstep(6.,34.,distance)
-		env.ssao_radius=lerpf(.304,.814,wide)
-		env.ssao_intensity=lerpf(2.41,3.23,wide)
+		if valley_size.x>0.:
+			# 军阵中的暗部只贴住脚底、墙脚和瓦缝。大范围的色彩反弹
+			# 交给 SSIL 与烘焙地表，避免相邻士卒间出现整片黑晕。
+			env.ssao_radius=lerpf(.276,.672,wide)
+			env.ssao_intensity=lerpf(2.56,3.37,wide)
+		else:
+			env.ssao_radius=lerpf(.304,.814,wide)
+			env.ssao_intensity=lerpf(2.41,3.23,wide)
 		env.ssil_radius=lerpf(.851,2.134,wide)
 		var near_extent:=maxf(15.,distance*[1.24,1.40,1.53][quality]+3.5)
 		_battle_shadows(near_extent)
 		# Extending sunlight must not spread the same fog slices over more metres.
 		env.volumetric_fog_length=clampf(near_extent,37.,136.)
-	var blur:=forward and Profile.resolve(options.dof,quality>0) and (portrait or (closeup and distance<11.))
+	var blur:=forward and Profile.resolve(options.dof,Profile.automatic("dof",quality)) and (portrait or (closeup and distance<11.))
 	lens.dof_blur_far_enabled=blur
 	lens.dof_blur_near_enabled=blur
 	if blur:
@@ -245,27 +263,37 @@ func atmosphere(t:float,night:float,storm:float,flash:float,pose:=Vector3.ZERO,e
 	env.fog_sky_affect=.082+storm*.117
 	env.volumetric_fog_density=(.000713+.00123*haze*(1.-.298*grazing)+.00409*cloud)*lerpf(1.,.576,smoothstep(35.,109.,camera_range))
 	env.volumetric_fog_ambient_inject=.41+.249*cloud
-	env.volumetric_fog_enabled=forward and Profile.resolve(options.fog,quality>=2 and effects)
+	env.volumetric_fog_enabled=forward and Profile.resolve(options.fog,Profile.automatic("fog",quality) and effects)
 	env.adjustment_saturation=.924-.04*cloud-.019*dark
 	env.adjustment_contrast=1.04-.021*dark-.006*cloud
 	if valley_light:
 		var clear:=(1.-cloud)*(1.-dark)
-		var light:=daylight.lerp(Color("fff4e0"),.33)
+		var light:=daylight.lerp(Color("fff4e0"),.16)
 		sun.light_color=sun.light_color.lerp(light,clear)
-		sun.light_energy*=1.+.176*clear
+		# 日间用暖色侧光勾出檐瓦和人物轮廓。阴雨时保留透云的方向光，
+		# 檐下木料和士卒则依靠较冷的天光辨形。月色与灯笼独立。
+		sun.light_energy*=1.+.223*clear+.068*cloud
 		sun.shadow_opacity=minf(1.,sun.shadow_opacity+.044*clear)
-		sun.shadow_blur-=.232*clear
+		sun.shadow_blur+=.174*cloud-.232*clear
 		if forward and quality==2:
-			sun.light_angular_distance=lerpf(.86,.61,grazing)+.36*cloud
+			sun.light_angular_distance=lerpf(.86,.61,grazing)+.58*cloud
 		# Neutral cool sky, ochre bounce from the ground. A cloud passing
 		# across the courtyard may mask the beam without staining either.
-		env.ambient_light_color=Color("aac0d4").lerp(Color("94b8eb"),dark).lerp(Color("b4c6cc"),cloud*.54)
-		env.ambient_light_sky_contribution=.564-.218*dark-.124*cloud
-		env.ambient_light_energy=.485+.071*dark+.267*flash+.145*cloud+.027*low
-		env.fog_light_color=env.fog_light_color.lerp(Color("b9c4bf"),clear*.51)
-		env.volumetric_fog_density*=1.+.322*clear
-		env.adjustment_saturation=.876-.032*cloud+.016*dark
-		env.adjustment_contrast=1.027-.014*dark-.006*cloud
+		env.ambient_light_color=Color("a1bfdf").lerp(Color("98bdeb"),dark).lerp(Color("b2c4cf"),cloud*.62)
+		env.ambient_light_sky_contribution=.546-.218*dark-.124*cloud
+		env.ambient_light_energy=.488+.096*dark+.267*flash+.176*cloud+.033*low
+		env.tonemap_exposure*=1.-.019*clear+.033*dark+.021*cloud
+		# 战术镜头抬高时让近处兵阵保有反差，雾仍然从焦点附近向远山叠加。
+		# 降至水面后，前景薄雾由贴着滩岸的局部雾体承接。
+		var survey:=smoothstep(12.,40.,camera_range)
+		var depth_shift:=camera_range*survey*(.062+.108*clear)
+		env.fog_depth_begin+=depth_shift
+		env.fog_depth_end+=depth_shift*.46
+		env.fog_light_color=env.fog_light_color.lerp(Color("aec3c8"),clear*.43)
+		env.fog_light_energy=.701+.053*cloud-.062*dark
+		env.volumetric_fog_density*=1.+.388*clear*(1.-.85*survey)
+		env.adjustment_saturation=.891-.038*cloud+.01*dark
+		env.adjustment_contrast=1.032-.018*dark-.012*cloud
 		track_clouds(camera.global_position)
 	# 更新天穹会重算辐照度。缓慢移动的云层只需低频更新，日照和镜头保持连续。
 	var tick:=floori(t*5.) if effects else 0

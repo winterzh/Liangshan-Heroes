@@ -114,12 +114,15 @@ void fragment() {
 		float rub=smoothstep(-.048,.17,variation-.097*cavity);
 		vec3 patina=iron ? vec3(.52,.55,.57):vec3(.287,.55,.46);
 		vec3 metal=iron ? vec3(.767,.829,.88):vec3(.89,.744,.513);
-		ALBEDO=dye*mix(metal,patina,aged*.46)*(.905+.62*variation+.162*rub);
+		vec3 deepen91=iron ? vec3(.951,.976,1.021) : vec3(.866,.931,.979);
+		float tarnish91=clamp(.228*cavity+.537*aged+.153*(1.-rub),0.,1.);
+		ALBEDO=dye*mix(metal,patina,tarnish91)*(.863+.71*variation+.188*rub)*deepen91;
+		ALBEDO*=1.-.213*cavity*(1.-rub);
 		metal_weight=clamp(.83-.318*aged+.071*rub,.43,.94);
 		METALLIC=metal_weight;
 		ROUGHNESS=clamp(.244+.51*fine.a+.06*cavity-.104*rub+.08*patches,.278,.76);
 		SPECULAR=.382;
-		NORMAL_MAP_DEPTH=.734;
+		NORMAL_MAP_DEPTH=.836;
 		ao*=1.-.18*aged;
 	} else if(fabric==-1){
 		// V follows the skinned locks. Filter each strand's response when
@@ -128,11 +131,24 @@ void fragment() {
 			smoothstep(.029,.16,fwidth(UV.x)));
 		float along=abs(dot(BINORMAL,VIEW));
 		float silk=(1.-smoothstep(.07,.83,along))*(1.-strand);
-		float shaft=1.+(.93-.64*strand)*d;
+		// Wider wrapped locks carry the long grain. Sample a second
+		// scale along it so a faceted clump never reads as a brass rod.
+		vec2 axis91=vec2(UV.x*.171+.174,UV.y*.517+.34);
+		vec4 tuft91=texture(detail,axis91);
+		float fray91=tuft91.b-.51;
+		float tone91=smoothstep(.052,.179,dye.r-dye.b);
+		float shaft=1.+(1.142-.824*strand)*d+fray91*(.641-.481*strand);
+		dye*=mix(vec3(1.),vec3(.512,.548,.671),tone91);
 		vec3 keratin=dye*vec3(.87,.896,.926)+vec3(.0029,.0031,.0035);
-		keratin*=mix(1.,.895,strand)*shaft*(1.-.12*cavity);
+		keratin*=mix(1.,.895,strand)*shaft*(1.-.194*cavity);
+		// A cooler sheen carried by the silhouette, with ochre remaining
+		// in sunlit tips. A broad lobe is stable at half-pixel widths.
+		keratin+=vec3(.0039,.0056,.0078)*silk*edge*(1.-.42*cavity);
+		NORMAL_MAP=vec3(clamp(fine.rg+(tuft91.rg-.5)*.495,.143,.856),1.);
 		ALBEDO=keratin;
-		SPECULAR=(.108+.052*silk)*(1.-.79*strand);
+		SPECULAR=(.107+.064*silk)*(1.-.866*strand);
+		ANISOTROPY=.362*silk;
+		ANISOTROPY_FLOW=vec2(.0,1.);
 		ROUGHNESS=clamp(fine.a+.031-.057*silk+.048*cavity+.149*strand,.488,.894);
 		NORMAL_MAP_DEPTH=.583*(1.-strand);
 		RIM=.026*(1.-.85*strand);

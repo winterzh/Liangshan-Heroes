@@ -11,7 +11,7 @@ const KINDS := {
 const BOOK := {
 	"mengzhou_punch": [.61, "拧腕收紧缠手布，拳风在胸前压扁向两肩翻开，破招时下沉至腰肋，带起汗珠"],
 	"mengzhou_step": [.92, "脚跟旋碾蓄势，滑步沿实际落点牵出交错玉色风痕与翻叶"],
-	"mengzhou_kick": [.79, "金弧掠面、青弧兜腹，破招时急收高腿，玉环步连招让低弧接势翻起"],
+	"mengzhou_kick": [.79, "金弧随靴尖掠过胸口，玉环步接鸳鸯脚时青弧沿右脚下压至腹部"],
 	"mengzhou_breath": [1.43, "双掌引气归腹，吐出短雾，衣襟两侧的青气捎起尘丝，转为酒金色收至拳面"],
 }
 const BOSS := {
@@ -70,7 +70,7 @@ func _pose(v,e)->Dictionary:
 		return locked
 	if duel.action!=id or duel.serial!=e.serial:return {}
 	if duel.point==Vector3.ZERO:return {}
-	var frame:={"tip":duel.point,"sole":duel.planted,"wrist":model.joint("Hand.R"),
+	var frame:={"tip":duel.point,"sole":duel.planted,"wrist":model.joint("Hand.R"),"path":duel.toe_path,
 			"dir":Vector3(sin(model.heading),0,cos(model.heading)),"touch":duel.contact}
 	return frame
 
@@ -107,6 +107,43 @@ func _sweat(v,point:Vector3,d:Vector3,s:Vector3,t:float,salt:float,count:int)->v
 		var tail:=p-(speed-Y*(9.8*age))*(.036-.022*t)
 		v.ribbon(tail,p,.049+.047*k,SALT,.81*a,2,t)
 		v.glow(p,.052+.059*k,IVORY,a,.92)
+
+
+# 释放时拳面/靴尖已被 _pose 锁定，只让衣纹以受力点为中心向外抽紧，
+# 随后沿布纹松回。脱出的两根线屑单独下坠，不随收招或下一指令移走。
+func _crease(v,point:Vector3,d:Vector3,side:Vector3,u:float,broken:bool,kick:bool)->void:
+	var span:=.46 if broken else .31
+	if u>=span:return
+	var t:=clampf(u/span,.0,1.)
+	var pull:=_ease(t*2.7)
+	var relax:=smoothstep(.21,.94,t)
+	var ripple:=sin(14.4*t)*exp(-4.3*t)
+	var crease:=.18+.22*pull-.12*relax
+	var strength:=1.-smoothstep(.23,1.,t)
+	for k:float in [-1.,1.]:
+		var out:=side*k
+		var fold:Vector3=out*(.31 if kick else .61)+Y*(.71 if kick else k*.37)
+		var hem:=point+fold*crease-d*(.048+.077*pull)
+		var bend:=hem+out*(.11+.09*pull)+Y*(.086*ripple-.069*relax)
+		var tip:=point+fold*(crease+.27)+out*.14-d*.049
+		v.ribbon(hem,bend,.073,EARTH,.83*strength,6,t)
+		v.line(bend,tip,.035,IVORY,.67*strength,.9)
+		if broken:
+			var speed:=out*(.71+.14*k)-d*.27+Y*(.69 if kick else .43)
+			var lint:=point+speed*t-Y*(.96*t*t)
+			var thread:=lint-(speed-Y*1.92*t)*.073
+			v.line(thread,lint,.027,DUST,strength,1.02)
+
+
+func _fighter(v,e):
+	if e.studio or not is_instance_valid(e.actor):return null
+	if not "art" in v or not is_instance_valid(v.art) or not "stage" in v.art:return null
+	var stage=v.art.stage
+	if not is_instance_valid(stage) or not "people" in stage:return null
+	var model=stage.people.get(e.actor.entity_id)
+	if not is_instance_valid(model) or model.u!=e.actor or not model.visible:return null
+	if not model.body or not is_instance_valid(model.body.rig):return null
+	return model
 
 
 func _punch(v,e,u:float)->void:
@@ -179,9 +216,10 @@ func _punch(v,e,u:float)->void:
 		if broken:
 			var chip:=bound+(Y*k*.543-d*.162)*flare
 			v.ribbon(bound.lerp(chip,.23),chip,.162,HONEY,.82*press,4,u)
-	v.puff(bound,.81+.35*flare,ink,press*.83,0,u)
-	v.glow(bound,.89 if broken else .68,ink,press,1.39)
-	v.glow(bound-d*.047,.312,IVORY,press,1.41)
+	_crease(v,bound,d,s,u,broken,false)
+	v.puff(bound,.62+.31*flare,ink,press*.69,0,u)
+	v.glow(bound,.64 if broken else .47,ink,press,1.39)
+	v.glow(bound-d*.047,.196,IVORY,press,1.41)
 	_sweat(v,bound,d+Y*(.31 if broken else .03),s,u,e.seed,7 if broken else 4)
 
 
@@ -203,8 +241,10 @@ func _step(v,e,u:float)->void:
 	var s:Vector3=e.side
 	if e.phase=="cast":
 		var coil:=smoothstep(.0,.94,u)
+		var model=_fighter(v,e)
 		for k:float in [-1.,1.]:
-			var foot:Vector3=v.ground(e.pos+(s*.161+d*.09)*k,.054)
+			var ankle:Vector3=model.joint("Foot.R" if k>0. else "Foot.L") if model else e.pos+(s*.161+d*.09)*k
+			var foot:Vector3=v.ground(ankle,.054)
 			_heel(v,foot,d*k,s*k,coil,.87*coil,JADE if k>0. else DUST)
 			v.puff(foot-d*k*.136,.32+.31*u,DUST,.37*coil,1,u)
 		return
@@ -219,12 +259,22 @@ func _step(v,e,u:float)->void:
 	if moved:
 		# 只连实际移过的那一段。交错的两缕风痕绕同一段步幅起落，起脚处的土留下。
 		var depth:=minf(.382,distance*.151)
-		var slip:=_ease(u*4.82)
+		var slip:=smoothstep(.0,.226,u*.92)
 		var tail:=smoothstep(.173,.883,u)*.712
+		# 刹停先落前掌再碾鞋跟，滑痕的长短受本次实际步距限制。
+		var brake:=minf(.61,distance*.32)
+		var planted:=to+Y*.052
+		var dragged:=planted-d*brake
+		var step:=smoothstep(.154,.271,u)
+		v.ribbon(dragged,dragged.lerp(planted,step),.136,EARTH,fade,1,u)
+		if u>=.154 and u<.574:
+			var scrape:=(u-.154)/.42
+			var grit:Vector3=v.ground(planted+s*(.17+.29*_ease(scrape))+d*(brake*.47*scrape),.043)
+			v.item("chunk",grit+Y*(.84*scrape*(1.-scrape)),s+Y*(.91-1.82*scrape),.126,EARTH,1.-scrape*scrape,7.1*scrape)
 		for k:float in [-1.,1.]:
 			var prev:=from+Y*.11
 			for j in 7:
-				var t:=lerpf(tail,1.,j/6.)
+				var t:=lerpf(tail,slip,j/6.)
 				var x:=depth*sin(TAU*t)*k
 				var h:=.11+sin(PI*t)*(.216+.153*k)
 				var p:=from.lerp(to,t)+s*x+Y*h
@@ -241,7 +291,7 @@ func _step(v,e,u:float)->void:
 			var t:=u*(.74+.22*a)
 			var leaf:=from.lerp(to,.12+.24*j)+s*(k*(.12+.62*t))+d*(t*.59)+Y*(.11+2.07*t*(1.-t))
 			v.item("leaf",leaf,d*cos(7.*t+a)+s*sin(7.*t+a)+Y*(.65-t),.29+.17*a,JADE,fade,t*8.4+a)
-	_heel(v,settle+Y*.057,d,s,_ease(u*2.5),.85*fade,JADE)
+	_heel(v,settle+Y*.057,d,s,_ease(u*2.5),.85*fade*(smoothstep(.143,.236,u) if moved else 1.),JADE)
 	for k:float in [-1.,1.]:
 		var foot:Vector3=e.pos+s*(k*.153)+Y*.142
 		var gust:=foot-d*(.32+.236*sin(u*PI))+Y*(.13+.22*u)
@@ -270,6 +320,44 @@ func _sweep(v,start:Vector3,bend:Vector3,turn:Vector3,end:Vector3,tail:float,hea
 		last=toe
 
 
+# 从脚尖刚刚扫过的真实位置提取等距采样。八段的预算与原金弧一致，
+# 收腿时消退，不能把残影拉回人身上，也不把支撑脚到靴尖画成一根直杆。
+func _boot_stroke(v,pose:Dictionary,side:Vector3,fade:float,width:float,phase:float,release:bool,falling:=false)->bool:
+	var path:PackedVector3Array=pose.get("path",PackedVector3Array())
+	if path.size()<2:return false
+	if fade<=.003:return true
+	var length:=.0
+	var arc:=PackedFloat32Array([.0])
+	for j in range(1,path.size()):
+		length+=path[j].distance_to(path[j-1])
+		arc.append(length)
+	if length<.073:return true
+	var show:=smoothstep(.067,.48,length)
+	var start:=lerpf(.244,.855,1.-fade) if release else .23
+	if falling:
+		start=lerpf(.011,.703,1.-fade)
+		show=smoothstep(.04,.265,length)
+	var edge:=0
+	var old:=path[0]
+	for i in 9:
+		var t:=i/8.
+		var along:=lerpf(start,1.,t)*length
+		while edge+2<path.size() and along>arc[edge+1]:edge+=1
+		var part:=clampf((along-arc[edge])/maxf(.0001,arc[edge+1]-arc[edge]),.0,1.)
+		var p:=path[edge].lerp(path[edge+1],part)
+		var crest:=sin(PI*t)
+		p+=side*crest*(.036 if release else .018)
+		if i>0:
+			var taper:=.21+.79*sin(PI*(t-.0625))
+			var tone:=HONEY.lerp(INSTEP,.2+.8*t)
+			if falling:tone=JADE.lerp(SOLE,.21+.62*t)
+			var alpha:=fade*show*(.38+.54*t)
+			v.ribbon(old,p,width*taper,tone,alpha,4,phase)
+			if i>=3 and i<=7:v.ribbon(old,p,width*taper*.28,IVORY,.71*alpha,6,phase)
+		old=p
+	return true
+
+
 func _kick(v,e,u:float)->void:
 	var pose:=_pose(v,e)
 	var d:Vector3=pose.get("dir",e.dir)
@@ -281,8 +369,11 @@ func _kick(v,e,u:float)->void:
 		_heel(v,heel,d,s,load_up,load_up*.89,DUST)
 		var toe:Vector3=e.pos-d*(.395+.141*load_up)-s*(.224+.23*load_up)+Y*(.117+.436*load_up)
 		if not pose.is_empty():toe=pose.tip
-		v.ribbon(heel-d*.295,toe,.258,DUST,load_up*.67,1,u)
-		v.ribbon(toe,toe+s*.173+Y*.286,.124,INSTEP,load_up*.69,6,u)
+		if pose.is_empty():
+			v.ribbon(heel-d*.295,toe,.258,DUST,load_up*.67,1,u)
+		else:
+			_boot_stroke(v,pose,s,load_up*.72,.167,u,false)
+		v.ribbon(toe,toe+s*.116+Y*.154,.084,INSTEP,load_up*.72,6,u)
 		v.puff(heel-s*.29,.77,DUST,.44*load_up,1,u)
 		v.glow(heel,.258,SOLE,.74*load_up,.79)
 		return
@@ -297,7 +388,10 @@ func _kick(v,e,u:float)->void:
 		pivot=v.ground(pose.sole,.07)
 		rise=pivot-d*.23+s*.31+Y*.518
 	var scuff:=_ease(u*4.2)
-	v.ribbon(pivot,pivot-s*(.23+.57*scuff)+Y*.143,.334,DUST,.57*(1.-smoothstep(.02,.4,u)),1,u)
+	var plant:=1.-smoothstep(.02,.4,u)
+	# 借力点以左脚为轴，空踢也有鞋跟拧土，只有实中才会出现衣纹。
+	_heel(v,pivot,d,-s,scuff,.68*plant,DUST)
+	v.ribbon(pivot,pivot-s*(.23+.57*scuff)+Y*.143,.334,DUST,.57*plant,1,u)
 	v.puff(pivot-d*(.153+.38*u),.51+.63*u,DUST,.42*(1.-u),1,u)
 	if not hit:
 		# 隔空出脚只扫过身前一腿的距离，两缕风都随收腿散掉。
@@ -306,13 +400,23 @@ func _kick(v,e,u:float)->void:
 		var high_air:=pivot+d*1.04+s*.14+Y*1.16
 		if not pose.is_empty():high_air=pose.tip
 		var low_air:=pivot+d*.83-s*.27+Y*.46
-		_sweep(v,rise,rise+d*.55-s*.61+Y*.62,high_air-s*.59+Y*.33,high_air,.67*back,cut,INSTEP,.255,.69*(1.-back),u)
+		if not _boot_stroke(v,pose,s,.72*(1.-back),.213,u,true):
+			_sweep(v,rise,rise+d*.55-s*.61+Y*.62,high_air-s*.59+Y*.33,high_air,.67*back,cut,INSTEP,.255,.69*(1.-back),u)
 		_sweep(v,pivot,pivot+s*.72,low_air+s*.84,low_air,.49*back,_ease(u*3.18),SOLE,.177,.49*(1.-back),u)
 		return
 	# 两处都取本次命中的近侧表面。只错开腿风的收势与消散，不补第二次结算。
 	var high:Vector3=pose.get("tip",e.target-d*.219-s*.054+Y*1.689)
 	var low:Vector3=e.target-d*.255+s*.068+Y*.884
 	if not pose.is_empty():low=high-Y*.646+s*.114-d*.038
+	var second:Dictionary=pose.get("second",{})
+	var timed:=linked and not second.is_empty()
+	var placed:=timed and second.has("tip")
+	if timed:low=second.tip if placed else second.goal
+	# 只给真正完成下压的腿补第二处受力。收脚和加点都不延迟。
+	var under:=u
+	if timed:
+		if placed and not second.has("shown"):second["shown"]=u
+		under=maxf(.0,u-float(second.get("shown",u)))*1.34
 	var reach:=clampf(high.distance_to(pivot)*.276,.52,1.32)
 	var cross_step:=reach*(1.26 if linked else 1.)
 	var lift:=rise.lerp(high,.29)-s*cross_step+Y*.72
@@ -320,35 +424,56 @@ func _kick(v,e,u:float)->void:
 	var skim:=pivot.lerp(low,.36)+s*cross_step-Y*.14
 	var hook:=pivot.lerp(low,.83)+s*(reach*.92)-Y*(.19 if linked else .25)
 	var fast:=smoothstep(.038,.49 if broken else .63,u)
-	var follow:=smoothstep(.161 if linked else .034,.78 if linked else .53,u)
+	var follow:=smoothstep(.062 if linked else .034,.524 if linked else .513,under)
 	var high_fade:=1.-fast
+	if timed:high_fade*=1.-smoothstep(.09,.258,u)
 	var low_fade:=(1.-follow)*(.49+.51*smoothstep(.0,.134,u) if linked else .86)
-	_sweep(v,rise,lift,fold,high,.78*fast,1.,INSTEP,.41 if broken else .327,high_fade,u)
-	_sweep(v,pivot,skim,hook,low,.73*follow,1.,SOLE,.396 if linked else .285,low_fade,u)
+	if timed:
+		if not placed:low_fade*=.83*(1.-smoothstep(.201,.305,u))
+		else:low_fade*=1.-smoothstep(.073,.284,under)
+	if not _boot_stroke(v,pose,s,high_fade,.329 if broken else .244,u,true):
+		_sweep(v,rise,lift,fold,high,.78*fast,1.,INSTEP,.41 if broken else .327,high_fade,u)
+	if not pose.is_empty() and not linked:
+		# 普通鸳鸯脚的青色余风只从鞋跟卷起，不再给腹部虚构第二个击中点。
+		low_fade*=.81
+		low=pivot+d*.12-s*.35+Y*.125
+		skim=pivot+d*.665+s*.348+Y*.031
+		hook=pivot+d*.638-s*.562+Y*.083
+	var blade:=JADE.lerp(SOLE,.22) if timed else SOLE
+	if timed:
+		# 只留确实扫过的短弧，不能把另一只脚到命中点连成发光斜线。
+		_boot_stroke(v,second,-s,low_fade,.179,under,placed,true)
+	else:
+		_sweep(v,pivot,skim,hook,low,.81*follow,1.,blade,.193 if linked else .157,low_fade,u)
 	var snap:=1.-smoothstep(.075,.38 if broken else .34,u)
-	var scoop:=low_fade*(1.-smoothstep(.16 if linked else .05,.48 if linked else .34,u))
-	v.puff(high,.79 if broken else .58,INSTEP,snap*.91,0,u)
-	v.glow(high,.76 if broken else .54,INSTEP,snap,1.32)
-	v.glow(low,.726 if linked else .446,SOLE,scoop,1.27)
+	if timed:snap*=1.-smoothstep(.079,.229,u)
+	var scoop:=low_fade*(1.-smoothstep(.16 if linked else .05,.48 if linked else .34,under))
+	if timed and not placed:scoop=.0
+	_crease(v,high,d,s,u*1.32 if timed else u,broken,true)
+	v.puff(high,.64 if broken else .51,INSTEP,snap*.86,0,u)
+	v.glow(high,.55 if broken else .39,INSTEP,snap,1.32)
+	v.glow(low,.492 if linked else .253,blade,scoop,1.09)
 	var deflect:=_ease(u*4.16)
 	var chin:=high+d*.142+s*(.14+.21*deflect)+Y*.046
 	var hip:=low+d*.12-s*(.12+.22*deflect)-Y*.068
 	v.ribbon(high,chin,.225,INSTEP,.83*snap,4,u)
 	v.ribbon(chin,chin+d*(.17+.35*deflect)+Y*(.22*deflect),.17,HONEY,.72*snap,4,u)
-	v.ribbon(low,hip,.211,SOLE,.88*scoop,4,u)
-	v.ribbon(hip,hip+d*.326-s*(.17*deflect)+Y*(.28*deflect),.148,PALE,.74*scoop,4,u)
+	if linked or pose.is_empty():
+		v.ribbon(low,hip,.211,SOLE,.88*scoop,4,u)
+		v.ribbon(hip,hip+d*.326-s*(.17*deflect)+Y*(.28*deflect),.148,PALE,.74*scoop,4,u)
 	_sweat(v,high,d+Y*.27,s,u,e.seed,4 if broken else 3)
 	if linked:
+		if timed and not placed:return
 		# 旋身余劲由鞋底拧上小腹，青色余风托起汗珠，金弧已经收腿。
-		var coil:=_ease(u*2.9)
+		var coil:=_ease(under*2.9)
 		var check:=low-d*.13+s*(.23+.19*coil)
 		v.ribbon(check-Y*.33,check,.246,SOLE,.91*scoop,4,u)
 		v.ribbon(check,low+Y*(.141+.26*coil),.18,PALE,.79*scoop,4,u)
-		_sweat(v,low,d+Y*.47,-s,u,1.-e.seed,4)
+		_sweat(v,low,d+Y*.47,-s,under,1.-e.seed,4)
 	elif broken:
 		var snap_off:=high-d*.129+Y*.035
 		v.ribbon(snap_off,snap_off-s*(.19+.51*deflect)-Y*.194,.286,HONEY,.91*snap,4,u)
-		_sweat(v,low,d-Y*.14,-s,u,1.-e.seed,2)
+		_sweat(v,high-Y*.042,d-Y*.14,-s,u,1.-e.seed,2)
 
 
 func _breath(v,e,u:float)->void:
@@ -357,6 +482,15 @@ func _breath(v,e,u:float)->void:
 	var belly:Vector3=e.pos+d*.167+Y*.943
 	var chest:Vector3=e.pos+d*.128+Y*1.293
 	var lips:Vector3=e.pos+d*.181+Y*1.612
+	# 醉步中头颈会前探，按本帧骨骼取吐息和丹田，躯干侧倾时不再从颈后冒雾。
+	var model=_fighter(v,e)
+	if model:
+		d=Vector3(sin(model.heading),.0,cos(model.heading))
+		s=d.cross(Y)
+		var torso:Vector3=model.joint("Chest")
+		belly=model.joint("Hips").lerp(torso,.26)+d*.21
+		chest=torso.lerp(model.joint("Neck"),.37)+d*.15
+		lips=model.joint("Head")+d*.159+Y*.041
 	if e.phase=="cast":
 		var inhale:=smoothstep(0.,.93,u)
 		for k:float in [-1.,1.]:
@@ -383,6 +517,7 @@ func _breath(v,e,u:float)->void:
 		if silk<.005:continue
 		var hand:Vector3=e.hand if k<.0 else e.left
 		var sole:Vector3=e.pos+s*k*.237-d*.117+Y*.157
+		if model:sole=model.joint("Foot.R" if k<.0 else "Foot.L")+Y*.061
 		var flank:Vector3=e.pos+s*k*(1.18-.153*stroke)+d*(.18+k*.124)+Y*.45
 		var ribs:Vector3=chest+s*k*(.924+.085*k)-d*.285+Y*(.31+.115*k)
 		var peak:Vector3=hand+d*.086+s*k*.142+Y*.039
@@ -423,6 +558,7 @@ func _breath(v,e,u:float)->void:
 	for k:float in [-1.,1.]:
 		var hand:Vector3=e.hand if k<.0 else e.left
 		var elbow:Vector3=chest+s*k*.369-d*.125-Y*.061
+		if model:elbow=model.joint("Forearm.R" if k<.0 else "Forearm.L")
 		var prev:=chest
 		var t0:=smoothstep(.071,.363,u)
 		for j in range(1,5):
@@ -491,12 +627,12 @@ func _heavy(v,e,u:float)->void:
 		var t:=clampf((u-.018*k)/(.803+.19*k),0.,1.)
 		var first:=minf(t/.71,1.)
 		var bounce:=clampf((t-.71)/.24,0.,1.)
-		var h:=4.*first*(1.-first)*(.643+.535*k)+.543*bounce*(1.-bounce)
+		var h:=4.*first*(1.-first)*(.366+.46*k)+.543*bounce*(1.-bounce)
 		var rock:=point.lerp(edge,.132+.541*first+.138*bounce)+Y*(.072+h)
 		var spin:=k*TAU+first*7.1+bounce*1.58
 		var axis:=ray*cos(spin)+Y*sin(spin)
 		var frame:=Basis(side,axis.cross(side),axis)*Basis(Vector3.BACK,spin*.696)
-		v.prop("chunk" if j%2==0 else "stone",rock,frame.scaled(Vector3.ONE*(.184+.219*k)),EARTH,dye)
+		v.prop("chunk" if j%2==0 else "stone",rock,frame.scaled(Vector3(.96,.71,1.09)*(.106+.158*k)),EARTH,dye)
 		if j%2==0:
 			# 外沿卡在原石缝里，内侧受挤先翘起，回落时露出页岩暗色夹层。
 			var seat:=seam.lerp(bend,.49+.26*k)-Y*.042

@@ -5,6 +5,9 @@ const ROOTS := {
 	"Pine":.94, "PineInk":1.02, "Maple":.86, "MapleInk":.92,
 	"Willow":.98, "WillowInk":1.02, "Bamboo":.67,
 }
+# Share the already filtered root channel, never a second map. No broad
+# tree shadow is stored under stalks or floating leaves.
+const REED := {"Bulrush":.343,"Reeds":.422,"BankSedge":.299,"Sedge":.27,"Lotus":.699}
 const PER_METRE := 5
 const PER_CELL := PER_METRE * 2
 const STRIDE := 4
@@ -44,6 +47,10 @@ class Foot:
 			channel = 1
 			a = .74 * sx + .19
 			b = .59 * sz + .16
+		elif REED.has(kind):
+			channel = 0
+			a = float(REED[kind]) * sx + .056
+			b = .927 * float(REED[kind]) * sz + .053
 		else:
 			channel = 0
 			a = float(ROOTS[kind]) * sx
@@ -64,11 +71,11 @@ class Foot:
 
 func capture(field, geo, plots) -> void:
 	if DisplayServer.get_name() == "headless":return
-	if not field.defense and (OS.has_feature("mobile") or not field.level in ["level1","level2","level3","level4","level5","level6","level7","level8"]):return
+	if not field.defense and (DesktopHost.mobile or not field.level in ["level1","level2","level3","level4","level5","level6","level7","level8"]):return
 	size = Vector2i(field.w, field.h) * PER_CELL
 	for batch: Array in geo.batches.values():
 		var kind: String = batch[0]
-		if kind != STONE and not ROOTS.has(kind):continue
+		if kind != STONE and not ROOTS.has(kind) and (not REED.has(kind) or DesktopHost.mobile):continue
 		for tf: Transform3D in batch[1]:
 			if tf.origin.y < -.44 or tf.basis.x.length_squared() < .002:continue
 			var cell := Vector2i(floori(tf.origin.x * .5), floori(tf.origin.z * .5))

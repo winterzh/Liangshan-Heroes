@@ -324,31 +324,82 @@ func visible_mark(actor, p: Vector2) -> bool:
 
 func contacts(e: Moment, rows: Array) -> void:
 	var joined := e.kind in ["chain_nuke", "heal_wave"]
-	var limited := e.kind == "global_nuke" or e.phase == "fire"
+	var limited := e.phase == "fire" or e.kind in ["global_nuke", "line_nuke", "sector_nuke", "smite",
+		"rally_heroes", "rally", "haste", "shield", "atkspeed", "debuff", "blink", "blink_shot"]
+	var moved := e.kind in ["pull", "drag", "knockback"]
 	for row: Dictionary in rows:
 		var point: Vector2 = row.at
-		if not visible_mark(row.get("unit"), point):
+		var unit = row.get("unit")
+		if not visible_mark(unit, point):
 			if joined:
 				break
 			continue
 		if limited and not stage.eye.contains(point, 40.):
 			continue
-		e.sight_points.append(art._at(point))
+		var landing: Vector3 = art._at(point)
+		if moved:
+			# 只保留两端和路径均在明处的拖行。暗处被拉入视野时只给落地反馈。
+			var foot: Vector2 = row.get("origin", point)
+			if not flights.clear_link(self, foot, point):
+				foot = point
+			var start: Vector3 = art._at(foot) if foot != point else landing
+			if not stage.eye.contains_effect(start, landing, 1.4, 88., 2.):
+				continue
+			e.sight_origins.append(start)
+			if e.kind == "pull":
+				e.pull_units.append(unit if is_instance_valid(unit) else null)
+		e.sight_points.append(landing)
 		e.sight_heals.append(row.get("heal", false))
-		if limited and e.sight_points.size() == 12:
+		e.sight_heights.append(clampf(stage.dimensions(unit).y * .67, .8, 1.61) if is_instance_valid(unit) else 1.05)
+		if (limited or moved) and e.sight_points.size() == 12:
 			break
+
+# pull 在一个逻辑步内已经落地。接触物须贴着屏幕上的人，不能再沿旧轨迹飞一遍。
+# 位移残影仍使用结算坐标。短暂跟随时不跨雾线，不追踪传送离开的单位或复用模型。
+func _grip(e: Moment, i: int, pos: Vector3) -> Vector3:
+	if i >= e.pull_units.size() or e.age >= .56:
+		return pos
+	var target := e.pull_units[i]
+	if not is_instance_valid(target) or not host.in_sight(target):
+		return pos
+	var model = stage.people.get(target.entity_id)
+	if not is_instance_valid(model) or not model.visible or model.u != target:
+		return pos
+	var at: Vector3 = model.global_position
+	if at.distance_squared_to(pos) > 7.56 or not flights.clear_link(self, e.planar(pos), e.planar(at)) \
+			or not flights.clear_link(self, e.planar(e.hand), e.planar(at)):
+		return pos
+	return at.lerp(pos, smoothstep(.35, .56, e.age))
 
 func _points(e: Moment) -> void:
 	e.points.clear()
 	e.heals.clear()
+	e.heights.clear()
+	e.origins.clear()
+	e.grips.clear()
+	e.longest_pull = -1
+	var farthest := -.1
 	for i in e.sight_points.size():
 		var pos: Vector3 = e.sight_points[i]
 		if not host.seen(e.planar(pos)):
 			if e.kind in ["chain_nuke","heal_wave"]:
 				break
 			continue
+		if i < e.sight_origins.size():
+			var start := e.sight_origins[i]
+			if not flights.clear_link(self, e.planar(start), e.planar(pos)):
+				start = pos
+			var reach := e.origin.distance_squared_to(start)
+			if e.kind == "pull" and reach > farthest and flights.clear_link(self, e.planar(e.hand), e.planar(start)) \
+					and (start == pos or flights.clear_link(self, e.planar(e.hand), e.planar(pos))):
+				e.longest_pull = e.points.size()
+				farthest = reach
+			e.origins.append(start)
+			if e.kind == "pull":
+				e.grips.append(_grip(e, i, pos))
 		e.points.append(pos)
 		e.heals.append(e.sight_heals[i])
+		e.heights.append(e.sight_heights[i])
 
 func build(id: String, phase: String, actor, origin: Vector2, target: Vector2, rank: int, params: Dictionary = {}) -> Moment:
 	var e := Moment.new()
@@ -406,6 +457,8 @@ func build(id: String, phase: String, actor, origin: Vector2, target: Vector2, r
 	e.len = maxf(0., span / 16.)
 	e.end = v.ground(e.origin + e.dir * e.len)
 	var mark = params.get("target_unit")
+	if phase == "fire" and params.get("target") is SagaUnit:
+		mark = params.target
 	if is_instance_valid(mark):
 		e.mark = mark
 		e.aim_height = clampf(stage.dimensions(mark).y * .67, .8, 1.61)
@@ -486,7 +539,7 @@ func notice(key: String, actor: SagaUnit, p: Vector2, data: Dictionary) -> bool:
 		# 抬手和读档走同一入口，半径已计入本局倍率。只准备真实结算前的几何。
 		if e.kind == "echo" and id in ["lu_zhishen_r", "li_jun_r"] and not e.hidden_at_start:
 			host.plan_echo(actor, p, e.r * 16.)
-		if e.kind == "summon" and not e.hidden_at_start and is_instance_valid(stage.beasts):
+		if (e.kind == "summon" or id == "gong_slow") and not e.hidden_at_start and is_instance_valid(stage.beasts):
 			stage.beasts.warm_summon(id)
 		e.duration = maxf(.001, float(data.get("duration", actor._cast_dur)))
 		casting[actor.entity_id] = e
@@ -571,6 +624,17 @@ func paint(e: Moment) -> void:
 	var before := v.used
 	if e.kind == "boss":
 		e.artist.boss(v, e, u)
+	elif e.kind == "pull" and battle.fog:
+		# 空索同样不能穿过两个明区间的暗格。仅在绘制期间截短空放线，判定长度不变。
+		var stop := e.end
+		var span := e.len
+		var open := flights.visible_fraction(self, e.planar(e.origin), e.planar(stop))
+		if open < 1.:
+			e.len = maxf(.0, span * open - .64)
+			e.end = v.ground(e.origin + e.dir * e.len)
+		e.artist.draw(v, e, u)
+		e.end = stop
+		e.len = span
 	else:
 		e.artist.draw(v, e, u)
 	if v.mix > .0:v.set_mix(.0)
@@ -615,7 +679,7 @@ func _within_view(e: Moment) -> bool:
 	var start := e.origin
 	var extent := maxf(e.r, e.width)
 	var rise := 3.8
-	if e.kind in ["line_nuke","fire_line","charge","fissure","sector_nuke"]:
+	if e.kind in ["line_nuke","pull","fire_line","charge","fissure","sector_nuke"]:
 		center = e.end
 	elif e.kind == "ice_wall":
 		start = e.target - e.side * (.5 * e.len)
@@ -708,6 +772,8 @@ func _play(e: Moment, ahead: float) -> bool:
 		return false
 	if e.age >= e.duration:
 		return false
+	if e.phase == "recover" and e.kind == "hook":
+		return flights.recover(self, e)
 	var active := is_instance_valid(e.actor) and e.actor.hp > 0.
 	var independent := e.phase in ["fire","impact"]
 	if path:

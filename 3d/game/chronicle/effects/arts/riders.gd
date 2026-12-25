@@ -1,6 +1,7 @@
 extends RefCounted
 ## 兵器、足迹与施术物只读取演出快照。全段飞行和瞬时贯线分别处理。
 
+const Gaff = preload("res://chronicle/effects/arts/hook84.gd")
 const BOOK := {
 	"huang_xin_q": [.88, "重剑压出三座错落岩峰，紫光透过石隙，碎甲翻落"],
 	"huang_xin_w": [.92, "双弯刃合扣咽喉，绛红血珠循弧线倒卷入掌"],
@@ -17,7 +18,7 @@ const BOOK := {
 	"deng_fei_q": [5.0, "双列铁环甩开两枚错层链弹，弹头擦地时溅火"],
 	"deng_fei_w": [.91, "竖齿轮反向咬转，连杆撑开围栏后向外翻倒卸力"],
 	"deng_fei_e": [1.02, "引信燃尽炮管后坐，焰柱冲天，炮火同时落在敌军身上"],
-	"deng_fei_r": [.81, "双排短痕标出钩索范围，铁环绷紧后逐节回绞，铜光随钩刃翻转，余链在腕下垂落"],
+	"deng_fei_r": [.81, "三爪长钩旋出，刃口随受力合扣，拖痕沿敌人实际位移划至脚边，余链回掌"],
 	"yang_lin_q": [.55, "十字镖旋出袖口，在喉高闪出交锋亮痕后偏转落下"],
 	"yang_lin_w": [.49, "枪尖错开三道豹爪寒芒，重击时甲片向下震落"],
 	"yang_lin_e": [.76, "起步留下墨色衣摆，现身时银枪劈开旋落的柳叶"],
@@ -48,6 +49,7 @@ const BOOK := {
 	"duan_jingzhu_r": [5.0, "内外刀阵交错逆旋，刀锋随节拍压低扫尘再上翻"],
 }
 
+const Steel = preload("res://chronicle/effects/arts/steel_contacts.gd")
 const U := Vector3.UP
 const GOLD := Color("ffc260")
 const BRASS := Color("cc8741")
@@ -75,6 +77,8 @@ const SHIELD_WING := Vector3(-.83, .0, -.56)
 const SHIELD_FRONT := Vector3(-.56, .0, .83)
 
 func draw(v, e, u: float) -> void:
+	if e.phase == "release" and not e.studio and e.age < .52 and not e.points.is_empty():
+		_contacts(v, e)
 	match e.id:
 		"huang_xin_q": _three_peaks(v, e, u)
 		"huang_xin_w": _drain(v, e, u)
@@ -120,6 +124,122 @@ func draw(v, e, u: float) -> void:
 		"duan_jingzhu_w": _falcon(v, e, u)
 		"duan_jingzhu_e": _stirrup(v, e, u)
 		"duan_jingzhu_r": _saber_dance(v, e, u)
+
+# 齿轮和戟阵都会推人，擦痕只覆盖本次实际位移。起点被遮住时只画脚边反应。
+func _push(v, e, i: int, t: float) -> void:
+	var foot: Vector3 = e.points[i]
+	var source: Vector3 = e.origins[i] if i < e.origins.size() else foot
+	var delta := (foot - source).slide(U)
+	var wheel: bool = e.id == "deng_fei_w"
+	var force := delta.normalized() if delta.length_squared() > .01 else Steel.outward(e, i)
+	var hit := Steel.chest(e, i)
+	if wheel:
+		v.burst(hit, force, .94, FLAME, t * 1.62, 3)
+		Steel.chip(v, "chunk", foot, force * .83, .49, .23, CLAY, t)
+	else:
+		Steel.cut(v, hit, force + U * .39, 1.12, .26, RUBY, t * 1.97)
+		v.item("feather", hit + force * .46 * t + U * t * (.68 - 1.57 * t), force - U * t, .56, SILVER, _fade(t), 6.3 * t)
+	if delta.length_squared() < .032:
+		return
+	var a := .81 * _fade(t, .37)
+	var side := force.cross(U) * .17
+	var from: Vector3 = v.ground(source.lerp(foot, t * .83), .077)
+	var to := foot + U * .077
+	if wheel:
+		v.ribbon(from, to, .4, CLAY, a, 1, t)
+		v.line(to - side, to + side, .062, FLAME, a)
+	else:
+		v.ribbon(from - side, to - side, .15, CLAY, a, 4, t)
+		v.ribbon(from + side, to + side, .15, CLAY, a, 4, t)
+	v.puff(to + U * t * .41, .66 + .65 * t, CLAY, .67 * a, 1, t)
+
+func _contacts(v, e) -> void:
+	match e.kind:
+		"smite", "knockback", "line_nuke", "sector_nuke", "rally", "haste", "atkspeed", "blink": pass
+		_: return
+	for i in mini(5, e.points.size()):
+		var t: float = e.age / .44
+		if e.kind == "knockback":
+			_push(v, e, i, t)
+			continue
+		var foot: Vector3 = e.points[i]
+		var hit := Steel.chest(e, i)
+		var out := Steel.outward(e, i)
+		var across := out.cross(U)
+		var side := 1. if i % 2 == 0 else -1.
+		match e.id:
+			"huang_xin_q":
+				# 被岩峰冲开的甲片先侧翻，脚边留向外散开的土色擦痕。
+				Steel.chip(v, "scale", hit, out * .87 + across * .54 * side, .47, .33, IRON, t * .89)
+				Steel.skid(v, foot, out, CLAY, t)
+			"huang_xin_r":
+				var point := hit + U * .16
+				var grip := _away(t * 2.1)
+				for sign_x: float in [-1., 1.]:
+					var end := point + across * sign_x * (.66 - .42 * grip)
+					v.item("link", end, across, .41, BRASS, _fade(t), sign_x * (.39 + grip))
+					v.line(end - U * .19 * sign_x, point, .048, MAUVE, _fade(t * 1.42))
+			"sun_li_w":
+				Steel.skid(v, foot, out * 1.27, SMOKE, t)
+				Steel.chip(v, "chunk", foot, out * .93 + across * .46 * side, .65, .31, CLAY, t)
+			"yang_lin_e":
+				Steel.cut(v, hit, e.dir + across * .39, 1.24, .21, SILVER, t * 2.22)
+				var leaf: Vector3 = hit - e.dir * .62 * t + U * .36 * t
+				v.item("leaf", leaf, across + U * (.37 - t), .59, SPRING, _fade(t), t * 7.93)
+			"hao_siwen_q":
+				var heel := foot.lerp(hit, .28)
+				v.puff(heel, .66 + .57 * t, ICE, .74 * _fade(t), 7, t)
+				Steel.chip(v, "crystal", heel, out * .71, .49, .41, SILVER, t)
+				Steel.chip(v, "crystal", heel, out * .38 + across * .51 * side, .33, .27, ICE, t * 1.24)
+			"yang_lin_q":
+				Steel.cut(v, hit, e.side * side + U * .58, .91, .18, SILVER, t * 1.93)
+				Steel.chip(v, "scale", hit, e.dir * .94 - e.side * .52 * side, .31, .24, IRON, t * 1.17)
+			"yang_lin_r", "lu_fang_w", "wang_ying_e":
+				# 只给确实接到号令的同伴起势。脚下风尾、回春青叶和腕部双脉不混用。
+				if foot.distance_squared_to(e.origin) < .05:
+					continue
+				if e.id == "yang_lin_r":
+					var wing: Vector3 = foot + U * (.19 + .38 * t) - e.dir * t * .84
+					v.item("feather", wing, -e.dir + U * t, .62, GOLD, _fade(t), side * 4.2 * t)
+					v.ribbon(wing - e.dir * .55, foot + U * .14, .21, PEARL, .71 * _fade(t), 4, t)
+				elif e.id == "lu_fang_w":
+					var leaf := hit + across * side * .36 + U * (.59 * _away(t) - .24)
+					v.item("leaf", leaf, U + across * side, .57, SPRING, _fade(t), t * 6.1)
+					v.ribbon(leaf - U * .57, leaf, .18, SPRING, .83 * _fade(t), 6, t)
+				else:
+					var pulse := .59 + .32 * cos(11.3 * t)
+					for sign_x: float in [-1., 1.]:
+						var wrist := hit + across * .36 * sign_x - U * .14
+						v.glow(wrist, .18 + .13 * pulse, RUBY, pulse * _fade(t), 1.2)
+						v.ribbon(wrist - out * .43, wrist, .19, SCARLET, pulse * _fade(t), 3, t)
+			"lu_fang_q":
+				Steel.cut(v, hit, across - U * .41, 1.52, .31, GOLD, t * 1.87)
+				Steel.skid(v, foot, across * 1.17, CLAY, t)
+			"guo_sheng_q":
+				Steel.cut(v, hit, e.dir, 1.81, .21, SILVER, t * 2.05)
+				Steel.chip(v, "scale", hit, e.dir * .99 + e.side * side * .72, .53, .3, BRASS, t)
+			"guo_sheng_w":
+				Steel.cut(v, hit, -across + U * .91, 1.29, .26, PEARL, t * 1.87)
+				v.burst(hit, -across + U, 1.04, FLAME, t * 1.42, 2)
+			"wang_ying_q":
+				Steel.cinder(v, hit, out * .89, SCARLET, t)
+				v.burst(hit, out, .76, FLAME, t, 2, 4)
+			"xiang_chong_q":
+				var buckle := hit.lerp(foot, .41)
+				var pull := _away(t * 2.84)
+				var d := across * (.67 - .31 * pull)
+				v.cord(buckle - d, buckle + out * .37, .094, SPRING, _fade(t), t)
+				v.cord(buckle + out * .37, buckle + d, .094, BRASS, _fade(t), t)
+				v.item("link", buckle + out * .37, across, .31, BRASS, _fade(t), .46 * pull)
+			"xiang_chong_w":
+				Steel.cut(v, hit, e.dir, 1.32, .19, PEARL, t * 2.24)
+				v.burst(hit, e.dir, .91, GOLD, t * 1.64, 2)
+			"li_gun_q":
+				Steel.cinder(v, hit, e.dir * 1.25 + e.side * .21 * side, FLAME, t)
+				Steel.cut(v, hit, e.dir, 1.61, .21, PEARL, t * 2.34)
+			"li_gun_w":
+				Steel.cinder(v, foot.lerp(hit, .47), out * .37, FLAME, t * .86)
+				v.burst(hit, U, .97, GOLD, t, 2, 4)
 
 func _away(t: float) -> float:
 	var left := 1.0 - clampf(t, 0.0, 1.0)
@@ -255,14 +375,19 @@ func _drain(v, e, u: float) -> void:
 			_shaft(v, "hook", edge, e.dir - side * .65 - U * (.28 * k), 2.95, 1.94, BRASS, a, .37 if k > 0 else PI + .37)
 			v.line(edge + side * .84, throat, .059, PEARL, a)
 			v.ribbon(edge, throat, .54, WINE, a, 4, u)
+		if e.points.is_empty() and not e.studio:
+			# 空放仍获得后续吸血能力，但没有敌人被命中，不凭空抽回四缕血珠。
+			v.glow(grip, .47, SCARLET, _away(u * 2.3) * _fade(u), 1.14)
+			return
 		for j in 4:
+			var source := throat if e.points.is_empty() else Steel.chest(e, j % e.points.size())
 			var t := clampf((u - .06 * j) / .8, 0.0, 1.0)
 			var bend: Vector3 = e.side * (1.29 * cos(2.2 * j)) + U * (.41 + .55 * j)
-			var bead := throat.lerp(grip, t) + bend * (4.0 * t * (1.0 - t))
+			var bead := source.lerp(grip, t) + bend * (4.0 * t * (1.0 - t))
 			var trail := bead
 			for i in 4:
 				var lag := maxf(.0, t - .105 * (i + 1))
-				var back := throat.lerp(grip, lag) + bend * (4.0 * lag * (1.0 - lag))
+				var back := source.lerp(grip, lag) + bend * (4.0 * lag * (1.0 - lag))
 				v.ribbon(trail, back, .27 - .038 * i, RUBY if j % 2 == 0 else WINE, _fade(t, .81), 6, t)
 				trail = back
 			v.glow(bead, .43, RUBY, _fade(t, .88), 1.14)
@@ -327,7 +452,8 @@ func _nightmare(v, e, u: float) -> void:
 			var ash: Vector3 = head - e.dir * (1.44 + .26 * j) + U * (.3 + sin(wave + j) * .28) + e.side * (j - 1.0) * .39
 			v.ribbon(head, ash - e.dir * .73, .76, IRIS if j == 1 else INK, .86, 3 if j == 1 else 4, u)
 	elif e.phase == "impact":
-		var p: Vector3 = e.pos + U * .69
+		# 眼睑先在命中高度闭合，再从肩侧向上收去，避免触身一帧突然跳高。
+		var p: Vector3 = e.pos + U * .69 * _away(u * 1.72)
 		var a := _fade(u, .64)
 		_eye(v, e, p, .89, .55 * (1.0 - _away(u * 1.53)), a)
 		for j in 5:
@@ -409,6 +535,17 @@ func _portrait_grasp(v, e, u: float) -> void:
 
 
 # 孙立 · 重钢鞭、双蹄与骑旗
+# 孙立按初始投距决定整周数。回采端点与鞭头共用转角，贴脸掷出时不向身后拖出一条长尾。
+func _whip_frame(e, age: float, turns: float) -> Transform3D:
+	var f := clampf(age / maxf(.01, e.duration - .028), .0, 1.)
+	var angle := lerpf(.78, PI * .5 + turns * TAU, f)
+	var axis: Vector3 = e.dir * sin(angle) + U * cos(angle)
+	var span := maxf(.0, minf(e.age - age, e.age) * float(e.fx.get("proj_speed", 480.)) / 16.)
+	var pivot: Vector3 = e.pos - e.dir * span + axis * (.6 * (1. - _away(f * 3.2)) - .21 * f * f)
+	pivot += U * minf(.67, e.travel_length * .003) * sin(PI * f)
+	var side: Vector3 = e.side
+	return Transform3D(Basis(side, axis.cross(side), axis), pivot)
+
 func _whip_throw(v, e, u: float) -> void:
 	if e.studio:
 		_portrait_whip(v, e, u)
@@ -426,28 +563,30 @@ func _whip_throw(v, e, u: float) -> void:
 		v.ribbon(e.hand + U * .88, flash, .34, IRIS, 1.0 - u, 4, u)
 		v.burst(flash, -e.dir, .78, GOLD, u, 3)
 	elif e.phase == "flight":
-		var angle: float = .79 - e.age * 19.0
-		var axis: Vector3 = e.dir * sin(angle) + U * cos(angle)
-		var head: Vector3 = e.pos + axis * 1.08
-		var heel: Vector3 = e.pos - axis * .92
-		_shaft(v, "whip", e.pos, axis, 3.82, 2.18, BRASS, 1.0, angle * .4)
-		for j in 6:
-			var swing := angle + .37 * (j + 1.0)
-			var spin: Vector3 = e.dir * sin(swing) + U * cos(swing)
-			var center: Vector3 = e.pos - e.dir * (.43 * (j + 1.0))
-			var trail := center + spin * 1.08
-			var drag := center - spin * .92
-			v.ribbon(head, trail, .58 - .06 * j, GOLD, .92 - .09 * j, 0, u)
-			v.ribbon(heel, drag, .41 - .04 * j, IRIS, .91 - .11 * j, 6, u)
+		var turns := clampf(roundf((e.duration - .028) * 3.41), .0, 5.)
+		var frame := _whip_frame(e, e.age, turns)
+		var axis := frame.basis.z
+		var head := frame.origin + axis * 1.09
+		var heel := frame.origin - axis * .96
+		_shaft(v, "whip", frame.origin, axis, 3.82, 2.18, BRASS, 1., u * 4.8)
+		for j in 5:
+			var prior: float = maxf(.0, e.age - .018 * (j + 1))
+			var last := _whip_frame(e, prior, turns)
+			var trail := last.origin + last.basis.z * 1.09
+			var drag := last.origin - last.basis.z * .96
+			v.ribbon(head, trail, .48 - .061 * j, GOLD, .91 - .12 * j, 0, u)
+			v.ribbon(heel, drag, .39 - .052 * j, IRIS, .87 - .14 * j, 6, u)
 			head = trail
 			heel = drag
-		v.glow(e.pos + axis * .94, .55, PEARL, .88)
-		v.glow(e.pos - axis * .85, .41, MAUVE, .76)
+			if prior <= .0:break
+		v.glow(frame.origin + axis * 1.02, .51, PEARL, .88)
+		v.glow(frame.origin - axis * .89, .36, MAUVE, .76)
 	elif e.phase == "impact":
 		var p: Vector3 = e.pos
-		var axis: Vector3 = e.dir * cos(u * 3.7) + U * sin(u * 3.7)
-		var bounce: Vector3 = p - e.dir * (.48 + 1.24 * _away(u)) + U * (3.1 * u - 4.0 * u * u)
-		_shaft(v, "whip", bounce, axis, 3.82, 2.18, BRASS, _fade(u, .46), u * 4.8)
+		var recoil := u * (2. - u)
+		var axis: Vector3 = e.dir * cos(recoil * 3.21) + U * sin(recoil * 3.21)
+		var bounce: Vector3 = p - e.dir * (1.09 + .89 * _away(u)) + U * (3.36 * u - 4.1 * u * u)
+		_shaft(v, "whip", bounce, axis, 3.82, 2.18, BRASS, _fade(u, .46), 4.8 + recoil * 1.35)
 		v.ribbon(p, bounce, .46, IRIS, _fade(u, .25), 4, u)
 		v.glow(p, 1.48 - u, GOLD, _fade(u * 2.4), 1.5)
 		v.burst(p, e.dir + U * .25, 1.85, GOLD, u, 6)
@@ -534,8 +673,9 @@ func _wedge(v, e, u: float) -> void:
 		var strike: Vector3 = e.target + U * .09
 		var drive := _away(u * 7.5)
 		var a := _fade(u, .43)
-		v.puff(old - e.dir * u, 1.16 + u * 1.25, CLAY, .67 * a, 1, u)
-		v.ribbon(old + U * .4, strike + U * .86, .31, IRIS, .7 * _fade(u * 2.86), 4, u)
+		if e.origin.distance_squared_to(e.target) > .04:
+			v.puff(old - e.dir * u, 1.16 + u * 1.25, CLAY, .67 * a, 1, u)
+			v.ribbon(old + U * .4, strike + U * .86, .31, IRIS, .7 * _fade(u * 2.86), 4, u)
 		_shaft(v, "whip", strike - e.dir * .93 + U * (2.62 - 1.56 * drive), -U + e.dir * .32, 4.36, 2.56, GOLD, _fade(u * 1.5))
 		v.glow(strike, 1.34, PEARL, _fade(u * 3.5), 1.6)
 		var crack: Vector3 = v.ground(strike - e.dir * e.r, .09)
@@ -548,7 +688,7 @@ func _wedge(v, e, u: float) -> void:
 			for k: int in [-1, 1]:
 				var side: Vector3 = e.side * float(k)
 				var f := clampf(u * (1.0 + .18 * cos(j + float(k))), .0, 1.0)
-				var stone: Vector3 = middle + side * ((1.77 - .66 * s * s) * _away(f)) + U * (4.0 * f * (1.0 - f) * (1.53 - s * s * .94))
+				var stone: Vector3 = v.ground(middle + side * ((1.77 - .66 * s * s) * _away(f)), .11 + 4. * f * (1. - f) * (1.53 - s * s * .94))
 				v.item("chunk", stone, side + U * sin(f * 6.8), .94 - .48 * s * s, CLAY, a, j + f * 6.6)
 				if j % 2 == 1:
 					var wedge := middle + side * .72 * drive
@@ -671,6 +811,8 @@ func _whip_recoil(v, e, u: float) -> void:
 			v.glow(tip, .63, GOLD, wake, 1.62)
 		var flash := _fade(u / .57, .13)
 		v.glow(hit, .87, FLAME, flash, 1.58)
+		# 吮血与蓄势不掉甲片；只有钢鞭重击才从迎鞭侧打落铜鳞。
+		Steel.chip(v, "scale", hit, (e.dir - e.side * .61) * .87, .42, .29, BRASS, u * 1.24)
 		v.line(hit - e.side * .42 + U * .21, hit + e.side * .42 - U * .21, .14, PEARL, flash, 1.65)
 		# 拆成快慢两束。亮头拖着橙色短尾，弹开后沿各自的抛物线下坠。
 		for j in 5:
@@ -731,14 +873,16 @@ func _riders(v, e, u: float) -> void:
 			var knot := flag + mast * raised * .43
 			v.ribbon(knot, knot + U * (.21 * wavering - .26) - path * 1.45, .31, GOLD, a, 6, u)
 			for k: int in [-1, 1]:
-				var hoof := foot + across * (.45 * k) + path * (.31 * k) + U * .11
+				var hoof: Vector3 = v.ground(foot + across * (.45 * k) + path * (.31 * k), .11)
 				var heel := hoof - path * .34
 				var toe := hoof + path * .34
 				v.ribbon(heel + across * .26, toe + across * .18, .17, MAUVE, a, 6, u)
 				v.ribbon(toe + across * .18, toe + path * .09, .16, GOLD, a, 6, u)
 				v.ribbon(toe + path * .09, toe - across * .18, .16, GOLD, a, 6, u)
 				v.ribbon(toe - across * .18, heel - across * .26, .17, MAUVE, a, 6, u)
-				v.puff(hoof - path * u * 1.68 + U * (.21 + u * .44), 1.04 + u * 1.32, CLAY, .78 * a, 1, u)
+				var stamp := clampf((u - .04 * j - .04 * (k + 1)) * 1.41, .0, 1.)
+				var dust: Vector3 = v.ground(hoof - path * stamp * 1.68, .21 + stamp * .44)
+				v.puff(dust, .93 + stamp * 1.31, CLAY, .78 * a * _away(stamp * 9.), 1, stamp)
 
 func _portrait_riders(v, e, u: float) -> void:
 	if e.phase == "cast":
@@ -849,7 +993,12 @@ func _ankle_ice(v, e, u: float) -> void:
 		v.burst(e.pos, -U, .85, ICE, u, 4, 5)
 		for k: int in [-1, 1]:
 			var side: Vector3 = e.side * float(k)
-			var p := cuff + side * (1.19 - .73 * grip)
+			var fit := clampf((e.aim_height - 1.) * .31, -.07, .2)
+			var p := cuff + side * (1.19 - (.73 - fit) * grip)
+			if not e.studio:
+				p = v.ground(p, .27)
+				var shard: Vector3 = p + e.dir * .19 * k
+				Steel.chip(v, "crystal", shard, side * .73 - e.dir * .26, .34, .29, ICE, u)
 			var incline := (U - side * (.12 + .54 * grip)).normalized()
 			v.item("crystal", p + incline * .18, incline, 1.13, ICE, a, k * .42)
 			v.item("crystal", p + e.dir * .3, incline + e.dir * .46, .78, SILVER, .84 * a, k * .67)
@@ -889,7 +1038,17 @@ func _well_stars(v, e, u: float) -> void:
 	var size := .55 if e.studio else 1.0
 	if e.studio:
 		lift = e.pos + U * (.67 + .41 * _away(u))
-	var a: float = sin(PI * u) * (.69 if e.trigger == "regen" else 1.0)
+	if e.trigger == "regen" and not e.studio:
+		# 学习时井宿八星展开；回复时四点沿双肩收进，降低反复出现的遮挡。
+		for j in 4:
+			var spoke := _radial(e, .79 + j * PI * .5)
+			var join: Vector3 = e.pos + U * (1.23 + .21 * sin(PI * u))
+			var tip := join + spoke * (.84 - .53 * _away(u))
+			var a := .72 * sin(u * PI)
+			v.ribbon(tip + U * .46, tip, .18, SPRING, a, 4, u)
+			v.glow(tip, .26, SILVER, a, 1.09)
+		return
+	var a: float = sin(PI * u)
 	for j in 4:
 		var spoke := _radial(e, PI * .5 * j + u * .53 - .4)
 		var span := (1.56 - .74 * u) * size
@@ -939,7 +1098,8 @@ func _ice_lances(v, e, u: float) -> void:
 			for k in 4:
 				var drift := (k + 1.0) * .25
 				var wind := _radial(e, angle - .94 * drift)
-				var trail: Vector3 = e.pos + wind * lerpf(2.18, e.r * (.92 - drift * .24), expand) + U * (height + drift * (1.94 - .84 * drift))
+				var trail: Vector3 = e.pos + wind * lerpf(2.18, e.r * (.92 - drift * .24), expand)
+				trail.y = tip.y + drift * (1.94 - .84 * drift)
 				v.ribbon(wake, trail, 1.05 - drift * .47, ICE, a * (.87 - drift * .52), 7, t)
 				wake = trail
 			v.glow(tip, .81, ICE, a)
@@ -1043,18 +1203,22 @@ func _flails(v, e, u: float) -> void:
 			var radius: float = lerpf(1.32, e.r * (.89 - .055 * sin(TAU * phase)), out)
 			var height := .29 + .94 * sin(PI * phase) + .42 * (1.0 - out)
 			var weight: Vector3 = v.ground(e.pos + spoke * radius, height)
-			var bend := -tangent * .49 - U * .12
+			var start := hand + spoke * 1.38 - U * .05
+			weight = start.lerp(weight, out)
+			var bend := -tangent * (.49 * out) - U * (.05 + .07 * out)
 			_links(v, hand, weight, bend, 7, a, angle * .68)
 			_flail_head(v, weight, tangent, angle * 3.0, a)
-			var trail: Vector3 = e.pos + _radial(e, angle - .53) * radius + U * (height + .12)
+			var trail: Vector3 = v.ground(e.pos + _radial(e, angle - .53) * radius, height + .12)
+			trail = weight.lerp(trail, out)
 			v.ribbon(trail, weight, .55, FLAME, .84 * a, 0, phase)
 			v.ribbon(trail - spoke * .19 - U * .18, weight, .38, SCARLET, .76 * a, 6, phase)
 			v.line(weight - tangent * .54, weight, .065, PEARL, .76 * a)
 			if height < .66 and out >= .99:
-				var scrape := weight - U * .24
-				v.puff(scrape, 1.41, CLAY, a * .76, 1, phase)
-				v.line(scrape - tangent * 1.18 + U * .35, scrape, .059, SCARLET, a)
-				v.glow(scrape, .68, FLAME, a)
+				var scrape: Vector3 = v.ground(weight, .084)
+				var strike := a * (1. - smoothstep(.31, .66, height))
+				v.puff(scrape, 1.41, CLAY, strike * .76, 1, phase)
+				v.line(scrape - tangent * 1.18 + U * .35, scrape, .059, SCARLET, strike)
+				v.glow(scrape, .68, FLAME, strike)
 
 func _gear_fence(v, e, u: float) -> void:
 	if e.studio:
@@ -1168,13 +1332,17 @@ func _signal_cannon(v, e, u: float) -> void:
 				var smoke := muzzle + axis * (.26 + j * .57 + u * u * 1.25) * plume + _radial(e, j * 2.39) * (.19 + .53 * u) * plume
 				v.puff(smoke, (.5 + 1.45 * u) * plume, SMOKE, _fade(u, .38) * .62, 1, u)
 		# 战场全图同时结算，落火朝向由各落点决定，不从炮口连出跨图弹道。
-		for hit: Vector3 in e.points:
+		for i in e.points.size():
+			var hit: Vector3 = e.points[i]
 			var slant := sin(hit.x * 2.61 + hit.z * .92)
 			var landing := hit
 			if e.studio:
 				landing = e.pos + ((hit - e.pos) * .82 - STAGE_WING * .69 - STAGE_BACK * .51).limit_length(1.39)
 			var sky: Vector3 = landing + axis * (3.24 + .79 * slant) * plume + e.side * slant * 1.15 * plume
-			v.ribbon(sky, landing + U * .33 * plume, .69 * plume, FLAME, _fade(u * 2.7), 3, u)
+			var chest := landing + U * .33 * plume if e.studio else Steel.chest(e, i)
+			v.ribbon(sky, chest, .69 * plume, FLAME, _fade(u * 2.7), 3, u)
+			if not e.studio:
+				v.ribbon(chest, landing + U * .13, .34, GOLD, _fade(u * 4.), 3, u)
 			v.puff(landing + U * (.46 + u) * plume, (1.02 + .7 * rise) * plume, SCARLET, .83 * _fade(u * 1.58), 3, u)
 			v.puff(landing + U * (.47 + u * 2.32) * plume - e.dir * u * .78 * plume, (1.32 + .69 * rise) * plume, SMOKE, .61 * _fade(u, .43), 1, u)
 
@@ -1193,35 +1361,27 @@ func _haul_marks(v, e, a: float, size: float, u: float) -> void:
 			var end: Vector3 = v.ground(offset + e.dir * dash, .071 * size)
 			v.ribbon(start, end, .215 * size, FLAME if j == 2 else GOLD, a, 0, u)
 
-func _haul_rings(v, hand: Vector3, eye: Vector3, bow: Vector3, size: float, roll: float, a: float) -> void:
-	# 固定从钩尾数环。只在掌心吞吐不足一整节的余量，避免环数变化时整串翻面。
-	var span := eye.distance_to(hand)
-	var middle := eye.lerp(hand, .5) + bow
-	var arc_length := eye.distance_to(middle) + hand.distance_to(middle)
-	var pitch := maxf(arc_length / 22.0, size * lerpf(.27, .59, smoothstep(1.4, 7.8, span / size)))
-	var steps := maxf(.01, arc_length / pitch)
-	var last := eye
-	for j in mini(22, ceili(steps)):
-		var t := minf(1.0, (j + 1.0) / steps)
-		var point := eye.lerp(hand, t) + bow * (4.0 * t * (1.0 - t))
-		var gap := last - point
-		var link := gap.length() * 1.32
-		var ink := a * smoothstep(.035, .42, steps - j)
-		if link < .005 or ink < .008:
-			last = point
+func _haul_contacts(v, e, u: float) -> void:
+	# 副爪只在本次真实命中处起屑。被障碍物挡住的敌人只有扣击，不在墙另一边刮出拖痕。
+	for i in mini(4, e.origins.size()):
+		var from: Vector3 = e.origins[i]
+		var to: Vector3 = e.points[i]
+		var slide := from.distance_to(to)
+		var t := clampf((u - .014 * i) * 3.72, .0, 1.)
+		if t <= .0 or t >= 1.:
 			continue
-		# 首环垂直于钩眼，回绞的转角向握点递减。反光随环侧焊铜箍一起转。
-		var twist := roll * (1.0 - .64 * j / steps) + ((j + 1) % 2) * PI * .5
-		var z := gap.normalized()
-		var x := (U if absf(z.y) < .997 else Vector3.FORWARD).cross(z).normalized()
-		var frame := Basis(x, z.cross(x), z) * Basis(Vector3.BACK, twist)
-		var thick := minf(link, size * .72)
-		var center := last.lerp(point, .5)
-		v.prop("link", center, frame * Basis.from_scale(Vector3(thick, thick, link)), IRON, ink)
-		if j % 5 == 1:
-			var weld := center - frame.x * (.199 * thick)
-			v.line(weld - z * (.16 * link), weld + z * (.16 * link), .121 * thick, GOLD, .86 * ink, 1.31)
-		last = point
+		var chest: Vector3 = e.grips[i] + U * (e.heights[i] * .85)
+		var a := 1. - t
+		var side: Vector3 = e.side if i % 2 == 0 else -e.side
+		var edge: Vector3 = chest + side * (.13 + t * .42) + U * (.17 * a)
+		v.line(chest - side * .31 + U * .33, edge, .082, PEARL, a, 1.51)
+		v.burst(edge, (e.dir + side * .61).normalized(), .63, GOLD, t, 3, 0)
+		if slide < .14:
+			continue
+		var step: Vector3 = v.ground(from.lerp(to, t), .09)
+		var skid: Vector3 = v.ground(from.lerp(to, maxf(.0, t - .24)), .08)
+		v.ribbon(skid, step, .41, CLAY, .76 * a, 1, t)
+		v.puff(step, .38 + .57 * t, CLAY, a * .53, 1, t)
 
 func _haul(v, e, u: float) -> void:
 	var casting: bool = e.phase == "cast"
@@ -1229,63 +1389,74 @@ func _haul(v, e, u: float) -> void:
 		return
 	var size := .34 if e.studio else 1.0
 	var hand: Vector3 = e.hand
-	var haul := .0 if casting else smoothstep(.02, .395, u)
+	var caught: bool = e.longest_pull >= 0
+	var haul := .0 if casting else smoothstep(.015, .33 if caught else .48, u)
 	var slack := .0 if casting else smoothstep(.33, .91, u)
-	var a := _away(u) if casting else _fade(u, .64)
-	var markers := smoothstep(.26, .89, u) if casting else _fade(u / .48, .12)
+	var a := _away(u) if casting else _fade(u, .65)
+	var markers := smoothstep(.26, .89, u) if casting else _fade(u / (.14 if caught else .48), .12)
 	_haul_marks(v, e, .83 * markers, size, u)
+	var reach: Vector3 = e.end + U * (e.aim_height if e.studio else 1.21)
+	var stop: Vector3 = hand + (e.dir * 1.71 + e.side * .24) * size
+	if caught:
+		var h: float = e.heights[e.longest_pull] * .86
+		reach = e.origins[e.longest_pull] + U * h
+		stop = e.grips[e.longest_pull] + U * h
+	var length := 1.94 * size
 	var shaft: Vector3
 	var eye: Vector3
 	var bow: Vector3
 	var roll: float
-	var length := (1.55 if casting else 2.11) * size
-	var gauge := (2.12 if casting else 3.38) * size
+	var bite := .0
 	if casting:
-		# 在腕前抡起钩头，放索前把刃尖拧向目标，钩身不穿过自己的头肩。
 		var spin := 4.6 * u + 1.68
-		var wind := 1.0 - smoothstep(.67, 1.0, u)
-		shaft = (e.dir * (.96 - .43 * wind) + e.side * (sin(spin) * wind) + U * (.14 + .48 * cos(spin) * wind)).normalized()
-		eye = hand + shaft * ((.51 + .37 * u) * size) + U * (.12 * size)
-		bow = (e.side * (.11 * cos(spin)) - U * (.24 - .15 * u)) * size
+		var wind := 1.0 - smoothstep(.51, .94, u)
+		var cast_out := smoothstep(.54, 1., u)
+		shaft = (e.dir * (.96 - .43 * wind) + e.side * (sin(spin) * wind) + U * (.09 + .48 * cos(spin) * wind)).normalized()
+		var wrist := hand + shaft * ((.51 + .37 * u) * size) + U * (.12 * size)
+		var aim: float = clampf((e.target - e.origin).dot(e.dir), minf(e.len, 2.8 * size), e.len)
+		var tip: Vector3 = v.ground(e.origin + e.dir * aim, 1.21 * size) - shaft * (.66 * length)
+		eye = wrist.lerp(tip, cast_out) + U * (.44 * size * sin(PI * cast_out))
+		bow = (e.side * (.11 * cos(spin)) - U * (.24 + .14 * cast_out)) * size
 		roll = PI * .13 - 3.1 * (1.0 - u)
 	else:
+		# 范围拉拽为即刻结算。只携带兵器与旧位移轨迹，不改变敌人的模型位置或实际落点。
 		var tension := sin(PI * haul)
-		shaft = (e.dir + U * (.14 - .17 * haul - .34 * slack) - e.side * (.46 * slack)).normalized()
-		var reach: Vector3 = v.ground(e.end, e.aim_height if e.studio else 1.28)
-		length = minf(length, maxf(.84 * size, hand.distance_to(reach) * .66))
-		var far_eye := reach - shaft * (.961 * length)
-		var near_eye: Vector3 = hand + (e.dir * (.84 + .17 * sin(PI * slack)) + e.side * (.23 + .23 * slack) - U * (.31 * slack)) * size
-		eye = far_eye.lerp(near_eye, haul) + e.side * (.24 * size * tension)
+		var cast_out := smoothstep(.0, .091, u)
+		var hold := 1. if caught else .64 + .36 * cast_out
+		var target := stop if caught else reach.lerp(stop, haul)
+		var radial := hand.direction_to(target)
+		if radial.is_zero_approx() or absf(radial.y) > .96:
+			radial = e.dir
+		shaft = (radial + U * (.09 - .17 * haul - .34 * slack) - e.side * (.46 * slack)).normalized()
+		length = minf(length, maxf(1.06 * size, hand.distance_to(target) * .83))
+		var rest: Vector3 = hand + (e.dir * .72 + e.side * (.23 + .23 * slack) - U * (.31 * slack)) * size
+		var flight := target - shaft * (.66 * length)
+		eye = rest.lerp(flight, hold * (1. - slack)) + e.side * (.18 * size * tension)
 		var low: Vector3 = v.ground(eye + shaft * (.961 * length), .15 * size)
 		eye.y = maxf(eye.y, low.y - shaft.y * (.961 * length))
-		var sag := .39 - .23 * tension + .23 * slack
-		var sway := .13 * tension + .38 * slack * sin(PI * (1.77 * slack + .12))
-		bow = (e.side * sway - U * sag) * size
-		var midpoint := eye.lerp(hand, .5)
-		var ground: Vector3 = v.ground(midpoint, .16 * size)
-		bow.y = maxf(bow.y, ground.y - midpoint.y)
+		bow = (e.side * (.13 * tension + .28 * slack * sin(PI * 1.77 * slack)) - U * (.39 - .29 * tension + .23 * slack)) * size
 		roll = PI * (.13 + .7 * haul + .21 * sin(PI * slack))
+		if caught:
+			bite = smoothstep(.017, .12, u) * (1. - slack)
+			_haul_contacts(v, e, u)
 		if slack > .0:
 			var skim := 1.0 - smoothstep(.04 * size, .45 * size, eye.y + shaft.y * (.961 * length) - low.y)
 			v.puff(low, (.84 + slack * .63) * size, CLAY, a * slack * skim * .62, 1, u)
-	gauge = minf(gauge, 1.76 * length)
-	_haul_rings(v, hand, eye, bow, size, roll, a)
-	# 钩眼在模型局部 Z=-.461，单侧倒刃使包围盒中心偏向 +X 约 .049。
-	var blade := U.cross(shaft).normalized().rotated(shaft, roll)
-	var center := eye + shaft * (.461 * length) + blade * (.049 * gauge)
-	_shaft(v, "hook", center, shaft, gauge, length, BRASS, a, roll)
+	var gauge := minf(3.25 * size, 1.76 * length)
+	var center := eye - Gaff.eye_at(Vector3.ZERO, shaft, length, gauge, roll)
+	Gaff.chain(v, hand, eye, bow, size, roll, IRON, a)
+	Gaff.head(v, center, shaft, length, gauge, BRASS, a, roll, bite, true)
+	var blade := Gaff.flank(shaft, roll)
 	var tip := eye + shaft * (.961 * length)
-	var spur := eye + shaft * (.635 * length) + blade * (.132 * gauge)
-	v.glow(tip, .45 * size, PEARL, a, 1.32)
-	v.line(spur, eye + shaft * (.79 * length), .088 * size, GOLD, a, 1.47)
+	v.glow(tip, .29 * size, PEARL, a * .81, 1.18)
 	var speed := u if casting else sin(PI * haul)
 	if speed > .01:
 		for k: int in [-1, 1]:
 			var side := blade * float(k)
 			var root := eye + shaft * (.31 * length) + side * (.13 * size)
 			var crest := eye + shaft * (.66 * length) + side * (.53 * size)
-			v.ribbon(root, crest, .29 * size, SCARLET, a * speed * .84, 0, u)
-			v.ribbon(crest, tip + side * (.23 * size), .17 * size, GOLD, a * speed, 0, u)
+			v.ribbon(root, crest, .21 * size, SCARLET, a * speed * .68, 0, u)
+			v.ribbon(crest, tip + side * (.23 * size), .12 * size, GOLD, a * speed, 0, u)
 
 
 # 杨林 · 袖内十字镖和锦豹枪
@@ -1301,25 +1472,41 @@ func _dart_star(v, e, p: Vector3, angle: float, radius: float, a: float) -> void
 
 func _cross_dart(v, e, u: float) -> void:
 	if e.phase == "cast":
-		_dart_star(v, e, e.hand + e.dir * .11, u * 4.8, .16 + .19 * u, _away(u))
+		var wrist: Vector3 = e.hand + e.dir * .11
+		_dart_star(v, e, wrist, u * 4.8, .16 + .19 * u, _away(u))
+		v.line(e.hand, wrist + U * .31 * u, .047, PEARL, _away(u))
 	elif e.phase == "release":
-		var throat: Vector3 = e.target + U * 1.39
-		var arrive := _away(u * 5.8)
-		var kick := clampf((u - .17) / .83, .0, 1.0)
-		var p: Vector3 = e.hand.lerp(throat, arrive) + e.side * (.72 * kick) + U * (1.84 * kick - 3.1 * kick * kick)
-		var last: Vector3 = e.hand
-		for j in range(1, 6):
-			var f := j * .2
-			var mark: Vector3 = e.hand.lerp(p, f) + U * (.51 * arrive * sin(PI * f))
-			v.ribbon(last, mark, .21 + .11 * f, ICE, .74 * _fade(u * 2.31), 0, u)
-			last = mark
-		_dart_star(v, e, p, 4.8 + u * 15.0, .85, _fade(u, .59))
-		if arrive > .84:
-			for k: int in [-1, 1]:
-				var slash: Vector3 = e.side * float(k) + U * .65
-				v.line(throat - slash * .7, throat + slash * .85, .054, SILVER, _fade(kick * 2.82), 1.19)
-			v.puff(throat, 1.12, ICE, .74 * _fade(kick * 2.4), 0, kick)
-			v.item("scale", throat + e.dir * kick * 1.32 - e.side * kick * .64 + U * (1.37 * kick - 2.49 * kick * kick), e.dir, .34, IRON, _fade(kick), kick * 8.0)
+		# 十字镖在飞行弧上旋转，尾迹只占已经经过的最后一段。落空时扎地，不弹甲。
+		var strike: bool = e.studio or not e.points.is_empty()
+		var target: Vector3 = e.target + U * (1.29 if strike else .1)
+		var arrive := _away(u * 6.1)
+		var kick := clampf((u - .164) / .836, .0, 1.0)
+		var start: Vector3 = e.hand + e.dir * .11
+		var p := start.lerp(target, arrive) + U * (1.81 * arrive * (1. - arrive))
+		var radius := .35 + .29 * arrive
+		if strike and kick > .0:
+			# 受力后沿切线偏转，落地再弹一下，盘面随余速停转。
+			var bounce := minf(1., kick / .79)
+			var skip := maxf(.0, (kick - .79) / .21)
+			p = target + (e.side * .91 + e.dir * .78) * (kick * (1.33 - .33 * kick))
+			var soil: Vector3 = v.ground(p, .17)
+			p.y = lerpf(target.y, soil.y, bounce * bounce) + .31 * (4. * bounce * (1. - bounce) + .46 * skip * (1. - skip))
+		var tail := maxf(.0, arrive - .33)
+		var last := start.lerp(target, tail) + U * (1.81 * tail * (1. - tail))
+		if kick < .25:
+			for j in range(1, 4):
+				var f := lerpf(tail, arrive, j / 3.)
+				var mark := start.lerp(target, f) + U * (1.81 * f * (1. - f))
+				v.ribbon(last, mark, .17 + .041 * j, ICE, .74 * _fade(kick * 4.), 0, u)
+				last = mark
+		_dart_star(v, e, p, 4.8 + arrive * 5.7 + kick * (10.8 - 5.28 * kick), radius, _fade(u, .61))
+		if arrive > .94:
+			if strike:
+				for k: int in [-1, 1]:
+					Steel.cut(v, target, e.side * float(k) + U * .65, 1.46, .19, SILVER, kick * 2.81)
+				v.puff(target, .87, ICE, .63 * _fade(kick * 2.4), 0, kick)
+			else:
+				v.puff(target + U * .19, .71 + .47 * kick, CLAY, .65 * _fade(kick * 1.76), 1, kick)
 
 func _leopard(v, e, u: float) -> void:
 	if e.phase != "passive":
@@ -1337,11 +1524,11 @@ func _leopard(v, e, u: float) -> void:
 	else:
 		v.item("spear", muzzle - e.dir * 1.09, e.dir, 2.34, IRON, a * .82)
 	if e.trigger == "bash":
-		var buckle: Vector3 = e.target + U * (1.36 - 1.17 * u * u) + e.side * (.49 * u) * width
+		var buckle: Vector3 = e.target + U * lerpf(e.aim_height + .18, .19, u * u) + e.side * (.49 * u) * width
 		v.item("scale", buckle, e.side, .43 * width, IRON, _fade(u, .69), u * 7.41)
-		v.ribbon(muzzle if e.studio else e.target + U * 1.59, buckle, .16 * width, ICE, .81 * _fade(u), 0, u)
+		v.ribbon(muzzle if e.studio else e.target + U * (e.aim_height + .41), buckle, .16 * width, ICE, .81 * _fade(u), 0, u)
 	elif e.trigger == "crit":
-		muzzle = e.target + U * 1.08 + e.dir * .26 * width
+		muzzle = e.target + U * e.aim_height + e.dir * .26 * width
 	for j in 3:
 		var t := clampf(1.35 * u - .14 * j, 0.0, 1.0)
 		var claw: Vector3 = muzzle + e.side * (.36 * j - .34) * width + U * (.44 - .72 * t - .15 * j) * sqrt(width)
@@ -1371,18 +1558,19 @@ func _stealth(v, e, u: float) -> void:
 			old = afterimage + U * (1.47 - .93 * u)
 			point = e.pos + STAGE_WING * (.82 + .41 * lunge) + U * (1.31 - .57 * lunge)
 			axis = (point - e.hand).normalized()
-		for j in 4:
-			var hem: Vector3 = afterimage + e.side * (.59 * j - .79) * width - e.dir * (.94 + .94 * u + .31 * sin(j * 2.3)) * width + U * .19
-			var waist: Vector3 = old.lerp(hem, .45) + e.dir * .51 * width + e.side * (.12 * j - .19) * width
-			v.ribbon(old, waist, (.89 - .26 * u) * width, INK, a * .91, 4, u)
-			v.ribbon(waist, hem, (1.16 - .35 * u) * width, INK, a * .81, 4, u)
-		v.puff(old - U * .32 * width, 1.84 * width, INK, a * .63, 1, u)
-		var last := old
-		for j in range(1, 6):
-			var f := j * .2
-			var next: Vector3 = old.lerp(point, f) + e.side * sin(TAU * f) * .76 * width + U * (.71 * sin(PI * f)) * width
-			v.ribbon(last, next, (.78 + .25 * f) * width, INK, .77 * _fade(u * 2.0), 4, u)
-			last = next
+		if e.studio or e.origin.distance_squared_to(e.target) > .04:
+			for j in 4:
+				var hem: Vector3 = afterimage + e.side * (.59 * j - .79) * width - e.dir * (.94 + .94 * u + .31 * sin(j * 2.3)) * width + U * .19
+				var waist: Vector3 = old.lerp(hem, .45) + e.dir * .51 * width + e.side * (.12 * j - .19) * width
+				v.ribbon(old, waist, (.89 - .26 * u) * width, INK, a * .91, 4, u)
+				v.ribbon(waist, hem, (1.16 - .35 * u) * width, INK, a * .81, 4, u)
+			v.puff(old - U * .32 * width, 1.84 * width, INK, a * .63, 1, u)
+			var last := old
+			for j in range(1, 6):
+				var f := j * .2
+				var next: Vector3 = old.lerp(point, f) + e.side * sin(TAU * f) * .76 * width + U * (.71 * sin(PI * f)) * width
+				v.ribbon(last, next, (.78 + .25 * f) * width, INK, .77 * _fade(u * 2.0), 4, u)
+				last = next
 		if e.studio:
 			var length := point.distance_to(e.hand) + .27
 			_shaft(v, "spear", point - axis * length * .5, axis, 1.23, length, SILVER, _fade(u * 1.62), u)
@@ -1393,7 +1581,7 @@ func _stealth(v, e, u: float) -> void:
 		for j in 7:
 			var theta := j * 2.4 + 2.87 * u
 			var ray := _radial(e, theta)
-			var leaf: Vector3 = e.target + ray * e.r * (.12 + .71 * _away(u * 1.38)) + U * (.23 + (1.81 + .58 * cos(j * 2.39)) * (1.0 - u * u))
+			var leaf: Vector3 = v.ground(e.target + ray * e.r * (.12 + .71 * _away(u * 1.38)), .23 + (1.81 + .58 * cos(j * 2.39)) * (1.0 - u * u))
 			if e.studio:
 				leaf = e.pos + ray * (.27 + .79 * _away(u * 1.38)) + U * (.13 + (.92 + .29 * cos(j * 2.39)) * (1.0 - u * u))
 			v.item("leaf", leaf, ray.cross(U) - U * u, .88 * width, SPRING if j % 2 == 0 else IRON, _fade(u, .73), theta + 4.0 * u)
@@ -1595,7 +1783,7 @@ func _blood_plumes(v, e, u: float) -> void:
 			v.glow(point, .138, SCARLET, a)
 		return
 	if e.trigger == "lifesteal":
-		var point: Vector3 = (e.target + U * 1.31).lerp(e.hand, _away(u)) + U * .24 * a
+		var point: Vector3 = (e.target + U * e.aim_height).lerp(e.hand, _away(u)) + U * .24 * a
 		v.glow(point, .32, RUBY, _fade(u))
 		v.ribbon(point, e.hand, .093, WINE, a, 6, u)
 	for k: int in [-1, 1]:
@@ -1663,6 +1851,10 @@ func _duel(v, e, u: float) -> void:
 		if ready:
 			continue
 		var rail: Vector3 = v.ground(e.pos + side * e.width * .35, .16)
+		if e.landed and distance > .24 and not e.studio:
+			# 刹停后马蹄向两侧搓开；遇障停在实际位置，不延伸到原计划终点。
+			var skid: float = (e.age - brake - .024 * (k + 1)) / .24
+			Steel.skid(v, rail - U * .16, side * .46 - e.dir * .89, CLAY, skid)
 		v.puff(rail - e.dir * .32, .83 + .49 * brace, CLAY, a * (.22 + .44 * brace), 1, u)
 		if distance > .08:
 			v.ribbon(rail - e.dir * minf(distance, 2.26 + .29 * k), rail, .51, CLAY, a * .65, 1, u)
@@ -1764,7 +1956,9 @@ func _lamellar(v, e, u: float) -> void:
 			v.line(first, skid, .022, SILVER, _fade(u * 1.76))
 			v.glow(skid, .098, PEARL, _fade(u * 1.43))
 		return
-	var shoulder: Vector3 = e.pos + U * maxf(2.17, e.hand.y - e.pos.y + .49) + e.dir * .71
+	# 双手平均高度估计肩线，避免步战时悬空，也不让一只高举的手把护甲提过头顶。
+	var collar := clampf((e.hand.y + e.left.y) * .5 - e.pos.y + .41, 1.28, 2.32)
+	var shoulder: Vector3 = e.pos + U * collar + e.dir * .52
 	for j in 3:
 		var p: Vector3 = shoulder + e.side * (.49 * j - .55 + .51 * pass_by) - U * (.16 * j) - e.dir * (.14 * j)
 		var normal := _radial(e, -.18 + .42 * j + .68 * pass_by)
@@ -1928,11 +2122,17 @@ func _oil(v, e, u: float) -> void:
 			var a := _fade(t, .6)
 			var shard: Vector3 = impact.lerp(spill, .54) + U * (4.0 * t * (1.0 - t)) * (.78 + j * .14) * width
 			if t > .0 and t < 1.0:
-				v.item("chunk", shard, dir + U * sin(j + t * 8.6), .48 * width, BRASS, a, 5.84 * t + j)
 				var stain := impact.lerp(spill, .54) + dir.cross(U) * (.39 * sin(j * 3.71)) * width
+				if not e.studio:
+					# 陶片抛出，油迹伏在坡面；火头经过中点才沿下半段烧过去。
+					stain = v.ground(stain, .099)
+					shard = stain + U * (.09 + 4. * t * (1. - t) * (.73 + j * .14))
+				v.item("chunk", shard, dir + U * sin(j + t * 8.6), .39 * width, BRASS, a, 5.84 * t + j)
 				v.ribbon(impact, stain, .47 * width, INK, .78 * a, 4, t)
 				v.ribbon(stain, spill, .68 * width, SMOKE, .84 * a, 4, t)
-				v.ribbon(impact, impact.lerp(spill, ignite), .39 * width, GOLD, .74 * a, 3, t)
+				v.ribbon(impact, impact.lerp(stain, minf(1., ignite * 2.)), .33 * width, GOLD, .74 * a, 3, t)
+				if ignite > .5:
+					v.ribbon(stain, stain.lerp(spill, ignite * 2. - 1.), .39 * width, FLAME, .71 * a, 3, t)
 				v.puff(spill + U * .28 * width, (.71 + .63 * ignite) * width, SCARLET, ignite * a * .83, 3, t)
 
 func _oil_swing(v, e, u: float) -> void:
@@ -1993,7 +2193,7 @@ func _pulse(v, e, u: float) -> void:
 					var ray := _radial(e, theta + f * 1.71)
 					var crest := sin(PI * f)
 					var height := .19 + (1.0 - t) * (1.69 - 1.36 * expand + .63 * crest)
-					var p: Vector3 = e.origin + ray * e.r * (.09 + (.78 + .11 * crest) * expand) + U * height
+					var p: Vector3 = v.ground(e.origin + ray * e.r * (.09 + (.78 + .11 * crest) * expand), height)
 					if e.studio:
 						height = .17 + (1.0 - t) * (.93 - .77 * expand + .27 * crest * expand)
 						p = e.origin + ray * (.11 + (.89 + .098 * crest) * expand) + U * height
@@ -2028,7 +2228,8 @@ func _luck(v, e, u: float) -> void:
 		v.glow(spark, .14, PEARL, lit, 1.3)
 		return
 	if e.trigger == "crit":
-		var snap: Vector3 = e.target + U * .97
+		var snap: Vector3 = e.target + U * e.aim_height
+		Steel.cinder(v, snap, e.dir * .66, SCARLET, u * 1.96)
 		v.puff(snap, .78, GOLD, _fade(u * 2.62), 3, u)
 		v.line(snap - e.side * .57, snap + e.side * .57, .069, PEARL, _fade(u * 3.15))
 	for j in 2:
@@ -2052,7 +2253,7 @@ func _snare(v, e, u: float) -> void:
 			var motion: Vector3 = e.side * cos(TAU * u + .29) + U * sin(TAU * u + .29)
 			var dart: Vector3 = e.hand + motion * (.41 + .43 * u) * float(k)
 			v.item("dart", dart, motion.cross(e.dir) * float(k), .64, SPRING, _away(u), u * 2.5)
-			v.ribbon(e.hand, dart, .09, BRASS, _away(u), 6, u)
+			v.cord(e.hand, dart, .074, BRASS, _away(u), u)
 			v.glow(dart, .24, PEARL, u)
 	elif e.phase == "release":
 		var grip := _away(u * 2.07)
@@ -2073,46 +2274,58 @@ func _snare(v, e, u: float) -> void:
 				var phi := .5 * PI + TAU * f + grip * PI * 1.5 * f
 				var off := _radial(e, phi) * float(k)
 				var p: Vector3 = center + off * radius * (1.0 - .19 * f) + U * ((f - .5) * k * 1.11 * (1.0 - fall))
-				v.ribbon(last, p, .22 - f * .06, BRASS if k == 1 else SPRING, .94 * a, 6, u)
+				if fall > .0 and not e.studio:
+					var floor_at: Vector3 = v.ground(p, .074 + .08 * f)
+					p.y = lerpf(p.y, floor_at.y, fall)
+				v.cord(last, p, .137 - f * .037, BRASS if k == 1 else SPRING, .94 * a, f)
 				if j % 7 == 0:
 					v.item("link", p, off.cross(U), .55, BRASS, a, phi)
 				last = p
 
 func _pierce(v, e, u: float) -> void:
-	if e.phase == "cast":
-		var bow: Vector3 = e.left + e.dir * .44
-		var nock: Vector3 = bow - e.dir * (.32 + .83 * u)
-		for k: int in [-1, 1]:
-			var bend: Vector3 = bow + U * (.46 * k) - e.dir * (.07 + .13 * u)
-			var ear: Vector3 = bow + U * (.96 * k) - e.dir * (.25 + .24 * u)
-			v.line(bow, bend, .092, BRASS, _away(u))
-			v.line(bend, ear, .068, GOLD, _away(u))
-			v.line(ear, nock, .026, SILVER, _away(u))
-		v.item("arrow", nock + e.dir * .87, e.dir, 1.79, GOLD, _away(u))
-		v.glow(nock + e.dir * 1.67, .36, PEARL, u)
-	elif e.phase == "release":
-		var start: Vector3 = e.origin + U * 1.3
-		var fly := _away(u * 5.28)
-		var a := _fade(u, .41)
-		var tip: Vector3 = start.lerp(e.end + U * 1.19, fly)
-		var twang := .3 * sin(u * 48.0) * (1.0 - u) * (1.0 - u)
-		for k: int in [-1, 1]:
-			var ear: Vector3 = e.left + U * (.93 * k) + e.dir * .19
-			v.line(ear, e.left + e.dir * (.32 + twang), .034, SILVER, _fade(u * 2.61))
-			v.line(ear, e.left + e.dir * .49, .072, BRASS, _fade(u * 2.61))
-		_shaft(v, "arrow", tip - e.dir * 1.14, e.dir, 4.61, 2.34, GOLD, _fade(u * 1.75), u * 9.0)
-		v.ribbon(start, tip, .65, SILVER, .52 * a, 4, u)
-		v.ribbon(tip - e.dir * 3.63, tip, .39, PEARL, _fade(u * 2.19), 0, u)
-		v.glow(tip, .52, PEARL, _fade(u * 2.08))
-		for j in 5:
-			var angle := TAU * j / 5.0 + u * 1.29
-			var radial: Vector3 = U * cos(angle) + e.side * sin(angle)
-			var cone: Vector3 = tip - e.dir * (2.54 + 2.0 * u) + radial * (.57 + .78 * u)
-			v.ribbon(cone, tip, .38, SILVER, .72 * a, 4, u)
-			var vane: Vector3 = start.lerp(tip, .24 + .12 * j) + radial * (.36 + u * .45) + U * (u - 1.42 * u * u)
-			v.item("feather", vane, -e.dir + radial * sin(u * 5.81 + j), .83, SILVER, a, angle + u * 3.43)
-			var wind: Vector3 = start.lerp(tip, .09 + .15 * j)
-			v.ribbon(wind + radial * .42 * u, wind + e.dir * (1.77 + .31 * cos(j)) + radial * .13, .24, SILVER, .74 * a, 0, u)
+	if e.phase != "cast" and e.phase != "release":
+		return
+	var ready: bool = e.phase == "cast"
+	var bow: Vector3 = e.left + e.dir * .19
+	var pull := _away(u) if ready else exp(-20. * u) * cos(49. * u)
+	var nock := Steel.draw_bow(v, bow, e.dir, (U + e.side * .13).normalized(), pull, 1., BRASS, _away(u) if ready else _fade(u * 2.95))
+	if ready:
+		_shaft(v, "arrow", nock + e.dir * .86, e.dir, 2.74, 1.72, GOLD, _away(u))
+		v.glow(nock + e.dir * 1.69, .28, PEARL, u)
+		return
+	# 放箭第一帧与拉满的箭同长同向。过阵后箭镞下压钉地，尾羽绕入土点减幅颤动。
+	var fly := _away(u * 5.51)
+	var bury := clampf((u - .124) / .245, .0, 1.)
+	var seat := smoothstep(.0, 1., bury)
+	var a := _fade(u, .61)
+	var start: Vector3 = bow + e.dir * .86
+	var tip := start.lerp(e.end + U * 1.13, fly)
+	tip.y += .47 * fly * (1. - fly) - 1.19 * seat
+	var after := maxf(.0, u - .34)
+	var wobble := .13 * exp(-6.91 * after) * sin(59. * after)
+	var axis: Vector3 = (e.dir - U * (.67 * seat + wobble) + e.side * .39 * wobble).normalized()
+	var span := 1.72 + .49 * fly
+	_shaft(v, "arrow", tip - axis * span * .5, axis, 2.74 + .94 * fly, span, GOLD, a, 5.6 * fly)
+	if seat > .57:
+		var stamp := maxf(.0, (u - .258) / .742)
+		v.puff(e.end + U * (.13 + .41 * stamp), .66 + .56 * stamp, CLAY, .67 * _fade(stamp), 1, stamp)
+		v.burst(e.end + U * .09, e.dir, .92, CLAY, stamp * 1.42, 3, 1)
+	if u > .67:
+		return
+	var trail := _fade(u / .67, .19)
+	var origin: Vector3 = e.origin + U * 1.29
+	var air := start.lerp(e.end + U * 1.13, fly)
+	var reach := minf(3.68, air.distance_to(start))
+	v.ribbon(origin.lerp(air, seat * .57), air, .49, SILVER, .51 * trail, 4, u)
+	v.ribbon(air - e.dir * reach, air, .32, PEARL, trail, 0, u)
+	v.glow(air, .43, PEARL, .78 * trail)
+	for j in 5:
+		var angle := TAU * j / 5. + u * 1.29
+		var radial: Vector3 = U * cos(angle) + e.side * sin(angle)
+		var cone: Vector3 = air - e.dir * reach * .87 + radial * (.52 + .74 * u) * fly
+		v.ribbon(cone, air, .31, SILVER, .71 * trail, 4, u)
+		var vane: Vector3 = origin.lerp(air, .21 + .137 * j) + radial * (.34 + u * .47) + U * (u - 1.42 * u * u)
+		v.item("feather", vane, -e.dir + radial * sin(u * 5.81 + j), .62, SILVER, trail * fly, angle + u * 3.43)
 
 func _wind_step(v, e, u: float) -> void:
 	if e.phase == "cast":
@@ -2122,17 +2335,23 @@ func _wind_step(v, e, u: float) -> void:
 			v.ribbon(ankle - e.dir * 1.13, ankle + U * .27, .34, SPRING, u, 4, u)
 	elif e.phase == "release":
 		var a := _fade(u, .44)
+		var run: Vector3 = (e.pos - e.origin).slide(U)
+		var ahead: Vector3 = e.dir if e.studio or run.length_squared() < .04 else run.normalized()
+		var across := ahead.cross(U)
 		for k: int in [-1, 1]:
-			var origin: Vector3 = e.pos + e.side * .31 * k + U * .21
+			var origin: Vector3 = e.pos + across * .31 * k + U * .21
+			if not e.studio:
+				var step: Vector3 = e.origin + across * .26 * k
+				Steel.skid(v, step, -ahead * 1.23, CLAY, u * 1.89)
 			var prev := origin
 			for j in range(1, 9):
 				var f := float(j) / 8.0
 				var twist := (f * 5.62 + u * 7.43) * k
-				var swirl: Vector3 = e.side * cos(twist) + U * sin(twist)
-				var p: Vector3 = origin - e.dir * f * (1.46 + 2.04 * _away(u)) + swirl * (.34 + .36 * f) + U * (.28 + f * .76)
+				var swirl := across * cos(twist) + U * sin(twist)
+				var p := origin - ahead * f * (1.46 + 2.04 * _away(u)) + swirl * (.34 + .36 * f) + U * (.28 + f * .76)
 				v.ribbon(prev, p, .49 + .14 * f, SILVER if j == 1 else SPRING, a * (.97 - .34 * f), 4, u)
 				if j == 3 or j == 7:
-					v.item("reed", p, -e.dir + swirl * .55, 1.17, SPRING, a, twist)
+					v.item("reed", p, -ahead + swirl * .55, 1.17, SPRING, a, twist)
 					v.glow(p, .34, SPRING, a * .79)
 				prev = p
 			v.puff(origin, 1.19, SILVER, .56 * a, 4, u)
@@ -2183,6 +2402,11 @@ func _eight_arms(v, e, u: float) -> void:
 			v.item("scale", elbow, ray, .69 * width, BRASS, opacity, angle)
 			_shaft(v, "dart", fist + axis * .31 * width, axis, 1.74 * width, 1.18 * width, SILVER, opacity, k * angle)
 			v.glow(fist + axis * .86 * width, .43 * width, GOLD, opacity, 1.14)
+			# 镖柄抵达掌心的那一拍，各自亮一下铜箍。八道虚臂收束后不再向外射出。
+			if t > .61 and t < 1. and not e.studio:
+				var click := sin(PI * (t - .61) / .39)
+				v.item("link", fist, axis, .29, BRASS, click, k * angle)
+				v.line(fist - axis * .17, fist + axis * .24, .056, PEARL, click, 1.31)
 		v.puff(e.hand, .69 * width, GOLD, .7 * sin(PI * u), 0, u)
 		v.puff(e.left, .69 * width, GOLD, .7 * sin(PI * u), 0, u)
 
@@ -2363,6 +2587,9 @@ func _heart_fire(v, e, u: float) -> void:
 		v.glow(tip, .385, GOLD if j != 1 else PEARL, strength, 1.56)
 		v.puff(tip, .431, SCARLET, strength * .76, 3, t)
 	var kindle := smoothstep(.44, .66, u) * _fade(u, .8)
+	if e.trigger == "stance":
+		var flick: Vector3 = e.dir * .61 - e.side * .23
+		Steel.cinder(v, edge, flick, FLAME, (u - .43) / .57)
 	v.ribbon(e.hand + e.dir * .24, edge, .26, GOLD, .87 * kindle, 3, u)
 	v.glow(edge, .41, PEARL, kindle, 1.42)
 
@@ -2437,9 +2664,15 @@ func _thunderbolt(v, e, u: float) -> void:
 		v.puff(p + U * .62 * u, 1.5 + .68 * u, SCARLET, .91 * a, 3, u)
 		for j in 6:
 			var ray := _radial(e, j * TAU / 6.0)
-			var shell: Vector3 = p + ray * (_away(u) * (1.14 + .34 * cos(j))) + U * ((1.28 + .42 * cos(2.63 * j)) * u - 2.19 * u * u)
-			v.item("scale", shell, ray, .46, BRASS, _fade(u, .72), 8.42 * u + j)
-			v.ribbon(shell - ray * .61 + U * .17, shell, .15, FLAME, a, 3, u)
+			var f := clampf(u / (.68 + .029 * j), .0, 1.)
+			var hop := maxf(.0, (u - .68 - .029 * j) / (.32 - .029 * j))
+			var shell: Vector3 = p + ray * (u * (1.58 - .58 * u) * (1.18 + .37 * cos(j)))
+			var soil: Vector3 = v.ground(shell, .08)
+			shell.y = lerpf(p.y, soil.y, f * f) + (1.76 + .68 * cos(2.63 * j)) * f * (1. - f) + .61 * hop * (1. - hop)
+			v.item("scale", shell, ray + U * sin(f * 6.37 + j), .46, BRASS, _fade(u, .81), 7.2 * f + hop + j)
+			v.ribbon(shell - ray * .61 + U * .17, shell, .15, FLAME, _fade(f), 3, u)
+			if j % 2 == 0 and hop > .0:
+				v.glow(soil, .21, FLAME, _fade(hop), 1.15)
 
 
 func _portrait_thunderbolt(v, e, u: float) -> void:
@@ -2519,7 +2752,7 @@ func _recurve(v, e, u: float) -> void:
 		var brace := clampf(e.age / wind, 0.0, 1.0)
 		var distance: float = clampf((e.pos - e.origin).dot(e.dir), 0.0, e.len)
 		var sweep := clampf(distance / maxf(e.len, .1), .0, 1.0)
-		var brake: float = wind + (e.len + e.lost_trail) / 35.0
+		var brake: float = wind + (e.len + e.lost_trail) / 35. if e.studio or e.span <= .0 else e.span
 		var curl := smoothstep(brake - .05, brake + .34, e.age)
 		var a := _fade(u, .75)
 		var angle := 2.39 - 2.12 * sweep + .89 * curl
@@ -2564,7 +2797,7 @@ func _recurve(v, e, u: float) -> void:
 			v.ribbon(last, ribbon, .014 + (.92 - .37 * f) * taper, ochre, opacity, 4, u)
 			v.ribbon(last_edge, edge, .009 + (.29 - .09 * f) * taper, PEARL, opacity * .66, 0, u)
 			if j % 3 == 1:
-				v.puff(back + crosswind * .57 + U * .24, .84 + .59 * f, CLAY, .62 * opacity, 1, u)
+				v.puff(v.ground(back + crosswind * .57, .24), .84 + .59 * f, CLAY, .62 * opacity, 1, u)
 				v.item("leaf", ribbon, shaft.cross(U), .46 - .18 * f, BRASS, opacity, twist * 1.37)
 			last = ribbon
 			last_edge = edge
@@ -2610,6 +2843,13 @@ func _falcon(v, e, u: float) -> void:
 				v.glow(feather + aim * .58 * width, .39 * width, PEARL, sin(PI * t))
 				last = feather
 		v.line(e.hand, e.hand + shaft * 1.49 * blade, .067 * width, GOLD, sin(PI * u))
+		if not e.studio:
+			# 隼羽合拢后，沿刀背前后两次走光，提示的是连击提速。
+			for j in 2:
+				var pass_t := (u - .29 - .17 * j) / .49
+				if pass_t > .0 and pass_t < 1.:
+					var edge: Vector3 = e.hand + shaft * (.29 + 1.19 * _away(pass_t))
+					v.line(edge - shaft * .39, edge, .093, PEARL, sin(PI * pass_t), 1.27)
 
 func _stirrup(v, e, u: float) -> void:
 	if e.phase != "passive":
@@ -2627,11 +2867,11 @@ func _stirrup(v, e, u: float) -> void:
 	v.ribbon(knot - axis * .97 - U * (.24 * sin(15.29 * u)), knot, .34, RUBY, a, 6, u)
 	v.glow(knot, .46, PEARL, a, 1.19)
 	if e.trigger == "cavalry":
-		var low: Vector3 = e.target + U * .57
+		var low: Vector3 = e.target + U * e.aim_height * .47
 		v.ribbon(low - e.side * .79, low + e.side * .73, .2, GOLD, _fade(u * 1.71), 0, u)
 		v.puff(e.target + U * .11, .78, CLAY, .59 * a, 1, u)
 	elif e.trigger == "crit":
-		var high: Vector3 = e.target + U * 1.23
+		var high: Vector3 = e.target + U * e.aim_height
 		v.line(high + U * .37 - e.side * .53, high - U * .37 + e.side * .53, .083, PEARL, _fade(u * 2.6))
 
 func _saber_dance(v, e, u: float) -> void:
@@ -2671,6 +2911,11 @@ func _saber_dance(v, e, u: float) -> void:
 			if e.studio:
 				axis.y = minf(axis.y, (height - .071) / length)
 				axis = axis.normalized()
+			else:
+				# 刀尖贴坡时也留出刀柄厚度。反向上坡时抬刀尾，不让刀身插入土里。
+				var heel: Vector3 = v.ground(point - axis * length, .12)
+				axis.y = minf(axis.y, (point.y - heel.y) / length)
+				axis = axis.normalized()
 			_shaft(v, "dao", point - axis * length * .48, axis, length * 1.61, length, GOLD if outer else IRON, a, spin * (.12 + pitch * .74))
 			v.line(point - axis * length * .54, point, .071 * width, PEARL, .86 * a)
 			v.glow(point, .53 * width, GOLD if outer else SILVER, .83 * a)
@@ -2682,6 +2927,8 @@ func _saber_dance(v, e, u: float) -> void:
 				if e.studio:
 					lift = (.49 if outer else .78) + .21 * past.dot(STAGE_BACK)
 				var blade: Vector3 = e.pos + past * radius * (1.0 - .09 * f) + U * (.22 + lift * absf(sin(PI * (t - f * .31))))
+				if not e.studio:
+					blade.y += (point.y - height - e.pos.y) * (1. - f)
 				v.ribbon(prev, blade, (.93 - .51 * f) * width, FLAME if outer else SILVER, a * (.98 - .52 * f), 0, t)
 				prev = blade
 			if skimming:

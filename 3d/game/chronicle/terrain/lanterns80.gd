@@ -44,7 +44,7 @@ var _last_projection:=Projection()
 var _last_planes:Array[Plane]=[]
 var _last_budget:=0
 var _last_frame:=-1
-var _mobile:=OS.has_feature("mobile")
+var _mobile:=DesktopHost.mobile
 
 # 模型里的 +Z 是门前。光心略低于灯罩，稍离开流苏，避开遮住整个锥体的灯底。
 # 靠墙灯往街面偏，朝墙一侧只沿柱脚照下。架高、受光半径、能量随模型缩放。

@@ -12,8 +12,10 @@ signal quit_game
 const SkillInfo = preload("res://chronicle/defense/skill_info.gd")
 const NoticeInk = preload("res://chronicle/defense/notification_ink.gd")
 const DesktopInk = preload("res://chronicle/interface/desktop_skin.gd")
+const Tally = preload("res://chronicle/interface/tally90.gd")
 const DesktopReport = preload("res://chronicle/interface/desktop_report.gd")
 const Touch = preload("res://scripts/touch_shell.gd")
+const TouchOrder = preload("res://chronicle/interface/order90.gd")
 const TouchHUD = preload("res://chronicle/core/touch_hud_layout.gd")
 const TouchCard = preload("res://chronicle/core/touch_hud_card.gd")
 const TouchWords = preload("res://chronicle/core/touch_hud_words.gd")
@@ -57,6 +59,7 @@ var _order_hint_pending := false
 var _selection_scroll: ScrollContainer
 var _desktop_hero_dense := false
 var _port_holder: Control
+var _status_panel := preload("res://chronicle/interface/status_panel84.gd").new()
 var _port_tex: TextureRect
 var _port_fallback: ColorRect
 var _port_char: Label
@@ -118,8 +121,10 @@ var _legacy_show_control_help := false
 const INFO_LOG_CAP := 50
 
 # 悬浮技能说明（鼠标移到命令卡/技能图标上即时浮现一张说明卡）
-var _tip_panel: PanelContainer
-var _tip_icon: TextureRect
+const StatusNote90=preload("res://chronicle/interface/status_note90.gd")
+var _tip_panel: StatusNote90
+var _tip_icon: TipPicture
+var _tip_compact_key := ""
 var _tip_title: Label
 var _tip_body: Label
 var _frame_pacing: RefCounted
@@ -173,14 +178,14 @@ var _touch_safe := Vector4.ZERO
 var _touch_safe_frame := -1
 var _touch_rail_age := 0.0
 var _touch_actions: HBoxContainer
-var _act_amove: Button
-var _act_stop: Button
-var _act_stance: Button
-var _act_delete: Button
-var _act_cancel: Button
-var _act_eject: Button
-var _act_auto: Button       # 托管：当前英雄自动放招/加点/进攻（开→显示「取消托管」）
-var _act_allauto: Button    # 托管军：全军托管/取消（label 随全员状态变）
+var _act_amove: TouchOrder
+var _act_stop: TouchOrder
+var _act_stance: TouchOrder
+var _act_delete: TouchOrder
+var _act_cancel: TouchOrder
+var _act_eject: TouchOrder
+var _act_auto: TouchOrder       # 托管：当前英雄自动放招/加点/进攻（开→显示「取消托管」）
+var _act_allauto: TouchOrder    # 托管军：全军托管/取消（label 随全员状态变）
 var _touch_groups: HBoxContainer
 var _group_chips: Array = []
 var _hero_bar: GridContainer
@@ -206,7 +211,7 @@ var _res_pop_full_cached := -1
 
 func _ready() -> void:
 	layer = 10
-	if DisplayServer.get_name() == "Windows" and Settings.get("auto_frame_pacing") is bool:
+	if DesktopHost.supports_frame_pacing() and Settings.get("auto_frame_pacing") is bool:
 		_frame_pacing = preload("res://chronicle/core/battle_frame_pacing.gd").new()
 		get_window().size_changed.connect(_recheck_pacing, CONNECT_DEFERRED)
 		get_window().dpi_changed.connect(_recheck_pacing, CONNECT_DEFERRED)
@@ -234,7 +239,7 @@ func _ready() -> void:
 	top_label.clip_text = true
 	top_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_style_label(top_label, 18)
-	var top_sb := UITheme.glass(Color("0c2528d9"),18,5)
+	var top_sb := Tally.band()
 	top_sb.content_margin_left = 21
 	top_sb.content_margin_right = 21
 	top_label.add_theme_constant_override("outline_size",0)
@@ -246,7 +251,7 @@ func _ready() -> void:
 	_style_label(_order_hint, 15)
 	_order_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_order_hint.add_theme_color_override("font_color", UITheme.PAPER)
-	var hint_box := top_sb.duplicate() as StyleBoxFlat
+	var hint_box := top_sb.duplicate() as StyleBoxTexture
 	hint_box.content_margin_top = 4.0
 	hint_box.content_margin_bottom = 4.0
 	_order_hint.add_theme_stylebox_override("normal", hint_box)
@@ -300,6 +305,9 @@ func _ready() -> void:
 	_build_resource_bar()
 	_build_hero_bar()
 	_build_bottom_panel()
+	add_child(_status_panel)
+	_status_panel.item_rect_changed.connect(_queue_toast_layout)
+	_status_panel.visibility_changed.connect(_queue_toast_layout)
 	_build_inventory_popup()
 	_build_info_panel()
 	_build_intro()
@@ -307,7 +315,7 @@ func _ready() -> void:
 	_build_pause()
 	# The touch report and pause buttons depend on the installed battle. Building
 	# them here loses both the drill's save controls and the defense rematch.
-	if OS.get_name() != "Windows" and not _touch_platform():
+	if not DesktopHost.supported and not _touch_platform():
 		_ensure_end_controls()
 		_ensure_pause_controls()
 	_build_skill_tip()
@@ -323,7 +331,7 @@ func _ready() -> void:
 
 
 func _touch_platform() -> bool:
-	return Touch.enabled() or OS.has_feature("mobile") or OS.has_feature("web") or OS.get_environment("TOUCH_UI") == "1"
+	return Touch.battle_enabled()
 
 
 func setup(p_battle) -> void:
@@ -447,23 +455,23 @@ func _build_touch_controls() -> void:
 	_touch_actions.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_touch_actions.visible = false
 	add_child(_touch_actions)
-	_act_amove = _mk_action_btn(Localize.text("⚔攻击"), Color("c84a3a"), func() -> void:
+	_act_amove = _mk_action_btn("⚔攻击", Color("c84a3a"), func() -> void:
 		if battle != null: battle.arm_amove())
-	_act_stop = _mk_action_btn(Localize.text("■停"), Color("4a5a72"), func() -> void:
+	_act_stop = _mk_action_btn("■停", Color("4a5a72"), func() -> void:
 		if battle != null: battle._order_stop())
-	_act_stance = _mk_action_btn(Localize.text("⛨姿态"), Color("4a6a4a"), func() -> void:
+	_act_stance = _mk_action_btn("⛨姿态", Color("4a6a4a"), func() -> void:
 		if battle != null: battle._cycle_stance())
-	_act_delete = _mk_action_btn(Localize.text("✕拆"), Color("7a2a22"), func() -> void:
+	_act_delete = _mk_action_btn("✕拆", Color("7a2a22"), func() -> void:
 		if battle != null: battle.delete_selected(false))
-	_act_cancel = _mk_action_btn(Localize.text("⨯取消"), Color("6a5a2a"), func() -> void:
+	_act_cancel = _mk_action_btn("⨯取消", Color("6a5a2a"), func() -> void:
 		if battle != null: battle.cancel_armed())
 	_act_cancel.visible = false
 	# 出击键：选中有驻军的建筑（聚义厅/箭楼）时出现，让驻军冲出（触屏入口，桌面在命令卡也有）
-	_act_eject = _mk_action_btn(Localize.text("🚪出击"), Color("4a6a8a"), func() -> void:
+	_act_eject = _mk_action_btn("🚪出击", Color("4a6a8a"), func() -> void:
 		if battle != null and battle.active_unit() != null: battle.ungarrison(battle.active_unit()))
 	_act_eject.visible = false
 	# 托管：当前英雄自动放招 + 自动加点 + 进攻索敌（移动端省手核心）
-	_act_auto = _mk_action_btn(Localize.text("🪄托管"), Color("8a5ad0"), func() -> void:
+	_act_auto = _mk_action_btn("🪄托管", Color("8a5ad0"), func() -> void:
 		toggle_auto_selected())
 	_act_auto.visible = false
 
@@ -499,18 +507,8 @@ func _build_touch_controls() -> void:
 		if battle != null: battle.select_all_army())
 	_touch_groups.add_child(allb)
 	# 托管全军：一键让全部在场英雄进入/退出托管
-	_act_allauto = Button.new()
-	Localize.bind_render(_act_allauto, func() -> String: return Localize.text("🪄托管军"))
-	_act_allauto.custom_minimum_size = Vector2(72, 68)
-	_act_allauto.focus_mode = Control.FOCUS_NONE
-	_act_allauto.add_theme_font_size_override("font_size", 18)
-	var aasb := StyleBoxFlat.new()
-	aasb.bg_color = Color(UITheme.INK_SOFT, 0.95)
-	aasb.border_color = UITheme.COPPER
-	aasb.set_border_width_all(1)
-	aasb.set_corner_radius_all(4)
-	_act_allauto.add_theme_stylebox_override("normal", aasb)
-	_act_allauto.add_theme_color_override("font_color", UITheme.PAPER)
+	_act_allauto = TouchOrder.new()
+	_act_allauto.configure("🪄托管军", UITheme.COPPER, false)
 	_act_allauto.pressed.connect(_toggle_all_auto)
 	_touch_groups.add_child(_act_allauto)
 
@@ -711,7 +709,7 @@ func _layout_top_status() -> void:
 		top_label.position = Vector2(roundf(start),12.+safe.y)
 		top_label.size = Vector2(roundf(width),62. if multiline else 40.)
 	# The restored SagaHUD receives the installed mode after its initial setup.
-	if not touch_ui and _defense_forecast == null and OS.get_name() == "Windows" and is_instance_valid(battle) \
+	if not touch_ui and _defense_forecast == null and DesktopHost.supported and is_instance_valid(battle) \
 			and not has_meta("_run_hud_prepared") \
 			and _uses_defense_forecast():
 		_defense_forecast = preload("res://chronicle/core/defense_wave_forecast.gd").new()
@@ -734,7 +732,7 @@ func _contextual_hint_blocked() -> bool:
 
 
 func _refresh_contextual_hint() -> void:
-	if OS.get_name() != "Windows" or has_meta("_run_hud_prepared") or not is_instance_valid(battle) or top_label == null:
+	if not DesktopHost.supported or has_meta("_run_hud_prepared") or not is_instance_valid(battle) or top_label == null:
 		return
 	if _contextual_hint == null:
 		_contextual_hint = preload("res://chronicle/core/battle_hint_policy.gd").new()
@@ -802,23 +800,9 @@ func _fit_touch_resource_fonts(safe: Vector4) -> void:
 	_res_bar.reset_size()
 
 
-func _mk_action_btn(text: String, col: Color, cb: Callable) -> Button:
-	var b := Button.new()
-	Localize.bind_text(b, text)
-	b.custom_minimum_size = Vector2(96, 72)
-	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", 22)
-	b.add_theme_color_override("font_color", Color(1, 0.96, 0.9))
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(col.r * 0.55, col.g * 0.55, col.b * 0.55, 0.95)
-	sb.border_color = col
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(12)
-	b.add_theme_stylebox_override("normal", sb)
-	var sb2 := sb.duplicate()
-	sb2.bg_color = Color(col.r * 0.85, col.g * 0.85, col.b * 0.85, 1.0)
-	b.add_theme_stylebox_override("pressed", sb2)
-	b.add_theme_stylebox_override("hover", sb2)
+func _mk_action_btn(source: String, col: Color, cb: Callable) -> TouchOrder:
+	var b := TouchOrder.new()
+	b.configure(source,col)
 	b.pressed.connect(cb)
 	_touch_actions.add_child(b)
 	return b
@@ -853,32 +837,32 @@ func _refresh_touch_controls() -> void:
 	_act_stance.visible = has_mover and au != null and not au.is_building and not placing
 	if _act_stance.visible:
 		match au.stance:
-			SagaUnit.STANCE_DEFEND: _act_stance.text = Localize.text("⛨守备")
-			SagaUnit.STANCE_HOLD: _act_stance.text = Localize.text("⛨据守")
-			SagaUnit.STANCE_PASSIVE: _act_stance.text = Localize.text("⛨避战")
-			_: _act_stance.text = Localize.text("⛨进攻")
+			SagaUnit.STANCE_DEFEND: _act_stance.change("⛨守备")
+			SagaUnit.STANCE_HOLD: _act_stance.change("⛨据守")
+			SagaUnit.STANCE_PASSIVE: _act_stance.change("⛨避战")
+			_: _act_stance.change("⛨进攻")
 	_act_delete.visible = can_delete and not placing
 	_act_cancel.visible = battle.is_armed()
 	if _act_cancel.visible:
-		_act_cancel.text = Localize.text("⨯取消建造") if placing else Localize.text("⨯取消")
+		_act_cancel.change("⨯取消建造" if placing else "⨯取消")
 	if _act_eject != null:
 		_act_eject.visible = garrisoned_bld and not placing
 		if garrisoned_bld:
-			_act_eject.text = Localize.format_text("🚪出击 (%d)", au.passengers.size())
+			_act_eject.change("🚪出击 (%d)", au.passengers.size())
 	var micro_on: bool = int(Settings.auto_micro_level) > 0   # 「无托管」档隐藏托管按钮
 	var selected_heroes := _managed_heroes(false) if micro_on and has_mover else []
 	if _act_auto != null:
 		_act_auto.visible = micro_on and not selected_heroes.is_empty() and not placing
 		if _act_auto.visible:
 			var selected_all_on := _heroes_all_managed(selected_heroes)
-			_act_auto.text = Localize.text("🚫取消托管") if selected_all_on else Localize.text("🪄托管")
+			_act_auto.change("🚫取消托管" if selected_all_on else "🪄托管")
 			_act_auto.add_theme_color_override("font_color", Color(1.0, 0.7, 0.6) if selected_all_on else Color(1, 0.96, 0.9))
 	if _act_allauto != null:
 		_act_allauto.visible = micro_on
 		# 托管军：全员都在托管→显示「取消托管军」，否则「托管军」
 		if micro_on:
 			var all_on := _heroes_all_managed(_managed_heroes(true))
-			_act_allauto.text = Localize.text("🚫取消托管军") if all_on else Localize.text("🪄托管军")
+			_act_allauto.change("🚫取消托管军" if all_on else "🪄托管军")
 	var action_layout_signature := "%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s|%s" % [
 		_touch_actions.visible, _act_amove.visible, _act_stop.visible, _act_stance.visible,
 		_act_delete.visible, _act_cancel.visible, _act_eject.visible, _act_auto.visible,
@@ -1084,7 +1068,7 @@ func _draw_touch_skill_row(row: HBoxContainer) -> void:
 	var left: float = row.get_child(0).position.x
 	var card := Rect2(left, 0.0, row.size.x - left, row.size.y)
 	var current:bool = row.get_meta("current_member",false)
-	UITheme.surface(row, card, Color("293f37ed") if current else Color("0a2026c4"), 12, 0, Color("f2c882c4") if current else Color("a6cdbc47"))
+	Tally.plate(row,card.grow(2.5),true)
 	if current:row.draw_line(Vector2(card.end.x-2.,9.),Vector2(card.end.x-2.,card.size.y-9.),UITheme.PAPER_DARK,3.)
 
 
@@ -1094,7 +1078,7 @@ func _draw_touch_skill_row(row: HBoxContainer) -> void:
 ## 不用上帧系统鼠标，也不把英雄栏下方、左上角空白处整片屏蔽。
 func covers_order_point(point: Vector2) -> bool:
 	for widget in [minimap, _res_bar, top_label, _defense_forecast, _fps_label, _info_panel,
-			_inventory_popup, _bottom_panel, _control_help_panel]:
+			_inventory_popup, _bottom_panel, _status_panel, _control_help_panel]:
 		if is_instance_valid(widget) and widget.is_visible_in_tree() and widget.get_global_rect().has_point(point):
 			return true
 	if is_instance_valid(_hero_bar) and _hero_bar.is_visible_in_tree() and _hero_bar.get_global_rect().has_point(point):
@@ -1102,6 +1086,21 @@ func covers_order_point(point: Vector2) -> bool:
 			if portrait is Control and portrait.visible and portrait.get_global_rect().has_point(point):
 				return true
 	return false
+
+
+## 战场提示应避开看得见的界面，包括允许鼠标穿过的战报。每次战役绘制只收集一次。
+func reserve_story_controls(rects: Array[Rect2]) -> void:
+	for widget in [minimap, _res_bar, top_label, _fps_label, _info_toggle, _info_panel, msg_box,
+			_inventory_popup, _bottom_panel, _status_panel, _control_help_panel, _contextual_hint,
+			_menu_btn, _touch_actions, _touch_groups, _skill_rail]:
+		if is_instance_valid(widget) and widget.is_visible_in_tree():
+			var area: Rect2 = widget.get_global_rect()
+			if area.has_area():
+				rects.append(area.grow(5.0))
+	if is_instance_valid(_hero_bar) and _hero_bar.is_visible_in_tree():
+		for portrait in _hero_bar.get_children():
+			if portrait is Control and portrait.visible:
+				rects.append(portrait.get_global_rect().grow(4.0))
 
 
 func _skill_rail_visible_blockers() -> Array:
@@ -1125,7 +1124,8 @@ func _skill_rail_visible_blockers() -> Array:
 
 ## 技能轨拥有固定右侧区域。消息和物品浮层避让它，不能反过来把技能推入战场。
 func _layout_skill_rail() -> void:
-	if not touch_ui or _skill_rail == null or not is_instance_valid(_skill_rail):
+	# 切关时旧 HUD 的延迟排版可能晚于场景退出，旧视口已失效。
+	if not touch_ui or not is_inside_tree() or is_queued_for_deletion() or not is_instance_valid(_skill_rail):
 		return
 	_mobile.rail(self, _logical_safe_insets())
 
@@ -1312,7 +1312,7 @@ func _build_resource_bar() -> void:
 	_res_bar.offset_left = 10.0
 	_res_bar.offset_top = 8.0
 	_res_bar.visible = false
-	var sb := UITheme.glass(UITheme.GLASS,14,5)
+	var sb := Tally.band()
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 5
@@ -1348,7 +1348,7 @@ func _build_resource_bar() -> void:
 	_refresh_idle_worker_hint()
 	_res_idle.pressed.connect(func() -> void:
 		if battle != null:
-			battle._cycle_idle_worker(OS.has_feature("windows") and Input.is_key_pressed(KEY_SHIFT)))
+			battle._cycle_idle_worker(DesktopHost.supported and Input.is_key_pressed(KEY_SHIFT)))
 	hb.add_child(_res_idle)
 
 
@@ -1381,8 +1381,29 @@ func defense_shortage(kind:String, key:String, cg:int, cw:int) -> String:
 	return "" if needs.is_empty() else Localize.text("还差")+" "+" · ".join(needs)
 
 
+# 状态说明沿用头像栏的圆形裁切，物品与普通指令仍按原始长宽比完整显示。
+class TipPicture extends Control:
+	var texture: Texture2D
+	var seal := false
+
+	func _draw() -> void:
+		if texture == null:
+			return
+		var center := size * 0.5
+		if not seal:
+			var fit := size / texture.get_size()
+			var extent := texture.get_size() * minf(fit.x, fit.y)
+			draw_texture_rect(texture, Rect2(center - extent * 0.5, extent), false)
+			return
+		var radius := minf(center.x, center.y)
+		draw_circle(center+Vector2(.0,1.28),radius+.9,Color("021114b6"),true,-1.,true)
+		draw_circle(center, radius, UITheme.INK, true, -1.0, true)
+		UITheme.disk(self, texture, Rect2(center - Vector2.ONE * (radius - 2.0), Vector2.ONE * (radius - 2.0) * 2.0))
+		Tally.rim(self,center,radius+.79)
+
+
 func _build_skill_tip() -> void:
-	_tip_panel = PanelContainer.new()
+	_tip_panel = StatusNote90.new()
 	_tip_panel.visible = false
 	_tip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip_panel.z_index = 200
@@ -1401,15 +1422,13 @@ func _build_skill_tip() -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 4)
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tip_panel.add_child(vb)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(head)
-	_tip_icon = TextureRect.new()
+	_tip_panel.arrange(vb, head, sb)
+	_tip_icon = TipPicture.new()
 	_tip_icon.custom_minimum_size = Vector2(34, 34)
-	_tip_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_tip_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_tip_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_tip_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip_icon.visible = false
@@ -1455,6 +1474,33 @@ func _build_skill_tip() -> void:
 	add_child(_tip_panel)
 
 
+# 同一次悬停只排版一次。醉酒的数值来回变化，预留额外字宽以免提示框跟着跳。
+func _fit_status_tip(compact: bool, title: String) -> void:
+	var key := _status_panel._tip_id + "/" + title + str(touch_ui) if compact else ""
+	if key == _tip_compact_key:
+		return
+	_tip_compact_key = key
+	var width := 470.0 if touch_ui else 376.0
+	var head := 422.0 if touch_ui else 332.0
+	if compact:
+		var preferred := 171.0 if touch_ui else 119.0
+		for label: Label in [_tip_title, _tip_body, _tip_foot]:
+			var font := label.get_theme_font("font")
+			var points := label.get_theme_font_size("font_size")
+			var pad := 7.0
+			if label == _tip_body and _status_panel._tip_id == "wu_wine":
+				var longest := Localize.text("醉酒") + " · " + Localize.text("移速") + " +88.8% · " + Localize.text("攻速") + " +88.8%"
+				preferred=maxf(preferred,font.get_string_size(longest,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x+2.)
+			for line in label.text.split("\n"):
+				preferred = maxf(preferred, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, points).x + pad)
+		width = minf(ceilf(preferred), 367.0 if touch_ui else 289.0)
+		head = width
+	_tip_title.custom_minimum_size.x = head
+	_tip_body.custom_minimum_size.x = width
+	_tip_foot.custom_minimum_size.x = width
+	_tip_warning.custom_minimum_size.x = width if touch_ui else 320.0
+
+
 ## 显示说明卡：owner=触发的按钮（用于 exit 时只关自己那张），anchor=按钮全局矩形（卡浮在其上方）。
 func show_skill_tip(owner, anchor: Rect2, title: String, body: String, foot: String, col: Color, icon: Texture2D = null, warning: String = "") -> void:
 	if _tip_panel == null:
@@ -1465,7 +1511,10 @@ func show_skill_tip(owner, anchor: Rect2, title: String, body: String, foot: Str
 	_tip_owner = owner
 	_tip_anchor = anchor
 	if _tip_icon != null:
-		_tip_icon.texture = icon
+		if _tip_icon.texture != icon or _tip_icon.seal != (owner == _status_panel):
+			_tip_icon.texture = icon
+			_tip_icon.seal = owner == _status_panel
+			_tip_icon.queue_redraw()
 		_tip_icon.visible = icon != null
 	Localize.bind_text(_tip_title, title)
 	# 有些招式的阵营色是深褐或藏青，深色底上的标题需要提亮。
@@ -1479,6 +1528,9 @@ func show_skill_tip(owner, anchor: Rect2, title: String, body: String, foot: Str
 	_tip_warning.text=warning
 	_tip_warning.visible=not warning.is_empty()
 	_tip_foot.add_theme_font_size_override("font_size", 16 if touch_ui else 14)
+	_tip_foot.add_theme_color_override("font_color",Color("a9c6c1") if owner==_status_panel else UITheme.COMPLETE)
+	_tip_panel.format_as_status(owner == _status_panel, _tip_icon, touch_ui, title_ink)
+	_fit_status_tip(owner == _status_panel, title)
 	_tip_panel.visible = true
 	_tip_panel.reset_size()
 	_position_tip()
@@ -1509,7 +1561,7 @@ func _position_tip() -> void:
 	if y < 8.0 + safe.y:
 		y = _tip_anchor.end.y + 8.0
 	y = minf(y, maxf(8.0 + safe.y, vp.y - safe.w - sz.y - 8.0))
-	_tip_panel.position = Vector2(x, y)
+	_tip_panel.position = Vector2(x, y).round()
 
 
 func _recheck_pacing() -> void:
@@ -1572,6 +1624,7 @@ func _process(delta: float) -> void:
 	_hero_bar_verify_accum += delta
 	_refresh_hero_bar()   # 英雄快切栏：桌面与触屏都要刷新（含驻军英雄出击标记）
 	var au: SagaUnit = battle.active_unit() if battle != null else null
+	_status_panel.sync(au, delta)
 	if battle != null:
 		_rebuild_command_card_for(au)   # 逐帧按签名比对：生产/研究队列一变(下单/完成)即刷新命令卡与队列栏，无需重选建筑
 	# 桌面「出击」浮动键：选中有驻军的己方建筑时显示（命令卡可能挤不下，这个一定看得见）
@@ -1605,6 +1658,37 @@ func _process(delta: float) -> void:
 
 
 ## 经典RTS式底部指挥面板：小地图 | 头像 | 属性 | 编队 | 操作提示
+# 眩晕与沉默影响整个人，只在生命数值旁报一次。取其实际字宽，
+# 字多时先保护生命数字，状态图标与悬停说明始终保留。
+var _control_label: String = ""
+
+func _show_control_line(prim: SagaUnit) -> void:
+	var label := ""
+	if prim and prim.is_hero and battle:
+		var state := _hero_skill_state(prim,0)
+		if state.get("state","")=="controlled":
+			label = state.label
+	if label!=_control_label:
+		_control_label=label
+		_info_hp.queue_redraw()
+
+
+func _draw_control_line() -> void:
+	if _control_label.is_empty() or _info_hp.text.is_empty():return
+	var font := _info_hp.get_theme_font("font")
+	var pixels := _info_hp.get_theme_font_size("font_size")
+	var used := ceilf(font.get_string_size(_info_hp.text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x)
+	var spare := _info_hp.size.x-used-21.
+	var px := mini(pixels,14)
+	var w := ceilf(font.get_string_size(_control_label,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x)+15.
+	var h := minf(_info_hp.size.y,px+5.)
+	if spare<minf(w*.741,54.) or h<13.:return
+	w=minf(w,spare)
+	var box:=Rect2(Vector2(_info_hp.size.x-w-8.,(_info_hp.size.y-h)*.5).round(),Vector2(w,h))
+	UITheme.surface(_info_hp,box,Color("471f1ad0"),3,0,Color("c67757af"))
+	UITheme.draw_compact_label(_info_hp,font,box.position+Vector2(3.,floorf(h*.5+.35*px)),_control_label,w-6.,px,Color("ffae86"))
+
+
 func _draw_portrait_disc() -> void:
 	if not is_instance_valid(_port_tex):
 		return
@@ -1613,7 +1697,7 @@ func _draw_portrait_disc() -> void:
 	_port_holder.draw_circle(mid,radius,Color("294b4a"),true,-1.,true)
 	if _port_tex.visible and _port_tex.texture:
 		UITheme.disk(_port_holder,_port_tex.texture,Rect2(mid-Vector2.ONE*radius,Vector2.ONE*radius*2.))
-	_port_holder.draw_arc(mid,radius,-PI*.93,PI*.93,68,Color("e9c98c80"),1.5,true)
+	Tally.rim(_port_holder,mid,radius+3.1)
 
 
 func _draw_docks() -> void:
@@ -1622,7 +1706,7 @@ func _draw_docks() -> void:
 	var origin := _bottom_panel.get_global_rect().position
 	var map_rect := minimap.get_global_rect()
 	map_rect.position -= origin
-	UITheme.surface(_bottom_panel,map_rect.grow(5.),UITheme.GLASS,10,5,Color("aec3ac6b"))
+	Tally.plate(_bottom_panel,map_rect.grow(5.),true)
 	if _bottom_collapsed or (touch_ui and _bottom_hint.visible):
 		var hint := _bottom_hint.get_global_rect()
 		hint.position -= origin
@@ -1642,36 +1726,36 @@ func _draw_docks() -> void:
 		if has_commands:
 			card = card.merge(commands)
 		card.position -= origin
-		UITheme.surface(_bottom_panel,card.grow_individual(7,6,6,6),UITheme.GLASS,14,6,Color("a9d0b650"))
+		Tally.plate(_bottom_panel,card.grow_individual(7,6,6,6))
 		var gap := _bottom_row.get_theme_constant("separation")*.5
 		if _roster.visible:
 			var seam := _deck.get_global_rect().position.x-origin.x-gap
-			_bottom_panel.draw_line(Vector2(seam,card.position.y+5.),Vector2(seam,card.end.y-5.),Color("9fc7ab4a"))
+			Tally.rule(_bottom_panel,seam,card.position.y+5.,card.end.y-5.)
 		if _deck.active:
 			var line := _deck.orders.get_global_rect()
 			var top := line.position-origin-Vector2(0,3.)
 			_bottom_panel.draw_line(top,top+Vector2(line.size.x,0),Color("9fc7ab42"))
 			var vertical := _info_box.get_global_rect().end.x-origin.x+gap
-			_bottom_panel.draw_line(Vector2(vertical,card.position.y+9.),Vector2(vertical,top.y-6.),Color("9fc7ab32"))
+			Tally.rule(_bottom_panel,vertical,card.position.y+9.,top.y-6.)
 		elif has_commands:
 			var divide := commands.position.x-origin.x-gap
-			_bottom_panel.draw_line(Vector2(divide,card.position.y+4.),Vector2(divide,card.end.y-4.),Color("9fc7ab4a"))
+			Tally.rule(_bottom_panel,divide,card.position.y+4.,card.end.y-4.)
 		if _roster.visible and _deck.active and not _deck.ordinal.is_empty():
 			var title := _info_name.get_global_rect()
 			var spot := Vector2(_info_box.get_global_rect().end.x-origin.x-53.,title.get_center().y-origin.y+5.)
 			_bottom_panel.draw_string(UITheme.locale_font(),spot,_deck.ordinal,HORIZONTAL_ALIGNMENT_RIGHT,50,14,UITheme.PAPER_DARK)
 		var health := _info_hp.get_global_rect()
 		if health.has_area() and not _info_hp.text.is_empty():
-			UITheme.health_strip(_bottom_panel,Rect2(health.position-origin-Vector2(0,4),Vector2(health.size.x-8.,4)),_active_fraction)
+			Tally.health(_bottom_panel,Rect2(health.position-origin-Vector2(0,4),Vector2(health.size.x-8.,4)),_active_fraction)
 		var queue := _queue_bar.get_parent() as Control
 		if queue.is_visible_in_tree() and queue.size.x>5. and queue.size.y>5.:
 			var r := queue.get_global_rect()
 			r.position -= origin
-			UITheme.surface(_bottom_panel,r.grow(6.),UITheme.GLASS,14,6,Color("aed2c742"))
+			Tally.plate(_bottom_panel,r.grow(6.))
 	if _info_dock.visible:
 		var side := _info_dock.get_global_rect()
 		side.position -= origin
-		UITheme.surface(_bottom_panel,side.grow(6.),UITheme.GLASS,14,6,Color("aed2c742"))
+		Tally.plate(_bottom_panel,side.grow(6.))
 
 
 func _settle_bottom_width() -> void:
@@ -1683,6 +1767,7 @@ func _settle_bottom_width() -> void:
 
 func _build_bottom_panel() -> void:
 	_bottom_panel = PanelContainer.new()
+	_bottom_panel.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_bottom_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_bottom_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_bottom_panel.offset_top = -RTSCamera.PANEL_H
@@ -1705,7 +1790,7 @@ func _build_bottom_panel() -> void:
 	hbox.resized.connect(_settle_bottom_width, CONNECT_DEFERRED)
 
 	minimap = Minimap.new()
-	Localize.bind_text(minimap, "左键移镜 · 右键下令或取消指向", &"tooltip_text")
+	Localize.bind_text(minimap, "左键移镜 · 右键下令　瞄准时左键施放 · 右键移镜", &"tooltip_text")
 	# 只让底栏预留宽度。空选折叠和队列换行都不会移动地图的点击区域。
 	_minimap_slot = Control.new()
 	_minimap_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1727,6 +1812,7 @@ func _build_bottom_panel() -> void:
 	var port_holder := Control.new()
 	port_holder.custom_minimum_size = Vector2(118, 118)
 	_port_holder = port_holder
+	Tally.portrait(port_holder)
 	port_holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	port_holder.draw.connect(_draw_portrait_disc)
 	hbox.add_child(port_holder)
@@ -1800,6 +1886,7 @@ func _build_bottom_panel() -> void:
 	_info_hp.add_theme_font_size_override("font_size", 15)
 	_info_hp.custom_minimum_size = Vector2(248, 0)
 	info.add_child(_info_hp)
+	_info_hp.draw.connect(_draw_control_line)
 	_info_stats = Label.new()
 	_info_stats.add_theme_font_size_override("font_size", 13)
 	_info_stats.add_theme_color_override("font_color", UITheme.PAPER_MUTED)
@@ -1950,7 +2037,7 @@ func _build_bottom_panel() -> void:
 	help_sb.content_margin_bottom = 0
 	_control_help_panel.add_theme_stylebox_override("panel", help_sb)
 	add_child(_control_help_panel)
-	if OS.get_name() != "Windows":
+	if not DesktopHost.supported:
 		_build_control_help_label()
 
 
@@ -2378,6 +2465,40 @@ func _flush_toast_layout() -> void:
 	_layout_info_panel()
 
 
+# 战役短笺靠右收窄，避免“+20%”一类尾字单独占去一整行。
+# 只在字形、语言或可用栏宽变化后测量。原文和可滚动军报不改行、不截字。
+func _story_notice_width(row: Control, offered: float) -> float:
+	if offered < 208. or not is_instance_valid(battle) or battle.mission == null:
+		return offered
+	var label := row.get_node("Text") as Label
+	var font := label.get_theme_font("font")
+	var px := label.get_theme_font_size("font_size")
+	var text := label.text
+	if text.is_empty() or text.contains("\n"): return offered
+	var margin := row.get_theme_stylebox("panel").get_minimum_size().x + 3.
+	var key := [text, font, px, offered, margin]
+	if row.get_meta(&"story_wrap", []) == key:
+		return float(row.get_meta(&"story_width"))
+	var room := offered - margin
+	var length := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var width := offered
+	if length > room and length < room * 2.6:
+		var full := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, room, px).y
+		var lines := clampi(roundi(full / font.get_height(px)), 2, 3)
+		var snug := maxf(163., ceilf(length / lines + px * 1.3))
+		# Make room for the complete last word in every language.
+		while snug < room - px:
+			if font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, snug, px).y <= full + .5:
+				width = minf(offered, ceilf(snug + margin + 3.))
+				break
+			snug += px
+	elif length <= room:
+		width = minf(offered, maxf(183., ceilf(length + margin + 4.)))
+	row.set_meta(&"story_wrap", key)
+	row.set_meta(&"story_width", width)
+	return width
+
+
 func _layout_info_panel() -> void:
 	# A restart removes the old scene before its queued toast layouts drain.
 	if not is_inside_tree() or _info_panel == null or _info_toggle == null:
@@ -2420,6 +2541,16 @@ func _layout_info_panel() -> void:
 	_info_panel.size = panel_rect.size
 	# Keep full strings/history intact. Fit newest previews in the remaining
 	# battlefield area; overflowing text uses an ellipsis, never a raw crop.
+	if msg_box.get_child_count() == 1:
+		width = _story_notice_width(msg_box.get_child(0), width)
+	# 新到的战报不应盖住持续时间和翻页键。只把可见消息向上排，
+	# 不改变信息面板的尺寸，否则状态栏与信息面板会彼此挤动。
+	if _status_panel.is_visible_in_tree():
+		var ribbon:=_status_panel.get_global_rect()
+		var edge:=vp.x-right_gap
+		if ribbon.end.x+7.>edge-width and ribbon.position.x<edge:
+			bottom_gap=maxf(bottom_gap,vp.y-ribbon.position.y+9.-help_lift)
+			available=maxf(.0,vp.y-bottom_gap-help_lift-top)
 	var rows := msg_box.get_children()
 	var line_height := 20.0
 	if not rows.is_empty():
@@ -2444,7 +2575,7 @@ func _layout_info_panel() -> void:
 	_layout_skill_rail()
 
 
-func _append_info_message(text: String, quiet_in_full_auto := false) -> void:
+func _append_info_message(text: String, quiet_in_full_auto := false, history_only := false) -> void:
 	if text == "":
 		return
 	var follow := _info_expanded and (_info_scroll_pending or _info_is_latest())
@@ -2459,7 +2590,9 @@ func _append_info_message(text: String, quiet_in_full_auto := false) -> void:
 				_info_scroll.scroll_vertical = maxi(0,_info_scroll.scroll_vertical - roundi(_info_log.get_child(0).size.y))
 	var quiet_observer_message: bool = _is_quiet_ai_observer_message(text) or (quiet_in_full_auto \
 		and battle != null and battle.has_method("_full_auto") and bool(battle.call("_full_auto")))
-	if not _info_expanded and not quiet_observer_message:
+	# 孟州的抬手、命中和绝招常在同一次结算，重复技能名留在完整军报。
+	var duel_skill := quiet_in_full_auto and _in_mengzhou()
+	if not _info_expanded and not quiet_observer_message and not duel_skill and not history_only:
 		var previous_unread := _info_unread
 		_info_unread = mini(INFO_LOG_CAP, _info_unread + 1)
 		_show_info_toast(text)
@@ -2486,6 +2619,10 @@ func _is_quiet_ai_observer_message(text: String) -> bool:
 	return close == clean.length() - 1 or clean.contains(Localize.text("剩余能量"))
 
 
+func _in_mengzhou() -> bool:
+	return is_instance_valid(battle) and is_instance_valid(battle.get("level")) and battle.level.id() == "level7"
+
+
 func _show_info_toast(text: String) -> void:
 	# 同文案在屏上时只更新计数并重置 3 秒，不重复占行。
 	for child in msg_box.get_children():
@@ -2493,8 +2630,13 @@ func _show_info_toast(text: String) -> void:
 			_renew_dispatch(child, text, int(child.get_meta("info_count", 1)) + 1, false)
 			_queue_toast_layout()
 			return
-	var toast_cap := 2 if battle != null and battle.has_method("_full_auto") \
-			and bool(battle.call("_full_auto")) else 3
+	var observer: bool = battle != null and battle.has_method("_full_auto") and bool(battle.call("_full_auto"))
+	var toast_cap := 2 if observer else 3
+	# 在八幕战役只弹最新的即时军令，特别是单挑时不盖住右侧对手。
+	# 每封原文和计数仍留在完整军报，驻守、观战和自定义地图保持原来的容量。
+	if not observer and is_instance_valid(battle) and is_instance_valid(battle.get("level")) \
+			and battle.level.id() in ["level1", "level2", "level3", "level4", "level5", "level6", "level7", "level8"]:
+		toast_cap = 1
 	while msg_box.get_child_count() > toast_cap:
 		_discard_info_toast(msg_box.get_child(0))
 
@@ -2551,7 +2693,9 @@ func _arm_info_toast(row: Control, fade_in: bool, restored_hold := -1.0) -> void
 	var old_tw = row.get_meta("toast_tween") if row.has_meta("toast_tween") else null
 	if old_tw is Tween and old_tw.is_valid():
 		old_tw.kill()
-	row.modulate.a = 0.0 if fade_in else 1.0
+	# 替换旧信笺时继承透明度。即使同一物理帧收满三条，也不会让三行全灭后重亮。
+	var renewed := old_tw is Tween
+	row.modulate.a = (maxf(row.modulate.a, .64) if renewed else 0.) if fade_in else 1.
 	var tw := create_tween()
 	row.set_meta("toast_tween", tw)
 	var observer: bool = battle != null and battle.has_method("_full_auto") and bool(battle.call("_full_auto"))
@@ -2748,7 +2892,7 @@ func _refresh_idle_worker_hint() -> void:
 	if touch_ui:
 		Localize.unbind(_res_idle, &"tooltip_text")
 		_res_idle.tooltip_text = ""
-	elif OS.has_feature("windows"):
+	elif DesktopHost.supported:
 		Localize.bind_format(_res_idle, "点击或按 %s 逐个定位闲置工人，按住 Shift 可全选", Settings.key_label("idle_worker"), &"tooltip_text", false)
 	else:
 		Localize.bind_text(_res_idle, "点击轮流选中并定位闲置喽啰（快捷键 .）", &"tooltip_text")
@@ -2788,6 +2932,7 @@ func update_selection_panel(sel: Array) -> void:
 	if touch_ui:
 		_refresh_touch_controls()
 		_layout_info_dock()
+	_status_panel.sync(battle.active_unit() if battle != null else null)
 	_refresh_contextual_hint()
 
 
@@ -3274,7 +3419,7 @@ func _rebuild_command_card_for(au: SagaUnit) -> void:
 
 
 func _offers_construction_cancel(au: SagaUnit) -> bool:
-	return (touch_ui or OS.has_feature("windows")) and is_instance_valid(au) and au.is_building \
+	return (touch_ui or DesktopHost.supported) and is_instance_valid(au) and au.is_building \
 		and au.is_constructing and au.faction == SagaUnit.FACTION_LIANG
 
 
@@ -3406,6 +3551,7 @@ func _refresh_panel() -> void:
 			if u.is_hero:
 				prim = u
 				break
+	_show_control_line(prim)
 	var ptex: Texture2D = prim.ui_portrait_texture()
 	_port_char.visible = ptex==null
 	if _port_tex.texture!=ptex or _port_tex.visible!=(ptex!=null):
@@ -3452,7 +3598,7 @@ func _refresh_panel() -> void:
 		elif prim.setup_def.has("produces"):
 			var q: int = prim._train_queue.size()
 			var producers: Array[SagaUnit] = []
-			if multi and not touch_ui and OS.has_feature("windows"):
+			if multi and not touch_ui and DesktopHost.supported:
 				producers = battle._selected_producers_for(prim)
 			if touch_ui and not prim.production_blocked:
 				var rally := TouchWords.text("water" if bool(prim.setup_def.get("requires_shore",false)) else "rally")
@@ -3690,7 +3836,7 @@ func _build_intro() -> void:
 
 
 func _update_intro_skip_button() -> void:
-	var available: bool = (OS.get_name() == "Windows" or touch_ui) and _intro_lines.size() > 1 \
+	var available: bool = (DesktopHost.supported or touch_ui) and _intro_lines.size() > 1 \
 		and battle != null and battle._official_context.get("mode", "") == "campaign"
 	if available and _intro_skip_btn == null:
 		var row := HBoxContainer.new()
@@ -3885,7 +4031,7 @@ func _ensure_end_controls() -> void:
 		if lower != "":
 			Campaign.campaign_difficulty = lower
 			# Commit the new difficulty after the first loading frame.
-			Campaign.save_prefs(OS.get_name() == "Windows" and DisplayServer.get_name() != "headless")
+			Campaign.save_prefs(DesktopHost.supported and DisplayServer.get_name() != "headless")
 			restart.emit())
 	row.add_child(lbtn)
 
@@ -3940,7 +4086,7 @@ func _refresh_pc_feedback_entries() -> void:
 
 
 func _pc_campaign_feedback_available() -> bool:
-	return not touch_ui and OS.get_name() == "Windows" and battle != null and battle._official_context.get("mode") == "campaign"
+	return not touch_ui and DesktopHost.supported and battle != null and battle._official_context.get("mode") == "campaign"
 
 
 func _add_feedback_button(container: Container, debrief: bool) -> void:
@@ -3955,7 +4101,7 @@ func _add_feedback_button(container: Container, debrief: bool) -> void:
 		if text.is_empty():
 			return
 		DisplayServer.clipboard_set(text)
-		# Another Windows app can hold the clipboard during a copy.
+		# Another app can hold the clipboard during a copy.
 		var copied := DisplayServer.clipboard_get().replace("\r\n", "\n") == text.replace("\r\n", "\n")
 		Localize.bind_text(button, "已复制本局信息" if copied else "复制失败，点此重试"))
 	container.add_child(button)
@@ -3967,7 +4113,8 @@ func _battle_feedback_text(debrief: bool) -> String:
 	var mission = battle.mission
 	var edition := "3D"
 	var version := str(ProjectSettings.get_setting("application/config/version",""))
-	var lines: Array[String] = [Localize.format_text("水浒英雄传 · Windows %s", edition + " " + version)]
+	var title := Localize.format_text("水浒英雄传 · Windows %s", edition + " " + version)
+	var lines: Array[String] = [title.replace("Windows", "macOS") if DesktopHost.mac else title]
 	lines.append(Localize.format_text("章节 · %s", Localize.text(battle.level.title())))
 	var phase := Localize.text("结算" if debrief else "暂停")
 	lines.append(Localize.format_text("战役阶段 · %s · %s", [phase, Localize.current_text(mission.stage_title)]))
@@ -4099,6 +4246,10 @@ func show_order_hint(text: String, duration: float, targeting := false) -> void:
 	_order_hint.modulate.a = 1.0
 	_order_hint.show()
 	_place_order_hint()
+
+
+func record_message(text: String) -> void:
+	_append_info_message(text,false,true)
 
 
 func show_message(text: String, _dur := 3.5, quiet_in_full_auto := false) -> void:
@@ -4252,7 +4403,7 @@ func show_end(victory: bool, line: String, kills: int, has_next := false, hero_t
 	UITheme.action_style(_end_next.get_parent().get_node("RetryChapter"),not victory)
 	var adjust := _end_root.find_child("AdjustSupport", true, false) as Button
 	if adjust != null:
-		adjust.visible = is_campaign and (touch_ui or OS.get_name() == "Windows") and preload("res://chronicle/core/campaign_support.gd").available(level_id).size() > 1
+		adjust.visible = is_campaign and (touch_ui or DesktopHost.supported) and preload("res://chronicle/core/campaign_support.gd").available(level_id).size() > 1
 	var lower_btn := _end_root.find_child("LowerDifficultyRetry", true, false) as Button
 	if lower_btn != null:
 		var lower_diff := Campaign.lower_campaign_difficulty(Campaign.campaign_difficulty)
@@ -4270,7 +4421,7 @@ func show_end(victory: bool, line: String, kills: int, has_next := false, hero_t
 		_end_root.move_to_front()
 	var replay:=_end_root.find_child("ReplayEpilogue",true,false) as Button
 	if is_instance_valid(replay):
-		replay.visible=(touch_ui or OS.get_name()=="Windows") and victory and level_id=="level5" and not saved_result.is_empty()
+		replay.visible=(touch_ui or DesktopHost.supported) and victory and level_id=="level5" and not saved_result.is_empty()
 		if replay.visible:
 			var outcome:String=preload("res://chronicle/core/campaign_epilogue.gd").route(battle.level,saved_result)
 			replay.set_meta("outcome",outcome)
@@ -4610,6 +4761,10 @@ func _input(event: InputEvent) -> void:
 
 ## 小地图：地形底图（取贴图平均色）+ 敌我光点 + 视野框，点击/拖拽跳转视角
 class Minimap extends Control:
+	const CastMap = preload("res://chronicle/interface/map_cast85.gd")
+	const Relief = preload("res://chronicle/interface/relief90.gd")
+	var _relief: Relief
+	var field_guide
 	const DOT_SIZE := Vector2(3, 3)
 	const COL_LIANG := Color("67e58a")
 	const COL_GUAN := Color("ff5544")
@@ -4625,6 +4780,7 @@ class Minimap extends Control:
 	var _bg: Texture2D
 	var _accum := 0.0
 	var _drag_camera := false
+	var touch_aim := Vector2.INF
 	var _view:=preload("res://chronicle/interface/view_frame.gd").new()
 	var _frame_size:=Vector2.ZERO
 	var _map_extent:=Vector2.ZERO
@@ -4642,6 +4798,16 @@ class Minimap extends Control:
 		if _accum >= 0.1:
 			_accum = 0.0
 			queue_redraw()
+
+	func install_relief(field) -> void:
+		if is_instance_valid(_relief):
+			remove_child(_relief)
+			_relief.queue_free()
+		_relief=Relief.new()
+		add_child(_relief, false, Node.INTERNAL_MODE_FRONT)
+		_relief.setup(field,battle.map)
+		_bg=null
+		queue_redraw()
 
 	func _build_bg() -> void:
 		var map: GameMap = battle.map
@@ -4709,9 +4875,12 @@ class Minimap extends Control:
 	func _draw() -> void:
 		if battle == null:
 			return
-		if _bg == null:
-			_build_bg()
-		draw_texture_rect(_bg, Rect2(Vector2.ZERO, size), false)
+		if is_instance_valid(_relief):
+			_relief.draw_landmarks(self)
+		else:
+			if _bg == null:
+				_build_bg()
+			draw_texture_rect(_bg, Rect2(Vector2.ZERO, size), false)
 		# 小地图与主视野使用同一张探索/驻留遮罩；未探索地形不再提前泄露。
 		if battle.fog and battle._fog_tex != null:
 			draw_texture_rect(battle._fog_tex, Rect2(Vector2.ZERO, size), false)
@@ -4721,6 +4890,11 @@ class Minimap extends Control:
 		var scale_to_map := size / ws
 		if is_instance_valid(battle.hud.defense_watch):battle.hud.defense_watch.draw_grid(self)
 		var hero_marks: Array = []
+		var icons:=clampf(size.x/152.,.91,1.34)
+		if battle.viewport_bridge!=null:
+			for area in _camera_lines(ws):
+				draw_polyline(area,Color(.06,.08,.07,.79),3.2,true)
+				draw_polyline(area,Color(1.,.962,.798,.914),1.23,true)
 		for u in battle.units:
 			if not is_instance_valid(u) or u.hp <= 0.0 or u.garrisoned:
 				continue   # 驻军单位藏在建筑里，小地图不另外画点
@@ -4734,8 +4908,16 @@ class Minimap extends Control:
 					if not (u.is_building and battle.is_explored_world(u.position)):
 						continue
 			var p: Vector2 = u.position * scale_to_map
+			if u.key=="tavern" and u.art_variant=="roadside_tavern" and "taverns" in battle.level:
+				var available:=false
+				for stop:Dictionary in battle.level.taverns:
+					if stop.u==u:
+						available=not stop.drunk and battle.level.st==battle.level.ROAD
+						break
+				Relief.roof(self,p,icons*1.383,available)
+				continue
 			if u.is_hero and not u.is_building:
-				hero_marks.append([p, COL_HERO_LIANG if u.faction == SagaUnit.FACTION_LIANG else COL_HERO_GUAN])
+				hero_marks.append([p, COL_HERO_LIANG if u.faction == SagaUnit.FACTION_LIANG else COL_HERO_GUAN, u.selected])
 				continue
 			var col := COL_LIANG if u.faction == SagaUnit.FACTION_LIANG else COL_GUAN
 			if u.is_resource:
@@ -4749,15 +4931,18 @@ class Minimap extends Control:
 		for hm in hero_marks:
 			var hp: Vector2 = hm[0]
 			var hcol: Color = hm[1]
-			draw_colored_polygon(PackedVector2Array([hp + Vector2(0, -4.0), hp + Vector2(4.0, 0), hp + Vector2(0, 4.0), hp + Vector2(-4.0, 0)]), COL_HERO_OUTLINE)
-			draw_colored_polygon(PackedVector2Array([hp + Vector2(0, -2.7), hp + Vector2(2.7, 0), hp + Vector2(0, 2.7), hp + Vector2(-2.7, 0)]), hcol)
-		if battle.viewport_bridge!=null:
-			for area in _camera_lines(ws):
-				draw_polyline(area,Color(0.08,0.07,0.04,.6),3.2,true)
-				draw_polyline(area,Color(1,.95,.77,.92),1.35,true)
+			var k:=icons*(1.14 if hm[2] else 1.)
+			var dx:=Vector2.RIGHT*k
+			var dy:=Vector2.DOWN*k
+			var rim:=PackedVector2Array([hp-dy*4.1,hp+dx*4.1,hp+dy*4.1,hp-dx*4.1,hp-dy*4.1])
+			draw_colored_polygon(PackedVector2Array([hp-dy*4.5,hp+dx*4.5,hp+dy*4.5,hp-dx*4.5]),COL_HERO_OUTLINE)
+			draw_colored_polygon(PackedVector2Array([hp-dy*2.904,hp+dx*2.904,hp+dy*2.904,hp-dx*2.904]),hcol)
+			if hm[2]:
+				draw_polyline(rim,Color("fff3d4"),1.,true)
+				draw_circle(hp,.973*k,Color("ffffed"))
 		if is_instance_valid(battle.hud.defense_watch):
 			battle.hud.defense_watch.draw_map(self,scale_to_map)
-		if OS.has_feature("windows"):
+		if DesktopHost.supported:
 			_draw_rally_flags(ws)
 		if battle._click_fx_t > 0.0:
 			var point: Vector2 = battle.to_logic(battle._click_fx_pos) / ws * size
@@ -4772,7 +4957,37 @@ class Minimap extends Control:
 			draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.2, 0.15, fl), false, 3.0)
 			var ap: Vector2 = battle._alert_pos / ws * size
 			draw_circle(ap, 3.0 + 2.0 * fl, Color(1.0, 0.25, 0.2, fl))
+		_draw_spell_aim(scale_to_map)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.85), false, 1.5)
+
+	func contains_pixel(pixel: Vector2) -> bool:
+		return is_visible_in_tree() and get_global_rect().has_point(pixel)
+
+	func cast_pixel(pixel: Vector2) -> void:
+		var pt := get_global_transform().affine_inverse() * pixel
+		var world := _ws()
+		var at := (pt / size * world).clamp(Vector2.ZERO, world - Vector2.ONE * 0.01)
+		battle.aim_from_minimap(at, size / world)
+		queue_redraw()
+
+	func _get_tooltip(_at: Vector2) -> String:
+		return "" if is_instance_valid(battle) and battle.pointing_spell() else tooltip_text
+
+	func preview_drag(pixel := Vector2.INF) -> void:
+		# A skill owns GUI focus until release. Hover alone therefore
+		# cannot describe a finger sliding over the chart.
+		var local: Vector2 = get_global_transform().affine_inverse() * pixel if pixel.is_finite() else Vector2.INF
+		if local != touch_aim:
+			touch_aim = local
+			queue_redraw()
+
+	func _draw_spell_aim(scale_to_map: Vector2) -> void:
+		if not battle.pointing_spell():return
+		var captured := touch_aim.is_finite()
+		if not captured and get_viewport().gui_get_hovered_control() != self:return
+		var at := touch_aim if captured else get_local_mouse_position()
+		if not Rect2(Vector2.ZERO, size).has_point(at):return
+		CastMap.paint(self, at, scale_to_map, captured)
 
 	func _gui_input(event: InputEvent) -> void:
 		if battle == null:
@@ -4780,7 +4995,11 @@ class Minimap extends Control:
 		var jump := false
 		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 			_drag_camera = false
-			if not event.pressed:
+			if not event.pressed or event.canceled:
+				return
+			if battle.pointing_spell():
+				cast_pixel(get_global_transform() * event.position)
+				accept_event()
 				return
 			var logic: Vector2 = event.position / size * _ws()
 			if battle.confirm_armed_march(battle.to_screen(logic), event.shift_pressed):
@@ -4790,15 +5009,19 @@ class Minimap extends Control:
 			jump = true
 		elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			_drag_camera = false
-			if battle.is_armed():
+			if event.canceled: return
+			if battle.pointing_spell():
+				battle._release_cast_key = KEY_NONE
+				jump = true
+			elif battle.is_armed():
 				battle.cancel_armed()
 			else:
 				var order_logic: Vector2 = event.position / size * _ws()
 				battle.minimap_order(order_logic, false, event.shift_pressed)
 			accept_event()
-			return
-		elif event is InputEventMouseMotion and _drag_camera and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			jump = true
+		elif event is InputEventMouseMotion:
+			if battle.pointing_spell(): queue_redraw()
+			jump = _drag_camera and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0
 		if jump:
 			var uv: Vector2 = (event.position / size).clamp(Vector2.ZERO, Vector2.ONE)
 			battle.camera.hold_manual_view()
@@ -4828,6 +5051,7 @@ class UnitIcon extends Control:
 	var _draw_sig: Variant = null
 
 	func _init() -> void:
+		Tally.portrait(self)
 		custom_minimum_size = Vector2(44, 44)
 		tooltip_text = ""
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -4883,11 +5107,12 @@ class UnitIcon extends Control:
 		else:
 			var col := UITheme.PAPER_DARK if unit.faction==SagaUnit.FACTION_LIANG else UITheme.DANGER
 			draw_string(ThemeDB.fallback_font,Vector2(0,p.y+6.),Localize.text(unit.display_name).left(1),HORIZONTAL_ALIGNMENT_CENTER,size.x,21,col)
-		draw_arc(p,r,0.,TAU,40,border,2.5 if active else 1.,true)
+		Tally.rim(self,p,r+2.12,active)
+		draw_arc(p,r+.056,0.,TAU,52,border,2.11 if active else .94,true)
 		if active:
 			draw_colored_polygon(PackedVector2Array([Vector2(p.x-5,0),Vector2(p.x+5,0),Vector2(p.x,6)]),UITheme.PAPER_DARK)
 		var bar_h := 5. if unit.is_hero else 4.
-		UITheme.health_strip(self,Rect2(2,size.y-bar_h-1,size.x-4,bar_h),unit.hp/maxf(.1,unit.max_hp))
+		Tally.health(self,Rect2(2,size.y-bar_h-1,size.x-4,bar_h),unit.hp/maxf(.1,unit.max_hp))
 
 	func _gui_input(event: InputEvent) -> void:
 		if hud != null and hud.touch_ui:
@@ -5071,15 +5296,14 @@ class FieldOrderButton extends BaseButton:
 	func _draw() -> void:
 		var rect := Rect2(Vector2.ZERO, size)
 		var hot := is_hovered() or is_pressed()
-		var border := Color(accent,.63) if _lit or hot else Color("b5d4c217")
-		UITheme.surface(self,rect,Color("193e40").lerp(accent,.26 if _lit else .17 if hot else .035),8,0,border)
+		Tally.keycap(self,rect,accent,_lit,hot,is_pressed())
 		var f := ThemeDB.fallback_font
 		if grouped and running>0 and running<recipients:
 			draw_line(Vector2(4.,size.y-2.),Vector2(4.+(size.x-8.)*running/recipients,size.y-2.),accent,2.)
 		var key_w := clampf(f.get_string_size(_key, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 8, 16, size.x * 0.55)
 		var key_box := Rect2(size.x - key_w - 4, (size.y - 18.0) * 0.5 if short else 4.0, key_w, 18)
 		if not hud.touch_ui and not _key.is_empty():
-			UITheme.cap(self,key_box,_key,UITheme.PAPER,12,Color("132d31aa"))
+			UITheme.cap(self,key_box,_key,Color("f1e4ca"),12,Color("0b161ab0"))
 		var title := _label
 		if grouped and Localize.locale in ["zh_CN","zh_TW"]:
 			if action=="amove":title=Localize.text("攻移")
@@ -5108,36 +5332,12 @@ class FieldOrderButton extends BaseButton:
 				UITheme.draw_compact_label(self,UITheme.locale_font(),Vector2(22.,size.y*.5+5.),title,label_width,13,UITheme.PAPER)
 			elif recipients<total:
 				draw_string(f,Vector2(2,12),str(recipients),HORIZONTAL_ALIGNMENT_LEFT,20.,11,UITheme.PAPER)
-		var ink := accent.lightened(.28) if hot or _lit else accent.lerp(UITheme.PAPER,.35)
-		var w := 2.0
-		match action:
-			"move":
-				draw_line(c + Vector2(-r, r), c + Vector2(r, -r), ink, w, true)
-				draw_polyline(PackedVector2Array([c + Vector2(-r * 0.3, -r), c + Vector2(r, -r), c + Vector2(r, r * 0.3)]), ink, w, true)
-			"amove":
-				draw_arc(c, r * 0.72, 0, TAU, 28, ink, w, true)
-				for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
-					draw_line(c + d * r * 0.43, c + d * r * 1.12, ink, w, true)
-				draw_circle(c, 1.8, ink)
-			"stop":
-				draw_rect(Rect2(c - Vector2.ONE * r * 0.78, Vector2.ONE * r * 1.56), ink)
-			"hold":
-				draw_polyline(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.8, -r * 0.68),
-					c + Vector2(r * 0.68, r * 0.35), c + Vector2(0, r), c + Vector2(-r * 0.68, r * 0.35),
-					c + Vector2(-r * 0.8, -r * 0.68), c + Vector2(0, -r)]), ink, w, true)
-				draw_line(c + Vector2(0, -r * 0.5), c + Vector2(0, r * 0.45), ink, w, true)
-			"patrol":
-				for sign in [-1.0, 1.0]:
-					var a := Vector2(r, -r * 0.41) * float(sign)
-					draw_polyline(PackedVector2Array([c + Vector2(-a.x, a.y), c + a, c + Vector2(a.x * 0.48, a.y * 2.3)]), ink, w, true)
-			"follow":
-				for x in [-0.5, 0.5]:
-					var p := c + Vector2(r * float(x), 0)
-					draw_polyline(PackedVector2Array([p + Vector2(-r * 0.35, -r * 0.8), p + Vector2(r * 0.35, 0), p + Vector2(-r * 0.35, r * 0.8)]), ink, w, true)
+		Tally.stamp(self,action,c+Vector2(1. if short and not grouped else .0,1. if is_pressed() else .0),r,hot or _lit)
 
 
 ## 命令卡通用按钮（建造菜单用）：标题 + 花费 + 可负担态；点击施放 spec.action
 class CmdButton extends Control:
+	const Emblems=preload("res://chronicle/interface/command_art90.gd")
 	const NON_SLOT_COMMANDS := ["eject", "weapon", "back", "garrison", "cancel_train", "cancel_construction", "research", "train_page"]
 	var hud = null
 	var spec := {}
@@ -5211,7 +5411,7 @@ class CmdButton extends Control:
 			custom_minimum_size = target
 
 	func _init() -> void:
-		# 经典RTS式紧凑命令图标：方形图标 + 单位/建筑名 + 花费。详细说明走「悬浮说明卡」，省横向空间。
+		texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		custom_minimum_size = Vector2(76, 88)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		mouse_entered.connect(_on_hover_in)
@@ -5235,7 +5435,7 @@ class CmdButton extends Control:
 		var pb := bool(bld.production_blocked) if bld_ok else false
 		var aff: bool = b != null and bool(b.can_afford(int(spec.get("cost_g", 0)), int(spec.get("cost_w", 0))))
 		var blocked:=_blocked_reason()
-		var sig := [aff, blocked, q_sz, tr_i, rs_key, rs_i, pb, get_index(), compact, _t, size, Localize.locale, Settings.command_key_labels()]
+		var sig := [aff, blocked, q_sz, tr_i, rs_key, rs_i, pb, get_index(), compact, _t, size, Localize.locale, Settings.command_key_labels(), Emblems.active(spec,b)]
 		if sig != _draw_sig:
 			_draw_sig = sig
 			queue_redraw()
@@ -5305,7 +5505,7 @@ class CmdButton extends Control:
 			if kit != "":
 				sub = (sub + "\n" + kit) if sub != "" else kit
 		var tip_key := String(spec.get("key", ""))
-		var tip_icon: Texture2D = null
+		var tip_icon: Texture2D = Emblems.icon(spec)
 		if kind == "train" or kind == "cancel_train": tip_icon = Art.ui_portrait_texture(tip_key)
 		elif kind == "build": tip_icon = Art.building_texture(tip_key)
 		elif kind == "trap": tip_icon = Art.trap_texture(tip_key)
@@ -5385,19 +5585,12 @@ class CmdButton extends Control:
 		var key := String(spec.get("key", ""))
 		var accent := Color(0.55, 0.42, 0.22)
 		var glyph := Localize.text("建")
-		var tex: Texture2D = null
+		var emblem:=Emblems.icon(spec)
+		var tex: Texture2D = emblem
 		if kind == "train":
 			accent = Color(0.45, 0.55, 0.32); glyph = Localize.text("练"); tex = Art.ui_portrait_texture(key)   # 有头像优先用头像(干净)，无则退回走图
 		elif kind == "build":
 			tex = Art.building_texture(key)
-		elif kind == "cat":
-			var cat := String(spec.get("cat", ""))
-			if cat == "tower":
-				accent = Color(0.5, 0.42, 0.62); glyph = Localize.text("塔"); tex = Art.building_texture("arrow_tower")
-			elif cat == "trap":
-				accent = Color(0.6, 0.45, 0.25); glyph = Localize.text("陷"); tex = Art.trap_texture("trap_logs")
-			else:
-				accent = Color(0.5, 0.45, 0.3); glyph = Localize.text("建"); tex = Art.building_texture("barracks")
 		elif kind == "trap":
 			accent = Color(0.6, 0.45, 0.25); glyph = String(spec.get("label", Localize.text("陷"))).substr(0, 1); tex = Art.trap_texture(key)
 		elif kind == "back":
@@ -5521,7 +5714,10 @@ class CmdButton extends Control:
 			var keyc:=Settings.keycap_label("command_"+str(slot))
 			var key_width:=clampf(f.get_string_size(keyc,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x+8.,21.,minf(51.,size.x-2.))
 			UITheme.cap(self,Rect2(size.x-key_width,0,key_width,19),keyc,UITheme.PAPER,13)
-		draw_arc(ir.get_center(),ir.size.x*.5,0.,TAU,48,Color(UITheme.JADE,.51 if aff else .2),1.1,true)
+		if emblem:
+			Emblems.surround(self,ir,aff,Emblems.active(spec,b),String(spec.get("give","")))
+		else:
+			draw_arc(ir.get_center(),ir.size.x*.5,0.,TAU,48,Color(UITheme.JADE,.51 if aff else .2),1.1,true)
 
 	# Preserve every digit, including when both prices have three figures.
 	func _price(f:Font,g:int,w:int,px:int,match_host:SagaBattle)->void:
@@ -5660,6 +5856,8 @@ class HeroSlotButton extends SkillBadge:
 
 	var _redraw_accum := 0.0
 	var _draw_sig: Variant = null
+	# 弧线按像素精度前进，说明只在文字或技能状态变化时刷新。
+	var _arc_sample := -1
 
 	func _init() -> void:
 		# 紧凑技能图标：色块徽记 + 技能名；等级/冷却/被动叠在图标上，详细说明走「悬浮说明卡」
@@ -5672,9 +5870,10 @@ class HeroSlotButton extends SkillBadge:
 		if _held and hud != null and hud.touch_ui:
 			TouchCard.held(self)
 		_redraw_accum += delta
-		if _redraw_accum < 0.05:
+		var cadence := 1./30. if _arc_sample>=0 else .05
+		if _redraw_accum < cadence:
 			return
-		_redraw_accum = 0.0
+		_redraw_accum = fmod(_redraw_accum,cadence)
 		var target_cursor := Control.CURSOR_ARROW if display_only else Control.CURSOR_POINTING_HAND
 		if mouse_default_cursor_shape != target_cursor:
 			mouse_default_cursor_shape = target_cursor
@@ -5683,22 +5882,32 @@ class HeroSlotButton extends SkillBadge:
 			custom_minimum_size = target_sz
 		var valid := is_instance_valid(hero) and slot < hero.slot_count()
 		var sig: Array
+		var arc_sample := -1
 		if valid:
 			var s_d: Dictionary = hero.ability_slots[slot]
 			var cd_l := float(s_d["cd_t"])
 			var cd_i := int(ceil(cd_l)) if cd_l > 0.0 else 0
 			var max_ch := hero.slot_max_charges(slot)
 			var ch := hero.slot_charges(slot) if max_ch > 0 else 0
-			var rch_i := int(ceil(hero.slot_recharge_left(slot))) if (max_ch > 0 and ch <= 0) else 0
+			var recharge := hero.slot_recharge_left(slot) if max_ch>0 and ch<=0 else 0.
+			var rch_i := ceili(recharge)
+			if (cd_l>0. or recharge>0.) and is_visible_in_tree():
+				var full := hero.slot_cd(slot) if cd_l>0. else hero.slot_charge_recovery(slot)
+				arc_sample = roundi(192.*clampf((cd_l if cd_l>0. else recharge) / maxf(.01,full),0.,1.))
 			var cmd_st: Dictionary = hud._hero_skill_state(hero, slot) if (hud != null and hud.battle != null) else {}
+			if cmd_st.get("state","")=="casting" and is_visible_in_tree():
+				arc_sample=roundi(192.*_wind_progress(cmd_st))
 			sig = [true, String(s_d["id"]), int(s_d["rank"]), cd_i, ch, rch_i,
 				hero.slot_cast_sequence(slot) if max_ch > 0 else 0, hero.can_learn(slot),
 				hud.battle.is_cast_pending(hero, slot) if (hud != null and hud.battle != null) else false,
 				String(cmd_st.get("state", "")), String(cmd_st.get("label", "")),
-				hotkey, compact, desktop_dense, display_only, size, Localize.locale, Settings.show_cooldown,
+				hotkey, compact, desktop_dense, display_only, size, Localize.locale, Settings.show_cooldown, hero.training_ready(slot),
 				hud != null and hud.spell_pinned(hero, s_d.id)]
 		else:
 			sig = [false, roster_ability_id, hotkey, size, Localize.locale]
+		if arc_sample != _arc_sample:
+			_arc_sample = arc_sample
+			queue_redraw()
 		if sig != _draw_sig:
 			_draw_sig = sig
 			queue_redraw()
@@ -5730,7 +5939,7 @@ class HeroSlotButton extends SkillBadge:
 			var variants: Array = ad.get("effect", {}).get("banner_variants", [])
 			var next_kind := String(variants[hero.slot_cast_sequence(slot) % variants.size()]) if not variants.is_empty() else ""
 			var next_label := Localize.text("忠") if next_kind == "loyalty" else (Localize.text("义") if next_kind == "righteous" else "")
-			var period:=hero.slot_charge_recovery(slot)
+			var period:=0. if hero.training_ready(slot) else hero.slot_charge_recovery(slot)
 			foot = Localize.format_text("每 %s 秒恢复 1 点", SkillInfo.numeric(period)) if period>0. else Localize.text("立即恢复")
 			if hud.touch_ui:
 				foot += " · %d/%d · " % [hero.slot_charges(slot), max_charges] + Localize.format_text("等级 %d", rank) + "/3"
@@ -5795,13 +6004,15 @@ class HeroSlotButton extends SkillBadge:
 		if passive:
 			tone = UITheme.PAPER_DARK
 		if selected or hover:
-			UITheme.surface(self,Rect2(Vector2.ZERO,size),Color("39736a91") if selected else Color("559c8f42"),11)
+			var finger := Color("edc587") if selected else Color("97dec8")
+			draw_circle(mid,radius+4.,Color(finger,.139),true,-1.,true)
+			draw_circle(mid,radius+2.96,Color(finger,.218),true,-1.,true)
 			tone = UITheme.WARNING if selected else UITheme.PAPER
 		draw_circle(mid,radius+2.,Color("04191de0"),true,-1.,true)
 		var under := Color("24504e").lerp(col,.2 if learned else .06)
 		draw_circle(mid,radius,under,true,-1.,true)
 		if art_tex:
-			UITheme.disk(self,art_tex,ir.grow(-1.),Color.WHITE if learned else Color("aab4af98"))
+			UITheme.disk(self,art_tex,ir.grow(-1.),Color.WHITE if learned else Color("c4c7c1ce"))
 		else:
 			var token := String(ICON_TOKENS.get(ability_id,""))
 			if token=="":
@@ -5810,20 +6021,46 @@ class HeroSlotButton extends SkillBadge:
 				_draw_ability_icon(token,ir.grow(-4.),col,learned)
 			else:
 				draw_string(f,Vector2(ir.position.x,mid.y+9.*ds),nm.left(1),HORIZONTAL_ALIGNMENT_CENTER,ir.size.x,int(27*ds),tone)
-		draw_arc(mid,radius+.1,0.,TAU,54,Color(tone,.98 if hover or selected else .62),2.1 if selected or hover else 1.15,true)
-		if cooling or not learned:
-			draw_circle(mid,radius-.5,Color("051819b5") if cooling else Color("0a181876"),true,-1.,true)
-		if cooling:
+		Tally.rim(self,mid,radius+1.94,selected or hover or passive,Color.WHITE if learned or hover else Color("99a7a3"))
+		if selected or hover:
+			draw_arc(mid,radius+1.41,0.,TAU,60,tone,1.33 if selected else 1.03,true)
+		# 前摇与引导用金环走完一周。冷却用较冷的银青环，数字只在图标内出现一次。
+		# 命令面板的绘制只读物理步，不推进计时器，也不会重新发出指令。
+		var single_line := big and compact and size.y<62.
+		var casting := state_name=="casting" and castable and learned
+		if not learned:
+			draw_circle(mid,radius-.65,Color("0a181826") if hero.can_learn(slot) or hover else Color("0a181855"),true,-1.,true)
+		elif casting:
+			draw_arc(mid,radius-.23,.0,TAU,72,Color("102022"),3.64*ds,true)
+			draw_circle(mid,radius-1.85*ds,Color("300f1131"),true,-1.,true)
+			var phase := _wind_progress(command_state)
+			_dial(mid,radius-.67,phase,Color("ffc35e"),3.05*ds)
+			if single_line:
+				draw_circle(mid,radius-2.,Color("060e144f"),true,-1.,true)
+				UITheme.draw_compact_label(self,f,Vector2(ir.position.x,mid.y+5.*ds),state_label,ir.size.x,roundi(14.*ds),UITheme.PAPER)
+		elif cooling:
 			var remaining := cd_left if cd_left>0. else recharge_left
 			var full := hero.slot_cd(slot) if cd_left>0. else hero.slot_charge_recovery(slot) if max_charges>0 else 1.
 			var progress := 1.-clampf(remaining/maxf(.01,full),0.,1.)
-			draw_arc(mid,radius-.8,-PI*.5,-PI*.5+TAU*progress,48,UITheme.PAPER_DARK,2.6,true)
+			var arc := 1.5*PI-TAU*(1.-progress)
+			# 余下时间是暗扇面，已经走过的部分显出原画。
+			draw_circle(mid,radius-.3,Color("04131956"),true,-1.,true)
+			if progress<.998:
+				draw_arc(mid,radius*.5,arc,PI*1.5,maxi(4,ceili(64.*(1.-progress))),Color("030a0fc2"),radius-.1,true)
+			_dial(mid,radius-.65,progress,Color("aad8cf"),2.27*ds)
 			if Settings.show_cooldown:
-				var center_text := Localize.text("施法") if pending else str(ceili(remaining))
-				UITheme.draw_compact_label(self,f,Vector2(ir.position.x,mid.y+7.*ds),center_text,ir.size.x,roundi((16. if pending else 22.)*ds),UITheme.PAPER)
+				var value := str(ceili(remaining))
+				var number_size := roundi((20. if value.length()>2 else 23.)*ds)
+				var at := Vector2(ir.position.x,mid.y+number_size*.36).round()
+				draw_string_outline(f,at,value,HORIZONTAL_ALIGNMENT_CENTER,ir.size.x,number_size,4,Color("061012df"))
+				draw_string(f,at,value,HORIZONTAL_ALIGNMENT_CENTER,ir.size.x,number_size,UITheme.PAPER)
 		if castable and learned and state_name=="controlled":
-			draw_circle(mid,radius,Color("4f1818b0"),true,-1.,true)
-			UITheme.draw_compact_label(self,f,Vector2(ir.position.x,mid.y+5.),state_label,ir.size.x,14,UITheme.DANGER)
+			draw_circle(mid,radius,Color("5e120858"),true,-1.,true)
+			draw_arc(mid,radius-.55,.0,TAU,64,Color("fa8966a6"),1.3*ds,true)
+			if single_line and not cooling:
+				UITheme.draw_compact_label(self,f,Vector2(ir.position.x,mid.y+5.),state_label,ir.size.x,14,UITheme.WARNING)
+		elif state_name=="busy":
+			draw_circle(mid,radius,Color("0c1a248c"),true,-1.,true)
 		if max_charges>0 and learned:
 			for ci in max_charges:
 				var cp := mid+Vector2(-radius+2.,(float(ci)-float(max_charges-1)*.5)*9.*ds)
@@ -5833,36 +6070,48 @@ class HeroSlotButton extends SkillBadge:
 			if not variants.is_empty():
 				var next_kind := String(variants[hero.slot_cast_sequence(slot)%variants.size()])
 				UITheme.cap(self,Rect2(0,2,18,18),Localize.text("忠" if next_kind=="loyalty" else "义"),UITheme.PAPER_DARK,12)
-		for i in 3:
-			var pos := mid+Vector2((i-1)*9.*ds,radius-1.5)
-			draw_circle(pos,3.7*ds,Color("092326"),true,-1.,true)
-			draw_circle(pos,2.45*ds,UITheme.PAPER_DARK if i<rank else Color("53807a"),true,-1.,true)
 		if learned and not big and hud.spell_pinned(hero, ability_id):
 			var mark := mid + Vector2(-.71, -.71) * radius
 			var ink := Color("89ddf7")
 			draw_circle(mark, 6.2 * ds, Color("0b232b"), true, -1., true)
 			draw_arc(mark, 4.3 * ds, 0., TAU, 20, ink, 1.4, true)
 			draw_circle(mark, 1.55 * ds, ink, true, -1., true)
-		var name_y := size.y-(13. if compact and big else 17.)
+		var name_y := size.y-(3. if single_line else 15. if compact or desktop_dense else 17.)
 		var name_px := 11 if desktop_dense or compact else 15 if big else 14
-		var caption:=nm if big else DesktopInk.short_skill(nm)
-		UITheme.draw_compact_label(self,f,Vector2(1,name_y),caption,size.x-2.,name_px,UITheme.PAPER if learned else UITheme.PAPER_MUTED)
+		# PC 格间距各借 1 像素，留下 4 像素间隙，不改变选取框。
+		var inset := -1. if not big else 2.
+		var caption_width := size.x-inset*2.
+		var caption:=DesktopInk.short_skill(nm,floori(caption_width/11.))
+		var name_ink := UITheme.PAPER if learned else UITheme.PAPER_MUTED
+		UITheme.draw_compact_label(self,f,Vector2(inset,name_y),caption,caption_width,name_px,name_ink)
+		# 说明文字与三枚等级钉共享同一行。瞄准或施法不会把钉子移到图标上，
+		# 四个槽也不再逐个重复沉默。冷却基准留在悬停/长按的技能说明中。
 		var st := ""
-		if castable and learned and pending:
-			st = Localize.text("施法中")
-		elif castable and learned and max_charges>0:
-			st = Localize.format_text("能量 %d/%d",[charges,max_charges])
-		elif castable and learned and cd_left>0.:
-			st = Localize.format_text("冷却 %ds",ceili(cd_left))
-		elif castable and learned:
-			st = "CD %s s" % SkillInfo.numeric(hero.slot_cd(slot))
-		elif passive:
-			st = Localize.text("被动") if learned else Localize.text("被动·未学")
-		elif hero.can_learn(slot):
-			st = Localize.text("可学 +")
-		if castable and learned and state_name in ["aiming","approaching","casting","controlled"]:
+		if castable and learned and state_name in ["aiming","approaching","casting"]:
 			st = state_label
-		UITheme.draw_compact_label(self,f,Vector2(1,size.y-1.),st,size.x-2.,10 if compact else 12,UITheme.WARNING if cooling or selected else UITheme.PAPER_MUTED)
+		elif not learned and hero.can_learn(slot):
+			st = Localize.text("可学 +").trim_suffix("+").strip_edges()
+		elif not learned:
+			st = Localize.text("未学")
+		elif max_charges>0:
+			st = Localize.format_text("能量 %d/%d",[charges,max_charges])
+		if not single_line and not st.is_empty():
+			var status_ink := UITheme.WARNING if selected or hero.can_learn(slot) else UITheme.PAPER_MUTED
+			UITheme.draw_compact_label(self,f,Vector2(1,size.y-2.),st,size.x-2.,10 if compact else 11 if desktop_dense else 12,status_ink)
+		# 仅当原本就缺少说明行时，等级固定嵌入图标底沿。
+		var wrap := single_line or max_charges>0
+		if wrap or st.is_empty():
+			var pin_scale := ds if wrap else minf(1.,ds*1.12)
+			var pin_y := mid.y+radius-2.5*ds if wrap else size.y-(6.5 if compact or desktop_dense else 7.5)
+			for i in 3:
+				var pos := Vector2(mid.x+(i-1)*9.*pin_scale,pin_y)
+				draw_circle(pos,3.74*pin_scale,Color("070f12"),true,-1.,true)
+				draw_circle(pos,2.42*pin_scale,UITheme.PAPER_DARK if i<rank else Color("405553"),true,-1.,true)
+				if i<rank:draw_circle(pos+Vector2(-.4,-.69)*pin_scale,1.22*pin_scale,Color("fff1c7"),true,-1.,true)
+		if not castable and not single_line:
+			var inherent := Localize.text("被动")
+			var box := Rect2(maxf(.0,size.x-33.),1.,33.,16.)
+			UITheme.cap(self,box,inherent,UITheme.PAPER_DARK,10)
 		if hotkey!="" and castable and not big:
 			var width := clampf(f.get_string_size(hotkey,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x+9.,20.,40.)
 			UITheme.cap(self,Rect2(size.x-width,0,width,19),hotkey,UITheme.PAPER,13)
@@ -5873,6 +6122,19 @@ class HeroSlotButton extends SkillBadge:
 			draw_circle(pc,pr,UITheme.WARNING,true,-1.,true)
 			draw_line(pc-Vector2.RIGHT*pr*.55,pc+Vector2.RIGHT*pr*.55,UITheme.INK,2.,true)
 			draw_line(pc-Vector2.UP*pr*.55,pc+Vector2.UP*pr*.55,UITheme.INK,2.,true)
+
+	static func _wind_progress(state: Dictionary) -> float:
+		return 1.-clampf(float(state.get("remaining",0.))/maxf(.001,float(state.get("span",0.))),0.,1.)
+
+	func _dial(mid: Vector2, radius: float, phase: float, color: Color, pen: float) -> void:
+		if phase<=.001:return
+		var angle := -PI*.5+TAU*phase
+		var head := mid+Vector2.from_angle(angle)*radius
+		var steps := maxi(4,ceili(72.*phase))
+		draw_arc(mid,radius,-PI*.5,angle,steps,Color("04151ecf"),pen+1.57,true)
+		draw_arc(mid,radius,-PI*.5,angle,steps,color,pen,true)
+		draw_circle(head,pen*1.51,Color(color,.25),true,-1.,true)
+		draw_circle(head,pen*.712,Color("fffae2"),true,-1.,true)
 
 	func _draw_roster_empty() -> void:
 		var f := ThemeDB.fallback_font
@@ -5896,16 +6158,16 @@ class HeroSlotButton extends SkillBadge:
 	func _icon_rect() -> Rect2:
 		var touch: bool = hud != null and hud.touch_ui
 		if desktop_dense and not touch:
-			var side := minf(size.x - 8.0, size.y - 27.0)
+			var side := minf(size.x - 8.0, size.y - 30.0)
 			return Rect2((size.x - side) * 0.5, 3, side, side)
 		if compact:
-			var side := minf(size.x - 8.0, size.y - 25.0)
+			var side := minf(size.x - 8.0, size.y - (17.0 if touch and size.y<62. else 29.0))
 			return Rect2((size.x - side) * 0.5, 2, side, side) if touch else Rect2(10, 6, 58, 58)
 		return Rect2(14, 6, 60, 60) if touch else Rect2(12, 5, 52, 52)
 
 	func _learn_plus_center() -> Vector2:
 		if compact and hud != null and hud.touch_ui:
-			return Vector2(size.x - 14.0, _icon_rect().end.y - 9.0)
+			return Vector2(size.x - 14.0, _icon_rect().end.y - 13.0)
 		return _icon_rect().end - Vector2(9.0, 9.0)
 
 	func _learn_plus_radius() -> float:
@@ -5945,7 +6207,7 @@ class HeroSlotButton extends SkillBadge:
 		var ad: Dictionary = hud.battle.ability_def(String(s["id"]))
 		if not bool(ad.get("targeted", false)):
 			return false   # 非指向技：松手即放(走 _execute)，无需瞄准
-		return hero.slot_ready(slot)
+		return hud.battle.can_command_spell(hero, slot)
 
 	func _gui_input(event: InputEvent) -> void:
 		if hud == null or not hud.touch_ui:
@@ -6172,6 +6434,7 @@ class HeroChip extends Control:
 	var _draw_sig: Variant = null
 
 	func _init() -> void:
+		Tally.portrait(self)
 		custom_minimum_size = Vector2(72, 72)
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		mouse_entered.connect(_on_hover_in)
@@ -6294,7 +6557,7 @@ class HeroChip extends Control:
 		return hud != null and hud.battle != null and hud.battle.hero_awaiting_rescue(roster_key)
 
 	func _spy_cover_state() -> StringName:
-		if OS.get_name() != "Windows" or hud == null or hud.touch_ui or not is_instance_valid(hero) or not hero.has_meta(&"daming_covered") \
+		if not DesktopHost.supported or hud == null or hud.touch_ui or not is_instance_valid(hero) or not hero.has_meta(&"daming_covered") \
 				or hud.battle == null or hud.battle.level == null or not hud.battle.level.has_method("spy_cover_state"):
 			return &""
 		return hud.battle.level.spy_cover_state(hero)
@@ -6358,7 +6621,8 @@ class HeroChip extends Control:
 			UITheme.disk(self,tex,ir,Color("a3b1d1") if garr else Color.WHITE)
 		else:
 			draw_string(f,Vector2(0,size.y*.62),Localize.text(hero.display_name).left(1),HORIZONTAL_ALIGNMENT_CENTER,avatar_w,28,UITheme.PAPER_DARK)
-		draw_arc(mid,radius+.5,0.,TAU,60,border,2.6 if sel or garr or hero.auto_micro else 1.1,true)
+		Tally.rim(self,mid,radius+2.94,current)
+		draw_arc(mid,radius-.31,0.,TAU,64,border,1.92 if sel or garr or hero.auto_micro else .87,true)
 		if current:
 			var p := mid+Vector2(radius+3.,0)
 			draw_colored_polygon(PackedVector2Array([p+Vector2(-1,-5),p+Vector2(4,0),p+Vector2(-1,5),p+Vector2(-5,0)]),UITheme.PAPER_DARK)
@@ -6366,7 +6630,7 @@ class HeroChip extends Control:
 			UITheme.cap(self,Rect2(7,size.y-30,avatar_w-14,18),Localize.text("▶出击"),Color("dbedff"),12,Color("2c4464ea"))
 		if hero.auto_micro:
 			UITheme.cap(self,Rect2(avatar_w-33,0,33,18),Localize.text("托管"),UITheme.PAPER,12,Color("22634eed"))
-		UITheme.meter(self,Rect2(8,size.y-7,avatar_w-16,5.),hero.hp/maxf(hero.max_hp,.1))
+		Tally.health(self,Rect2(8,size.y-7,avatar_w-16,5.),hero.hp/maxf(hero.max_hp,.1))
 		_draw_spy_cover(avatar_w)
 		if roster_hotkey!="" and hud!=null and not hud.touch_ui:
 			UITheme.cap(self,Rect2(0,0,24,19),roster_hotkey,UITheme.PAPER,12)
@@ -6492,6 +6756,7 @@ func _refresh_resource_values() -> void:
 
 func _release_run_pointer_state() -> void:
 	_member_id = 0
+	_status_panel.dismiss()
 	if get_viewport().gui_is_dragging(): get_viewport().gui_cancel_drag()
 	var focus: Control = get_viewport().gui_get_focus_owner()
 	if focus != null and is_ancestor_of(focus): focus.release_focus()

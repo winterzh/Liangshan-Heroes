@@ -22,6 +22,7 @@ var _standing_count:=0
 var _effects:Dictionary={}
 var _dragons:Dictionary={}
 var _showers:Dictionary={}
+var pool85 := preload("res://chronicle/effects/rain_pool85.gd").new()
 
 # A MultiMesh is sorted as one transparent object by the renderer. Submit
 # the exposed prisms back-to-front inside that draw too. Ties use the input
@@ -70,6 +71,10 @@ class Drop:
 	var point:Vector2
 	var base:=Vector3.INF
 	var normal:=Vector3.INF
+	var covered:=false
+	var surface:=0
+	var revision:=-1
+	var bed:=.0
 
 	static func sample(k:float)->float:
 		return fposmod(sin(k*19.237+.317)*18673.177,1.)
@@ -177,7 +182,8 @@ func tick()->void:
 	if not _owner:return
 	var art=_owner.get_ref()
 	if not art:return
-	if _effects.is_empty() and _dragons.is_empty() and art.fields.is_empty():return
+	if _effects.is_empty() and _dragons.is_empty() and art.fields.is_empty() and not pool85.active and art.stage.stampede.tracks.is_empty():return
+	pool85.begin(art)
 	for uid in _effects.keys():
 		if not art.fields.has(uid) and not art.fleet.has(uid):
 			_effects.erase(uid)
@@ -185,7 +191,7 @@ func tick()->void:
 	var available:=_rain.maximum
 	for uid in art.fields:
 		var area=art.fields[uid]
-		if area.name_fx!="BlackRainFx" or not area.active or not area.spray:continue
+		if area.name_fx!="BlackRainFx" or not area.active:continue
 		if not _effects.has(uid):
 			# Restored fields enter the tree without a cast event.
 			if area.source.follow!=null:continue
@@ -194,6 +200,9 @@ func tick()->void:
 					_effects[uid]="gong_blackrain"
 					break
 		if _effects.get(uid,"")!="gong_blackrain":continue
+		var source=area.source
+		pool85.add(uid,area.start/16.,source.rad/16.,source.dur-source.t,source.t)
+		if not area.spray:continue
 		# Keep the existing field's lamp, perimeter and quality budget. Reserve
 		# complete showers so the overflow cannot flicker as drops hit the ground.
 		var count:=mini(area.spray.amount,292)
@@ -203,6 +212,7 @@ func tick()->void:
 		available-=count
 		area.spray.hide()
 		_shower(art,area,uid,count)
+	pool85.finish(art.stage)
 	for uid in _effects:
 		if not art.fleet.has(uid):continue
 		var pair:Array=art.fleet[uid]
@@ -218,6 +228,7 @@ func tick()->void:
 			_dragons.erase(uid)
 		elif art.host.in_sight(dragon) and art.host.seen(dragon.position):
 			_rise(art,dragon,age)
+	art.stage.stampede.draw(art,self)
 	_rain.commit()
 	_waves.commit()
 	_air.commit()
@@ -231,6 +242,36 @@ func tick()->void:
 static func _point(pos:Vector3)->Vector2:
 	return Vector2(pos.x,pos.z)*16.
 
+func skid(pos:Vector3,dir:Vector3,alpha:float,phase:float,age:float,scale:float)->void:
+	if alpha<.004:return
+	var width:=(.37+age)*scale
+	var size:=Vector3(1.163,.848,1.958)*width
+	var axis:=Basis(Vector3.UP.cross(dir),Vector3.UP,dir).scaled_local(size)
+	_air.put(pos,axis,Color(EARTH,alpha),4.,phase)
+
+# Wind-turned wakes stay at the point of impact. Their crests split into
+# two irregular sheets and a few falling droplets instead of round mist puffs.
+func spray(art,at:Vector3,dir:Vector3,side:Vector3,t:float,lift:float,seed:float,span:float)->void:
+	if lift<.009:return
+	var run:=dir*(1.14+.473*t)*span
+	var across:=(side*(.63+.364*t)+Vector3.UP*.156)*span
+	var root:=at+Vector3.UP*.096+side*(.071+.149*t)*span
+	var a:=root-run*.73
+	if not art.host.seen(_point(a)) or not art.host.seen(_point(a+run)):return
+	var stroke:=Basis(across.cross(run).normalized()*.01,across,run)
+	art.lines.put(a,stroke,Color(FOAM,.973*lift),-8.,seed)
+	if t>=.78:return
+	for i in 3:
+		var jitter:=.5+.5*sin(seed*3.14+float(i)*17.13)
+		var u:=t/(.437+.31*jitter)
+		if u>1.:continue
+		var flight:=4.*u*(1.-u)
+		var spot:=at+span*(side*(.063+.127*i+u*.373)+dir*(.127-.226*i+.165*u)+Vector3.UP*(.061+flight*(.134+.227*jitter)))
+		var size:=span*(.035+.036*jitter)*sqrt(flight)
+		if size<.008:continue
+		_air.put(spot,Basis.from_scale(Vector3(size,size*1.45,size)),Color(FOAM,.896*lift),2.,seed+i)
+
+
 func _cloud(pos:Vector3,span:Vector3,col:Color,alpha:float,phase:float)->void:
 	if alpha<.006:return
 	_air.put(pos,Basis.from_scale(span),Color(col,alpha),3.,phase)
@@ -243,7 +284,8 @@ func _ring(base:Vector3,radius:float,color:Color,alpha:float,phase:float,normal:
 
 func _shower(art,area,uid:int,count:int)->void:
 	var fx=area.source
-	var age:float=maxf(.0,fx.dur-fx.t)
+	var ahead:=Engine.get_physics_interpolation_fraction()*Engine.time_scale/float(Engine.physics_ticks_per_second)
+	var age:float=clampf(fx.dur-fx.t+ahead,.0,fx.dur)
 	var fade:=smoothstep(.0,.16,age)*smoothstep(.0,.41,fx.t)
 	if fade<=.0:return
 	if not _showers.has(uid):_showers[uid]=[]
@@ -254,6 +296,8 @@ func _shower(art,area,uid:int,count:int)->void:
 	var host=art.host
 	var far:=smoothstep(9.,49.,art.stage.eye.radius)
 	var gale:float=art.stage.wind
+	var chart=host.region.field
+	var roof_revision:int=pool85._shelter.updates if pool85._shelter else 0
 	for i in count:
 		var drop:Drop=drops[i]
 		var seed:=drop.seed
@@ -269,8 +313,24 @@ func _shower(art,area,uid:int,count:int)->void:
 			drop.base=Vector3.INF
 			drop.normal=Vector3.INF
 		if not host.seen(drop.point):continue
-		if not drop.base.is_finite():drop.base=art._at(drop.point,.014)
+		if not drop.base.is_finite() or drop.revision!=roof_revision:
+			drop.revision=roof_revision
+			var xz:=drop.point/16.
+			drop.bed=chart.ground(xz)
+			drop.base=Vector3(xz.x,drop.bed+.01,xz.y)
+			drop.covered=pool85.sheltered(xz,drop.bed)
+			var tile:int=chart.at_m(xz)
+			drop.surface=1 if tile in [GameMap.T.TOWN,GameMap.T.PLAZA,GameMap.T.DOCK,GameMap.T.HALL] else 0
+		if drop.covered:continue
 		var base:=drop.base
+		var over_water:=false
+		var tilt:=Vector3.UP
+		if drop.bed<.23:
+			var crest:=pool85.swell(Vector2(base.x,base.z))
+			if crest.z>drop.bed:
+				over_water=true
+				base.y=crest.z+.016
+				tilt=Vector3(crest.x,1.,crest.y).normalized()
 		var strength:=fade*(.61+.39*seed)
 		if strike<.0:
 			# The time remaining fixes both position and tangent. Stronger
@@ -288,16 +348,23 @@ func _shower(art,area,uid:int,count:int)->void:
 		else:
 			var s:=strike/.226
 			var radius:=.044+strike*(.87+.62*seed)
-			if not drop.normal.is_finite():
-				drop.normal=host.region.normal_at(Vector2(base.x,base.z)) if base.y>.038 else Vector3.UP
-			_ring(base,radius,FOAM,strength*(1.-s)*.78,drop.site,drop.normal)
+			if not over_water and not drop.normal.is_finite():
+				drop.normal=host.region.normal_at(Vector2(base.x,base.z))
+			var hue:=FOAM if over_water else (Color("a6ced9") if drop.surface==1 else Color("986e49"))
+			var radius_scale:=1.17 if over_water else (.8 if drop.surface==1 else .59)
+			var normal:=tilt if over_water else drop.normal
+			_ring(base-Vector3.UP*.034,radius*radius_scale,hue,strength*(1.-s)*.78,drop.site,normal)
+			if over_water and strike>.07:
+				_ring(base-Vector3.UP*.037,(radius-.06)*.62,hue,strength*(1.-s)*.49,drop.site+.33,tilt)
 			for side in [-1.,1.]:
 				var dir:=Vector3(drop.ray.x,0.,drop.ray.y)*float(side)
 				var pos:=base+dir*(strike*(.61+seed))
-				pos.y+=strike*(1.12+.71*seed-4.9*strike)
+				var lift:=1.21 if over_water else (1.09 if drop.surface==1 else .84)
+				pos.y+=strike*((1.12+.71*seed)*lift-4.9*strike)
 				if not host.seen(_point(pos)):continue
 				var size:=(.037+.037*seed)*(1.-.41*s)
-				_air.put(pos,Basis.from_scale(Vector3(size,size*1.52,size)),Color(FOAM,(1.-s)*strength),2.,seed)
+				var spray:=FOAM if side>0. or over_water else hue
+				_air.put(pos,Basis.from_scale(Vector3(size,size*1.52,size)),Color(spray,(1.-s)*strength),2.,seed)
 
 # Called from Rituals._draw_fx in place of the opaque shared crystal pass.
 # Unrelated ice users and saves lacking the blocked cells use that pass.
@@ -406,7 +473,7 @@ func _wall(art,fx)->void:
 
 func _pack(art,fx,uid:int)->void:
 	var models:Array=art.herd.get(uid,[])
-	var age:float=maxf(.0,fx.dur-fx.t)
+	var age:float=maxf(.0,fx.dur-fx.t)+art.ahead
 	var dir:=Vector3(fx.dir.x,0.,fx.dir.y)
 	var side:=Vector3.UP.cross(dir)
 	for i in models.size():
@@ -414,8 +481,9 @@ func _pack(art,fx,uid:int)->void:
 		if not is_instance_valid(model) or not model.visible:continue
 		var point:Vector3=model.position
 		if not art.host.seen(_point(point)):continue
-		var run:float=age*fx.travel_speed-fx._pack[i].delay
-		var fade:=smoothstep(.0,31.,run)*(1.-smoothstep(fx.length-7.,fx.length+28.,run))
+		var path:Vector2=art.stage.stampede.gallop(fx,i,age*fx.travel_speed)
+		var run:=path.x
+		var fade:=path.y
 		for j in 4:
 			# Once a print is laid down its world position no longer follows
 			# the animal. The stride spacing follows the live travel speed.
@@ -426,12 +494,14 @@ func _pack(art,fx,uid:int)->void:
 			if not art.host.seen(chart):continue
 			var floor_pos:Vector3=art._at(chart)
 			if floor_pos.y<=.026:
-				_ring(floor_pos,.14+u*.66,FOAM,.83*fade*(1.-u),stride)
+				var gleam:=fade*smoothstep(.0,.102,u)*(1.-smoothstep(.28,1.,u))
+				_ring(floor_pos,.086+u*.538,FOAM,.56*gleam,stride)
+				spray(art,floor_pos,dir,side*(1. if j%2==0 else -1.),u,.891*gleam,floorf(stride)*4.355+i*.93+j,.648)
 				continue
 			var pos:=floor_pos+Vector3.UP*(.12+.37*u)+side*(.19*u*sin(i*2.5+j))
 			if not art.host.seen(_point(pos)):continue
 			var gain:=fade*smoothstep(.0,.13,u)*(1.-smoothstep(.28,1.,u))
-			_cloud(pos,Vector3(1.31,.88,1.42)*(.42+u),EARTH,gain*.72,stride)
+			skid(pos,dir,gain*.614,stride,u,1.03+.18*sin(i*4.6+j))
 			if u<.62 and gain>.012:
 				var chip:=pos+Vector3.UP*(.16*sin(PI*u/.62))
 				art.rocks.put(chip,Basis(Vector3.RIGHT,stride*9.).scaled_local(Vector3(.14,.086,.19)*gain),EARTH,1.,.0)

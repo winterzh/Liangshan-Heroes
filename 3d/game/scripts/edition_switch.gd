@@ -10,7 +10,7 @@ const FILES:={
 }
 
 static func start()->bool:
-	if not OS.has_feature("windows") or preload("res://scripts/touch_shell.gd").enabled():return false
+	if not DesktopHost.windows or preload("res://scripts/touch_shell.gd").enabled():return false
 	var folder:=OS.get_executable_path().get_base_dir().path_join("Windows")
 	if OS.has_feature("editor"):
 		folder=ProjectSettings.globalize_path("res://../builds/LiangshanHeroes3D/Windows").simplify_path()

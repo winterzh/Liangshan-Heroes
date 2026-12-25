@@ -206,7 +206,7 @@ func _setup_pages() -> void:
 		search.add_theme_stylebox_override(style,edge)
 	add_child(search)
 	search.size = Vector2(244,31)
-	search.tooltip_text = "Ctrl + F    搜姓名、诨名、星号或造型"
+	search.tooltip_text = DesktopHost.hint("Ctrl + F    搜姓名、诨名、星号或造型")
 	search.text_changed.connect(filter_list)
 	search.text_submitted.connect(_confirm_filter)
 	previous = Ink.jade_button(self,"‹",Rect2(0,0,43,31),turn_page.bind(-1),22)
@@ -421,7 +421,7 @@ func handle_input(event: InputEvent) -> bool:
 			search.release_focus()
 	if not event is InputEventKey or not event.pressed:
 		return false
-	if event.ctrl_pressed and event.keycode==KEY_F:
+	if DesktopHost.shortcut(event) and event.keycode==KEY_F:
 		search.grab_focus()
 		search.select_all()
 		return true

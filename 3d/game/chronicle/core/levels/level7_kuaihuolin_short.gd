@@ -1,15 +1,22 @@
 extends "res://chronicle/core/levels/level7_kuaihuolin.gd"
 ## 第 3 幕《醉打蒋门神》重塑版：
-## 紧凑起步(<15s到店)、三选一稳态酒势(烈酒/缓酒/醒神酒，零0.64随机抽风)、
+## 紧凑起步(<15s到店)、三种酒势按已饮酒望独立结算、
 ## 闹酒店打手混战(复现 defs.gd jiang_thug + 施恩外围助威)、
 ## 玉环步安全落点滑步 + 破绽鸳鸯脚强化反击 + 蒋门神4.0s节拍/半血二阶段连招 + 击败即胜。
+const Street = preload("res://chronicle/core/mengzhou_street90.gd")
 const START_NEAR := Vector2i(14, 19)
 const HEAVY_RADIUS := 78.0
 const RUSH_WIDTH := 92.0
 const MIN_RUSH_TRAVEL := 0.01
 const WINDUP_HEAVY := 0.85
 const WINDUP_RUSH := 0.80
-const GUARD_STANCE_SOURCE := 7292
+const GUARD_STANCE_SOURCE := 7292 # 80109 及更早存档的缓酒来源
+const ROAD_WINES := ["烈酒", "缓酒", "醒神酒"]
+const WINE_RULES := "三种酒势可同时生效，持续至本关结束。每家回复50点生命，第四家只回血。"
+const ROAD_TITLE := "无三不过望 · 赴快活林"
+const ROAD_TIP := "烈酒加攻，缓酒减伤，醒神酒缩短冷却。可兼得三种酒势，也可直接赴店。先清打手，再用玉环步避开重拳，接鸳鸯脚反击。"
+const STEADY_SECONDS := 6.0
+const CHEER_SECONDS := 4.0
 const ROAD_DRINK_BUTTON := "forest_road_drink"
 const ROAD_DRINK_LABELS := {
 	"drink_0": "去喝烈酒（攻击+20%）",
@@ -18,13 +25,14 @@ const ROAD_DRINK_LABELS := {
 	"drink_3": "去第四家（回复50生命）",
 }
 const DRINK_ROW_HINT := "左键定位这家酒望，右键派武松前往饮酒。"
-const NEXT_DRINK_HINT := "左键前往下一家。也可右键任务栏中的酒望，自选酒势。"
+const NEXT_DRINK_HINT := "前往下一家酒望，保留已获得的酒势。"
 const ROAD_PROVOKE_BUTTON := "forest_road_provoke"
 const SHI_CHEER_BUTTON := "forest_shi_cheer"
+const CHEER_COOLDOWN := 14.0
 const DUEL_FOOTWORK_STATUS := "盯紧蒋门神起手预警：用玉环步滑步躲开后，趁破绽贴身使出鸳鸯脚重创破招！"
 
 const THUG_SPAWN_CELLS: Array[Vector2i] = [
-	Vector2i(49, 17), Vector2i(50, 21), Vector2i(51, 18), Vector2i(51, 20),
+	Vector2i(49, 19), Vector2i(50, 21), Vector2i(51, 18), Vector2i(51, 20),
 ]
 
 var controls_generation := -1
@@ -35,7 +43,7 @@ var step_origin := Vector2.ZERO
 var counter_hits := 0
 var victory := false
 var thugs: Array = []
-var wine_stance := ""
+var wine_stance := "" # 最近饮用的酒种，仅用于兼容旧存档和战役回放。
 var phase2_triggered := false
 var combo_pending := false
 var step_travel := 0.0
@@ -84,7 +92,7 @@ func campaign_briefing() -> Dictionary:
 		"partner_key": "shi_en",
 		"role_tag": "近战连招 · 走位破招对决",
 		"core_goal": campaign_core_goal(),
-		"threat": "沿途四家酒望提供三选一稳态酒势（烈酒+20%攻 / 缓酒-20%受创 / 醒神酒-20%冷却），零喝亦可畅通。店前先清四名蒋家打手，再与蒋门神正面过招——半血后他将开启连环恶招，唯有玉环步躲预警接鸳鸯脚方能破其护架！",
+		"threat": ROAD_TIP,
 		"fail_condition": "武松或施恩在快活林倒下。",
 		"skills": ["mengzhou_punch", "mengzhou_step", "mengzhou_kick", "mengzhou_breath"],
 	}
@@ -104,7 +112,7 @@ func paint_map(map: GameMap) -> void:
 
 
 func deploy_hint() -> String:
-	return "沿途酒望提供三选一稳态酒势（烈酒/缓酒/醒神酒，零随机减速），也可径直赴店。先破蒋家打手，再用玉环步避重拳冲撞，趁破绽使出鸳鸯脚重创蒋门神！"
+	return ROAD_TIP
 
 
 func intro_lines() -> Array:
@@ -130,31 +138,34 @@ func apply_overrides(defs: Dictionary, abilities: Dictionary) -> void:
 	abilities["mengzhou_punch"] = {
 		"name": "迎面直拳", "cd": 4.2, "targeted": false, "radius": 88.0, "color": Color("dfbe80"),
 		"desc": "近身直拳横扫周遭敌手，造成伤害并短暂打断攻势。",
-		"effect": {"kind": "smite", "dmg": 34.0, "stun": 0.55},
+		"effect": {"kind": "smite", "needs_contact": true, "dmg": 34.0, "stun": 0.55},
 	}
 	abilities["mengzhou_step"] = {
 		"name": "玉环步", "cd": 6.0, "targeted": false, "radius": 0.0, "color": Color("dcc9a8"),
-		"desc": "滑步换位，短时加速。趁蒋门神这轮破绽未消，贴身接鸳鸯脚可打出更重一击。",
+		"desc": "侧滑一步，短时加速。避重拳时，滑步后仍要移出红圈。趁对手露出破绽，贴身接鸳鸯脚可打出重创。",
 		"effect": {"kind": "haste", "speed_mult": 1.75, "dur": 2.2},
 	}
 	abilities["mengzhou_kick"] = {
 		"name": "鸳鸯脚", "cd": 7.5, "targeted": false, "radius": 96.0, "color": Color("d99d62"),
 		"desc": "凌厉连踢近身对手并击晕；在蒋门神破绽期命中触发高额破招重创，玉环步换位后出脚完成演义绝招。",
 		"visual": {"face_nearest_foe": true, "face_nearest_foe_radius": 130.0},
-		"effect": {"kind": "smite", "dmg": 52.0, "stun": 1.1},
+		"effect": {"kind": "smite", "needs_contact": true, "dmg": 52.0, "stun": 1.1},
 	}
 	abilities["mengzhou_breath"] = {
 		"name": "稳住酒势", "cd": 18.0, "targeted": false, "radius": 0.0, "color": Color("c9b47c"),
 		"desc": "调息吐气，立即恢复 70 点气血，并使 6 秒内攻击力提升 20%。",
-		"effect": {"kind": "rally", "heal": 70.0, "atk_mult": 1.2, "dur": 6.0},
+		"effect": {"kind": "rally", "heal": 70.0, "atk_mult": 1.2, "dur": STEADY_SECONDS},
 	}
 
 
 func deploy(b) -> void:
+	Street.install(b.map)
 	super.deploy(b)
 	if not b._gameplay_rng_issue.is_empty():
 		return
 	thugs.clear()
+	# 店内待战的蒋门神不能被自动索敌当成第一名打手；主动点杀与真实范围伤害仍可提前开战。
+	menshen.set_meta("campaign_no_auto_target",true)
 	# 紧贴第一家酒望起步，彻底消除旧版东门外漫长空跑。
 	wu.position = b.map.cell_to_world(START_NEAR)
 	shi.position = b.map.cell_to_world(START_NEAR + Vector2i(-1, 1))
@@ -194,15 +205,11 @@ func _tavern_stance_label(index: int) -> String:
 		0: return "武松 · 烈酒三碗（攻+20%）"
 		1: return "武松 · 缓酒三碗（减伤20%）"
 		2: return "武松 · 醒神三碗（冷却-20%）"
-		_: return "武松 · 满碗尽兴（回血续酒势）"
+		_: return "武松 · 满碗尽兴（回复50生命）"
 
 
 func _road_actions(b) -> void:
-	b.mission.begin(
-		"road_choice",
-		"无三不过望 · 择酒势赴快活林",
-		"三家酒望对应三选一稳态酒势（烈酒+20%攻 / 缓酒-20%受创 / 醒神酒-20%冷却），切换互斥且绝不减速；饮满四处可得演义印，也可直接赴店寻衅。"
-	)
+	b.mission.begin("road_choice", ROAD_TITLE, WINE_RULES)
 	for i in range(taverns.size()):
 		if not taverns[i].drunk:
 			b.mission.add_action("drink_%d" % i, _tavern_stance_label(i), TAVERN_CELLS[i] + Vector2i(0, 2), ["wu_song"], 0.45, 56.0)
@@ -210,38 +217,48 @@ func _road_actions(b) -> void:
 	refresh_road_controls(b)
 
 
-func _apply_wine_stance(new_stance: String) -> void:
+func has_road_wine(index: int) -> bool:
+	return index >= 0 and index < ROAD_WINES.size() and index < taverns.size() and taverns[index].drunk
+
+
+func _wine_names() -> String:
+	var names := PackedStringArray()
+	for i in ROAD_WINES.size():
+		if has_road_wine(i):
+			names.append(Localize.text(ROAD_WINES[i]))
+	return " / ".join(names) if not names.is_empty() else Localize.text("清水清醒")
+
+
+func _refresh_wines() -> void:
+	if not is_instance_valid(wu) or wu.hp <= 0.0:
+		return
+	# 只从各酒望的完成记录重算，换序、助威到期和读档都不会重复加成。
+	wu._base_atk = 36.0 if has_road_wine(0) else 30.0
+	wu._base_speed = (118.0 if has_road_wine(2) else 108.0) * (1.15 if cheer_left > 0.0 else 1.0)
+	wu._passive_reduction = 0.20 if has_road_wine(1) else 0.0
+	wu._refresh_damage_reduction()
+	steady_atk_bonus = roundf(wu._base_atk * 0.20) if steady_left > 0.0 else 0.0
+	wu._campaign_atk_add = steady_atk_bonus
+	wu._recompute_hero_stats()
+
+
+func after_restore(b) -> void:
+	Street.restore(b)
+	if is_instance_valid(menshen) and st in [ROAD,STEP_DRILL]:
+		menshen.set_meta("campaign_no_auto_target",true)
 	if not is_instance_valid(wu):
 		return
-	# 互斥切换：先清除旧酒势加成，绝不叠加抽风。
+	# 旧存档只应用最后一种酒，缓酒还会生成一个 999 秒的临时减伤。
 	wu._damage_reduction_sources.erase(GUARD_STANCE_SOURCE)
-	wu._refresh_damage_reduction()
-	wine_stance = new_stance
-	var base_atk := 30.0
-	var base_spd := 108.0
-	match wine_stance:
-		"fierce":
-			base_atk = 36.0
-		"guard":
-			wu.apply_damage_reduction(0.20, 999.0, GUARD_STANCE_SOURCE)
-		"agile":
-			base_spd = 118.0
-	wu._base_atk = base_atk
-	wu.atk = base_atk + steady_atk_bonus
-	wu.base_speed = base_spd * (1.15 if cheer_left > 0.0 else 1.0)
-	wu._drunk_lo = 1.0
-	wu._drunk_hi = 1.0
-	wu._drunk_move = 1.0
-	wu._drunk_atk = 1.0
-	wu._drunk_t = 0.0
+	_refresh_wines()
+	if b.mission and b.mission.stage_id == "road_choice":
+		b.mission.stage_title = ROAD_TITLE
+		b.mission.objective = WINE_RULES
+		_road_status(b)
 
 
-func _stance_name(stance_id: String) -> String:
-	match stance_id:
-		"fierce": return "烈酒（攻+20%）"
-		"guard": return "缓酒（减伤20%）"
-		"agile": return "醒神酒（冷却-20%）"
-		_: return "清水清醒"
+func _road_status(b) -> void:
+	b.mission.set_status(Localize.format_text("已饮 %d/4 家 · 酒势：%s", [drunk, _wine_names()]))
 
 
 func on_mission_action(b, action_id: String, actor) -> void:
@@ -252,16 +269,11 @@ func on_mission_action(b, action_id: String, actor) -> void:
 		taverns[i].drunk = true
 		drunk += 1
 		wu.heal(50.0)
-		if i == 0:
-			_apply_wine_stance("fierce")
-		elif i == 1:
-			_apply_wine_stance("guard")
-		elif i == 2:
-			_apply_wine_stance("agile")
-		else:
-			_apply_wine_stance(wine_stance if not wine_stance.is_empty() else "fierce")
-		b.mission.mark(action_id, Localize.format_text("第%d家酒望饮罢三碗！当前酒势：%s。", [i + 1, Localize.text(_stance_name(wine_stance))]))
-		b.mission.set_status(Localize.format_text("已饮 %d/4 家 · 当前酒势：%s（可随时改选或径赴快活林）", [drunk, Localize.text(_stance_name(wine_stance))]))
+		if i < ROAD_WINES.size():
+			wine_stance = ["fierce", "guard", "agile"][i]
+			_refresh_wines()
+		b.mission.mark(action_id, Localize.format_text("第%d家酒望饮罢三碗！当前酒势：%s。", [i + 1, _wine_names()]))
+		_road_status(b)
 		refresh_road_controls(b)
 	elif action_id == "provoke":
 		if st == ROAD and actor == wu:
@@ -315,6 +327,7 @@ func _open_showdown(b, original_provocation := false) -> void:
 		if drunk < 4:
 			_story_miss(b, "three_bowls", "未走完无三不过望的四处酒望。")
 	boss_on = true
+	menshen.remove_meta("campaign_no_auto_target")
 	st = SHOWDOWN
 	charge_running = false
 	opening_serial = -1
@@ -348,10 +361,10 @@ func _trigger_shi_cheer(b) -> void:
 	if shi_cheer_cd > 0.0:
 		b.mission.set_feedback(Localize.format_text("施恩递酒助威尚需 %d 秒冷却。", ceili(shi_cheer_cd)))
 		return
-	shi_cheer_cd = 14.0
-	cheer_left = 4.0
+	shi_cheer_cd = CHEER_COOLDOWN
+	cheer_left = CHEER_SECONDS
 	wu.heal(55.0)
-	_apply_wine_stance(wine_stance)
+	_refresh_wines()
 	Sfx.play("order")
 	b.msg("施恩在阵外高声助威递上烈酒！武松气血恢复 55，身法提速 4 秒！", 3.5)
 
@@ -372,7 +385,7 @@ func on_ability(b, caster, ability_id: String, _lp: Vector2) -> bool:
 			var primary := to_boss.orthogonal() if (special_index % 2 == 0) else -to_boss.orthogonal()
 			dirs = [primary, -primary, -to_boss]
 		for d in dirs:
-			var cand: Vector2 = b.map.limit_displacement(wu.position, wu.position + d * 46.0, "land")
+			var cand: Vector2 = b.map.limit_displacement(wu.position, wu.position + d * 46.0, "land", wu.radius)
 			var dist: float = wu.position.distance_to(cand)
 			if b.map.is_open_world(cand, "land") and dist > best_dist:
 				best_dist = dist
@@ -387,7 +400,7 @@ func on_ability(b, caster, ability_id: String, _lp: Vector2) -> bool:
 		return false
 	if ability_id in ["mengzhou_punch", "mengzhou_kick"]:
 		if st == SHOWDOWN and is_instance_valid(menshen) and menshen.hp > 0.0 and menshen.story_outcome.is_empty():
-			var in_range := wu.position.distance_to(menshen.position) <= _strike_radius(b, ability_id)
+			var in_range: bool = wu.position.distance_to(menshen.position) <= _strike_radius(b, ability_id) and b.map.strike_open(wu.position,menshen.position,wu.radius)
 			if ability_id == "mengzhou_kick" and (not in_range or exposed_left<=0.0): step_serial = -1
 			if in_range:
 				var is_counter: bool = exposed_left > 0.0
@@ -396,7 +409,11 @@ func on_ability(b, caster, ability_id: String, _lp: Vector2) -> bool:
 				if is_counter:
 					counter_hits += 1
 					b.mission.mark("counter_hit", "武松抓住破绽重创蒋门神。")
-					b.msg("破招重击命中！", 2.0)
+					# 脚法另有命中和连招的完整描述，短句仍留在战报中。
+					if ability_id == "mengzhou_kick":
+						b.hud.record_message("破招重击命中！")
+					else:
+						b.msg("破招重击命中！", 2.0)
 				if signature:
 					step_serial = -1
 					b.mission.mark("mengzhou_signature", "趁蒋门神失势，武松玉环步旋身换位，鸳鸯脚狠踢面门与小腹！")
@@ -415,11 +432,9 @@ func on_ability(b, caster, ability_id: String, _lp: Vector2) -> bool:
 		# 真实兑现「稳住酒势」回血 70 + 6 秒攻击力 +20%！
 		wu.heal(70.0)
 		b.play_effect.emit("steady",wu.position,{"caster":wu,"target":wu.position,"id":ability_id})
-		if steady_left <= 0.0:
-			steady_atk_bonus = roundf(wu._base_atk * 0.20)
-			wu.atk = wu._base_atk + steady_atk_bonus
-		steady_left = 6.0
-		wu.apply_slow(1.0, 0.0)
+		steady_left = STEADY_SECONDS
+		_refresh_wines()
+		wu.clear_slow()
 		b.msg("武松调息稳住酒势：气血 +70，6 秒内拳力 +20%！", 3.0)
 		return true
 	return false
@@ -438,8 +453,16 @@ func counter_window_state(b) -> Dictionary:
 	if st != SHOWDOWN or exposed_left <= 0.0 or not is_instance_valid(wu) or wu.hp <= 0.0 or not is_instance_valid(menshen) or menshen.hp <= 0.0 or menshen.story_outcome != "":
 		return {}
 	var kick_radius := _strike_radius(b, "mengzhou_kick")
-	var distance := wu.position.distance_to(menshen.position)
+	var distance := wu.position.distance_to(menshen.position) if b.map.strike_open(wu.position,menshen.position,wu.radius) else INF
+	# 锁住已接受的输入直至命中回调，避免准备、施法中、冷却之间的一帧空窗。
+	var casting := -1
+	if b.is_cast_pending(wu,-1):
+		for i in wu.slot_count():
+			if b.is_cast_pending(wu,i):
+				casting=i
+				break
 	var counter_slot := 2 if wu.slot_ready(2) else (0 if wu.slot_ready(0) else -1)
+	if casting>=0:counter_slot=-1
 	var counter_radius := 0.0
 	if counter_slot == 2:
 		counter_radius = kick_radius
@@ -452,6 +475,7 @@ func counter_window_state(b) -> Dictionary:
 		"in_range": distance <= kick_radius,
 		"kick_cooldown": maxf(0.0, float(wu.ability_slots[2].get("cd_t", 0.0))) if wu.slot_count() > 2 else 0.0,
 		"position": menshen.position,
+		"casting": casting,
 		"counter_slot": counter_slot,
 		"counter_radius": counter_radius,
 		"counter_in_range": counter_slot >= 0 and distance <= counter_radius,
@@ -463,6 +487,8 @@ func _counter_status(b) -> String:
 	if state.is_empty() or not b.is_visible_world(state.position):
 		return Localize.format_text("破绽 %.1f秒 · 破招命中 %d 次", [exposed_left, counter_hits])
 	var slot: int = state.counter_slot
+	if state.casting >= 0:
+		return Localize.text("施法中") + " · " + Localize.text(["迎面直拳","玉环步","鸳鸯脚","稳住酒势"][state.casting])
 	if slot < 0:
 		return Localize.format_text("破绽 %.1f秒 · 拳脚暂不可用", exposed_left)
 	var skill := Localize.text("鸳鸯脚" if slot == 2 else "迎面直拳")
@@ -476,12 +502,7 @@ func _counter_status(b) -> String:
 
 
 func _wine_hint() -> String:
-	var parts: Array[String] = [Localize.format_text("酒势：%s（饮%d/4家）", [Localize.text(_stance_name(wine_stance)), drunk])]
-	if steady_left > 0.0:
-		parts.append(Localize.format_text("拳力+20%% 剩%.1f秒", steady_left))
-	if cheer_left > 0.0:
-		parts.append(Localize.format_text("助威提速 剩%.1f秒", cheer_left))
-	return " · ".join(parts)
+	return Localize.format_text("已饮 %d/4 家", [drunk])
 
 
 func unit_tactical_hint(b, actor) -> String:
@@ -544,7 +565,7 @@ func process(b, delta: float) -> void:
 	last_wu_pos = wu.position
 
 	# 醒神酒：技能冷却额外加速 25%（等效 -20% CD）
-	if wine_stance == "agile":
+	if has_road_wine(2):
 		for slot: Dictionary in wu.ability_slots:
 			if float(slot.get("cd_t", 0.0)) > 0.0:
 				slot["cd_t"] = maxf(0.0, float(slot["cd_t"]) - delta * 0.25)
@@ -554,12 +575,11 @@ func process(b, delta: float) -> void:
 	if cheer_left > 0.0:
 		cheer_left = maxf(0.0, cheer_left - delta)
 		if cheer_left <= 0.0:
-			_apply_wine_stance(wine_stance)
+			_refresh_wines()
 	if steady_left > 0.0:
 		steady_left = maxf(0.0, steady_left - delta)
 		if steady_left <= 0.0:
-			steady_atk_bonus = 0.0
-			wu.atk = wu._base_atk
+			_refresh_wines()
 
 
 	if st == ROAD:
@@ -573,7 +593,7 @@ func process(b, delta: float) -> void:
 		# 闹酒店打手阶段：清光四名蒋家打手即引出蒋门神！
 		if menshen.story_outcome == "subdued":
 			_set_menshen_subdued(b)
-		elif menshen.hp < menshen.max_hp - 0.5 or wu._target == menshen:
+		elif menshen.hp < menshen.max_hp - 0.5 or (wu._target == menshen and wu._chase_intent == SagaUnit.CHASE_EXPLICIT):
 			_open_showdown(b, false)
 		else:
 			var alive_thugs := thugs.filter(func(t): return is_instance_valid(t) and t.hp > 0.0 and not t._dying)
@@ -644,7 +664,7 @@ func _duel_tick(b, delta: float) -> void:
 			var hit := false
 			b.play_effect.emit("heavy",menshen.position,{"caster":menshen,"target":fist_at})
 			for actor in [wu, shi]:
-				if is_instance_valid(actor) and actor.position.distance_to(fist_at) <= HEAVY_RADIUS and b.map._segment_open(menshen.position, actor.position, "land"):
+				if is_instance_valid(actor) and actor.position.distance_to(fist_at) <= HEAVY_RADIUS and b.map.strike_open(menshen.position, actor.position,menshen.radius):
 					hit = true
 					actor.take_damage(56.0, menshen)
 					actor.apply_stun(0.85)
@@ -661,7 +681,7 @@ func _duel_tick(b, delta: float) -> void:
 
 	fist_cd -= delta
 	b.mission.set_status(DUEL_FOOTWORK_STATUS)
-	if fist_cd <= 0.0 and menshen.position.distance_to(wu.position) < 175.0 and b.map._segment_open(menshen.position, wu.position, "land"):
+	if fist_cd <= 0.0 and menshen.position.distance_to(wu.position) < 175.0 and b.map.strike_open(menshen.position, wu.position,menshen.radius):
 		var next_kind := "heavy" if (special_index + 1) % 2 == 1 else "rush"
 		if phase2_triggered:
 			combo_pending = ((special_index + 1) % 2 == 1)
@@ -681,7 +701,7 @@ func _begin_special(b, forced_kind := "", follow_up := false) -> void:
 	step_travel = 0.0
 	fist_at = wu.position
 	rush_from = menshen.position
-	rush_end = b.map.limit_displacement(rush_from, rush_from + rush_from.direction_to(wu.position) * 190.0, "land")
+	rush_end = b.map.limit_displacement(rush_from, rush_from + rush_from.direction_to(wu.position) * 190.0, "land", menshen.radius)
 	fist_windup = WINDUP_HEAVY if special_kind == "heavy" else WINDUP_RUSH
 	menshen.apply_stun(fist_windup + 0.1)
 	menshen._face_dir(wu.position - menshen.position, true)
@@ -696,7 +716,7 @@ func _begin_special(b, forced_kind := "", follow_up := false) -> void:
 	fist_marker.z_index = 3449
 	b.fx_root.add_child(fist_marker)
 	b.map.sync_render_position(fist_marker)
-	b.msg("沉肩重拳！踏玉环步离圈！" if special_kind == "heavy" else "俯身直冲！横移让路破架！", 1.8)
+	b.msg("重拳！踏步后继续跑出红圈！" if special_kind == "heavy" else "俯身直冲！横移让路破架！", 1.8)
 
 
 func _finish_special(b, missed: bool, record_dodge := true) -> void:
@@ -814,20 +834,20 @@ func refresh_road_controls(b) -> void:
 			drink.get_parent().remove_child(drink)
 			drink.queue_free()
 	else:
-		var windows := OS.get_name() == "Windows"
-		var label: String = ROAD_DRINK_LABELS[next_id] if windows else "去下一家饮酒"
-		var hint := NEXT_DRINK_HINT if windows else "派武松前往下一处未饮过的酒望切换酒势或集齐无三不过望。"
+		var desktop := DesktopHost.supported
+		var label: String = ROAD_DRINK_LABELS[next_id] if desktop else "去下一家饮酒"
+		var hint := NEXT_DRINK_HINT
 		if drink == null:
 			drink = b.mission.add_level_button(ROAD_DRINK_BUTTON, label, hint)
 			drink.get_parent().move_child(drink, 0)
 			changed = true
-		elif windows:
+		elif desktop:
 			var descriptor: Dictionary = drink.get_meta(b.mission.PRESENTATION_META)
 			descriptor.label = label
 			descriptor.tooltip = hint
 			Localize.bind_text(drink, label)
 			Localize.bind_text(drink, hint, &"tooltip_text")
-		if windows:
+		if desktop:
 			for id in ROAD_DRINK_LABELS:
 				var action: Dictionary = b.mission.actions.get(id, {})
 				var row: Button = action.get("button")
@@ -843,7 +863,7 @@ func refresh_road_controls(b) -> void:
 
 
 func action_locator_hint(action_id: String) -> String:
-	return DRINK_ROW_HINT if st == ROAD and OS.get_name() == "Windows" and ROAD_DRINK_LABELS.has(action_id) else ""
+	return DRINK_ROW_HINT if st == ROAD and DesktopHost.supported and ROAD_DRINK_LABELS.has(action_id) else ""
 
 
 func _on_drink_row_input(event: InputEvent, b, id: String, row: Button) -> void:
@@ -899,7 +919,7 @@ func activate_mission_button(b, button_id: String) -> void:
 
 func campaign_debrief(mission) -> Array[Dictionary]:
 	return [
-		{"source": "酒望 · 饮酒 %d/4 处（%s）", "args": [drunk, _stance_name(wine_stance)]},
+		{"source": "酒望 · 饮酒 %d/4 处（%s）", "args": [drunk, _wine_names()]},
 		{"source": "破招命中 %d 次 · %s", "args": [counter_hits, "玉环步接鸳鸯脚破招" if mission.has_event("mengzhou_signature") else "未触发玉环步接鸳鸯脚"]},
 		{"source": "快活林 · %s", "args": ["已当场交还施恩" if mission.has_event("restore_shop") else "尚未收回"]},
 	]
@@ -907,20 +927,21 @@ func campaign_debrief(mission) -> Array[Dictionary]:
 
 func top_status(b) -> String:
 	if st == ROAD:
-		return Localize.format_text("醉打蒋门神 | 无三不过望 %d/4 · %s", [drunk, Localize.text(_stance_name(wine_stance))])
+		return Localize.format_text("醉打蒋门神 | 无三不过望 %d/4 · %s", [drunk, _wine_names()])
 	if st == STEP_DRILL:
 		var remain := thugs.filter(func(t): return is_instance_valid(t) and t.hp > 0.0 and not t._dying).size()
-		return Localize.format_text("闹酒店 | 剩余蒋家打手 %d 名 · %s", [remain, Localize.text(_stance_name(wine_stance))])
+		return Localize.format_text("闹酒店 | 剩余蒋家打手 %d 名 · %s", [remain, _wine_names()])
 	if charge_running:
 		return "蒋门神冲撞中 · 横移避开破架"
 	if exposed_left > 0.0:
-		return _counter_status(b)
+		# 顶栏只讲破绽时间与已命中次数。移动的出招提示在场中，每帧读取当前槽位。
+		return Localize.format_text("破绽 %.1f秒 · 破招命中 %d 次", [exposed_left, counter_hits])
 	if fist_windup > 0.0:
 		if special_kind == "heavy":
 			return Localize.format_text("沉肩重拳 %.1f秒后落下 · 滑步离圈", fist_windup)
 		return Localize.format_text("俯身冲撞 %.1f秒后突进 · 横移让路", fist_windup)
 	var p2_tag := " · 二阶段连招" if phase2_triggered else ""
-	return Localize.format_text("醉打蒋门神 | %s%s | 破招 %d 次", [Localize.text(_stance_name(wine_stance)), Localize.text(p2_tag), counter_hits])
+	return Localize.format_text("醉打蒋门神 | %s%s | 破招 %d 次", [_wine_names(), Localize.text(p2_tag), counter_hits])
 
 
 class DuelTell extends Node2D:

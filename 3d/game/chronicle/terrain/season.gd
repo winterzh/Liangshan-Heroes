@@ -1,6 +1,9 @@
 extends RefCounted
 ## 只读取本局逻辑时钟。开关、快进和读档不改变战斗随机流或命令。
 ## 高度角、方位角（度）、夜色和近地湿雾。负方位表示阳光来自西侧。
+# 山寨坐北朝南。让朝阳同时扫到忠义堂正脸、东门侧墙和两座南关。
+# 方位仍以关卡基准为准，驻守地形的世界朝向偏移由 Lighting 统一处理。
+const CITADEL := Vector4(35.,-69.,.062,.395)
 const OPENING := {
 	"level6":Vector4(26.,-83.,.105,.82),    # 野猪林，晨间斜光
 	"level1":Vector4(53.,-63.,.018,.29),    # 黄泥冈，烈日
@@ -13,6 +16,8 @@ const OPENING := {
 	"wind_exercise":Vector4(32.,-94.,.143,.71),
 	"caoliao_raid":Vector4(31.,-87.,.722,.49),
 	"example_liangshan":Vector4(30.,-51.,.206,.68),
+	"skirmish":CITADEL,
+	"custom_defense":CITADEL,
 	"skirmish_ai":Vector4(37.,-134.,.043,.45),
 }
 const DAY := Vector4(34.,-77.,.071,.48)
@@ -28,6 +33,7 @@ var wind := 0.
 var forced_night := -1.
 var forced_rain := -1.
 var long_watch := false
+var garrison := false
 
 func setup(id: String, args: Dictionary, effects: bool) -> void:
 	chapter = id
@@ -35,7 +41,8 @@ func setup(id: String, args: Dictionary, effects: bool) -> void:
 	start = OPENING.get(id,DAY)
 	forced_night = clampf(float(args.night),0.,1.) if args.has("night") else -1.
 	forced_rain = clampf(float(args.rain),0.,1.) if args.has("rain") else -1.
-	long_watch = id in ["skirmish","custom_defense","skirmish_ai"]
+	garrison = id in ["skirmish","custom_defense"]
+	long_watch = garrison or id=="skirmish_ai"
 
 
 func _shower(t: float, onset: float, end: float, rise: float) -> float:
@@ -53,9 +60,14 @@ func sample(elapsed: float, ritual: float) -> void:
 		var angle := TAU*fposmod(t,WATCH)/WATCH-.82
 		var height := cos(angle)
 		var dark := 1.-smoothstep(-.84,.215,height)
-		var haze := 1.-absf(height)
+		var altitude := absf(height)
+		if garrison:
+			# 日月共用一个投影光源。越过地平线时让高度的速度连续过零，
+			# 防止长阴影和云投影在黄昏、黎明忽然反向。正午高度不变。
+			altitude = (sqrt(height*height+.0196)-.14)/(sqrt(1.0196)-.14)
+		var haze := 1.-altitude
 		night = lerpf(start.z,.739,dark)+.075*haze*haze
-		pose.x = 21.+absf(height)*22.
+		pose.x = 21.+altitude*22.
 		pose.y += (sin(angle)+.73)*24.
 		pose.z += .245*haze
 		var front := fposmod(t,657.)

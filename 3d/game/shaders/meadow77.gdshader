@@ -8,6 +8,8 @@ uniform bool fog_map=false;
 uniform vec4 region=vec4(0.,0.,120.,120.);
 uniform sampler2D soil:filter_nearest,repeat_disable;
 uniform bool use_soil=false;
+uniform sampler2D bases91:filter_linear,repeat_disable,hint_default_black;
+uniform bool estates91=false;
 uniform int species=0;
 uniform float dry_season=0.;
 uniform float wind;
@@ -60,10 +62,25 @@ void vertex(){
 		remaining*=1.-smoothstep(shadow_start,close_at,d);
 	}
 	float stretch=grain?1.:(fallen?1.067:1.291+.242*mat_phase);
-	float twist=(seed-.5)*(grain?.994:.71);
+	float twist=(seed-.5)*(grain?2.141:.71);
 	vec2 spin=vec2(cos(twist),sin(twist));
 	mat2 turn=mat2(spin,vec2(-spin.y,spin.x));
 	vec2 foot=root*stretch;
+	// Keep a row identifiable from above but break up the repeated
+	// 9-stalk silhouette. All vertices including the ear share this root.
+	float band93=.0;
+	if(grain){
+		band93=sin(dot(anchor.xz,vec2(.701,.379))+1.74*root.x);
+		foot.y+=(seed-.5)*.143+.105*band93;
+		foot.x+=.049*(seed-.5);
+	}
+	// Plants under a revealed foundation must not emerge through the
+	// floorboards. Use the same quarter-metre silhouette as the footing AO.
+	if(estates91 && remaining>0.){
+		vec2 site91=anchor.xz+MODEL_MATRIX[0].xz*foot.x+MODEL_MATRIX[2].xz*foot.y;
+		float shelter91=textureLod(bases91,(site91-region.xy)/region.zw,0.).r;
+		remaining*=1.-smoothstep(.513,.717,shelter91);
+	}
 	// Preserve the rotated NORMAL even for a collapsed blade. Shadow
 	// normal bias can still use it after the custom vertex stage.
 	NORMAL.xz=turn*NORMAL.xz;
@@ -82,8 +99,8 @@ void vertex(){
 		float vigor=.842+.184*mat_phase+.236*seed;
 		vec2 shoot=turn*(VERTEX.xz-root);
 		// Fade in place. A row of nine stems must not slide towards its centre.
-		VERTEX.xz=foot+shoot*remaining*(grain?.916+.17*vigor:stretch*(.814+.395*seed));
-		VERTEX.y*=remaining*(fallen?1.:(grain?.836+.324*seed:vigor));
+		VERTEX.xz=foot+shoot*remaining*(grain?1.041+.207*vigor:stretch*(.814+.395*seed));
+		VERTEX.y*=remaining*(fallen?1.:(grain?.844+.291*seed+.121*band93:vigor));
 		float height=VERTEX.y;
 		float scale_y=length(MODEL_MATRIX[1].xyz);
 		// A millet head samples the terrain at its own stem, not at the
@@ -119,7 +136,9 @@ void vertex(){
 		VERTEX.x+=dot(MODEL_MATRIX[0].xz,bend)/max(.01,scale_y);
 		VERTEX.z+=dot(MODEL_MATRIX[2].xz,bend)/max(.01,scale_y);
 		VERTEX.y+=height*(upright-1.);
-		vec3 leaf_normal=MODEL_NORMAL_MATRIX*NORMAL;
+		vec3 local_normal=NORMAL;
+		local_normal.xz=turn*local_normal.xz;
+		vec3 leaf_normal=MODEL_NORMAL_MATRIX*local_normal;
 		float along=dot(leaf_normal.xz,stream);
 		leaf_normal.xz+=stream*(along*(upright-1.)+leaf_normal.y*lean);
 		leaf_normal.y=leaf_normal.y*upright-along*lean;
@@ -131,7 +150,12 @@ void vertex(){
 		float lightness=.963+.153*mat_phase+.256*seed;
 		vec3 hue=mix(vec3(.79,.928,1.086),vec3(1.113,1.047,.868),warm);
 		float luma=dot(COLOR.rgb,vec3(.226,.639,.135));
-		if(organ==0 || organ==5 || organ==7){
+		if(grain){
+			float ripe93=clamp(.487+.329*band93+.247*warm-.382*seed,0.,1.);
+			vec3 tint93=organ==4?mix(vec3(1.113,1.233,.883),vec3(1.685,1.396,1.039),ripe93)
+					:mix(vec3(.768,.996,1.105),vec3(1.294,1.233,.943),ripe93);
+			hue*=mix(vec3(.674,.811,.953),tint93,smoothstep(.0,.636,tip));
+		}else if(organ==0 || organ==5 || organ==7){
 			if(dry_season!=0.){
 				float straw=dry_season*(.264+.316*warm+.386*tip);
 				vec3 dry=mix(vec3(.867,1.02,.636),vec3(1.453,1.073,.614),.516*tip+.484*seed);

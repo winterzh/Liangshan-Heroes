@@ -396,6 +396,14 @@ func _up()->void:
 
 func _gui_input(e:InputEvent)->void:
 	if not atlas:return
+	if DesktopHost.mac and (e is InputEventMagnifyGesture or e is InputEventPanGesture):
+		if _drag=="":
+			if e is InputEventMagnifyGesture:zoom(DesktopHost.magnification(e),e.position)
+			else:
+				center-=DesktopHost.pan_delta(e)/pixels
+				update_view()
+		accept_event()
+		return
 	if _gesture and _gesture.route(self,e):
 		accept_event()
 		return

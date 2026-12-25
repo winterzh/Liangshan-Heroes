@@ -148,7 +148,7 @@ func switch_mode(h, enabled: bool) -> void:
 	for child in h._queue_bar.get_children():
 		if child is Label and not child.is_queued_for_deletion():
 			child.show()
-	Localize.bind_text(h.minimap, "左键移镜 · 右键下令或取消指向", &"tooltip_text")
+	Localize.bind_text(h.minimap, "左键移镜 · 右键下令　瞄准时左键施放 · 右键移镜", &"tooltip_text")
 
 
 func insets(h, safe: Vector4) -> void:

@@ -94,7 +94,7 @@ func setup(portrait:=false)->void:
 	meadow.setup(library,province)
 	for key:String in SPECIES:
 		assert(library.has(key),"Missing near foliage: "+key)
-	if OS.has_feature("mobile") or portrait:return
+	if DesktopHost.mobile or portrait:return
 	for label:String in ["pines79","broadleaf79","bamboo80","marsh80"]:
 		_load_pairs(label)
 	_load_pairs("crown80",true)
@@ -108,6 +108,12 @@ func tree_pair(kind:String,seed_value:int)->Array:
 	var bank:=province in ["level5","wind_exercise",""]
 	var dry:=province=="level1" or province=="level4"
 	var alt:=""
+	# Jiangzhou yards retain the small bamboo clumps. Taller street trees
+	# share the full and distant pair from the same trunk and branch layout.
+	if province=="level2" and kind=="MapleInk" and _forms.has("FieldElm"):
+		return _forms["FieldElm"]
+	if province=="level2" and kind=="WillowInk" and _forms.has("ShoreWillow"):
+		return _forms["ShoreWillow"]
 	match kind:
 		"Pine":
 			if pick<(51 if dry else 39):alt="WindPine"
@@ -125,7 +131,7 @@ func register(node:MultiMeshInstance3D,kind:String,transforms:Array,max_reach:=I
 	var cluster:=Cluster.new()
 	cluster.kind=kind
 	cluster.max_reach=max_reach
-	var mobile:=OS.has_feature("mobile")
+	var mobile:=DesktopHost.mobile
 	cluster.pine=kind in ["Pine","PineInk"] and not mobile
 	cluster.tree=cluster.pine or (kind in TREES and not base_meshes.is_empty())
 	# Mobile uses one mesh per batch. Keep the loaded high detail a little

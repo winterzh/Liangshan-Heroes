@@ -12,7 +12,7 @@ var shades:Dictionary={}
 var dry_season:=.0
 
 func setup(close:Dictionary,province:="")->void:
-	if OS.has_feature("mobile"):return
+	if DesktopHost.mobile:return
 	dry_season=float(DRYNESS.get(province,.0))
 	var plants:=load("res://models/meadow80.glb").instantiate() as Node
 	for key:String in FADE:

@@ -37,7 +37,7 @@ var modal:Control
 var active_color:={}
 
 func words(value:String)->String:
-	return Phrases.localized(get_node_or_null("/root/Localize"),value)
+	return DesktopHost.hint(Phrases.localized(get_node_or_null("/root/Localize"),value))
 
 func at(key:String)->Control:
 	return nodes.get(key)

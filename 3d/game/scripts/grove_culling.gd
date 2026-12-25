@@ -105,6 +105,9 @@ class Lot:
 			var current:=cell.instance.lod_bias
 			if current<bias or not is_equal_approx(current,bias):
 				cell.instance.lod_bias=bias*1.0000002
+				if cell.instance.has_meta(Crown.CASTER):
+					var caster=cell.instance.get_meta(Crown.CASTER)
+					if caster.active:RenderingServer.instance_geometry_set_lod_bias(caster.shadow,cell.instance.lod_bias)
 		return false
 
 func partition(land:Node3D,portrait:=true)->void:

@@ -1,9 +1,19 @@
 extends Control
 ## 只消耗已公布的侦报。玩家可以在不丢失选区的情况下查看各道寨门、忠义堂和来袭路线。
+const Tally=preload("res://chronicle/interface/tally90.gd")
 const Returns=preload("res://chronicle/defense/returns.gd")
 const Layout=preload("res://chronicle/core/liangshan_layout.gd")
 const TouchWatch=preload("res://chronicle/core/touch_hud_watch.gd")
-const TOUCH_TIME_WIDTH:=156.
+const GateOrders = preload("res://chronicle/defense/gate_orders85.gd")
+const GateSignals = preload("res://chronicle/defense/gate_signals85.gd")
+var signals: GateSignals
+var commands: HBoxContainer
+var _party_kind: int = GateOrders.Kind.NONE
+var _inward := false
+const TOUCH_TIME_WIDTH:=206.
+const SPEED_W := 58.0
+var tempo: Button
+var _speed := -1.0
 var _touch:TouchWatch
 const PALE:=Color("f4efd9")
 const GOLD:=Color("ffcf79")
@@ -55,19 +65,13 @@ func setup(view)->void:
 		button.add_theme_font_size_override("font_size",15)
 		button.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 		button.tooltip_text=Localize.text("点击查看军情，再点收起" if i==2 else "飞抵寨门，保留当前选区")
-		var style:=UITheme.glass(INK,8,2,Color("82968692"))
-		style.set_content_margin_all(3.)
-		button.add_theme_stylebox_override("normal",style)
-		var over:=style.duplicate() as StyleBoxFlat
-		over.bg_color=Color("25444afa")
-		over.border_color=GOLD
-		button.add_theme_stylebox_override("hover",over)
-		button.add_theme_stylebox_override("pressed",over)
+		Tally.tile(button,true)
 		button.add_theme_color_override("font_hover_color",GOLD)
 		add_child(button)
 		tiles.append(button)
 		button.pressed.connect(_clicked.bind(TILES[i]))
 		if i==2:continue
+		button.gui_input.connect(_gate_input.bind(TILES[i]))
 		gate_buttons.append(button)
 		gate_health.append(100)
 		var line:=ColorRect.new()
@@ -75,9 +79,23 @@ func setup(view)->void:
 		line.position=Vector2(7,31)
 		button.add_child(line)
 		lines.append(line)
+	if cells.has("ford"):
+		signals = GateSignals.new()
+		signals.setup(self)
+	tempo = Button.new()
+	tempo.name = "DefenseTempo"
+	tempo.focus_mode = Control.FOCUS_NONE
+	tempo.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	tempo.add_theme_font_override("font", UITheme.locale_font())
+	tempo.add_theme_font_size_override("font_size", 15)
+	tempo.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	Tally.tile(tempo)
+	tempo.pressed.connect(b.toggle_defense_speed)
+	add_child(tempo)
+	sync_speed()
 	panel=PanelContainer.new()
 	panel.name="DefenseReport"
-	var glass:=UITheme.glass(Color("0b2127fa"),11,10,Color("bea36c9a"))
+	var glass:=Tally.band()
 	glass.set_content_margin_all(15.)
 	panel.add_theme_stylebox_override("panel",glass)
 	add_child(panel)
@@ -93,6 +111,7 @@ func setup(view)->void:
 	detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	detail.custom_minimum_size.x=300.
 	box.add_child(detail)
+	_setup_commands(box)
 	coast=Button.new()
 	coast.name="Coast"
 	coast.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -124,6 +143,85 @@ func setup(view)->void:
 		menu.add_child(button)
 		button.pressed.connect(_clicked.bind(["hall","idle","close"][i]))
 	b.defense_event.connect(_event)
+
+func _setup_commands(box: VBoxContainer) -> void:
+	commands = HBoxContainer.new()
+	commands.name = "GateCommands"
+	commands.add_theme_constant_override("separation", 4)
+	box.add_child(commands)
+	commands.hide()
+	for i in 4:
+		var button := Button.new()
+		var id: String = "direction" if i == 0 else Returns.LANE_GATES[i - 1]
+		button.name = id
+		button.focus_mode = Control.FOCUS_NONE
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		button.add_theme_font_override("font", UITheme.locale_font())
+		UITheme.action_style(button, i == 0)
+		button.pressed.connect(_report_order.bind(id))
+		commands.add_child(button)
+
+func _sync_commands(alive: Dictionary) -> void:
+	_party_kind = GateOrders.kind(b) if panel.visible and not shore_page and cells.has("ford") else GateOrders.Kind.NONE
+	commands.visible = _party_kind != GateOrders.Kind.NONE
+	if not commands.visible:
+		return
+	var repair := _party_kind == GateOrders.Kind.REPAIR
+	for button: Button in commands.get_children():
+		var id := String(button.name)
+		var is_mode := id == "direction"
+		if is_mode:
+			button.text = Localize.text("修关") if repair else ("⇄ " + Localize.text("回防" if _inward else "出关"))
+			button.disabled = repair
+		else:
+			var gate = alive.get(id)
+			button.text = Localize.text(SHORT[Returns.IDS.find(id) - 1])
+			button.disabled = repair and (not is_instance_valid(gate) or gate.hp >= gate.max_hp or gate.is_constructing)
+		button.tooltip_text = "" if _touch or repair else Localize.text("切换出关迎敌或撤回关内" if is_mode else ("回防" if _inward else "出关"))
+		var width_px := 99.0 if _touch else 61.0
+		var px := 18 if _touch else 15
+		var font := button.get_theme_font("font")
+		while px > 11 and font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width_px:
+			px -= 1
+		button.add_theme_font_size_override("font_size", px)
+		button.custom_minimum_size = Vector2(0., TouchWatch.ROW_HEIGHT if _touch else 32.)
+
+func _report_order(key: String) -> void:
+	if not panel.visible or not commands.visible:
+		return
+	if key == "direction":
+		_inward = not _inward
+		_sync_commands(Returns.defenses(b))
+	else:
+		_send(key, _inward, not _touch and Input.is_key_pressed(KEY_SHIFT), _party_kind)
+
+func _gate_input(event: InputEvent, key: String) -> void:
+	if _touch or not cells.has("ford") or not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_RIGHT:
+		return
+	get_viewport().set_input_as_handled()
+	if event.pressed:
+		_send(key, event.ctrl_pressed, event.shift_pressed, GateOrders.Kind.NONE)
+
+func _send(key: String, inward: bool, queued: bool, mode: int) -> void:
+	var result := GateOrders.dispatch(b, key, inward, queued, mode)
+	if result.is_empty():
+		return
+	markers = {"cell": result.cell, "t": b.time_played + 2.4}
+	if not queued:
+		panel.hide()
+	last_refresh = -1.
+	if _touch:
+		_touch.frame(self)
+
+func sync_speed() -> void:
+	_speed = b.match_speed()
+	tempo.text = "×%.1f" % _speed
+	var key := "  F10" if not hud.touch_ui and KEY_F10 not in Settings.keybinds.values() else ""
+	tempo.tooltip_text = "" if hud.touch_ui else Localize.text("半速指挥 / 恢复速度") + key
+	tempo.add_theme_color_override("font_color", GOLD if _speed < 1.0 else PALE)
+	tempo.add_theme_font_size_override("font_size", 19 if hud.touch_ui else 15)
 
 func _event(key:String,_point:Vector2,data:Dictionary)->void:
 	if key=="advance":
@@ -178,9 +276,9 @@ func _frame()->void:
 	var edge:=vp.x-106.
 	var room:=edge-float(hud.top_label.get_rect().end.x)-12.
 	var y:=12.
-	var needed:=368. if cells.has("ford") else 315.
+	var needed:=(368. if cells.has("ford") else 315.) + SPEED_W + 4.
 	var wide:=room>=needed
-	width=clampf(room,needed,428. if cells.has("ford") else 345.) if wide else needed
+	width=clampf(room,needed,(428. if cells.has("ford") else 345.)+SPEED_W+4.) if wide else needed
 	if not wide:
 		edge=vp.x-14.
 		y=maxf(46.,hud.top_label.get_rect().end.y+5.)
@@ -188,7 +286,9 @@ func _frame()->void:
 			y=hud._defense_forecast.get_rect().end.y+5.
 	position=Vector2(edge-width,y).round()
 	size=Vector2(width,36.)
-	var part:=floorf((width-4.*(order.size()-1))/order.size())
+	tempo.position=Vector2(width-SPEED_W,0.)
+	tempo.size=Vector2(SPEED_W,36.)
+	var part:=floorf((width-SPEED_W-4.*order.size())/order.size())
 	for i in order.size():
 		var tile:=tiles[order[i]]
 		tile.position=Vector2(i*(part+4.),0.)
@@ -205,6 +305,7 @@ func _process(dt:float)->void:
 		else:
 			_touch.leave(self)
 			_touch=null
+		sync_speed()
 		last_refresh=-1.
 	visible=b.phase==SagaBattle.Phase.FIGHT
 	if not visible:return
@@ -248,9 +349,12 @@ func _show_shore(data:Dictionary)->void:
 	_detail(rows)
 
 func _refresh()->void:
+	if not is_equal_approx(_speed,b.match_speed()):sync_speed()
 	last_refresh=b.time_played
-	_frame()
 	var alive:=Returns.defenses(b)
+	_sync_commands(alive)
+	_frame()
+	if signals:signals.refresh(self)
 	for i in gate_buttons.size():
 		var key:String=Returns.IDS[i+1]
 		var tile:=gate_buttons[i]
@@ -270,6 +374,13 @@ func _refresh()->void:
 		if cells.has("ford"):
 			route=Localize.text(b.level.LANE_NAMES[Returns.LANE_GATES.find(key)])+"   →   "
 		tile.tooltip_text=route+Localize.text(Returns.NAMES[i+1])+"    "+tip+"\n"+Localize.text("点击定位，保留当前选区")
+		if signals:
+			var count: int = signals.counts.get(key, 0)
+			if count > 0:
+				tile.tooltip_text+="\n"+Localize.format_text("关前可见敌军 %d 人", count)
+			elif signals.planned.has(key):
+				tile.tooltip_text+="\n"+Localize.text("本路来敌")
+			tile.tooltip_text+="\n"+Localize.text("英雄右键出关，Ctrl + 右键回防")
 		if hp>0 and hp<100:tile.tooltip_text+="\n"+Localize.text("选中喽啰后右键维修")
 	var sec:=int(b.time_played)
 	var elapsed:=Returns.Logbook.timestr(sec)
@@ -282,7 +393,7 @@ func _refresh()->void:
 		tile.add_theme_font_size_override("font_size",px)
 	tiles[2].add_theme_color_override("font_color",GOLD)
 	if panel.visible:
-		var record:=Returns.snapshot(b)
+		var record:=Returns.snapshot(b, true, alive)
 		_show_shore(record.get("shore",{}))
 		if shore_page:return
 		var pop:Dictionary=record.population
@@ -342,17 +453,21 @@ func _forts(chart:Control,scale_to_map:Vector2)->void:
 		else:
 			chart.draw_line(mid-off,mid+off,INK,4.6,true)
 			chart.draw_line(mid-off,mid+off,paint,2.1,true)
+		if signals:signals.draw_pressure(self, chart, key, mid)
 		if float(b.level.gate_warnings.get(key,0.))>b.time_played:
 			chart.draw_arc(mid,6.9+1.7*sin(blink*8.),0.,TAU,20,ALERT,1.33,true)
 
 func draw_map(chart:Control,scale_to_map:Vector2)->void:
 	if not visible or not is_instance_valid(b):return
+	if signals:signals.draw_roads(self,chart,scale_to_map)
 	_forts(chart,scale_to_map)
 	var now:=float(b.time_played)
 	var forecast=hud._defense_forecast
 	var coming:bool=is_instance_valid(forecast) and forecast.visible
 	var just_arrived:=marker_end>now
 	var resources:Array=last_fronts if just_arrived else (forecast._data if coming else [])
+	if signals and not coming and not just_arrived:
+		resources = signals.fronts
 	for route in resources:
 		if route.groups.is_empty():continue
 		var c:Vector2i=route.get("entrance",route.cell)

@@ -1,6 +1,8 @@
 shader_type spatial;
 #include "res://shaders/daylight.gdshaderinc"
 #include "res://shaders/brocade79.gdshaderinc"
+#include "res://shaders/near_lens80.gdshaderinc"
+instance uniform float ship91=0.;
 uniform float air_time=0.;
 uniform float rain=0.;
 render_mode cull_disabled,diffuse_burley,specular_schlick_ggx;
@@ -13,6 +15,9 @@ varying vec2 sewn_uv;
 varying vec3 cloth_right;
 void vertex(){
 	vec3 anchor=MODEL_MATRIX[3].xyz;
+	// Cut standard and pennant together. An attached sail uses a different
+	// host; boats on the water keep the original uncut hull profile.
+	viewer80=lens_view80(INV_VIEW_MATRIX[3].xyz,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,PROJECTION_MATRIX[3].w<.5 && ship91<.5);
 	// The two gold bars in harbour.Pennant each have their own full UVs.
 	// Remap their embroidery to the underlying panel before applying wind.
 	// In local coordinates the V origin is at the foot, glTF starts at the top.
@@ -61,6 +66,7 @@ void vertex(){
 #define SUN_TRANSMISSION
 #include "res://shaders/sunlight79.gdshaderinc"
 void fragment(){
+	if(lens_cut80(viewer80,SCREEN_UV,-VERTEX.z,FRAGCOORD.xy)){discard;}
 	float vis=texture(sight,wp.xz/chart_extent).r;
 	float trim=smoothstep(.14,.47,COLOR.g);
 	vec2 m=sewn_uv*vec2(1.92,.818);

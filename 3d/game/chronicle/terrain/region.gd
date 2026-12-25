@@ -19,6 +19,16 @@ const Groves=preload("res://scripts/grove_culling.gd")
 var groves:Groves
 const TreeDepth=preload("res://chronicle/terrain/tree_depth81.gd")
 var tree_depth:TreeDepth
+const Casters=preload("res://chronicle/terrain/casters87.gd")
+var casters:Casters
+var lake_gap:=preload("res://chronicle/terrain/lake_gap87.gd").new()
+const GroundDepth=preload("res://chronicle/terrain/ground_depth87.gd")
+var ground_depth:GroundDepth
+const CommandMaple=preload("res://chronicle/terrain/command_maple87.gd")
+var court_maple:CommandMaple
+var soil_chart:=preload("res://chronicle/terrain/soil_chart87.gd").new()
+const Cover84=preload("res://chronicle/terrain/groundcover84.gd")
+var cover84:Cover84
 var divide:Horizon
 var field:Land
 var camera:Camera3D
@@ -30,6 +40,7 @@ var mirror:Reflection
 var relief:MeshInstance3D
 var sun:DirectionalLight3D
 var bounce:OmniLight3D
+var veil_light:DirectionalLight3D
 var settlement:Settlements
 var harbour
 var draft:Draft
@@ -101,6 +112,19 @@ func _daylight() -> void:
 	bounce.light_cull_mask=4
 	bounce.hide()
 	add_child(bounce)
+	# 天幕的冷色漫射来自太阳对侧，沿人物所在的第 3 层补入树下衣褶。
+	# 不随视角旋转、不向地形、反射天空、雾或光照烘焙叠加能量。
+	if not Engine.get_main_loop().has_meta(&"bake_valley80"):
+		veil_light=DirectionalLight3D.new()
+		veil_light.name="ClothSkylight"
+		veil_light.light_cull_mask=4
+		veil_light.sky_mode=DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		veil_light.light_volumetric_fog_energy=.0
+		veil_light.light_specular=.087
+		veil_light.light_indirect_energy=.0
+		veil_light.shadow_enabled=false
+		veil_light.light_energy=.0
+		add_child(veil_light)
 
 func _apply_relief(enabled:bool)->void:
 	for surface in _relief_surfaces:
@@ -124,7 +148,7 @@ func _material(shader:Shader,fog:Texture2D) -> ShaderMaterial:
 		mat.set_shader_parameter("grain",preload("res://materials/hill_grain.png"))
 		mat.set_shader_parameter("rock_data",preload("res://materials/granite.png"))
 		mat.set_shader_parameter("wood_data",preload("res://materials/heartwood.png"))
-		if not OS.has_feature("mobile"):
+		if not DesktopHost.mobile:
 			_relief_surfaces.append(mat)
 			if active:
 				# 车械和挑担在战场首次应用画质后才创建。
@@ -136,7 +160,7 @@ func _lakeside() -> void:
 	# Preserve each stem's origin, rotation, metadata and harvesting cell.
 	# Replace the two geometries before any settlement or resource is built.
 	geo.canopy.setup()
-	var libraries:=["pines79","broadleaf79","court_maple79"] if OS.has_feature("mobile") else ["court_maple79"]
+	var libraries:=["pines79","broadleaf79","court_maple79"] if DesktopHost.mobile else ["court_maple79"]
 	for library in libraries:
 		var source:Node=(load("res://models/%s.glb"%library) as PackedScene).instantiate()
 		for mesh:MeshInstance3D in source.find_children("*","MeshInstance3D",true,false):
@@ -171,16 +195,16 @@ func setup(chart,level_id:String,eye:Camera3D,fog:Texture2D,quality_level:int,ga
 	geo.load_library("harbour")
 	if gate:await gate.checkpoint(52,"铺设村镇与渡口")
 	geo.canopy.province="skirmish" if field.defense else field.level
-	if not OS.has_feature("mobile"):
+	if not DesktopHost.mobile:
 		geo.canopy.setup()
 		geo.library.merge(geo.canopy.base_meshes,true)
 	if field.defense:_lakeside()
-	if not OS.has_feature("mobile"):
+	if not DesktopHost.mobile:
 		geo.load_library("escarpment79")
 		geo.rock_shader=preload("res://shaders/escarpment77.gdshader")
 	geo.sight=fog
 	geo.chunk_size=22.
-	geo.forest_cells=field.defense or not OS.has_feature("mobile")
+	geo.forest_cells=field.defense or not DesktopHost.mobile
 	geo.map_rect=Vector4(.0,.0,extent.x,extent.y)
 	geo.terrain_map=field.depth
 	geo.architecture=_material(WOOD,fog)
@@ -201,20 +225,27 @@ func setup(chart,level_id:String,eye:Camera3D,fog:Texture2D,quality_level:int,ga
 		draft.name="营造预览"
 		add_child(draft)
 		draft.setup(self)
-	if field.editable and not OS.has_feature("mobile"):
+	if field.editable and not DesktopHost.mobile:
 		preload("res://chronicle/terrain/ridge80.gd").note_author(self)
 	if gate:await gate.checkpoint(61,"栽植林木")
 	if not harbour:Flora.new().plant(field,geo,settlement.keep_clear)
+	if field.level=="level7" and not field.editable:Settlements.WineRoad.plant(settlement)
 	if settlement.defense and settlement.defense.expanded:
 		Banks.new().plant(field,geo,settlement.keep_clear)
 	if gate:await gate.checkpoint(65,"栽植林木")
 	if field.defense:
 		preload("res://chronicle/terrain/north_wood79.gd").dress(self)
 		preload("res://chronicle/terrain/rock_garden79.gd").settle(self)
-	elif not harbour and not OS.has_feature("mobile"):
+	elif not harbour and not DesktopHost.mobile:
 		preload("res://chronicle/terrain/ridge80.gd").settle(self)
 	if gate:await gate.checkpoint(67,"生成草石与远山")
+	preload("res://chronicle/terrain/marsh90.gd").new().settle(field,geo)
 	var contacts:=preload("res://chronicle/terrain/contact79.gd").new()
+	if settlement.defense:
+		preload("res://chronicle/terrain/meadow84.gd").plant(self,chart)
+	if not harbour:
+		preload("res://chronicle/terrain/sward91.gd").new().sow(self)
+		if not field.editable:preload("res://chronicle/terrain/subplots93.gd").partition(geo)
 	if settlement.defense:
 		settlement.defense.plots.capture(geo,field)
 		contacts.capture(field,geo,settlement.defense.plots)
@@ -228,7 +259,7 @@ func setup(chart,level_id:String,eye:Camera3D,fog:Texture2D,quality_level:int,ga
 	var origin:=Vector3(extent.x*.5,0.,extent.y*.5)
 	if not harbour:
 		var scale_factor:=maxf(.582,extent.length()/168.)
-		if OS.has_feature("mobile"):
+		if DesktopHost.mobile:
 			Ranges.build(geo,origin,scale_factor)
 		else:
 			divide=Horizon.new()
@@ -242,12 +273,12 @@ func setup(chart,level_id:String,eye:Camera3D,fog:Texture2D,quality_level:int,ga
 		for key in geo.materials:
 			var dye:ShaderMaterial=geo.materials[key]
 			if dye.shader==Landscape.LEAVES:dye.set_shader_parameter("survey_woods",true)
-	if not OS.has_feature("mobile"):
+	if not DesktopHost.mobile:
 		for kind in ["Crag","Stone"]:
 			if geo.materials.has(kind):
 				geo.materials[kind].set_shader_parameter("quarry_beds",true)
 				geo.materials[kind].set_shader_parameter("ridge_climate",geo.get_meta("ridge_climate",Vector3.ZERO))
-	if field.level=="wind_exercise" and harbour and not OS.has_feature("mobile"):
+	if field.level=="wind_exercise" and harbour and not DesktopHost.mobile:
 		groves=Groves.new()
 		groves.partition(geo,false)
 	geo.canopy.meadow.match_land(field.heights,field.size)
@@ -267,11 +298,12 @@ func setup(chart,level_id:String,eye:Camera3D,fog:Texture2D,quality_level:int,ga
 				geo.joinery.Craft.reskin(patch,draft.decking)
 			elif kind in ["Rig","Supplies","Timber"]:
 				geo.joinery.Craft.reskin(patch,wood)
-	if field.editable and not field.defense and field.humid and field.outer and not OS.has_feature("mobile"):
+	if not field.defense and field.humid and field.outer and not DesktopHost.mobile:
+		field.basin.campaign93=not field.editable
 		# The editor's lake can reflect even in an unexplored cell. Only a
 		# proof over the entire surface can suspend its full-quality mirror.
 		field.basin.dry_only=true
-	if (field.defense or field.basin.dry_only) and not OS.has_feature("mobile"):
+	if (field.defense or field.basin.dry_only) and not DesktopHost.mobile:
 		field.basin.capture_horizon=true
 	relief=field.mesh(fog)
 	if gate:await gate.checkpoint(80,"渲染水面与光影")
@@ -283,8 +315,11 @@ func setup(chart,level_id:String,eye:Camera3D,fog:Texture2D,quality_level:int,ga
 	if settlement.defense:
 		preload("res://chronicle/terrain/trail79.gd").bind(field)
 	add_child(relief)
+	if field.hill_shape and camera and camera.is_inside_tree() and not Engine.get_main_loop().has_meta(&"bake_valley80"):
+		ground_depth=GroundDepth.new()
+		ground_depth.install(relief,field.hill_shape,camera,field.basin)
 	if gate:await gate.checkpoint(83,"渲染水面与光影")
-	if OS.has_feature("mobile"):
+	if DesktopHost.mobile:
 		_relief_surfaces.assign([wood,hull,geo.architecture])
 	elif draft:
 		# 关门、受损建筑和栈道各自保留独立的视野与损毁材质。
@@ -299,6 +334,10 @@ func setup(chart,level_id:String,eye:Camera3D,fog:Texture2D,quality_level:int,ga
 			geo.water_mat.set_shader_parameter("veil_reflections",true)
 			mirror.use_horizon(weather_env.environment)
 		if field.basin_depth:
+			if contacts.atlas:
+				geo.water_mat.set_shader_parameter("water_roots90",contacts.atlas)
+				geo.water_mat.set_shader_parameter("water_roots_visible90",true)
+			if geo.materials.has("Lotus"):geo.materials["Lotus"].set_shader_parameter("swell90",true)
 			geo.water_mat.set_shader_parameter("canyon_lake",true)
 			if field.basin.capture_horizon:field.basin.bind_horizon(relief,geo.lake)
 			geo.water_mat.set_shader_parameter("basin_margin",float(Land.BASIN_MARGIN))
@@ -306,10 +345,14 @@ func setup(chart,level_id:String,eye:Camera3D,fog:Texture2D,quality_level:int,ga
 	climate=Weather.new()
 	add_child(climate)
 	climate.setup_region(field.heights,field.size)
+	climate.bind_surface(settlement,geo.water_mat,field.material)
 	lake_air=preload("res://chronicle/terrain/lake_air79.gd").install(self)
 	if not harbour and lighting.forward and not Engine.get_main_loop().has_meta(&"bake_valley80"):
 		tree_depth=TreeDepth.new()
 		tree_depth.install(geo)
+		if field.defense and settlement.defense and not DesktopHost.mobile and (not mirror or mirror.level==0.):
+			cover84=Cover84.new()
+			cover84.capture(geo,settlement.defense.plots)
 	clouds.setup(self)
 	active=true
 	set_quality(quality_level)
@@ -330,10 +373,16 @@ func set_quality(value:int) -> void:
 	geo.canopy.reset(quality)
 	Litter81.set_quality(geo,quality)
 	geo.joinery.set_quality(quality)
-	get_viewport().mesh_lod_threshold=[2.7,1.56,1.04][quality]
+	soil_chart.apply(field,quality==0)
+	var economical:=quality==0 and lighting.forward and not DesktopHost.mobile
+	get_viewport().mesh_lod_threshold=3.31 if economical else [2.7,1.56,1.04][quality]
 	lighting.set_quality(quality)
 	_apply_relief(lighting.relief_enabled)
 	if mirror:
+		# An unbounded viewport must never sample an older restricted image.
+		if lake_gap.target.is_valid():
+			lake_gap.restore()
+			mirror.last_size=Vector2i.ZERO
 		mirror.active=lighting.reflection_enabled
 		mirror.throttle=2 if quality==1 else 1
 		mirror.configure(404 if quality==1 else 670)
@@ -342,6 +391,11 @@ func set_quality(value:int) -> void:
 	if geo.materials.has(Banks.KIND):geo.materials[Banks.KIND].set_shader_parameter("fade_at",Banks.FADE[quality])
 	for item in geo.patches:
 		var kind:=String(item.name).get_slice("_",0)
+		# 水草整簇以真实茎叶投影。沿用水面批次的固定可视范围和材质的距离渐隐，
+		# 不因近景切换而切断影子。保留移动端已有投影策略。
+		if kind in ["Bulrush","Reeds","Lotus","BankSedge","Sedge"] and not DesktopHost.mobile:
+			if field.defense or kind in ["Reeds","Lotus"]:
+				item.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if quality==2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if geo.canopy.meadow.edges.has(kind):
 			# The renderer measures the batch centre, the shader each root.
 			# Allow the half diagonal of a 22 m patch plus terrain relief.
@@ -366,6 +420,8 @@ func set_quality(value:int) -> void:
 			item.lod_bias=[.23,.47,.76][quality]
 	if settlement and settlement.scenery_plan:
 		preload("res://chronicle/terrain/scenario_plant80.gd").set_quality(geo,quality)
+	if cover84:cover84.reset()
+	if casters:casters.refresh()
 	last_air=Vector4(-1.,-1.,-1.,-1.)
 
 func _focus_material(mat:ShaderMaterial,point:Vector3)->void:
@@ -382,6 +438,10 @@ func sync(t:float,focus:Vector3,wind:float,storm:float,night:float,flash:float,p
 	var eye:=camera.global_position
 	var distance:=eye.distance_to(focus)
 	lighting.focus(distance,true)
+	if ground_depth:ground_depth.observe(camera)
+	if soil_chart.current:soil_chart.observe(eye.y,storm,lighting.reflection_enabled)
+	if is_instance_valid(court_maple):
+		court_maple.observe(eye,quality==0 and lighting.forward and not DesktopHost.mobile)
 	if field.defense:lighting.track_clouds(eye)
 	if groves:groves.observe(camera,.0,false,geo.canopy.distance_factor)
 	geo.canopy.observe(eye)
@@ -398,9 +458,16 @@ func sync(t:float,focus:Vector3,wind:float,storm:float,night:float,flash:float,p
 		last_range=distance
 	if range_changed:
 		wood.set_shader_parameter("lens_range80",distance)
+		for flag_mat:ShaderMaterial in cloth:flag_mat.set_shader_parameter("lens_range80",distance)
 		geo.architecture.set_shader_parameter("lens_range80",distance)
+		if geo.materials.has("Courtyard79"):
+			geo.materials["Courtyard79"].set_shader_parameter("lens_range80",distance)
 		if geo.materials.has("Armstand79"):
 			geo.materials["Armstand79"].set_shader_parameter("lens_range80",distance)
+		if geo.materials.has("Ale90"):
+			geo.materials["Ale90"].set_shader_parameter("lens_range80",distance)
+		if geo.materials.has("Vendors90"):
+			geo.materials["Vendors90"].set_shader_parameter("lens_range80",distance)
 		if settlement.defense:
 			for cloth in settlement.defense.standards.fabrics:
 				cloth.set_shader_parameter("lens_range80",distance)
@@ -421,6 +488,7 @@ func sync(t:float,focus:Vector3,wind:float,storm:float,night:float,flash:float,p
 	sightlines.update(camera)
 	if tree_depth:tree_depth.update(camera,sightlines)
 	sightlines.apply(wood)
+	for flag_mat:ShaderMaterial in cloth:sightlines.apply(flag_mat)
 	if draft:draft.visibility_update(storm,night)
 	_focus_material(geo.architecture,focus)
 	for mat:ShaderMaterial in geo.materials.values():_focus_material(mat,focus)
@@ -433,7 +501,7 @@ func sync(t:float,focus:Vector3,wind:float,storm:float,night:float,flash:float,p
 		if field.basin.dry_only:
 			mirror.active=lighting.reflection_enabled and not field.basin.dry(camera,wind,storm)
 		else:
-			mirror.active=lighting.reflection_enabled and (field.basin.in_view(camera) if field.defense else field.reflective_zone.grow(12.+distance*.93).has_point(point))
+			mirror.active=lighting.reflection_enabled and (field.basin.in_view(camera,false,true) if field.defense else field.reflective_zone.grow(12.+distance*.93).has_point(point))
 		if field.defense:
 			var coast:=field.basin
 			mirror.frame_water(coast.coverage,coast.settled)
@@ -442,19 +510,24 @@ func sync(t:float,focus:Vector3,wind:float,storm:float,night:float,flash:float,p
 				if coast.settled and coast.small:mirror.throttle=6 if coast.sliver else 4
 			elif quality==2:
 				mirror.throttle=2 if coast.settled and coast.small else 1
-		elif field.exercise_shore and not OS.has_feature("mobile") and mirror.active:
+		elif field.exercise_shore and not DesktopHost.mobile and mirror.active:
 			# A wave may still reflect in a fogged cell. Unlike the fort,
 			# retain every frame, all mirror lighting and the full pixel grid.
 			# During tracking or a near-plane crossing, keep the full frustum.
 			var coast:=field.basin
-			if coast.in_view(camera,true):
+			if coast.in_view(camera,true,true):
 				var calm:=quality==2 and wind>=0. and wind<=.5 and storm>=0. and storm<=.45
 				mirror.frame_water(coast.coverage,coast.settled,calm)
 			else:
 				mirror.frame_water(coast.ALL,false)
 		if mirror.active!=was_active:geo.water_mat.set_shader_parameter("mirrored",mirror.active)
 		renew=not was_active
-	if mirror:mirror.sync(renew)
+	if mirror:
+		mirror.sync(renew)
+		if casters and field.defense:
+			if quality==2:lake_gap.observe(field.basin,mirror,wind,storm)
+			else:lake_gap.restore()
+	if cover84:cover84.observe(camera)
 	if not changed and not moving:return
 	if changed:
 		last_air=air
@@ -474,11 +547,22 @@ func sync(t:float,focus:Vector3,wind:float,storm:float,night:float,flash:float,p
 	else:
 		# Only the movement uniforms change on a frame between two game ticks.
 		geo.animate_surface(animated,motion.drift if motion_time>=0. else -1.)
+	if field.level=="level7" or geo.library.has("Wayside"):
+		wood.set_shader_parameter("market_air90",Vector2(animated,wind))
+	if field.level=="level7" and not field.editable:
+		if geo.materials.has("Ale90"):
+			geo.materials["Ale90"].set_shader_parameter("market_air90",Vector2(animated,wind))
+		if changed and geo.materials.has("Steamer90"):
+			geo.materials["Steamer90"].set_shader_parameter("dusk90",night)
 	for mat in cloth:mat.set_shader_parameter("air_time",animated)
-	climate.sync(animated,night,storm,wind,quality)
+	climate.sync(animated,night,storm,wind,quality,motion.drift if motion_time>=0. else -1.)
 
 func _apply_sun(t:float,night:float,storm:float,flash:float,pose:Vector3,effects:bool) -> void:
 	lighting.atmosphere(t,night,storm,flash,pose,effects)
+	if veil_light:
+		veil_light.rotation_degrees=Vector3(-54.,sun.rotation_degrees.y+162.,.0)
+		veil_light.light_color=Color("c3dcf5").lerp(Color("9fb6da"),night)
+		veil_light.light_energy=.708*(1.-night*.805)*(1.-storm*.441)
 	clouds.sync(t,lighting.solar,storm,night,flash,effects)
 	if field.defense:
 		lighting.env.fog_depth_end+=7.5*(1.-storm*.57)
@@ -500,6 +584,7 @@ func release() -> void:
 	if draft:
 		draft.retire()
 		draft=null
+	lake_gap.restore()
 	clouds.release()
 	sightlines.release()
 	if is_instance_valid(mirror):
@@ -511,6 +596,9 @@ func release() -> void:
 		child.free()
 	groves=null
 	tree_depth=null
+	ground_depth=null
+	casters=null
+	cover84=null
 	geo=null
 	field=null
 	camera=null

@@ -40,10 +40,17 @@ var left: Vector3
 var end: Vector3
 var points: Array[Vector3] = []
 var heals: Array[bool] = []
+var heights := PackedFloat32Array()
+var origins := PackedVector3Array() # 与击退、拉拽落点同序的位移前脚点。未发生位移时两点重合。
+var grips := PackedVector3Array() # 瞬时拉拽的束腰点跟随实际可见模型，轨迹仍以结算脚点为准。
+var pull_units: Array[SagaUnit] = []
+var longest_pull := -1
 var fx: Dictionary
 var artist: RefCounted
 var sight_points: Array[Vector3] = []
 var sight_heals: Array[bool] = []
+var sight_heights := PackedFloat32Array()
+var sight_origins := PackedVector3Array()
 var hidden_at_start: bool
 var remote := false
 var studio := false
@@ -53,6 +60,8 @@ var travel_length: float
 var previous: Vector2
 var fixed_pos: Vector3
 var hook_anchor := Vector3.INF # 本帧交给钩镰画笔的挂点。未提交时不留上一帧坐标。
+var hook_connected := true
+var hook_caught := -1.
 
 # 林冲丈八枪、吕方方天戟、徐宁钩镰枪都取实体兵刃的握点和纵轴。
 func polearm(rig: Skeleton3D, display_scale := 1.) -> void:

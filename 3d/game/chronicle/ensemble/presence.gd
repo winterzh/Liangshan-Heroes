@@ -1,5 +1,6 @@
 extends "res://chronicle/ensemble/presence/trades.gd"
 const COSTUME:=preload("res://chronicle/ensemble/presence/costume.gd")
+const Scholars92:=preload("res://chronicle/ensemble/scholars92.gd")
 const GRASP:=preload("res://chronicle/ensemble/presence/grasp.gd")
 const SCORE:=preload("res://chronicle/ensemble/presence/score.gd")
 # The crescent blade uses the same grip without the old spear's red cords.
@@ -55,6 +56,7 @@ func sample(u:float) -> void:
 		_:dispatch()
 	if phrase in PIKES:_streamers()
 	GRASP.guide(self)
+	Scholars92.set_tablet(self)
 	commit()
 
 func _streamers() -> void:

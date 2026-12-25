@@ -23,6 +23,8 @@ var _matrix:Projection
 var _screen:=Vector2.ZERO
 var _age:=-1
 var _masked:=false
+var _travel_sq:=0.0
+var _clearance:=.0
 var _transitions:=-1
 var opaque:=0
 var swaps:=0
@@ -108,7 +110,18 @@ func update(camera:Camera3D,mask:Sight)->void:
 		restore()
 		return
 	var live:=mask.active and not mask.current.is_empty()
-	if _transitions==Crown.transition_stamp and _view==tr and _matrix==matrix and _screen==screen and _masked==live and (not live or _age==mask.rendered):return
+	# Broad phase covers the largest low-angle leaf cone, with a small
+	# guard before reaching the original high camera. The shader itself
+	# tapers continuously, including when there are no units selected.
+	var radius:=5.61 if absf(tr.basis.z.y)<.514 else 3.21
+	if _transitions==Crown.transition_stamp and _masked==live and radius==_clearance:
+		if _view==tr and _matrix==matrix and _screen==screen and (not live or _age==mask.rendered):return
+		# With no actor mask only the eye-to-crown distance matters. Measure
+		# travel from the last full classification, never from the last frame.
+		# Rotation, zoom and lateral tracking can share a decision until at
+		# least one stand can physically cross the same lens threshold.
+		if not live and tr.origin.distance_squared_to(_view.origin)<_travel_sq:return
+	_clearance=radius
 	_view=tr
 	_matrix=matrix
 	_screen=screen
@@ -117,6 +130,7 @@ func update(camera:Camera3D,mask:Sight)->void:
 	_transitions=Crown.transition_stamp
 	opaque=0
 	var inverse:=tr.basis.transposed()
+	var room:=INF
 	if live:_bounds(camera,screen,mask)
 	var sides:=_cones[0] if live else Vector4.ZERO
 	var length:=_lengths[0] if live else Vector4.ZERO
@@ -124,7 +138,9 @@ func update(camera:Camera3D,mask:Sight)->void:
 		var node:=stand.batch
 		var delta:=stand.center-tr.origin
 		var r:=stand.radius
-		var clear:=delta.length_squared()>(3.21+r)*(3.21+r)
+		var distance_sq:=delta.length_squared()
+		var clear:=distance_sq>(radius+r)*(radius+r)
+		if not live:room=minf(room,absf(sqrt(distance_sq)-(radius+r)))
 		if clear and live:
 			var p:=inverse*delta
 			var z:=-p.z
@@ -145,6 +161,9 @@ func update(camera:Camera3D,mask:Sight)->void:
 		if node.material_override!=material:
 			node.material_override=material
 			swaps+=1
+	# Leave a centimetre for floating point drift at the lens boundary.
+	var travel:=maxf(.0,room-.01) if not live else .0
+	_travel_sq=travel*travel
 
 func restore()->void:
 	for stand in stands:
@@ -153,3 +172,4 @@ func restore()->void:
 		if stand.batch.material_override==stand.solid:stand.batch.material_override=stand.normal
 	opaque=0
 	_transitions=-1
+	_travel_sq=.0

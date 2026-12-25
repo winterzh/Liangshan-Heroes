@@ -8,7 +8,7 @@ const HINT_PENNANT_DISPATCH := "pennant_dispatch"
 const HINT_MULTI_BARRACKS := "multi_barracks"
 
 const HINT_TEXTS := {
-	HINT_PENNANT_DISPATCH: "右键任务旗，可直接派遣英雄",
+	HINT_PENNANT_DISPATCH: "让对应人物到圈内停下，也可右键任务旗",
 	HINT_MULTI_BARRACKS: "双击兵营选中同屏同类建筑；按住 Shift 每座可用兵营各排一名",
 }
 
@@ -72,7 +72,7 @@ static func _save_prefs() -> void:
 
 
 static func evaluate_active_hint(battle, touch_ui: bool, ui_blocked: bool) -> String:
-	if touch_ui or ui_blocked or not OS.has_feature("windows"):
+	if touch_ui or ui_blocked or not DesktopHost.supported:
 		return ""
 	if battle == null or not is_instance_valid(battle):
 		return ""

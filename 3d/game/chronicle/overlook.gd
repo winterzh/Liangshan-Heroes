@@ -18,6 +18,8 @@ var yaw := 16.
 var baseline := 42.0
 var target_radius := 38.
 var _running:=false
+var _dolly:=Shot.Glide.new()
+var _rejoin:=Shot.Glide.new()
 var _tilt_bias:=.0
 var _start_distance:=.0
 var _subject:=false
@@ -52,7 +54,7 @@ func setup(host, options:Dictionary) -> void:
 	center=battle.to_logic(battle.camera.position)/SCALE
 	var opening:Dictionary={
 		"level6":[32.8,44.0,35.5],"level7":[34.,43.,33.],"level1":[44.,45.,-33.],
-		"level2":[45.,47.,35.],"level5":[52.,47.,-33.],"wind_exercise":[30.,41.,-36.],"level8":[46.,47.,35.],
+		"level2":[45.,47.,35.],"level5":[52.,47.,-33.],"wind_exercise":[30.,41.,-36.],"level8":[46.,47.,-48.],
 		"skirmish_ai":[44.,50.,36.],"level4":[46.,49.,36.],"shuibo_baijing":[36.,35.,19.]
 	}
 	var pose:Array=opening.get(battle.level.id(),[42.,46.,35.5])
@@ -180,6 +182,16 @@ func pixel(p:Vector2,up:=0.,water:=false) -> Vector2:
 # The pennant is a screen-space diamond. Units, terrain height and the hidden
 # isometric presentation must never shift its clickable silhouette.
 const FLAG_RISE:=Vector2(0,33)
+func story_press(at:Vector2,pick:bool)->String:
+	if _frozen or not is_instance_valid(stage.marks):return ""
+	return stage.marks.story.point_key(stage.marks,at,pick)
+
+
+func story_release(at:Vector2,down:String)->void:
+	if not _frozen and is_instance_valid(stage.marks):
+		stage.marks.story.release(stage.marks,at,down)
+
+
 func pennant_distance(p:Vector2,cursor:Vector2)->float:
 	if not cursor.is_finite() or not is_instance_valid(stage.marks) or not stage.layer.visible:return INF
 	var base:=pixel(p,.1)
@@ -491,7 +503,10 @@ func pick_actor(screen:Vector2) -> SagaUnit:
 		if not is_instance_valid(u) or u.hp<=0. or u.garrisoned:continue
 		if defense and u.is_building and (not u.is_resource or u.key=="gold_mine") and not u.is_captive:continue
 		if not stage.in_sight(u,true):continue
-		var bottom:Vector3=display_anchor(u) if desktop else region.world(u.position,u.movement_profile=="water")
+		# 触屏平时沿用原命中范围。平推时人物还没到判定终点，
+		# 手指和鼠标都要能点中画面上正在滑动的身体。
+		var use_foot:bool=desktop or stage.stampede.tracks.has(u.entity_id)
+		var bottom:Vector3=display_anchor(u) if use_foot else region.world(u.position,u.movement_profile=="water")
 		# Projecting across the camera plane sends the roof through the opposite side
 		# of the viewport. Clip in view depth first, then measure the visible segment.
 		var offset:=bottom-origin
@@ -521,8 +536,13 @@ func pick_actor(screen:Vector2) -> SagaUnit:
 			if lateral>dims.x*dims.x:continue
 			var depth:float=(closest[0]-start).dot(ray)-sqrt(maxf(.0,dims.x*dims.x-lateral))
 			if depth>=obstacle:continue
-		var score:=dist/(w*w)+screen.distance_to(a)*.0012
-		if u.is_resource or u.is_building:score+=.85
+		# 两名士兵交错时，别让后排脚尖抢走前排躯干上的点击。
+		# 保持胶囊宽度、墙体深度与建筑底座不变，距离相近时偏向躯干中心。
+		var score:=dist/(w*w)
+		if u.is_resource or u.is_building:
+			score+=screen.distance_to(a)*.0012+.85
+		else:
+			score+=minf(.075,screen.distance_to(a.lerp(b,.5))*.0012)
 		if score<best_score:
 			best_score=score
 			best=u
@@ -606,6 +626,9 @@ func _travel(to:float)->void:
 	var goal:=clampf(to,MIN_RANGE,MAX_RANGE)
 	# Retarget from the current pose. A reversed wheel gesture can move the
 	# destination back through the original distance while still in flight.
+	if not _running:
+		_dolly.reset()
+		_rejoin.reset()
 	if not _running or target_radius!=goal:
 		_running=true
 		_start_distance=radius
@@ -707,6 +730,17 @@ func _input(event:InputEvent) -> void:
 
 func _unhandled_input(event:InputEvent) -> void:
 	if _frozen or battle.sealed or battle.phase in [battle.Phase.INTRO,battle.Phase.END]:return
+	if DesktopHost.mac and (event is InputEventMagnifyGesture or event is InputEventPanGesture):
+		if not _can_orbit(get_window()) or battle._dragging or get_viewport().gui_is_dragging():return
+		if preload("res://chronicle/edge_scroll.gd").interactive(get_viewport().gui_get_hovered_control()):return
+		_edges.reset()
+		if event is InputEventMagnifyGesture:
+			# 对数步长与滚轮运镜的指数曲线互逆，令变焦围绕光标和当前英雄展开。
+			zoom_about(event.position,log(DesktopHost.magnification(event))/.161)
+		else:
+			pan_fingers(DesktopHost.pan_delta(event))
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			var scale_by:float=event.factor if event.factor>.0 else 1.
@@ -773,7 +807,7 @@ func tick(dt:float) -> void:
 			var closer:=Input.is_key_pressed(KEY_EQUAL) or Input.is_key_pressed(KEY_KP_ADD)
 			var farther:=Input.is_key_pressed(KEY_MINUS) or Input.is_key_pressed(KEY_KP_SUBTRACT)
 			if closer!=farther:_key_zoom(delta if closer else -delta)
-		var direction:=Vector2(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)),
+		var direction:=Vector2.ZERO if get_viewport().gui_get_focus_owner() is LineEdit else Vector2(float(Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_LEFT)),
 				float(Input.is_key_pressed(KEY_DOWN))-float(Input.is_key_pressed(KEY_UP)))
 		var edge:=Vector2.ZERO
 		if _edge_enabled():
@@ -785,11 +819,20 @@ func tick(dt:float) -> void:
 		_edges.reset()
 	if _running:
 		var old:=radius
-		radius=Shot.damp(radius,target_radius,delta*(1. if battle.touch_orders else 1.345))
-		var span:=absf(_start_distance-target_radius)
-		# Equal and opposite notches in a single frame mean no lens travel.
-		var remaining:=clampf(absf(radius-target_radius)/span,0.,1.) if span>.0001 else 1.
-		pitch=clampf(Shot.elevation(radius)+_tilt_bias*remaining,.0,79.)
+		if battle.touch_orders:
+			# Direct contact keeps the pinch path. The wheel acceleration is for
+			# discrete PC notches, not a second low-pass on top of finger motion.
+			radius=Shot.damp(radius,target_radius,delta)
+			var span:=absf(_start_distance-target_radius)
+			var remaining:=clampf(absf(radius-target_radius)/span,0.,1.) if span>.0001 else 1.
+			pitch=clampf(Shot.elevation(radius)+_tilt_bias*remaining,.0,79.)
+		else:
+			radius=_dolly.travel(radius,target_radius,delta)
+			# A bookmark or a story shot can start well above or below the wheel
+			# curve. Ease this offset separately; do not spend it on the first notch.
+			if _start_distance!=target_radius and _return_t<.0:
+				_tilt_bias=_rejoin.advance(_tilt_bias,.0,delta,20.2,96.,.009)
+			pitch=clampf(Shot.elevation(radius)+_tilt_bias,.0,79.)
 		fov=Shot.lens(radius)
 		if _return_t>=.0:
 			_return_t+=delta
@@ -802,7 +845,8 @@ func tick(dt:float) -> void:
 			# Never put the pointer on a distant ground plane as the lens levels out.
 			var weight:=minf(1.,(old-radius)/maxf(.001,old-MIN_RANGE)) if _subject else 1.-radius/old
 			center=center.lerp(_anchor,weight)
-		if radius==target_radius and (_return_t<.0 or _return_t>=RETURN_SECONDS):
+		var level:bool=battle.touch_orders or _tilt_bias==.0 or _start_distance==target_radius or _return_t>=.0
+		if level and radius==target_radius and (_return_t<.0 or _return_t>=RETURN_SECONDS):
 			_running=false
 			_return_t=-1.
 			_release_anchor()

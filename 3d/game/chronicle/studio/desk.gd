@@ -308,8 +308,8 @@ func _title_text()->void:
 	at("Count").text=words("开场 %d    增援 %d    波次 %d    景物 %d")%[n,extra,count,atlas.cfg.decor.size()]
 	at("Undo").disabled=atlas.undo.is_empty()
 	at("Redo").disabled=atlas.redo.is_empty()
-	at("Undo").tooltip_text=(words("撤销") if Touch.enabled() else "Ctrl+Z")+("    "+words(atlas.undo.back()[1]) if atlas.undo else "")
-	at("Redo").tooltip_text=(words("重做") if Touch.enabled() else "Ctrl+Y")+("    "+words(atlas.redo.back()[1]) if atlas.redo else "")
+	at("Undo").tooltip_text=(words("撤销") if Touch.enabled() else DesktopHost.hint("Ctrl+Z"))+("    "+words(atlas.undo.back()[1]) if atlas.undo else "")
+	at("Redo").tooltip_text=(words("重做") if Touch.enabled() else DesktopHost.hint("Ctrl+Y"))+("    "+words(atlas.redo.back()[1]) if atlas.redo else "")
 
 func _modified()->void:
 	_title_text()

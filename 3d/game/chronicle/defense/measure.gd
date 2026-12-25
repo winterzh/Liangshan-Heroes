@@ -61,6 +61,7 @@ static func isolated()->bool:
 func setup(host,flags:Dictionary)->void:
 	app=host
 	if not isolated():return _fail("Use the project's isolated measurement directory")
+	if flags.has("quality"):Settings.set_preset(clampi(int(flags.quality),0,2))
 	Settings.edge_scroll=false
 	Settings.auto_frame_pacing=false
 	if Settings.startup_display_sample:Settings.startup_display_sample.release()
@@ -136,6 +137,11 @@ func setup(host,flags:Dictionary)->void:
 		"diagnostic":dia,"warmup_sec":warm,"target_seconds":duration,"tick_hz":Engine.physics_ticks_per_second,
 		"scale_3d":vp.scaling_3d_scale,"taa":vp.use_taa,"ssao":env.ssao_enabled,"ssil":env.ssil_enabled,
 		"shadow":sun.directional_shadow_max_distance,"fog":b.fog,"start_time":b.time_played}
+	var profile=stage.region.lighting
+	record["graphics"]={"id":Settings.selected_profile(),"options":Settings.graphics.duplicate(),
+		"effective_aa":profile.effective_aa,"glow":env.glow_enabled,"volume":env.volumetric_fog_enabled,
+		"relief":profile.relief_enabled,"planar":profile.reflection_enabled,"sun_angle":sun.light_angular_distance,
+		"cascades":sun.directional_shadow_mode,"lod":vp.mesh_lod_threshold,"effects":Settings.effects_quality}
 	record.merge({"epic_run":epic,"watch":spectator!=null,"seed":str(b.run_seed),"wave_total":b.level.presence_wave_total(),
 		"friendly_ai":b.options.get("ai_friendly",false),"full_map":b.options.get("reveal_map",false),"steps":[]})
 	process_priority=310

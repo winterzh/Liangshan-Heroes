@@ -591,6 +591,21 @@ func _escort_ships(b) -> Array:
 func _withdraw_crew(b) -> Array:
 	return _escort_ships(b).filter(func(ship): return _near(b, ship, FIRE_SAFE, 120))
 
+func arrival_wait(b, key: String, actor) -> String:
+	match key:
+		WITHDRAW_ACTION:
+			if _withdraw_crew(b).size() != 2:
+				return "等两艘接应船到齐"
+			if _enemy_near(b, b.map.cell_to_world(FIRE_SAFE), 230):
+				return "先清退附近官船"
+		RETURN_ACTION:
+			if actor != _liu_return_ship() or not _near(b, actor, LIU_RETURN, 64):
+				return "等刘唐返港"
+			if _enemy_near(b, b.map.cell_to_world(LANDING), 180):
+				return "先清退码头守军"
+	return ""
+
+
 func can_start_manual_mission_action(b, action_id: String) -> bool:
 	return action_id != WITHDRAW_ACTION or b.hud.touch_ui or _withdraw_crew(b).size() == 2
 
@@ -750,8 +765,7 @@ func unit_tactical_hint(b, u) -> String:
 	if withdrew or fire_abandoned or b.mission.story_goals.get("gao_fire",{}).get("state","") == "missed":
 		return Localize.text(_fire_aftermath(withdrew, u == _liu_return_ship()))
 	if fire_lit:
-		var prompt := "接应船已到安全区%d/2；压退附近官船。\n两船到齐后，轻点撤出险水旗标。" if b.hud.touch_ui \
-			else "接应船已到安全区%d/2；压退附近官船。\n点「撤出接应船」回安全水域。"
+		var prompt := "接应船已到安全区%d/2。等双船停稳，击退附近官船即可。"
 		return Localize.format_text(prompt, _withdraw_crew(b).size())
 	if fire_prepared:
 		return _fire_hint(b)
@@ -839,8 +853,11 @@ func _execute_fire_ignite(b, actor: SagaUnit, action_key := "") -> void:
 			u.apply_slow(0.35, FIRE_BURN_DURATION)
 			if alive(u) and not burn_targets.has(u):
 				burn_targets.append(u)
+	var keep_command: bool = b.selection == [actor] and not b.is_armed()
 	actor.set_meta("ship_state", "disabled")
 	actor.resolve_story("retreated")
+	if keep_command and b.selection.is_empty():
+		b.select_members(escorts, false)
 	_hide_action(b, "gao_fire_0")
 	_hide_action(b, "gao_fire_1")
 	b.mission.mark("gao_fire_lit", "刘唐引燃火船！瞬爆重创连环官船，1秒后烈焰还将连锁蔓延邻舰7秒！")
@@ -911,9 +928,13 @@ func on_mission_action(b, key: String, actor) -> void:
 			b.add_resources(0, -60)
 			fire_prepared = true
 			embarked_liu = actor
+			# 登船后可接着指挥这条船。读条期间切到别处作战时，保持玩家的选区。
+			var keep_command: bool = b.selection == [actor] and not b.is_armed() and not b._dragging
 			actor.resolve_story("embarked")
 			fireboat.display_name = "刘唐·举火小船"
 			fireboat.set_meta("story_commander", "liu_tang")
+			if keep_command and b.selection.is_empty():
+				b.select_members([fireboat], false)
 			b.mission.mark("liu_tang_fire_leader", "刘唐带引火物登上主码头小船。")
 			b.mission.mark("fireboat_prepared", "火船备妥！驶近官船并带两艘阮船护航后点「立即点燃火船」即可！")
 			for i in range(FIRE_POINTS.size()):

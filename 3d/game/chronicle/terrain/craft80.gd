@@ -11,7 +11,8 @@ const GROUPS:={
 	"shrine80":["Altar","Sanctum","Stage","Pavilion","Yamen"],
 	"landing80":["Jetty","Quay","Bridge","Boardwalk","Moorage","Arch","DeckArch","Cradle","Rig"],
 	"fleet80":["ImperialBoat","Craft","Escort","Ferry","Skiff"],
-	"quarry80":["Lode","Outcrop","StoneTask","WoodTask","JoinersTask","MendingTask",
+	"gallery91":["Lode","Outcrop"],
+	"quarry80":["StoneTask","WoodTask","JoinersTask","MendingTask",
 			"Timber","Foundation","Worksite","StonePad","Supplies"],
 	"cityhomes80":["CourtHome","StoreWing"],
 	"cuiyun80":["Cuiyun"],
@@ -62,8 +63,15 @@ func _load(file:String)->Dictionary:
 	for item:MeshInstance3D in nodes:
 		var key:=String(item.name).trim_prefix("Age")
 		if paths.get(key,"")==file:parts[key]=item.mesh
+		elif key.begins_with("Body") and paths.get(key.trim_prefix("Body"),"")==file:
+			parts[key]=item.mesh
 	source.free()
 	return parts
+
+# 主体从同一份库按需读取，近景接缝与主体共享局部原点和材质编号。
+func body(part:String)->Mesh:
+	return _load(paths[part])["Body"+part]
+
 
 func pieces(part:String,role:String="")->Dictionary:
 	if not paths.has(part):return {}
@@ -77,15 +85,18 @@ func pieces(part:String,role:String="")->Dictionary:
 	return result
 
 func finish_for(part:String)->float:
+	if part=="Pavilion":return 8.
 	match paths.get(part,""):
 		"rampart80":return 2.
 		"landing80":return 3.
 		"fleet80":return 4.
-		"quarry80":return 5.
+		"quarry80","gallery91":return 5.
 		"bazaar80":return 6.
 		_:return 1.
 
 static func reach(part:String)->Vector2:
+	if part=="Pavilion":return Vector2(21.,38.)
+	if part in ["Lode","Outcrop"]:return Vector2(14.5,22.5)
 	if part in DISTANT:return Vector2(15.,25.)
 	if part in SMALL:return Vector2(8.5,14.5)
 	if part in LARGE:return Vector2(12.,19.)

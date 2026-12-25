@@ -59,6 +59,14 @@ func _base(site,grade:int) -> Array:
 		var box:AABB=site.house.mesh.get_aabb()
 		var base:=Vector2(box.size.x*site.house.scale.x,box.size.z*site.house.scale.z)*.37
 		stamps.append([point,base,angle,clampf(base.length()*.24,.487,1.44),density*.89])
+	if grade==2 and site.key in ["hall","barracks"] and site.house is MeshInstance3D:
+		# 案架和外檐器具沿本地轴摆放。与主建筑一起显隐、移除及避草。
+		for prop:String in ["Wayside","Fisher","Targets"]:
+			var fit:=site.house.get_node_or_null(prop) as MeshInstance3D
+			if not fit or not fit.is_inside_tree():continue
+			var leg:=fit.to_global(Vector3(0.,0.,.065))
+			var ext:=Vector2(1.43*fit.global_basis.x.length(),.33*fit.global_basis.z.length())
+			stamps.append([Vector2(leg.x,leg.z),ext,angle,.508,.832])
 	return stamps
 
 

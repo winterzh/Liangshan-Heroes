@@ -181,7 +181,7 @@ func _input(event:InputEvent) -> void:
 	if finished or not is_visible_in_tree() or not event is InputEventKey or not event.pressed:return
 	if event.keycode==KEY_F5:
 		get_viewport().set_input_as_handled()
-	elif event.keycode==KEY_F and event.ctrl_pressed and not event.echo:
+	elif event.keycode==KEY_F and DesktopHost.shortcut(event) and not event.echo:
 		var search := _find if is_instance_valid(_popup) else _search
 		search.grab_focus()
 		search.select_all()
@@ -357,7 +357,7 @@ func _refill(reveal:=false) -> void:
 	if selected:
 		selected.select(0)
 		if reveal:_table.scroll_to_item(selected)
-	_counter.text = Localize.format_text("共 %d 项",[_rows.size()])+("" if Touch.enabled() else "     Ctrl + F") if _rows else UI.text("没有匹配项，请更换筛选条件。")
+	_counter.text = Localize.format_text("共 %d 项",[_rows.size()])+("" if Touch.enabled() else DesktopHost.hint("     Ctrl + F")) if _rows else UI.text("没有匹配项，请更换筛选条件。")
 	_updating=false
 
 

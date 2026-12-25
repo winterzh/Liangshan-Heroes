@@ -1,5 +1,5 @@
 extends RefCounted
-## Only the Windows battle window is eligible. Some swap chains wait ~26 ms
+## Only Windows clients are eligible. Some swap chains wait ~26 ms
 ## per frame even when simulation and scene preparation take less than 5 ms.
 ## Sample a sustained stall, try a bounded cap once, keep it only if it helps.
 
@@ -120,6 +120,28 @@ func prepare(window: Window, sample: RefCounted) -> void:
 	_try_limit(window, baseline)
 
 
+## The menu requires a full steady sample with GPU headroom. Never infer a
+## display stall from loading alone. Retain the original startup data for
+## the battle HUD, which owns a separate trial and cap.
+func menu_baseline() -> int:
+	if _intervals.size() != SAMPLE or _blocked < 40 or _gpu_us.size() < SAMPLE - 6: return 0
+	var wall := median_us()
+	if wall < 24000: return 0
+	var cost := _gpu_us.duplicate()
+	cost.sort()
+	return wall if cost[ceili(cost.size() * .9) - 1] * 5 < mini(wall, 40000) * 3 else 0
+
+
+func prepare_menu(window: Window, sample: RefCounted) -> bool:
+	if not sample or sample._measuring or sample._observed_screen != window.current_screen \
+			or window.mode != Window.MODE_WINDOWED or not window.has_focus() or not sample.matches(window): return false
+	var baseline: int = sample.menu_baseline()
+	if baseline <= 0: return false
+	_window_id = window.get_window_id()
+	_try_limit(window, baseline, 60)
+	return _trial
+
+
 # Resume measuring after a deliberate display change, including after a
 # completed trial. An audio change or a menu redraw must not switch VSync.
 func recheck(window: Window) -> void:
@@ -172,13 +194,13 @@ static func _middle(values: PackedInt64Array) -> int:
 	return (samples[middle] + samples[(samples.size() - 1) / 2]) / 2
 
 
-func _try_limit(window: Window, baseline_us: int) -> void:
+func _try_limit(window: Window, baseline_us: int, ceiling := 120) -> void:
 	if DisplayServer.window_get_vsync_mode(_window_id) != DisplayServer.VSYNC_ENABLED: return
 	var refresh := DisplayServer.screen_get_refresh_rate(window.current_screen)
 	if refresh < 55.0: return
 	_original_limit = Engine.max_fps
 	if _original_limit > 0 and _original_limit < 60: return
-	_applied_limit = clampi(roundi(refresh), 60, 120)
+	_applied_limit = clampi(roundi(refresh), 60, ceiling)
 	if _original_limit > 0: _applied_limit = mini(_applied_limit, _original_limit)
 	_display = _configuration(window)
 	_baseline_us = mini(baseline_us, 40000)

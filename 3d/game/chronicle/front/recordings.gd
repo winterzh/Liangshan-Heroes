@@ -1,8 +1,9 @@
 extends RefCounted
 const Sound = preload("res://audio/soundscape.gd")
+const MenuScore = preload("res://audio/main_theme.gd")
 const MANIFEST := "res://assets/audio/manifest.json"
 const TITLES := {
-	"calm":"山水","battle":"战斗","victory":"胜利","defeat":"战败","alert":"警报","amb_pines":"松涛",
+	"menu":"主菜单","calm":"山水","battle":"战斗","victory":"胜利","defeat":"战败","alert":"警报","amb_pines":"松涛",
 	"amb_plain":"原野","amb_reeds":"苇丛","atk_axe":"斧击","atk_bow":"弓弦","atk_catapult":"投石机",
 	"atk_crossbow":"弩机","atk_fist":"拳脚","atk_mace":"锤击","atk_spear":"枪刺","atk_staff":"棍击",
 	"atk_sword":"刀剑","attack_order":"进攻号令","build":"营建","cant":"无法执行","cast":"施放技能",
@@ -29,6 +30,7 @@ var groups := {}
 var paths: Array[String] = []
 
 func collect() -> void:
+	_add("bgm_"+MenuScore.ID,MenuScore.TITLE,0,"menu",MenuScore.PATH,MenuScore.WAVE)
 	if FileAccess.file_exists(MANIFEST):
 		var sheet: Variant = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
 		if sheet is Dictionary:

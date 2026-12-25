@@ -13,7 +13,11 @@ var bind:Dictionary={}
 var names:Array[String]=[]
 var parents:Array[String]=[]
 var pose:Dictionary={}
-var backup:Array[Transform3D]=[]
+# Keep authored local components. Decomposing last frame's Transform3D on
+# each restore slowly inflates unkeyed joints during a long gallery visit.
+var positions:=PackedVector3Array()
+var rotations:Array[Quaternion]=[]
+var sizes:=PackedVector3Array()
 var posed:=false
 var left_hand:=Vector3.ZERO
 var right_hand:=Vector3.ZERO
@@ -35,13 +39,18 @@ func setup(skeleton:Skeleton3D) -> bool:
 		var parent:=rig.get_bone_parent(i)
 		parents.append(String(rig.get_bone_name(parent)) if parent>=0 else "")
 		bind[name]=rig.get_bone_global_rest(i).orthonormalized()
-	backup.resize(names.size())
+	positions.resize(names.size())
+	rotations.resize(names.size())
+	sizes.resize(names.size())
 	var articulated:=names.size()==70 and bind.has("DigitIndex1.R") and bind.has("DigitThumb3.L")
 	return (names.size()==40 or articulated) and bind.has("Sleeve.R") and bind.has("Ritual")
 
 func restore() -> void:
 	if not posed or not is_instance_valid(rig):return
-	for i in names.size():rig.set_bone_pose(i,backup[i])
+	for i in names.size():
+		rig.set_bone_pose_position(i,positions[i])
+		rig.set_bone_pose_rotation(i,rotations[i])
+		rig.set_bone_pose_scale(i,sizes[i])
 	posed=false
 
 func commit(weight:=1.) -> void:
@@ -54,8 +63,10 @@ func commit(weight:=1.) -> void:
 		if not pose.has(name):pose[name]=parent_skin
 		var world:Transform3D=pose[name]*bind[name]
 		var local:Transform3D=world if parent=="" else (parent_skin*bind[parent]).affine_inverse()*world
-		backup[i]=rig.get_bone_pose(i)
-		rig.set_bone_pose(i,local if weight>=1. else backup[i].interpolate_with(local,weight))
+		positions[i]=rig.get_bone_pose_position(i)
+		rotations[i]=rig.get_bone_pose_rotation(i)
+		sizes[i]=rig.get_bone_pose_scale(i)
+		rig.set_bone_pose(i,local if weight>=1. else rig.get_bone_pose(i).interpolate_with(local,weight))
 	posed=true
 
 static func turn(x:float,y:float,z:float) -> Basis:
@@ -103,7 +114,7 @@ func begin(t:float,phase_offset:float) -> void:
 	soothed=sin(phase+phase_offset-.49)
 	pose["Root"]=Transform3D.IDENTITY
 
-func stance(bias:float,dip:float,lean:float,twist:float,nod:float,look:float,tilt:=.0,stance_width:=.0,shift:=.0) -> void:
+func stance(bias:float,dip:float,lean:float,twist:float,nod:float,look:float,tilt:=.0,stance_width:=.0,shift:=.0,guard_depth:=.0) -> void:
 	# Shift the weight between fixed feet. The pelvis leads, the neck then
 	# gathers the turn. Neck/head rotations use degrees in the neutral frame.
 	var slide:=Vector3(bias+.006*sway,-.006-dip+.0016*breath,shift+.003*response)
@@ -125,7 +136,8 @@ func stance(bias:float,dip:float,lean:float,twist:float,nod:float,look:float,til
 		var thigh:="Thigh"+suffix
 		var shin:="Calf"+suffix
 		var foot:="Foot"+suffix
-		var offset:=Vector3(side*stance_width,.0005,side*stance_width*.526)
+		# 拳架以前后步接住重心。前掌指向对手，后足略外开，脚跟固定。
+		var offset:=Vector3(side*stance_width,.0005,side*(stance_width*.526+guard_depth))
 		var target:Vector3=bind[foot].origin+offset
 		var axis:Vector3=pose.Hips*bind[thigh].origin
 		var a:Vector3=bind[shin].origin-bind[thigh].origin
@@ -136,7 +148,8 @@ func stance(bias:float,dip:float,lean:float,twist:float,nod:float,look:float,til
 		var ankle:=axis+direction*span
 		post(thigh,align(a,knee-axis),axis)
 		post(shin,align(b,ankle-knee),knee)
-		post(foot,turn(.0,side*(8.+stance_width*60.),.0),ankle)
+		var pivot_angle:=side*(8.+stance_width*60.)-95.*guard_depth
+		post(foot,turn(.0,pivot_angle,.0),ankle)
 		heel_error=maxf(heel_error,ankle.distance_to(target))
 		pivot("Skirt"+suffix,"Hips",turn(-2.6-dip*37.,1.3*soothed,side*(2.12+stance_width*46.)+bias*47.))
 		pivot("Hem"+suffix,"Skirt"+suffix,turn(1.37*soothed,.84*side*sway,1.1*side))

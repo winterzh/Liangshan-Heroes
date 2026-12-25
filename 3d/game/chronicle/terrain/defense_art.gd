@@ -33,6 +33,7 @@ func make(kind:String) -> ArrayMesh:
 		"GateSeatDisplay":_gate_seat(false)
 		"GateIron":_gate_iron()
 		"GateBreak":_gate_scar()
+		"GateBreakLeaf":_gate_scar(true)
 		"NoticePost":_notice()
 		"Rig":_rig()
 		"Moorage":_moorage()
@@ -288,15 +289,29 @@ func _checkpoint() -> void:
 		var x:=1.109*side
 		var post:=Vector3(x,.0,.0)
 		_closed(post-Vector3.UP*.562,post+Vector3.UP*.982,.081,TEA,WOOD,9)
+		# Tapered iron boots, a burr at the water line and separate cap.
+		# Drop the foot deep enough into the sloping ground for the
+		# folded position as well as the closed one.
+		turn(post,[[-.147,.096],[-.01,.105],[.092,.103],[.132,.092],[.151,.086]],IRON,METAL,10)
 		_strap(post+Vector3.UP*.829,.093,.111,true)
+		turn(post,[[.978,.085],[.995,.079],[1.015,.053],[1.021,.003]],IRON,METAL,10)
+		for h in [.067,.881]:
+			var bolt:=post+Vector3(0.,h,.069)
+			_closed(bolt,bolt+Vector3.BACK*.043,.021,BRASS,METAL,7)
 		_lashing(post+Vector3.UP*.477,.09)
+		var cord:=post+Vector3(side*.047,.546,.066)
+		_closed(cord,cord+Vector3(-side*.086,-.049,.029),.012,HEMP*.871,CLOTH,5)
+		_closed(cord+Vector3(-side*.076,-.04,.027),cord+Vector3(-side*.057,-.113,.031),.01,HEMP*.945,CLOTH,5)
 		beam(post+Vector3(-side*.054,.754,.0),post+Vector3(-side*.361,-.319,-.462),.081,.094,ELM)
 	for j in 11:
 		var x:=float(j-5)*.19
 		var h:=.743+.062*sin(1.378*j)
 		var wood:=ELM*(.936+.121*cos(j*3.763))
 		_hewn(Vector3(x,.327,.0),Vector3(.181,h+.061,.074),.008,wood)
-		_hewn(Vector3(x,h-.091,.0),Vector3(.183,.052,.083),.004,VERMILION)
+		var paint:=VERMILION.lerp(wood,.182+.313*(.5+.5*cos(2.77*j)))
+		_hewn(Vector3(x,h-.091,.0),Vector3(.183,.049,.083),.004,paint)
+		# Dark wet ends of the planks below the lower tie beam.
+		_hewn(Vector3(x,-.023,.0),Vector3(.18,.226,.078),.006,wood.lerp(IRON,.476)*.769)
 	for height:float in [.163,.516]:
 		_hewn(Vector3(.0,height,.052),Vector3(2.321,.091,.052),.007,TEA)
 		_hewn(Vector3(.0,height,-.052),Vector3(2.321,.071,.052),.007,ASH)
@@ -305,8 +320,11 @@ func _checkpoint() -> void:
 				var p:=Vector3(.189*side*i,height,.071)
 				_closed(p,p+Vector3.BACK*.022,.025,GILT,METAL,6)
 	beam(Vector3(-.953,.158,-.081),Vector3(.917,.521,-.081),.06,.066,TEA)
-	_hewn(Vector3(.0,.457,.094),Vector3(.284,.062,.283),.006,VERMILION,WOOD,Basis(Vector3.FORWARD,.785)*Basis(Vector3.RIGHT,1.571))
-	_closed(Vector3(.0,.456,.112),Vector3(.0,.456,.139),.064,GILT,METAL,9)
+	var diamond:=Basis(Vector3.FORWARD,.785)*Basis(Vector3.RIGHT,1.571)
+	_hewn(Vector3(.0,.457,.094),Vector3(.271,.062,.271),.009,VERMILION.lerp(TEA,.19),WOOD,diamond)
+	_hewn(Vector3(.0,.457,.124),Vector3(.186,.018,.186),.005,IRON,METAL,diamond)
+	_closed(Vector3(.0,.456,.124),Vector3(.0,.456,.149),.057,GILT,METAL,11)
+	_closed(Vector3(.0,.456,.145),Vector3(.0,.456,.159),.029,BRASS,METAL,8)
 
 func _stone_task() -> void:
 	for j in 8:
@@ -689,6 +707,61 @@ func _gate_seat(on_slope:=true) -> void:
 		turn(Vector3(4.629*sx,2.38,1.348),[[.0,.067],[.422,.044]],TEA,WOOD,7)
 		_lantern(Vector3(4.629*sx,2.064,1.348))
 
+func gate_guides(rise:float)->ArrayMesh:
+	# 两道青石承轨位于通行区外。升轴抬起门扇后，底边稳落在铜包木轨上。
+	for side:float in PAIR:
+		var x:=side*3.61
+		# 门槛原来低于平地，只剩一根连续的黄线。将铜轨嵌入两列磨圆的
+		# 马蹄石，止抵放在开门弧外。轨面、钉头均在原铜钉顶标高以内。
+		var bronze:=Color("826342")
+		var patina:=Color("52564b")
+		for j in 6:
+			var z:=-1.635-j*.508
+			var age:=.5+.5*sin(j*48.254+3.84*side)
+			var width:=.761+.071*age
+			var base:=Vector3(x,rise-.57,z)
+			block(base,Vector3(width-.09,.95,.503),GRANITE*.73,STONE)
+			_hewn(base+Vector3.UP*.463,Vector3(width,.189,.499),.021,GRANITE*.799,STONE)
+			for lip:float in PAIR:
+				var reach:=(width-.193)*.5
+				var rock:=Vector3(x+lip*(reach*.5+.096),rise-.069,z)
+				var pigment:=GRANITE.lerp(STAIN,.093+.097*age)*(.856+.171*age)
+				_hewn(rock,Vector3(reach,.144+.008*cos(j*1.72+lip),.497),.017,pigment,STONE)
+			_hewn(Vector3(x,rise-.064,z),Vector3(.192,.103,.494),.009,TEA)
+			_hewn(Vector3(x,rise-.007,z),Vector3(.15,.035,.499),.006,bronze.lerp(patina,age*.663),METAL)
+			for lip:float in PAIR:
+				var bolt:=Vector3(x+lip*.036,rise+.01,z+.168*lip)
+				_closed(bolt,bolt+Vector3.UP*.006,.016,IRON,METAL,8)
+		var end:=Vector3(x,rise-.092,-4.59)
+		_hewn(end,Vector3(.809,.196,.313),.024,GRANITE*.857,STONE)
+		_hewn(end+Vector3(0.,.097,-.053),Vector3(.368,.021,.153),.007,patina,METAL)
+		for lip:float in PAIR:
+			var peg:=end+Vector3(lip*.119,.101,-.051)
+			_closed(peg,peg+Vector3.UP*.007,.023,IRON,METAL,8)
+		if rise<=.0:continue
+		for face:float in PAIR:
+			var shoe:=Vector3(4.315*side,rise-.308,.972*face)
+			block(shoe-Vector3.UP*(rise*.5+.177),Vector3(.744,rise+.694,.748),GRANITE*.84,STONE)
+			_hewn(shoe,Vector3(.792,.166,.789),.019,PALE,STONE)
+			var post:=Vector3(4.764*side,2.373,.832*face)
+			_closed(post,post+Vector3.UP*(rise+.316),.172,ELM,WOOD,10)
+			_strap(post+Vector3.UP*.097,.183,.088,true)
+		# 轴下段藏入门基，上段与门楼模型中的铜轴衔接。
+		var pin:=Vector3(4.174*side,.012,-.428)
+		_closed(pin,pin+Vector3.UP*(rise+.068),.088,IRON,METAL,12)
+		_strap(pin+Vector3.UP*.135,.155,.142,true)
+		beam(pin+Vector3.UP*.136,Vector3(4.315*side,.148,-.972),.155,.09,IRON,METAL)
+	if rise>.0:
+		# 檐下横额在开闭弧线前方，遮住升轴行程。旧门匾及漆画仍留在楼身上。
+		_hewn(Vector3(.0,2.59+rise*.5,.538),Vector3(8.638,rise+.151,.187),.017,TEA)
+		for y:float in [2.521,2.633+rise]:
+			_hewn(Vector3(.0,y,.647),Vector3(8.671,.077,.081),.01,VERMILION)
+		for j in range(-6,7):
+			var p:=Vector3(j*.636,2.59+rise*.5,.641)
+			_hewn(p,Vector3(.071,rise+.067,.039),.006,ELM)
+			_closed(p,p+Vector3.BACK*.038,.036,GILT,METAL,8)
+	return finish()
+
 func _gate_iron() -> void:
 	for i in 13:
 		var x:=.161+i*.321
@@ -718,7 +791,7 @@ func _gate_iron() -> void:
 			start=next
 		_rod(center+Vector3.UP*.136,center+Vector3.UP*.13-Vector3.BACK*(s*.143),.037,BRASS,METAL,7)
 
-func _gate_scar() -> void:
+func _gate_scar(moving_leaf:=false) -> void:
 	for s:float in PAIR:
 		for n in 7:
 			var x:=s*(1.1+(n%4)*.799)
@@ -726,6 +799,11 @@ func _gate_scar() -> void:
 			var p:=Vector3(x,height,.202*s)
 			var q:=p+Vector3(.233*s,.177*sin(2.36*n),.014*s)
 			var r:=q+Vector3(.129*s,.194*cos(1.971*n),.031*s)
+			if moving_leaf:
+				# 门扇都以铰轴为原点，局部 X 向门心。裂纹贴合木板两面，随扇页开合与倒伏。
+				p=Vector3(4.174-absf(p.x),p.y,.12*s)
+				q=Vector3(4.174-absf(q.x),q.y,.118*s)
+				r=Vector3(4.174-absf(r.x),r.y,.121*s)
 			beam(p,q,.034,.048,DARK)
 			beam(q,r,.042,.052,DARK)
 			beam(q,r+Vector3(0.,.102,.061*s),.038,.037,ASH)

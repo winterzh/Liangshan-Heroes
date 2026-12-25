@@ -384,9 +384,8 @@ func _uprising(b, actor) -> void:
 		"李逵双斧排头杀上刑台，两路好汉齐声响应！" if li_first else "救援队提前发动，先打倒刽子手；核心营救不受影响。")
 	if li_first and active(li):
 		li.temp_atk = maxf(li.temp_atk, 1.25)
-		li._temp_atk_t = maxf(li._temp_atk_t, 5.0)
-		li.temp_speed = maxf(li.temp_speed, 1.20)
-		li._temp_speed_t = maxf(li._temp_speed_t, 5.0)
+		li._temp_atk_t = li._longer_status("atk_mult", li._temp_atk_t, 5.0)
+		li.extend_haste(1.20, 5.0)
 		b.msg("李逵大喝一声「哥哥休慌，铁牛来也！」，双斧威势大涨！", 5)
 	for u in b.units:
 		if active(u) and u.faction in [0, 1] and (not u.is_building or u.atk > 0) and not u.is_noncombat:

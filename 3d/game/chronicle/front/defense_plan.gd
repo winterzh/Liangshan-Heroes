@@ -78,6 +78,9 @@ static func replay_request(last: Variant) -> Dictionary:
 		if last.has("defense_random") and not last.defense_random is bool:return {}
 		var n:=clampi(int(last.get("defense_rand_waves",last.get("defense_waves",30))),1,999)
 		request.defense_random=random
+		if not random and last.has("defense_rotation"):
+			if not last.defense_rotation is bool: return {}
+			request.defense_rotation = last.defense_rotation
 		request.defense_rand_waves=n
 		request.defense_interval=clampf(float(last.get("defense_interval",25.)),1.,600.)
 		request.defense_waves=n if random else int(last.get("defense_waves",30))
@@ -105,7 +108,7 @@ func _init(options: Dictionary) -> void:
 		for field in Design.OPENING:
 			opening[field]=int(cfg.get(field,Design.OPENING[field]))
 	else:
-		if options.get("id")=="skirmish":rules.expand_field()
+		if options.get("id")=="skirmish":rules.expand_field(options.get("defense_rotation",false)==true and mode!="random")
 		total=int(options.get("defense_rand_waves",30) if mode=="random" else options.get("defense_waves",30))
 		opening={"start_gold":rules.start_gold(),"start_wood":rules.start_wood(),"pop_cap":rules.base_pop_cap(),
 			"hero_cap":6 if mode=="random" or total==60 else 4}
@@ -154,9 +157,9 @@ func forecast(index: int) -> Dictionary:
 		out.commander=clampf(.15+index*.02,.15,.6) if index>=2 else 0.
 		out.elephant=.25 if index>=6 else 0.
 	else:
-		out.message=waves[index].get("msg","")
+		out.message=rules.wave_message(waves[index],index) if rules.three_roads else waves[index].get("msg","")
 		var groups:Array=waves[index].groups
-		if rules.three_roads:groups=Classic.Roads.deploy_groups(rules,groups,scale)
+		if rules.three_roads:groups=Classic.Roads.deploy_groups(rules,groups,scale,index)
 		for group in groups:
 			var id:=String(group[0])
 			var lane:=int(group[2])

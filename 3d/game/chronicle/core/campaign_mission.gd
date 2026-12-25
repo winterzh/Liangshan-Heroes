@@ -1,5 +1,6 @@
 extends RefCounted
 ## Per-battle mission state. Player UI locates tasks; request_action is reserved for QA drivers.
+const FieldArrival = preload("res://chronicle/core/field_arrival.gd")
 const STORY_PENDING := "pending"
 const STORY_DONE := "done"
 const STORY_MISSED := "missed"
@@ -459,8 +460,7 @@ func begin(new_id: String, title: String, text: String) -> void:
 	_feedback_text = ""
 	_feedback_left = 0.0
 	set_objective(text)
-	set_status("任务按钮只定位现场；请先选人，再轻点战场上的旗标。" if battle.hud.touch_ui
-		else "任务按钮只定位现场；请自行选人并右键目标标记。")
+	set_status("让对应人物在圈内停下，留意现场提示。")
 	recheck_state()
 
 
@@ -583,8 +583,7 @@ func add_action(action_id: String, label: String, cell: Vector2i, actors: Array,
 		"show_button": show_button, "done": false}
 	actions[action_id]["marker"] = marker
 	if not show_button:
-		set_status("选中人物后，轻点战场上的旗标下令。" if battle.hud.touch_ui
-			else "没有自动寻路按钮；选中人物后右键场景标记即可行动。")
+		set_status("让对应人物在圈内停下，留意现场提示。")
 
 ## Pure location button: no task registration, selection, movement or timer.
 func add_map_locator(label: String, cell: Vector2i) -> Button:
@@ -625,6 +624,8 @@ func focus_action(action_id: String) -> bool:
 	if _status.text.is_empty():
 		var prompt := "已定位：%s。选中%s后轻点旗标，到场停留%s秒。" if battle.hud.touch_ui \
 			else "已定位：%s。选中%s后右键旗标，停留%s秒。"
+		if FieldArrival.policy(action_id) != FieldArrival.MANUAL or action.get("parallel", false):
+			prompt = "%s · 让%s到圈内停留%s秒。"
 		var caption := "%d · %s" % [action.marker.number, Localize.text(action.label)]
 		set_status(Localize.format_text(prompt, [caption, _actor_labels(action.actors), str(action.duration)]))
 		if _marker_shown(action.marker):
@@ -652,6 +653,8 @@ func _activate_actor_locator(action_id: String, actor_key: String) -> void:
 			battle.select_single(u, false)
 			battle.center_camera_cell(battle.map.world_to_cell(u.position))
 			var prompt := "已选中%s；轻点%d号旗标办理%s。" if battle.hud.touch_ui else "已选中%s；右键%d号旗标办理%s。"
+			if FieldArrival.policy(action_id) != FieldArrival.MANUAL or actions[action_id].get("parallel", false):
+				prompt = "%s · 到%d号地点停下，%s。"
 			set_status(Localize.format_text(prompt, [u.display_name, actions[action_id].marker.number, actions[action_id].label]))
 			return
 	set_status(Localize.format_text("所需人物无法行动：%s。", _actor_labels([actor_key])))
@@ -734,6 +737,17 @@ func _marker_shown(marker)->bool:
 	# Three-dimensional scenes hide the old world root, including its legacy marker sprites.
 	return marker.visible and marker.is_inside_tree() if battle.viewport_bridge!=null else marker.is_visible_in_tree()
 
+func needs_explicit_order(id: String) -> bool:
+	match id:
+		"withdraw_now", "gao_prepare", "gao_fire_0", "gao_fire_1", "daming_fire":
+			return true
+		"gao_liu_return":
+			return not has_event("fire_escort_safe")
+		"daming_rescue":
+			return not battle.level.signaled and not battle.level.gate_open
+	return false
+
+
 func clicked_pennant_target(movers: Array, screen_point: Vector2, cursor:=Vector2.INF) -> Vector2:
 	if battle.phase != battle.Phase.FIGHT or movers.is_empty():
 		return Vector2.INF
@@ -748,6 +762,9 @@ func clicked_pennant_target(movers: Array, screen_point: Vector2, cursor:=Vector
 		var distance:=INF
 		if battle.viewport_bridge!=null:
 			distance=battle.viewport_bridge.pennant_distance(marker.position,cursor)
+			# 不可逆操作只认菱形旗面。旗杆和脚下空地仍能点地走位。
+			if needs_explicit_order(action_id) and distance > (24.0 * 24.0 if battle.touch_orders else 19.0 * 19.0):
+				continue
 		else:
 			var relative: Vector2 = screen_point - battle.to_screen(marker.position)
 			var handle := MissionMarker.PENNANT_HIT_RECT
@@ -795,8 +812,9 @@ func can_tap_action(movers: Array, target: Vector2, require_flag_ring := false) 
 	return String(action.get("blocked_reason","")).is_empty() \
 		and movers.any(func(unit): return _valid_action_actor(unit,action))
 
-func prepare_manual_move(movers: Array, target: Vector2) -> Dictionary:
-	var nearest := _nearest_clicked_action(target)
+func prepare_manual_move(movers: Array, target: Vector2, nearest := "") -> Dictionary:
+	if nearest.is_empty():
+		nearest = _nearest_clicked_action(target)
 	if nearest.is_empty(): return {}
 	var action: Dictionary = actions[nearest]
 	if not String(action.get("blocked_reason", "")).is_empty():
@@ -817,7 +835,7 @@ func prepare_manual_move(movers: Array, target: Vector2) -> Dictionary:
 		if battle != null and battle.has_method("msg"):
 			battle.msg(tip, 3.5)
 		return {}
-	set_status(Localize.format_text("%s正在前往%d号旗标；到场停留%s秒办理。", [candidate.display_name, action.marker.number, str(action.duration)]))
+	set_status(Localize.format_text("%s正赶往%d号地点，到场后停留%s秒。", [candidate.display_name, action.marker.number, str(action.duration)]))
 	return {"actor":candidate, "target":destination}
 
 func _refresh_marker_captions() -> void:
@@ -859,6 +877,7 @@ func _start_action(action_id: String, candidate, dispatch: bool) -> void:
 		_stage_interruptions += 1
 		_clear_auto_dispatch(_actor)
 		_set_active_progress(0.0)
+	action.erase("field_active")
 	_actor = candidate
 	active_action_id = action_id
 	_set_active_progress(0.0)
@@ -876,7 +895,7 @@ func _start_action(action_id: String, candidate, dispatch: bool) -> void:
 		_actor.manual_order_t = 0.0
 		_actor.manual_order_active = false
 		_actor.clear_mission_order_intent()
-		set_status(Localize.format_text("%s：已手动到达，开始%s", [_actor.display_name, action.label]))
+		set_status(Localize.format_text("%s · %s", [_actor.display_name, action.label]))
 	_refresh_marker_captions()
 
 func _valid_action_actor(u, action: Dictionary) -> bool:
@@ -897,11 +916,13 @@ func _clear_auto_dispatch(candidate) -> void:
 		candidate.manual_order_active = false
 
 func on_player_order(candidate) -> void:
+	FieldArrival.interrupt(self, candidate)
 	if active_action_id == "" or candidate != _actor:
 		return
 	_stage_interruptions += 1
 	_clear_auto_dispatch(candidate)
 	_set_active_progress(0.0)
+	actions[active_action_id].erase("field_active")
 	active_action_id = ""
 	_actor = null
 	_retry = 0.0
@@ -973,7 +994,12 @@ func _try_manual_action() -> bool:
 		if battle.level.has_method("can_start_manual_mission_action") and not battle.level.can_start_manual_mission_action(battle, action_id):
 			continue
 		var destination: Vector2 = battle.map.cell_to_world(action.cell)
+		if FieldArrival.policy(action_id) == FieldArrival.PASSIVE and not FieldArrival.wait_reason(battle, action_id, u).is_empty():
+			continue
 		var click_distance: float = u.mission_order_target.distance_to(destination)
+		# 旧移动命令不能因目标附近新生成了一面旗就花费物资或改变结局。
+		if needs_explicit_order(action_id) and not u.mission_order_target.is_equal_approx(destination):
+			continue
 		var distance: float = u.position.distance_to(destination)
 		if distance > float(action.reach) or not battle.map._segment_open(u.position, destination, u.movement_profile):
 			continue
@@ -1028,13 +1054,15 @@ func tick(delta: float) -> void:
 	if active_action_id != "":
 		_retain_waiting_manual_arrivals()
 	if active_action_id == "":
-		_try_manual_action()
+		if not _try_manual_action():
+			FieldArrival.try_start(self, delta)
 		if active_action_id == "":
 			return
 	if not is_instance_valid(_actor) or _actor.hp <= 0 or _actor.story_outcome != "" or _actor.is_captive or _actor.garrisoned:
 		_stage_interruptions += 1
 		_clear_auto_dispatch(_actor)
 		_set_active_progress(0.0)
+		actions[active_action_id].erase("field_active")
 		active_action_id = ""
 		_actor = null
 		_retry = 0.0
@@ -1046,7 +1074,24 @@ func tick(delta: float) -> void:
 	# Some escort actions allow a small collision margin after actual arrival.
 	# New player commands still cancel immediately through on_player_order().
 	var progress_reach: float = float(action.reach) + clampf(float(action.get("settle_margin",0.0)),0.0,16.0)
-	if _actor.position.distance_to(destination) > progress_reach or not battle.map._segment_open(_actor.position, destination, _actor.movement_profile):
+	var on_site := bool(action.get("field_active", false))
+	if on_site:
+		progress_reach = FieldArrival.radius(active_action_id, action)
+	var away: bool = _actor.position.distance_to(destination) > progress_reach \
+		or not battle.map._segment_open(_actor.position, destination, _actor.movement_profile)
+	if on_site:
+		var waiting := FieldArrival.wait_reason(battle, active_action_id, _actor)
+		if away or not waiting.is_empty() or not FieldArrival.free_to_interact(_actor) or not _valid_action_actor(_actor, action):
+			_stage_interruptions += 1
+			_set_active_progress(0.0)
+			action.erase("field_active")
+			active_action_id = ""
+			_actor = null
+			_retry = 0.0
+			set_feedback("现场动作中断，等人员就位再继续。" if waiting.is_empty() else waiting)
+			_refresh_marker_captions()
+			return
+	if away:
 		_set_active_progress(0.0)
 		if _retry > 3.0:
 			if bool(_actor.get_meta(AUTO_DISPATCH_META, false)):
@@ -1071,6 +1116,7 @@ func tick(delta: float) -> void:
 	var actor = _actor
 	_clear_auto_dispatch(actor)
 	_clear_manual_action_orders(finished)
+	action.erase("field_active")
 	action.done = true
 	if is_instance_valid(action.button):
 		action.button.disabled = true

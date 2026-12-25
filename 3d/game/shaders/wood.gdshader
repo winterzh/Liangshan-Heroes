@@ -15,6 +15,7 @@ uniform bool deep_relief=true;
 uniform bool hull=false;
 uniform float rain=0.;
 uniform float night=0.;
+uniform vec2 market_air90=vec2(.0);
 uniform vec3 focus=vec3(0.);
 uniform bool block=false;
 varying vec3 wp;
@@ -30,6 +31,18 @@ varying flat float pillar_bay79;
 
 void vertex(){
 	wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	// Exported V < -0.5 only on free hems. Pin the seam, not the whole
+	// screen. Both sides and the hem cord follow the same world wave.
+	if(craft80==7. && UV.y<-.5){
+		float weight90=clamp(-1.-UV.y,0.,1.);
+		UV.y+=2.;
+		float t90=market_air90.x;
+		float puff90=sin(dot(wp.xz,vec2(.65,-.37))-t90*1.92);
+		float wave90=.56*sin(wp.x*3.11+wp.z*2.54-t90*3.52)+.44*puff90;
+		float shift90=(.019+.035*market_air90.y)*weight90*weight90;
+		VERTEX+=shift90*vec3(puff90*.23,wave90*wave90*.20,wave90+.42);
+		wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	}
 	pos=VERTEX;
 	local_normal=NORMAL;
 	material_key=int(floor(UV.x));
@@ -98,14 +111,17 @@ void fragment(){
 	bool light=material_key==15;
 	bool bronze=material_key==14;
 	bool roof=material_key==11;
-	bool stone=material_key==13;
+	bool ore91=material_key==19 && abs(craft80)==5.;
+	bool stone=material_key==13 || ore91;
 	bool wall=material_key==12;
 	// A damaged hall reuses the fleet's hull material for scorch. Keep
 	// the same timbers and ground contact under the accumulating soot.
 	bool hall=hall_age79>.5 && !legacy;
 	bool moss=material_key==18;
 	bool iron=material_key==20;
-	bool rock=roof||stone||wall||moss||iron;
+	bool market90=craft80==7. && material_key>=21;
+	bool tent91=abs(craft80)==8. && material_key==17;
+	bool rock=roof||stone||wall||moss||iron||market90||tent91;
 	bool upright=material_key==10 && !top && abs(pos.y)>.05 && a.z<.987;
 	bool pillar=pillar_bay79!=0.;
 	if(hall && material_key==10 && !top){
@@ -123,6 +139,15 @@ void fragment(){
 	vec3 field=texture(grain,vec2(wp.x+wp.z*.187,wp.y+wp.z*.855)*.093).rgb;
 	vec4 data;
 	vec2 aligned=rock ? veins:timber*vec2(.419,.623);
+	if(tent91){
+		// Use slant length on the canvas slopes instead of stretching plank grain across linen.
+		aligned=(a.z>.71?pos.xy:vec2(pos.z,pos.y*1.233))*vec2(.513,.587);
+	}
+	if(market90){
+		// Blender partitions canvas, fired glaze and dough into separate U bands.
+		// Keep the seam in UV space. Do not project oak grain through these surfaces.
+		aligned=material_key==21?vec2(fract(UV.x)*2.12,UV.y)*.94:veins*3.01;
+	}
 	if(pillar){
 		aligned=vec2(pos.y*.419,(fract(UV.x)-.11)/.78)
 			+vec2(.353,.223)*pillar_bay79+vec2(.293,.374)*sign(pos.z);
@@ -204,6 +229,21 @@ void fragment(){
 			data.rg+=grain_weight*(fine.rg-.5)*.512;
 			rough+=grain_weight*((fine.a-.5)*.327+freckle*.118);
 		}
+	}else if(ore91){
+		// The gold follows the broken quartz. The nail and binding metal
+		// still use the forge treatment and the surrounding rock stays matte.
+		vec4 ore_grit=textureGrad(rock_data,aligned*3.07,dx*3.07,dy*3.07);
+		float scatter91=.49*ore_grit.b+.456*data.a+.327*field.g;
+		float exposed91=smoothstep(.379,.754,scatter91);
+		float quartz91=smoothstep(.729,.913,.261*data.b+.69*ore_grit.a);
+		vec3 host91=vec3(.093,.075,.047)*(.69+.636*data.b);
+		c=mix(host91,c*vec3(1.017,.923,.754),.125+.875*exposed91);
+		c=mix(c,vec3(.42,.331,.206),quartz91*.733);
+		rough=.733-.374*exposed91+.101*quartz91;
+		metal=exposed91*(.835-.588*quartz91);
+		shine=.336;
+		strength=.754;
+		data.rg+=.457*(ore_grit.rg-.5);
 	}else if(stone){
 		c*=vec3(.891,.928,.985)*(.94+.895*pattern);
 		c=mix(c,vec3(.063,.088,.046),.327*abrasion);
@@ -274,6 +314,51 @@ void fragment(){
 			glow*=vec3(1.039,.823,.681)*(.71+.296*edge80+.208*pattern);
 		}
 		strength=.074;
+	}else if(tent91){
+		vec2 fold91=a.z>.71?pos.xy:vec2(pos.z,pos.y*1.233);
+		float weave91=1.-smoothstep(.0021,.012,max(length(dx),length(dy)));
+		vec2 yarn91=sin(fold91*vec2(556.,618.));
+		float leak91=clamp(.721*field.b+.36*weathered+.41*pattern,.0,1.);
+		float mud91=(1.-smoothstep(.007,.477,pos.y+.078*pattern+.093*weathered))*leak91;
+		c=mix(c,c*vec3(.876,.823,.727),.196+.253*leak91);
+		c*=1.041+.131*pattern+.114*weathered+.148*weave91*yarn91.x*yarn91.y-.57*mud91;
+		data.rg+=yarn91*weave91*.115;
+		strength=.136;
+		rough=.845+.074*mud91;
+		shine=.149;
+		damper*=.427;
+	}else if(market90){
+		float gray90=dot(c,vec3(.241,.638,.121));
+		if(material_key==21){
+			float age90=clamp(.5+pattern*.61+weathered*.49+.51*(field.g-.5),.0,1.);
+			float stain90=1.-smoothstep(.13,.44,age90);
+			float sun90=smoothstep(.42,.93,age90)*(.37+.63*a.y);
+			float yarn90=1.-smoothstep(.0021,.0065,max(length(dx),length(dy)));
+			vec2 linen90=aligned*vec2(783.,911.);
+			vec2 warp90=sin(linen90+.46*cos(linen90.yx));
+			c=mix(c,gray90*vec3(1.23,1.08,.864),.159+sun90*.31);
+			c*=1.063+.26*pattern+.178*weathered-.116*stain90+.147*yarn90*warp90.x*warp90.y;
+			c+=vec3(.011,.009,.005)*sun90;
+			data.rg+=yarn90*(warp90*.15);
+			rough=.837+.047*stain90;
+			strength=.218;
+			shine=.188;
+			damper*=.39;
+		}else if(material_key==22){
+			float lip90=smoothstep(.64,.976,a.y);
+			float fleck90=smoothstep(.624,.907,.614*data.b+.386*data.a);
+			c=mix(c*1.16,vec3(.182,.103,.043),.139*fleck90);
+			c*=1.01+.117*lip90+.243*pattern;
+			rough=.298+.169*fleck90;
+			strength=.138;
+			shine=.458;
+			damper*=.16;
+		}else{
+			c*=vec3(1.064,1.018,.973)*(1.071+.351*pattern);
+			rough=.879;
+			strength=.219;
+			shine=.173;
+		}
 	}else{
 		c*=vec3(.981,.864,.796)*(.942+pattern*1.12+.216*weathered);
 		c=mix(c,c*.79+vec3(.043,.037,.024),.537*abrasion);

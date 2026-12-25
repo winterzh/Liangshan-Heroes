@@ -4,6 +4,8 @@ const DeckWatch=preload("res://chronicle/terrain/deck_watch.gd")
 const Garrison=preload("res://chronicle/terrain/garrison.gd")
 const Draft=preload("res://chronicle/terrain/defense_plan.gd")
 const SolidBuilding=preload("res://chronicle/terrain/solid_building.gd")
+const Crown=preload("res://scripts/crown77.gd")
+const GateMotion=preload("res://chronicle/terrain/gate_motion.gd")
 const Region=preload("res://chronicle/terrain/region.gd")
 const Ink=preload("res://ui/ink.gd")
 const SignalFire=preload("res://chronicle/terrain/signal_fire.gd")
@@ -47,7 +49,11 @@ var tallies:Array[MeshInstance3D]=[]
 var watch:Garrison
 var crew:DeckWatch
 var occupied:=-1
-var scar:MeshInstance3D
+var scars:Array[MeshInstance3D]=[]
+var scar:MeshInstance3D:
+	get:return scars[0] if not scars.is_empty() else null
+var portal:GateMotion
+var _leaf_rest:=.0
 var fire:SignalFire
 var vessel:=false
 var natural:=false
@@ -76,6 +82,7 @@ var reserved_plot:=false
 var barriers:Array[MeshInstance3D]=[]
 var origins:Array[Transform3D]=[]
 var previous:=Vector2.ZERO
+var stampede
 var current:=Vector2.ZERO
 var last_physics:=-1
 var quality:=-1
@@ -133,7 +140,7 @@ func _light(p:Vector3) -> void:
 	lamp=OmniLight3D.new()
 	# 檐灯对梁柱的照明烘焙到构件。门前仍使用实时光，人物经过两侧时轮流受光。
 	# 两侧灯只在桌面版堂前和关口使用。纸窗与静态檐灯光在所有平台共享。
-	var pair:=kind in ["Hall","Gate"] and not OS.has_feature("mobile")
+	var pair:=kind in ["Hall","Gate"] and not DesktopHost.mobile
 	if kind=="Hall":
 		p+=Vector3(-2.384,-.23,.545) if pair else Vector3(.0,-.46,1.09)
 	elif kind=="Gate":
@@ -161,6 +168,7 @@ func _light(p:Vector3) -> void:
 func _banner(base:Node3D,p:Vector3,colour:int,k:float) -> MeshInstance3D:
 	var flag:=_part("Pennant",base,p,Vector3.ONE*k,.0,chart.cloth[colour])
 	flag.extra_cull_margin=1.13
+	if base==house and RIGGING.has(kind):flag.set_instance_shader_parameter("ship91",1.)
 	return flag
 
 func _mast(base:Node3D,p:Vector3,colour:int,k:float) -> MeshInstance3D:
@@ -212,6 +220,19 @@ func man_deck(t:float,dt:float,can_change:bool)->bool:
 
 func _grove() -> void:
 	var tree:="MapleInk" if unit.entity_id%5==0 else "PineInk"
+	var stockade:bool=chart.field.defense and chart.settlement.defense.expanded
+	var seed_value:=unit.entity_id
+	var spread:=.723+.081*cos(phase)
+	var turn:=phase
+	if stockade:
+		# 新图的两片采伐林按地格匹配老松、直松和阔叶。读档、转镜头和
+		# 个别树被采空后相邻树仍为同一对远近网格，不消耗战斗随机数。
+		var c:=Vector2i((unit.position/32.).floor())
+		seed_value=c.y*chart.field.w+c.x
+		var variant:=posmod(c.x*3+c.y*5,8)
+		tree="MapleInk" if variant<3 else ("PineInk" if variant<6 else "Pine")
+		turn=fposmod(seed_value*2.39996,TAU)
+		spread=.784+.106*cos(turn*2.73)
 	# Some maps have no decorative trees of this species. Build its wind
 	# material once and register it for the scene's later weather updates.
 	if not chart.geo.materials.has(tree):
@@ -219,25 +240,33 @@ func _grove() -> void:
 		mat.shader=preload("res://shaders/leaf.gdshader")
 		mat.set_shader_parameter("rock",preload("res://materials/granite.png"))
 		mat.set_shader_parameter("bark",preload("res://materials/heartwood.png"))
-		if tree=="PineInk":mat.set_shader_parameter("periderm",preload("res://materials/bark77.png"))
+		if tree in ["Pine","PineInk"]:mat.set_shader_parameter("periderm",preload("res://materials/bark77.png"))
 		mat.set_shader_parameter("softness",chart.geo.SOFT[tree])
 		mat.set_shader_parameter("survey_woods",chart.field.defense)
 		mat.set_shader_parameter("region",chart.geo.map_rect)
 		mat.set_shader_parameter("sight",chart.geo.sight)
 		mat.set_shader_parameter("fog_map",true)
 		chart.geo.materials[tree]=mat
-	_main(tree,.723+.081*cos(phase),phase,chart.geo.materials[tree])
+		if chart.clouds.field:chart.clouds._link(mat)
+	_main(tree,spread,turn,chart.geo.materials[tree])
 	trunk=house.mesh
 	detailed_trunk=chart.geo.canopy.library.get(tree)
-	var pair:Array=chart.geo.canopy.tree_pair(tree,unit.entity_id)
+	var pair:Array=chart.geo.canopy.tree_pair(tree,seed_value)
 	if not pair.is_empty():
 		trunk=pair[0]
 		detailed_trunk=pair[1]
 		house.mesh=trunk
 	chart.geo.canopy.Crown.enclose(house,trunk,detailed_trunk)
 	house.position.y=-.07
-	kit=_part("Timber",self,Vector3(.136,.043,.491),Vector3.ONE*.787,-.71)
-	kit.visibility_range_end=39.
+	if stockade:
+		# 木捆沿树根切向贴地。采空时随资源撤去，不在开局镜头下提前剔除。
+		var offset:=Vector2(cos(turn),-sin(turn))*.609
+		var floor_y:=chart.ground(Vector2(position.x,position.z)+offset)-position.y
+		kit=_part("Timber",self,Vector3(offset.x,floor_y+.009,offset.y),Vector3.ONE*.768,turn)
+		dimensions.y=trunk.get_aabb().end.y*spread
+	else:
+		kit=_part("Timber",self,Vector3(.136,.043,.491),Vector3.ONE*.787,-.71)
+		kit.visibility_range_end=39.
 	dimensions.x=.841
 	dimensions.y-=.673
 	crop=maxf(unit.res_left,float(unit.setup_def.get("res_amount",1.)))
@@ -246,7 +275,7 @@ func _threshold() -> void:
 	# Align the outer marker with the actual impassable footprint, and
 	# settle each section independently on the southern planking / east silt.
 	for j in 4:
-		var local:=Vector3((float(j)-1.5)*2.334,.0,4.696)
+		var local:=Vector3((float(j)-1.5)*GateMotion.PANEL_WIDTH,.0,GateMotion.FRONT_Z)
 		var p:=house.to_global(local)
 		var a:=house.to_global(local-Vector3.RIGHT*.893)
 		var b:=house.to_global(local+Vector3.RIGHT*.893)
@@ -263,6 +292,9 @@ func _threshold() -> void:
 func _passage() -> void:
 	var stockade:=key=="stockade_gate"
 	var east:bool=(stockade and unit.get_meta("liangshan_gate_id","")=="east") or chart.field.level=="level3"
+	if stockade and chart.field.defense and unit.has_meta("liangshan_gate_id"):
+		chart.geo.joinery.defense_gate(chart.geo.library)
+		portal=GateMotion.new()
 	_main("Gate",1. if stockade else .734,PI*.5 if east else .0)
 	house.scale.y=1.042 if chart.field.level=="level8" else .948
 	var text:="东山关" if east else "山前关"
@@ -270,22 +302,27 @@ func _passage() -> void:
 	if not stockade:
 		text="大名府" if chart.field.level=="level8" else ("偏 门" if unit.display_name.contains("偏门") else "祝家庄")
 	for side:float in [-1.,1.]:
-		_notice(text,Vector3(0,2.761,1.299*side),.466,.0 if side>0. else PI)
+		var height:=GateMotion.REAR_PLAQUE_Y if portal and side<.0 else 2.761
+		_notice(text,Vector3(0,height,1.299*side),.466,.0 if side>0. else PI)
 		if stockade and chart.field.defense:
-			doors.append(_part("GateIron",house,Vector3(side*4.174,.0,.0),Vector3.ONE,PI if side>0 else .0))
+			doors.append(_part("GateIron",house,Vector3(side*GateMotion.HINGE_X,.0,.0),Vector3.ONE,PI if side>0 else .0))
 		else:
 			doors.append(_part("Leaf",house,Vector3(side*4.174,.0,.0),Vector3(4.277,1.282,1.913),PI if side>0 else .0))
 	if stockade and chart.field.defense:
-		_part("GateSeat",house)
+		var seat:=_part("GateSeat",house)
 		_threshold()
-		scar=_part("GateBreak",house)
+		if portal:portal.mount(self,seat)
+		for leaf in doors:
+			var fracture:=_part("GateBreakLeaf",leaf)
+			fracture.hide()
+			scars.append(fracture)
 		if unit.faction==SagaUnit.FACTION_LIANG:
 			house.material_override=chart.draft.gate_timber
 			for child in house.get_children():
 				if child is MeshInstance3D:chart.geo.joinery.Craft.reskin(child,chart.draft.gate_timber)
-		scar.hide()
+			for fracture in scars:fracture.material_override=chart.draft.gate_timber
 	_light(Vector3(0,2.293,1.374))
-	dimensions.y=5.411*house.scale.y
+	dimensions.y=5.411*house.scale.y+house.position.y
 
 func _raise_fort(facing:float,plaque:String) -> void:
 	var plan:Array=Draft.ROOTS[key]
@@ -355,12 +392,14 @@ func _passengers(t:float,dt:float,observed:bool) -> void:
 func _damage() -> void:
 	if not chart.field.defense or unit.is_constructing or unit.max_hp<=.0:return
 	var hp:=clampf(unit.hp/unit.max_hp,.0,1.)
-	if scar:scar.visible=hp<.53
+	for fracture in scars:fracture.visible=hp<.53
 	if not doors.is_empty():
-		# Leaves stay closed while the logical obstruction exists.
+		# Sag around the leaf's local axis without changing the hinge yaw.
 		var angle:=(1.-smoothstep(.0,.67,hp))*.097
-		doors[0].rotation.z=-angle
-		doors[1].rotation.z=-angle
+		if portal:angle*=1.-.94*smoothstep(.0,1.15,gate_angle)
+		if not is_equal_approx(doors[0].rotation.z,-angle):
+			doors[0].rotation.z=-angle
+			doors[1].rotation.z=-angle
 	if house.material_override in [chart.wood,chart.draft.scarred,chart.draft.gate_timber]:
 		var damage:=1.-smoothstep(.098,.72,hp)
 		if not is_equal_approx(soot,damage):
@@ -383,6 +422,9 @@ func _damage() -> void:
 			for leaf in doors:
 				leaf.material_override=house.material_override
 				leaf.set_instance_shader_parameter("scorch",damage)
+			for fracture in scars:
+				fracture.set_instance_shader_parameter("scorch",damage)
+			if portal:portal.guide.set_instance_shader_parameter("scorch",damage)
 
 func _worksite() -> void:
 	# A survey stake and ochre ghost do not imply a blocked footprint. The first
@@ -466,10 +508,17 @@ func _estate() -> void:
 				_main("Tavern",.796,facing)
 				var inns:=["野店","酒肆","饭庄","客舍"]
 				var index:=clampi(roundi((unit.position.x/32.-16.5)/9.),0,3)
-				_notice(inns[index],Vector3(.0,2.729,2.342),.332)
-				_notice("酒",Vector3(3.007,2.89,2.272),.503,.0,Color("622f24"))
-				kit=_part("Supplies",house,Vector3(-1.764,.128,2.687),Vector3.ONE*.67)
-				_light(Vector3(.0,1.963,2.477))
+				var lift:=.0
+				if chart.field.level=="level7" and not chart.field.editable:
+					lift=chart.settlement.WineRoad.LINTEL
+					chart.settlement.WineRoad.verandah(self,index)
+				_notice(inns[index],Vector3(.0,2.729+lift,2.342),.332)
+				_notice("酒",Vector3(3.007,2.89+lift,2.272),.503,.0,Color("622f24"))
+				if lift>.0:
+					kit=chart.settlement.WineRoad.serve(self,index)
+				else:
+					kit=_part("Supplies",house,Vector3(-1.764,.128,2.687),Vector3.ONE*.67)
+				_light(Vector3(.0,1.963+lift,2.477))
 		"signboard":
 			_main("Placard",1.24)
 			title=_notice(plaque,Vector3(0,1.316,.183),.332)
@@ -539,7 +588,8 @@ func _court_maple() -> void:
 	var root:=Vector3(-5.221,0.,4.456)
 	var point:=house.to_global(root)
 	root.y=(chart.ground(Vector2(point.x,point.z))-point.y-.046)/house.scale.y
-	var tree:=MeshInstance3D.new()
+	var tree:=preload("res://chronicle/terrain/command_maple87.gd").new()
+	chart.court_maple=tree
 	tree.name="庭枫"
 	tree.mesh=chart.geo.library["CourtMaple"]
 	tree.material_override=chart.geo.materials["Maple"]
@@ -582,6 +632,8 @@ func setup(region:Region,u:SagaUnit) -> void:
 			_boat_stand=_part("Cradle",house,Vector3.DOWN*KEEL_CLEARANCE,Vector3(1.,1.,1.25))
 	else:
 		_estate()
+		preload("res://chronicle/terrain/eaves91.gd").mount(self)
+		preload("res://chronicle/terrain/riverstreet93.gd").mount(self)
 	lift=position.y
 	hide()
 	update_detail()
@@ -591,6 +643,7 @@ func update_detail() -> void:
 		return
 	quality=chart.quality
 	house.lod_bias=(1.46 if tree_close else [.262,.539,.849][quality]) if natural else [.428,.693,.931][quality]
+	if house.has_meta(Crown.CASTER):house.get_meta(Crown.CASTER).refresh()
 	for sign in labels:
 		sign.visibility_range_end=[29.,47.,59.][quality]
 
@@ -627,7 +680,7 @@ func _site() -> void:
 	plinth.visible=tier<2
 
 func _special(t:float,dt:float,observed:bool) -> void:
-	if not doors.is_empty():
+	if not portal and not doors.is_empty():
 		var yaw:=1.556 if unit.story_outcome=="retreated" else .0
 		gate_angle=move_toward(gate_angle,yaw,dt*2.984)
 		doors[0].rotation.y=gate_angle
@@ -665,18 +718,29 @@ func _respect_focus() -> void:
 	if natural or vessel or kind in ["Stage","Placard"]:return
 	var eye:=chart.camera.global_position
 	blocked=eye.distance_squared_to(position)<121. and house.mesh.get_aabb().grow(-.106).has_point(house.to_local(eye))
+	if blocked and portal and solid and gate_angle>.0:
+		for box in solid.boxes:
+			if box.has_point(eye):return
+		blocked=false
 
 func _sail(t:float,dt:float,wind:float) -> void:
 	var angle:=heading
+	var surge=stampede.active(unit) if stampede and not stampede.tracks.is_empty() else null
 	var tick:=Engine.get_physics_frames()
 	if tick!=last_physics:
 		previous=current
 		current=unit.position
 		var motion:=current-previous
 		var elapsed:=(tick-last_physics)/float(Engine.physics_ticks_per_second)
-		if motion.length_squared()>1048576.:
+		# Forced separation is a broadside, not an order to steer into it.
+		# Never infer yaw or engine wake speed from the instantaneous jump.
+		if motion.length_squared()>1048576. or (surge and (motion.length_squared()>24.*24. or surge.age<=elapsed)):
 			previous=current
 			motion=Vector2.ZERO
+		if surge:
+			# After the impact the overlap solver may nudge a stationary hull
+			# a few centimetres sideways. Only actual sailing sets a new course.
+			motion=unit.motion_step if unit.walking_route() else Vector2.ZERO
 		if motion.length_squared()>.000001:
 			angle=atan2(motion.x,motion.y)
 			delta_ship=angle
@@ -692,8 +756,10 @@ func _sail(t:float,dt:float,wind:float) -> void:
 	# The defense flotilla backs out of its straight berth, keeping its
 	# heading while the wake reverses. Other campaign boats turn freely.
 	if unit.has_meta("fleet_heading"):angle=float(unit.get_meta("fleet_heading"))
-	heading=lerp_angle(heading,angle,1.-exp(-dt*5.47))
-	position=chart.world(previous.lerp(current,Engine.get_physics_interpolation_fraction()),true)
+	var helm:float=surge.steer() if surge else 1.
+	heading=lerp_angle(heading,angle,1.-exp(-dt*5.47*helm))
+	var showing:=previous.lerp(current,Engine.get_physics_interpolation_fraction())
+	position=chart.world(stampede.position(unit,showing) if stampede else showing,true)
 	if _boat_stand:
 		var at:=Vector2(position.x,position.z)
 		beached=chart.field.at_m(at)!=Region.Land.T.WATER
@@ -712,7 +778,15 @@ func _sail(t:float,dt:float,wind:float) -> void:
 	sinking=move_toward(sinking,level,dt*.614)
 	var time:=1.483*t+phase
 	house.position.y=(.026+wind*.069)*sin(time)-sinking*1.893
-	house.rotation=Vector3(.016*sin(time*1.263)+sinking*.23,heading,(.023+.053*wind)*cos(time)+sinking*.537)
+	var pitch:=.016*sin(time*1.263)+sinking*.23
+	var heel:=(.023+.053*wind)*cos(time)+sinking*.537
+	if surge:
+		var u:float=clampf(surge.age/surge.duration,.0,1.)
+		var slap:=sin(TAU*u)*(1.-u)*(1.-sinking)
+		var force:Vector2=surge.dir
+		pitch+=.062*slap*force.dot(Vector2(sin(heading),cos(heading)))
+		heel-=.123*slap*force.dot(Vector2(cos(heading),-sin(heading)))
+	house.rotation=Vector3(pitch,heading,heel)
 
 func _flame(t:float,dt:float,wind:float,night:float,power:float,budget:bool,observed:bool) -> bool:
 	heat=move_toward(heat,power,dt*(3.781 if power>heat else .971))
@@ -754,7 +828,7 @@ func step(t:float,dt:float,wind:float,night:float,observed:bool,burn:bool,budget
 			tree_close=close
 			var shape:=detailed_trunk if close else trunk
 			var level:float=1.46 if close else [.262,.539,.849][quality]
-			if kind in ["PineInk","MapleInk"] and not OS.has_feature("mobile"):
+			if kind in ["Pine","PineInk","MapleInk"] and not DesktopHost.mobile:
 				chart.geo.canopy.Crown.swap(house,shape,level,close,chart.geo.canopy.blend_active)
 			else:
 				house.mesh=shape
@@ -767,11 +841,12 @@ func step(t:float,dt:float,wind:float,night:float,observed:bool,burn:bool,budget
 		if before!=build_step:
 			# 脚手架阶段只显示逐层升高的主体，完工再安装瓦口与雕梁。
 			for detail in carvings:detail.visible=build_step<0
-		if not natural or key=="gold_mine":refresh_solid()
-		_respect_focus()
+		if portal:portal.advance(self,dt)
 		if observed and not natural:
 			_occupancy()
 			_damage()
+		if not natural or key=="gold_mine":refresh_solid()
+		_respect_focus()
 		if unit.garrison_cap>0:_passengers(t,dt,observed)
 		_special(t,dt,observed)
 	if lamp:
@@ -802,6 +877,8 @@ func retire() -> void:
 	fire_skiff=kind=="Skiff" and is_instance_valid(unit) and unit.story_outcome=="retreated" and unit.get_meta("ship_state","")=="disabled"
 	if _boat_stand:_boat_stand.hide()
 	dying=.0
+	if not doors.is_empty():_leaf_rest=doors[0].position.y
+	for j in barriers.size():origins[j]=barriers[j].transform
 	if solid:solid.deactivate()
 	if lamp:lamp.hide()
 	if second_lamp:second_lamp.hide()
@@ -845,9 +922,9 @@ func vanish(t:float,dt:float,wind:float,night:float,fire_budget:=false) -> bool:
 			var give:=smoothstep(.0,.59,dying)
 			for j in doors.size():
 				doors[j].rotation.x=lerpf(.0,1.41 if j==0 else -1.364,give)
-				doors[j].position.y=-.168*give
+				doors[j].position.y=_leaf_rest-.168*give
 			for j in barriers.size():
-				barriers[j].rotation.x=lerpf(-.758 if j%2==0 else .325,-1.64 if j%2==0 else 1.634,give)
+				barriers[j].rotation.x=lerpf((-.758 if j%2==0 else .325)*soot*soot,-1.64 if j%2==0 else 1.634,give)
 				barriers[j].position.y=origins[j].origin.y-.103*give
 			rotation.z=-.163*r
 			position.y=lift-smoothstep(.292,1.752,dying)*(dimensions.y+1.19)

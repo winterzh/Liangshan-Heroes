@@ -89,9 +89,12 @@ const Eyelids := preload("res://chronicle/ensemble/eyelids.gd")
 var eyelids: Eyelids
 const Plume77 := preload("res://chronicle/ensemble/plume77.gd")
 var plume: Plume77
+const Flask90 := preload("res://chronicle/ensemble/vessel90.gd")
+var flask:Flask90
 var marching:=false
 var _motion_role:=""
 const Gestures83=preload("res://chronicle/ensemble/gestures83.gd")
+const Scholars92=preload("res://chronicle/ensemble/scholars92.gd")
 var fingers:Gestures83
 const GripArc82=preload("res://chronicle/ensemble/grip_arc82.gd")
 var _arc_from:=""
@@ -164,11 +167,14 @@ func setup(which: String, use_tree: bool = true, field: bool = false) -> void:
 	preload("res://scripts/pigments.gd").dress(avatar,which)
 	rig = avatar.find_child("Skeleton3D", true, false) as Skeleton3D
 	if rig and rig.find_bone("DigitIndex1.R")>=0:
-		fingers=Gestures83.new()
+		fingers=Scholars92.new() if rig.has_meta(&"palms92") else Gestures83.new()
 		fingers.attach(rig)
 	if Plume77.supports(which, rig):
 		plume = Plume77.new()
 		plume.attach(self, rig, which)
+	if rig and which in ["ensemble/wu_song_mengzhou","ensemble/wu_song_mengzhou_field","ensemble/wu_song_mengzhou_far"]:
+		flask=Flask90.new()
+		flask.attach(self,rig)
 	if Eyelids.supports(which):
 		var lids := Eyelids.new()
 		if lids.setup(self,rig,which,field):eyelids=lids
@@ -316,7 +322,7 @@ func _capture_join(source, keep_arc:=false) -> void:
 	# unmodified blend and the old arc clock across separately instead.
 	if not keep_arc:source._swing_clear()
 	if source._blade_return:source._blade_return.restore(source.rig)
-	Motion74.capture(source.rig,player.get_animation_library("Field"))
+	Motion74.capture(source.rig,player.get_animation_library("Field"),rig)
 	if uses_tree:
 		blend.xfade_time=.0
 		on_restart_track=true
@@ -332,6 +338,8 @@ func _capture_join(source, keep_arc:=false) -> void:
 ## Keep the current pose across an immediate change of mesh. The next
 ## controller receives only the unspent fraction, even on rapid zooms.
 func inherit_mix(source) -> void:
+	if flask and source.flask:
+		flask.inherit(source.flask)
 	if plume and source.plume:
 		plume.inherit(source.plume)
 	if source.clip!=clip or rest_role.is_empty() or source.rest_role!=rest_role:return

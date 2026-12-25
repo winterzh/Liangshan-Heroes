@@ -16,7 +16,11 @@ func dispatch() -> void:
 		"bundle","wine","lamp","stone":carried()
 		"basket","greet":labour()
 		"stock","rope","wounded","dummy":convalesce()
-		"fists":boxing()
+		"fists":
+			match key:
+				"wu_song_mengzhou":_jade_guard()
+				"jiang_menshen_fists":_gate_guard()
+				_:boxing()
 
 var drum_tier:=0
 
@@ -223,6 +227,61 @@ func convalesce() -> void:
 		if stock:at+=Vector3(.01*side,-.036,.008)
 		arm(side,at,24.+19.*strain,side*(16.+21.*strain),-9.*resolve,
 				Vector3(.86*side,-1.11,-.58))
+
+# 孟州的两套架势不轮流套一个左右镜像。双脚钉在原地，髋先移、肩再转，
+# 腕随前臂回收。所有节拍都在循环接缝前收住，最后的呼吸贯穿首尾。
+func _jade_guard() -> void:
+	var watch:=beat(.019,.108,.16,.313)
+	var gather:=beat(.091,.239,.302,.425)
+	var slip:=beat(.299,.413,.453,.616)
+	var draw:=beat(.328,.459,.478,.665)
+	var rise:=beat(.58,.724,.773,.92)
+	var reset:=beat(.64,.765,.809,.97)
+	var shift:=.018-.067*gather+.044*slip-.024*rise
+	var turn_in:=-16.+10.*gather-12.*slip+14.*rise
+	stance(shift,.053+.049*gather+.026*slip+.017*rise,
+			3.+5.6*gather+2.1*slip-1.3*rise,turn_in,
+			.9+3.6*watch-2.2*slip+2.8*rise,-turn_in*.76+4.9*watch-2.2*soothed,
+			-1.3+4.6*gather-5.6*slip+2.1*rise,.099,.024*draw,.116)
+	# 左手虚拦再翻腕，右手护肋。肩胛只随身体略向前送，不同时耸起。
+	shoulder(1.,-4.-2.3*gather+2.2*slip,1.7+4.3*draw)
+	shoulder(-1.,-5.2+1.8*rise,-.6+3.8*reset)
+	var screen:=Vector3(.158-.081*gather+.074*draw-.067*reset,
+			1.28+.016*breath+.058*watch-.131*gather+.102*draw+.012*reset,
+			.338+.019*sway-.039*gather+.141*draw-.055*reset)
+	var guard:=Vector3(-.183-.041*gather+.129*draw+.019*reset,
+			1.105+.109*gather+.204*draw+.127*reset+.014*response,
+			.219+.056*gather+.108*draw+.062*reset)
+	arm(1.,screen,32.+25.*gather,28.+41.*draw-21.*rise,-7.-13.*slip,Vector3(.29,-1.14,-.51))
+	arm(-1.,guard,62.,-19.-23.*gather-41.*draw+4.*reset,-5.-7.*draw,Vector3(-.36,-1.26,-.57))
+	fingers(1.,28.+37.*gather-11.*draw+14.*rise,9.+7.*gather)
+	fingers(-1.,63.-18.*draw+9.*rise,17.-5.*draw)
+
+
+func _gate_guard() -> void:
+	var weigh:=beat(.034,.202,.239,.398)
+	var press:=beat(.145,.282,.353,.51)
+	var test:=beat(.359,.427,.446,.604)
+	var turn_out:=beat(.546,.693,.78,.908)
+	var settle:=beat(.623,.745,.823,.959)
+	stance(-.016+.046*weigh-.039*test+.027*turn_out,.071+.052*weigh+.024*test-.015*turn_out,
+			4.6+5.6*press-4.5*turn_out,8.+7.*weigh-15.*test+5.*turn_out,
+			-1.9+5.*weigh-3.*turn_out,-6.-7.*weigh+10.*test+3.7*soothed,
+			1.2+2.9*weigh-1.7*test,.119,.016*test,-.163)
+	# 右拳下压，后手提起，稍顿后松指。回程比试探更慢。
+	shoulder(-1.,-5.4-3.8*press+2.1*test,.9+6.8*test)
+	shoulder(1.,-4.2+2.2*weigh-3.8*settle,.9+2.1*press-3.3*turn_out)
+	var knuckles:=Vector3(-.203+.043*press-.079*test-.075*settle,
+			1.203+.015*breath-.183*press+.107*test-.151*settle,
+			.329-.044*weigh+.067*press+.118*test-.119*settle)
+	var ward:=Vector3(.161+.043*weigh+.041*press-.056*test+.059*settle,
+			1.152+.102*weigh+.122*test-.116*settle+.013*sway,
+			.264+.052*press+.028*test-.046*settle)
+	arm(-1.,knuckles,58.,-31.+32.*press-34.*test,-7.-11.*press,Vector3(-.43,-1.21,-.63))
+	arm(1.,ward,52.,17.+27.*test+4.*sway,-10.+6.*turn_out,Vector3(.47,-1.05,-.77))
+	fingers(-1.,61.-29.*press+11.*test-16.*settle,15.-7.*press)
+	fingers(1.,62.-23.*turn_out,17.-6.*settle)
+
 
 func boxing() -> void:
 	var slip:=beat(.119,.296,.366,.507)

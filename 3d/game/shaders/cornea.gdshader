@@ -6,6 +6,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 #include "res://shaders/prelight.gdshaderinc"
 
 uniform float cloak_dusk=0.;
+uniform int study90=0;
 // Per fitted actor, never a shared material override. At the iris the
 // markings travel on the curved surface. The corner and lid seams stay put.
 instance uniform float glance81_mm : instance_index(8) = 0.;
@@ -43,6 +44,10 @@ void fragment() {
 		// already hold pupil, amber fibres, limbus and a darker upper lid.
 		vec2 mm = (lid - vec2(.486,.481)) * vec2(30.56,-8.1);
 		mm.y += .091 * mm.x;
+		if (study90!=0) {
+			// The anatomical eyelid narrowing must not vertically squash the iris.
+			mm.y*=study90==1 ? .858 : (study90==2 ? .825 : .901);
+		}
 		float footprint = max(.001, max(fwidth(mm.x),fwidth(mm.y)));
 		float distant = smoothstep(.58,3.64,footprint);
 		float radius = length(mm);
@@ -115,6 +120,44 @@ void fragment() {
 		colour += room * (vec3(.814,.772,.697)*sheen*wet
 				+ vec3(.013,.019,.026)*vault*(wet+.409*fresnel)
 				+ vec3(.039,.036,.029)*film*(.321+.679*wet));
+		if(study90!=0) {
+			float globe=1.-distant;
+			// Extinction at both corners and under the mobile crease, an
+			// irregular red inner duct and the softer lower reflected opening.
+			float shadow=(.34*top+.221*base+.312*canthus)*globe;
+			colour*=1.-min(.632,shadow);
+			colour+=vec3(.041,.007,.0036)*duct*sky*globe;
+			float fade=(1.-smoothstep(.6,2.44,footprint));
+			vec3 opening=ray-normalize(vec3(.323,.079,.92));
+			float blurred=.127+area;
+			float diffuse=exp(-dot(opening,opening)/blurred)*.127/blurred;
+			colour+=room*fade*(vec3(.016,.021,.028)*diffuse*wet
+				+vec3(.0097,.005,.002)*lower+vec3(.049,.046,.042)*film);
+			SPECULAR+=.048*wet*globe;
+			ROUGHNESS=max(.196,ROUGHNESS-.031*wet*globe);
+		}
+		// A faint rectangular reflection of the sky opening. Both eyes
+		// use one world-space direction. Integrate the line across a pixel
+		// and roll it away with distance instead of a painted white fleck.
+		float sharp=1.-smoothstep(.43,1.78,footprint);
+		vec3 key91=normalize(vec3(-.479,.081,.891));
+		vec3 error91=ray-key91;
+		float energy91=.0136+area;
+		float window91=exp(-dot(error91*vec3(.853,1.261,1.),error91)/energy91)*.0136/energy91;
+		float catchlight91=sharp*room*wet*window91;
+		float ambient91=sharp*(.47+.53*sky)*(1.-.88*cloak_dusk);
+		colour+=ambient91*(.027*vec3(.94,.54,.27)*lower+.014*vec3(.61,.76,1.)*vault);
+		colour*=1.-(.146*top+.126*canthus+.062*ring)*sharp;
+		float iris91=sharp*cornea;
+		colour*=mix(vec3(1.),vec3(.788,.736,.769),iris91);
+		// A soft source above the opposite shore and the narrow, warmer key.
+		// Keep both in the reflected hemisphere. Never brighten the pupil
+		// as a whole, nor fix a highlight to the screen when turning.
+		float high91=max(.0,ray.y);
+		float strip91=exp(-pow(abs(high91-.194)/.183,2.))*(1.-.751*top);
+		float skylight91=ambient91*strip91*wet*max(.0,ray.z);
+		EMISSION=vec3(.921,.972,.99)*catchlight91*2.43
+			+vec3(.746,.853,1.)*.014*skylight91;
 		AO = (.56+.44*sky)*(1.-.17*top-.117*canthus);
 		AO_LIGHT_AFFECT = .108;
 	}

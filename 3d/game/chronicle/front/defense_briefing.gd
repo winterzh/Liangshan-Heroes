@@ -34,6 +34,8 @@ func build() -> void:
 	button("Guide","驻守军令",Rect2(92,759,278,62),home.defense_guide,"flat",false,"F1")
 	button("Adjust","返回调整",Rect2(389,759,194,62),home.back,"quiet")
 	var hint: String="首波时间为备战时长，后续时间为两波之间的间隔。"
+	if request.get("defense_rotation",false) and plan.mode.begins_with("classic"):
+		hint="前三波每波只攻一关，之后分攻两关，每十波三路齐攻。"
 	if plan.mode=="trial":hint="固定试炼不受常规倍率影响。守住忠义堂，击退八波官军。"
 	if plan.mode=="random":hint="每次出征重新抽取来敌。图中旗号仅标明固定投石车。"
 	if wave.boats>0:hint=Plan.ESCORT_NOTE

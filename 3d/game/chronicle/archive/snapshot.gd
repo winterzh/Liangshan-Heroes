@@ -455,6 +455,8 @@ func restore(data:Dictionary)->bool:
 	b.phase=SagaBattle.Phase.FIGHT
 	if not data.scenario.has("march_log") and b.level.has_method("resume_without_chronicle"):
 		b.level.resume_without_chronicle(b)
+	if b.level and b.level.has_method("after_restore"):
+		b.level.after_restore(b)
 	_refresh_panel(data.mission)
 	if b.map.clearance:
 		preload("res://chronicle/defense/mine_access.gd").repair(b)

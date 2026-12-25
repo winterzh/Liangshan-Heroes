@@ -633,7 +633,7 @@ func _select_insiders(b) -> void:
 
 func _update_switch_button(b) -> void:
 	# 先前存档的任务面板可能未登记这项桌面指令。
-	if OS.get_name()=="Windows" and not b.hud.touch_ui and b.mission.find_level_button(SWAP)==null:
+	if DesktopHost.supported and not b.hud.touch_ui and b.mission.find_level_button(SWAP)==null:
 		b.mission.add_level_button(SWAP,"切换 · 内应与外军","在城内与城外兵组间切换，保留上次选择和现有命令。")
 
 func _update_briefing(b) -> void:
@@ -746,6 +746,25 @@ func _shatter_south_gate_permanently() -> void:
 	gate.setup_def["fortification_damage_mult"] = 1.0
 	gate.max_hp = minf(gate.max_hp, 700.0)
 	gate.hp = minf(gate.hp, 700.0)
+
+func arrival_wait(b, key: String, actor) -> String:
+	match key:
+		"daming_admit":
+			if not _effective(chai) or not _effective(yue) or chai._invis_t <= 0.0 or yue._invis_t <= 0.0:
+				return "回蔡福家重整乔装"
+			if not _near(b, yue, PRISON_CHECK, 128):
+				return "等乐和到牢门"
+		"daming_gate":
+			var crew := _gate_crew(b)
+			if actor not in crew or crew.size() < 3:
+				return "等两名战友到齐"
+			if _guarded(b, GATE_APPROACH, GATE_GUARD_RADIUS):
+				return "先清退门前守军"
+		"daming_rescue":
+			if not prison_open or _guarded(b, JAIL_ACTION, JAIL_GUARD_RADIUS):
+				return "先清开牢院"
+	return ""
+
 
 func on_mission_action(b, action_id: String, actor) -> void:
 	match action_id:

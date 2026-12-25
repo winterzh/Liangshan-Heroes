@@ -12,7 +12,7 @@ var groves:Groves
 
 func _ready()->void:
 	super()
-	if not OS.has_feature("mobile") and get_viewport().mesh_lod_threshold==0.:
+	if not DesktopHost.mobile and get_viewport().mesh_lod_threshold==0.:
 		groves=Groves.new()
 		groves.partition(landscape)
 		groves.observe(cam,mirror.level)

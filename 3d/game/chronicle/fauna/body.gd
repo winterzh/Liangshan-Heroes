@@ -1,6 +1,8 @@
 extends Node3D
 ## A single skinned animal with optional tack. Bones and skin LOD share one animation clock.
 const COAT=preload("res://chronicle/fauna/coat.gdshader")
+const WIND_COAT=preload("res://chronicle/fauna/wind_pelt95.gdshader")
+var _gust:=false
 const TigerBell=preload("res://chronicle/fauna/tiger_bell78.gd")
 enum Mark { NATURAL, INK_GOLD, LEOPARD, SPIRIT }
 const LEVELS:=["Near","Field","Far"]
@@ -30,6 +32,7 @@ var _bell:TigerBell
 
 # 在 setup 前传入技能与组内序号。原生虎、武松的猛虎和英雄变身沿用原毛色。
 func summon_style(skill:String,ordinal:int) -> void:
+	_gust=skill=="gong_slow"
 	_corded=skill=="huangfu_duan_w"
 	match skill:
 		"yan_shun_q":_mark=Mark.INK_GOLD
@@ -85,9 +88,10 @@ func _material(simplified:bool) -> ShaderMaterial:
 		elif kind=="tiger":form=2
 	# Reserve both LOD keys for each form in the shared herd material cache.
 	var key:=Vector4i(team,colorway,(form+3*int(_mark))*2+int(simplified),roundi(aura*10.))
+	if _gust:key.z+=24
 	if key not in materials:
 		var mat:=ShaderMaterial.new()
-		mat.shader=COAT
+		mat.shader=WIND_COAT if _gust else COAT
 		mat.set_shader_parameter("dye",COLORS[team])
 		mat.set_shader_parameter("bay",PIGMENTS[colorway])
 		mat.set_shader_parameter("pale",.731 if colorway==4 else .0)
@@ -112,6 +116,14 @@ func detail(value:int) -> void:
 		if part.visible:
 			part.material_override=cloth
 			part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+# Instance data is independent of the shared wet-coat material. Set it on
+# the current detail mesh even if the camera crossed a LOD boundary.
+func gust(wind:float)->void:
+	if _gust and lod>=0:
+		var part:MeshInstance3D=surfaces.get(LEVELS[lod])
+		if part:part.set_instance_shader_parameter("gust_hide",wind)
+
 
 func sample(clip:String,elapsed:float) -> void:
 	if not player.has_animation(clip):clip="Idle"

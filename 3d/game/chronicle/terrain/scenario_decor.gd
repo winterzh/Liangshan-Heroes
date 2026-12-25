@@ -468,7 +468,10 @@ func bake(host,gate=null)->void:
 		node.multimesh=mesh
 		node.material_override=row[1]
 		node.lod_bias=.706
-		if kind=="Pennant":node.extra_cull_margin=1.32
+		if kind=="Pennant":
+			node.extra_cull_margin=1.32
+			if group.begins_with("PennantWater") or group.begins_with("PennantDry"):
+				node.set_instance_shader_parameter("ship91",1.)
 		if not row[3].is_empty():node.extra_cull_margin=2.52
 		host.add_child(node)
 		# 与现有祭坛 API 保持一致，近景根据宿主的资源路径区分白龙庙和法坛。

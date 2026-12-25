@@ -83,7 +83,7 @@ func _slot_click(event:InputEvent,i:int)->void:
 
 func handle_key(event:InputEventKey)->bool:
 	if current not in ["resume","scenario"] or entries.is_empty():return false
-	if event.ctrl_pressed or event.alt_pressed:return false
+	if DesktopHost.shortcut(event) or event.alt_pressed:return false
 	var owner:=get_viewport().gui_get_focus_owner()
 	if owner and str(owner.name).begins_with("Slot_"):
 		if event.keycode in [KEY_ENTER,KEY_KP_ENTER]:

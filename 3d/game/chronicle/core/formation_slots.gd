@@ -23,11 +23,14 @@ static func targets(map: GameMap, movers: Array, dest: Vector2, spacing: float, 
 	res.resize(n)
 	var start := PackedVector2Array()
 	var center := Vector2.ZERO
+	var hero_group := map.hero_route != null
 	for u: SagaUnit in movers:
 		var pos := _formation_start(u, queued)
 		start.append(pos)
 		center += pos
 		spacing = maxf(spacing, u.radius * 2.0 + 4.0)
+		if hero_group and u.map != map.hero_route: hero_group = false
+	if hero_group: map = map.hero_route
 	center /= float(n)
 	if held != null and held.size() == n:
 		# Drag a formation as one piece. Reversing the cursor should not
@@ -417,11 +420,14 @@ static func _clear_obstacles(map: GameMap, movers: Array, start: PackedVector2Ar
 							depth = maxf(depth, (dest - slots[j]).dot(away))
 					shift += away * minf(depth, 96.0)
 			layers[profile].shift = shift
+		# 混编仍共用占位桶，只有我方英雄可在门洞里取得席位。
+		var nav: GameMap = map.hero_route if map.hero_route and movers[i].map == map.hero_route else map
 		var occupied: Occupancy = layers[profile]
-		var p: Vector2 = slots[i] + occupied.shift
+		var p: Vector2 = slots[i]
+		if nav == map or not nav.is_open_world(dest, profile): p += occupied.shift
 		slots[i] = p
-		if map.is_open_world(p, profile):
-			p = _endpoint(map, p, profile)
+		if nav.is_open_world(p, profile):
+			p = _endpoint(nav, p, profile)
 			if p.is_finite():
 				slots[i] = p
 				if occupied.fits(p, movers[i].radius):
@@ -434,15 +440,16 @@ static func _clear_obstacles(map: GameMap, movers: Array, start: PackedVector2Ar
 		var occupied: Occupancy = layers[profile]
 		if occupied.hold: continue
 		var radius: float = movers[i].radius
-		var p := _replacement(map, occupied, profile, slots[i], start[i], radius)
+		var nav: GameMap = map.hero_route if map.hero_route and movers[i].map == map.hero_route else map
+		var p := _replacement(nav, occupied, profile, slots[i], start[i], radius)
 		if p.is_finite():
 			occupied.reserve(p, radius)
 			slots[i] = p
 			continue
 		# 极小孤岛可能连一个格心都放不下。若本人的旧位置也已被借用，
 		# 保留此移动层的原队列终点，避免在无解时命令两人互相挤压。
-		if map.is_open_world(start[i], profile):
-			p = _endpoint(map, start[i], profile)
+		if nav.is_open_world(start[i], profile):
+			p = _endpoint(nav, start[i], profile)
 			if p.is_finite() and occupied.fits(p, radius):
 				occupied.reserve(p, radius)
 				slots[i] = p

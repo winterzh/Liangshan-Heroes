@@ -149,7 +149,7 @@ func deploy_hint() -> String:
 
 func intro_lines() -> Array:
 	var opening := "时迁、石秀、秦明等七位好汉陷在祝家庄。宋江、林冲领前部扎下独龙冈前营，祝氏三杰与教头栾廷玉重兵据险而守。"
-	if OS.get_name() == "Windows" or preload("res://scripts/touch_shell.gd").enabled():
+	if DesktopHost.supported or preload("res://scripts/touch_shell.gd").enabled():
 		var record := Campaign.level_record("level2")
 		if record.get("earned_tactic") == "old_friends":
 			opening = "宋江、戴宗在白龙庙会合水军，回到梁山。如今时迁等七人被困祝家庄，宋江与林冲已在独龙冈扎营。"

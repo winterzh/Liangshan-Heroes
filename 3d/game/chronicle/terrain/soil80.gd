@@ -79,7 +79,12 @@ static func bind(field)->void:
 	# 可以只提供主题、关卡名和材质，缺省没有 course、editable 或几何。
 	if field==null or not field.get("material") is Object:return
 	if not field.material.has_method("set_shader_parameter"):return
-	if field is Land and not field.course.is_empty():return
+	if field is Land and not field.course.is_empty():
+		# 驻守战按军道弧长铺辙，保留已放线的庭阶、零点与岸线。
+		# 细泥法线、干湿粗糙度与其它地图共用同一组线性材质。
+		field.material.set_shader_parameter("climate80",Vector4(.42,.59,.31,.0))
+		field.material.set_shader_parameter("clay80",preload("res://materials/soil80_clay.png"))
+		return
 	var level:String=field.level if field.get("level") is String else ""
 	var theme:String=field.theme if field.get("theme") is String else ""
 	var editable:bool=field.get("editable")==true
@@ -107,4 +112,6 @@ static func bind(field)->void:
 	else:
 		_streets(data,field.grid,field.w,field.h,mixed and theme!="town")
 	var image:=Image.create_from_data(field.w,field.h,false,Image.FORMAT_RGBA8,data)
+	if level=="level7" and not editable:
+		preload("res://chronicle/terrain/wine_road90.gd").streets(field,image)
 	field.material.set_shader_parameter("routes",ImageTexture.create_from_image(image))

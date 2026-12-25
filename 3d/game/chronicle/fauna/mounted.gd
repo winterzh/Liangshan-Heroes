@@ -20,6 +20,7 @@ const SUMMON:={"monkey":"monkey","tiger":"tiger","beast":"tiger","spirit":"tiger
 	"serpent":"serpent","dragon":"dragon","familiar":"familiar"}
 const HERO_FORMS:={"yan_shun":"tiger","zhu_tong":"dragon"}
 const FORM_SCALE:={"tiger":1.47,"dragon":1.28}
+var footfalls
 const MOUNTS:={"war_elephant":"elephant","camel_rider":"camel"}
 
 class Entry:
@@ -114,7 +115,7 @@ func warm_summon(id:String) -> void:
 			_warm("leopard")
 			_warm("tiger")
 		"gong_wang_r":_warm("sentinel")
-		"wu_tigers","huangfu_duan_w","yan_shun_q":_warm("tiger")
+		"wu_tigers","huangfu_duan_w","yan_shun_q","gong_slow":_warm("tiger")
 		"gong_dragon":_warm("dragon")
 
 func _warm(species:String) -> void:
@@ -122,6 +123,56 @@ func _warm(species:String) -> void:
 		var path:="res://models/fauna/"+species+".glb"
 		if ResourceLoader.load_threaded_request(path,"PackedScene")==OK:
 			warming[species]=path
+
+var _prime_wind:=false
+
+# Decode one shared mesh per species during the loading card, including
+# cavalry outside the first frustum. No unit is revealed, instantiated as a
+# combatant, assigned a rider or added to herd by the staging viewport.
+func prime_roster()->Array[String]:
+	var species:Array[String]=[]
+	if factory.is_valid() or DisplayServer.get_name()=="headless":return species
+	_prime_wind=false
+	for u in battle.units:
+		if not is_instance_valid(u) or u.is_queued_for_deletion() or u._dying:continue
+		if u.key=="gongsun_sheng":
+			_prime_wind=true
+			if "tiger" not in species:
+				species.append("tiger")
+				_warm("tiger")
+		if not u.is_cavalry and not animal(u):continue
+		var kind:=_kind(u)
+		if kind.is_empty() or kind in species:continue
+		species.append(kind)
+		_warm(kind)
+	return species
+
+
+func prime_skins(species:Array[String],room:SubViewport,loading:bool)->void:
+	if not is_instance_valid(room) or factory.is_valid():return
+	for kind in species:
+		# The synchronous fixture has no load gate. In an actual load keep
+		# the card responsive while the GLB is still on the loader thread.
+		if loading and warming.has(kind):
+			var path:String=warming[kind]
+			while ResourceLoader.load_threaded_get_status(path)==ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				await get_tree().process_frame
+		var mannequin:=Animal.new()
+		room.add_child(mannequin)
+		mannequin.position=stage.eye.focus
+		mannequin.setup(_model(kind),kind,1,3,kind=="horse",.0,materials)
+		mannequin.detail(2)
+		mannequin.sample("Run",.37)
+		if kind=="tiger" and _prime_wind:
+			var first:=Animal.new()
+			room.add_child(first)
+			first.position=stage.eye.focus
+			first.summon_style("gong_slow",0)
+			first.setup(_model(kind),kind,0,0,false,.41,materials)
+			first.detail(1)
+			first.gust(.37)
+			first.sample("Run",.11)
+
 
 func _size(u) -> float:
 	var factor:float=FORM_SCALE[HERO_FORMS[u.key]] if shape(u) else 1.
@@ -318,8 +369,10 @@ func _show(entry:Entry,dt:float,alpha:float) -> void:
 			entry.previous=u.position
 			entry.newest=u.position
 			p=u.position
-		model.position=stage.region.world(p)
-		entry.heading=lerp_angle(entry.heading,entry.desired,1.-exp(-dt*13.))
+		model.position=stage.region.world(stage.stampede.position(u,p))
+		var slide=stage.stampede.active(u)
+		var steering:float=slide.steer() if slide and u._lunge<=.0 else 1.
+		entry.heading=lerp_angle(entry.heading,entry.desired,1.-exp(-dt*13.*steering))
 	var distance:float=stage.eye.global_position.distance_to(model.position)
 	var quality:int=stage.quality
 	var near:float=[6.8,10.5,13.9][quality]
@@ -344,6 +397,7 @@ func _show(entry:Entry,dt:float,alpha:float) -> void:
 		if rider.mounted_strike:
 			rider.mounted_strike.prepare(rider,model,dt,alpha)
 	_pose(entry,dt,force,distance)
+	if footfalls:footfalls.mount(entry)
 
 func sync(dt:float) -> void:
 	tick+=1
@@ -376,6 +430,7 @@ func sync(dt:float) -> void:
 			var foot:Vector2=u.position
 			if entry and entry.sight and entry.newest.distance_squared_to(foot)<=24.*24.:
 				foot=entry.previous.lerp(entry.newest,alpha)
+			foot=stage.stampede.position(u,foot)
 			seen=stage.eye.contains_actor(stage.region.world(foot),u,true) if stage.eye is Camera3D else stage.eye.contains(foot,120.)
 		if not seen:
 			if entry:

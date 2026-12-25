@@ -2,6 +2,7 @@ extends Control
 ## 实战和人物志共用的技能图标。能读取图谱原画时优先原画，否则按招式和效果选取纹样。
 # 技能 id → 矢量图标种类。花荣神射四式各有专属图标；其余英雄按招式归类，整张命令卡都图标化。
 const ICON_TOKENS := {
+	"gong_blackrain":"cloudburst", "gong_icewall":"ice_barrier", "wu_wine":"wine_bowl", "li_fury":"twin_axe", "li_axes":"twin_axe",
 		"hua_blink":"wing", "gong_slow":"k_beast", "hua_shot": "bow", "hua_rain": "rain", "hua_pin": "pin", "hua_eye": "eye", "hua_blade": "snipe",
 	"song_rally": "banner", "song_banner": "banner", "song_fire": "fire", "song_lead": "star",
 	"lin_thrust": "spear", "lin_sweep": "k_shield", "lin_predator": "star", "lin_chrono": "spear",
@@ -18,8 +19,8 @@ const KIND_ICON := {
 	"bolt": "k_bolt", "hook": "k_hook", "pull": "k_hook", "swap": "k_swap",
 	"blink": "wing", "charge": "spear", "haste": "wing", "atkspeed": "wing",
 	"global_nuke": "thunder", "chain_nuke": "thunder",
-	"fire_dot": "fire", "fire_line": "fire", "fire_trail": "fire", "black_rain": "fire",
-	"shield": "k_shield", "ice_wall": "k_shield", "self_buff": "star", "passive": "star",
+	"fire_dot": "fire", "fire_line": "fire", "fire_trail": "fire", "black_rain": "cloudburst",
+	"shield": "k_shield", "ice_wall": "ice_barrier", "self_buff": "star", "passive": "star",
 	"rally": "banner", "heal_wave": "k_heal", "summon": "k_summon", "ward": "k_summon",
 	"chrono": "k_clock", "slow_aura": "wave", "debuff": "k_skull", "hex": "k_skull",
 		"weapon_toggle": "saber", "drag": "wave", "drunk_buff": "drug", "drunk_god": "drug", "orbit_axes": "axe",
@@ -35,8 +36,8 @@ func _ability_art_icon(ability_id: String) -> Texture2D:
 	var art = get_node_or_null("/root/Art")
 	if not art:return null
 	var path: String = art.ability_icon_path(ability_id)
-	# 原生大图在41/52像素按钮内使用mipmap，避免细纹闪烁；不改其他技能采样。
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if (path.begins_with("res://chronicle/cards/sigils78/") or path.begins_with("res://assets/ui/skills_v2/") or path.begins_with("res://assets/ui/ruan_xiaowu_skills_20261016/") or path.begins_with("res://assets/ui/liu_tang_pudao_skills_20261016/") or path.begins_with("res://assets/ui/shi_en_staff_skills_20261015/") or path.begins_with("res://assets/ui/ruan_xiaoqi_spear_skills_20261016/")) else CanvasItem.TEXTURE_FILTER_PARENT_NODE
+	# 原生大图与本作 arts 图标已生成 mipmap，缩进实战按钮时一同采样。
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if (path.begins_with("res://chronicle/cards/arts/") or path.begins_with("res://chronicle/cards/sigils78/") or path.begins_with("res://assets/ui/skills_v2/") or path.begins_with("res://assets/ui/ruan_xiaowu_skills_20261016/") or path.begins_with("res://assets/ui/liu_tang_pudao_skills_20261016/") or path.begins_with("res://assets/ui/shi_en_staff_skills_20261015/") or path.begins_with("res://assets/ui/ruan_xiaoqi_spear_skills_20261016/")) else CanvasItem.TEXTURE_FILTER_PARENT_NODE
 	if path != "":
 		_art_icon_tex = art.ability_icon_texture(path)
 	return _art_icon_tex
@@ -53,6 +54,43 @@ func _draw_ability_icon(token: String, ir: Rect2, col: Color, lit: bool) -> void
 	var ink := Color(1, 0.98, 0.9, a)
 	var ac := Color(col.r, col.g, col.b, a)
 	match token:
+		"cloudburst":
+			# 黑雨的云、斜雨线与花荣的箭簇分开。
+			var mid:=Vector2(cx,cy)
+			for seed in [Vector3(-8.,-4.,6.7),Vector3(.0,-8.,8.4),Vector3(8.,-4.,6.)]:
+				draw_circle(mid+Vector2(seed.x,seed.y),seed.z,ac,true,-1.,true)
+			draw_line(mid+Vector2(-11.,1.),mid+Vector2(11.,1.),ink,2.,true)
+			for j in [-1,0,1]:
+				var head:=mid+Vector2(float(j)*8.+2.5,4.)
+				draw_line(head,head+Vector2(-4.,9.+(3. if j==0 else .0)),ink,2.9,true)
+		"wine_bowl":
+			var mid:=Vector2(cx,cy)
+			var gold:=Color(1.,.75,.37,a)
+			draw_colored_polygon(PackedVector2Array([mid+Vector2(-17.,-3.),mid+Vector2(16.,-3.),
+					mid+Vector2(12.,6.),mid+Vector2(5.,11.),mid+Vector2(-6.,11.),mid+Vector2(-13.,6.)]),ac)
+			draw_line(mid+Vector2(-6.,13.),mid+Vector2(6.,13.),ink,3.,true)
+			draw_line(mid+Vector2(-16.,-3.),mid+Vector2(16.,-3.),ink,3.,true)
+			draw_line(mid+Vector2(-11.,2.),mid+Vector2(10.,2.),gold,2.2,true)
+			draw_arc(mid+Vector2(-5.,-13.),6.,.06,1.65,10,gold,2.4,true)
+			draw_circle(mid+Vector2(7.,-10.),2.4,gold,true,-1.,true)
+		"twin_axe":
+			var mid:=Vector2(cx,cy)
+			for side in [-1.,1.]:
+				var h:=Vector2(8.*side,-8.)
+				var d:=Vector2(side,-1.).normalized()
+				var n:=Vector2(side,1.).normalized()
+				draw_line(mid+h-d*27.,mid+h+d*5.,ink,2.8,true)
+				var shape:=PackedVector2Array([mid+h+d*4.,mid+h+n*7.+d*8.,mid+h+n*11.+d*3.,
+					mid+h+n*12.-d*5.,mid+h+n*9.-d*10.,mid+h-d*3.])
+				draw_colored_polygon(shape,Color(1.,.41,.17,a))
+				draw_polyline(shape.slice(1,5),ink,1.85,true)
+		"ice_barrier":
+			for j in [-1,0,1]:
+				var at:=Vector2(cx+10.*j,cy+10.)
+				var crown:=at+Vector2(3.*j,-31. if j==0 else -23.)
+				draw_colored_polygon(PackedVector2Array([at+Vector2(-5.,3.),crown,at+Vector2(5.,3.)]),ac)
+				draw_line(at+Vector2(-4.,.0),crown,ink,2.2,true)
+			draw_line(Vector2(cx-15.,cy+13.),Vector2(cx+15.,cy+13.),ink,2.1,true)
 		"bow":   # 百步穿杨：弓 + 搭箭右射
 			draw_arc(Vector2(cx - 11, cy), 15.0, -1.15, 1.15, 18, ac, 3.0)
 			draw_line(Vector2(cx - 11 + 15.0 * cos(-1.15), cy + 15.0 * sin(-1.15)), Vector2(cx - 11 + 15.0 * cos(1.15), cy + 15.0 * sin(1.15)), ink, 1.2)

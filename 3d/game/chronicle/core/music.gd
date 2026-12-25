@@ -3,6 +3,7 @@ extends Node
 ## 同一幕的小规模交锋沿用上一段乐句，曲终再换曲。结算不等待尾声。
 
 const AudioPresenter := preload("res://chronicle/core/battle_audio_presenter.gd")
+const MenuScore := preload("res://audio/main_theme.gd")
 const BASE_DB := -6.5
 const CONTACT_WINDOW := 2.6
 const RELEASE_SECONDS := 13.0
@@ -91,6 +92,14 @@ func reload_manifest(path := AudioPresenter.DEFAULT_MANIFEST_PATH, _legacy_sync 
 	_tracks = data.pools
 	_cues = data.cues
 	_titles = data.titles
+	if path == AudioPresenter.DEFAULT_MANIFEST_PATH and ResourceLoader.exists(MenuScore.PATH):
+		var title_track := load(MenuScore.PATH) as AudioStreamOggVorbis
+		if title_track:
+			# Only the main menu loops. The listening room has its own playhead.
+			var theme := title_track.duplicate() as AudioStreamOggVorbis
+			theme.loop = true
+			_cues[MenuScore.ID] = theme
+			_titles[MenuScore.ID] = MenuScore.TITLE
 	_report = {
 		"manifest_loaded": data.manifest_loaded,
 		"commercial_delivery_status": data.commercial_delivery_status,
@@ -106,6 +115,8 @@ func current_title() -> String:
 
 func catalogue() -> Array:
 	var rows: Array = []
+	if _cues.has(MenuScore.ID):
+		rows.append({"id": MenuScore.ID, "title": MenuScore.TITLE, "pool": "menu", "stream": _cues[MenuScore.ID]})
 	for pool in AudioPresenter.BGM_MOODS:
 		for cue in _tracks[pool]:
 			rows.append({"id": cue, "title": _titles[cue], "pool": pool, "stream": _cues[cue]})
@@ -240,12 +251,13 @@ func _switch(pool: String, instant := false, opening := false, advance := false)
 	if is_instance_valid(_sfx):
 		_sfx.set_battle_mix(pool == "battle")
 	# 单池可用时保持有效曲，不循环尝试缺失资源。
-	if _tracks[pool].is_empty():
+	var menu := pool == "calm" and _owner_id == 0 and _cues.has(MenuScore.ID)
+	if not menu and _tracks[pool].is_empty():
 		pool = "calm" if not _tracks.calm.is_empty() else "battle"
 		if _tracks[pool].is_empty():
 			return
-	var cue := ""
-	if not opening and not advance:
+	var cue := MenuScore.ID if menu else ""
+	if not menu and not opening and not advance:
 		cue = _last.get(pool, "")
 	if cue.is_empty():
 		cue = _choose(pool, opening or not _last.has(pool))
@@ -322,7 +334,7 @@ func _process(delta: float) -> void:
 		var player := _active.player
 		var left := player.stream.get_length() - player.get_playback_position()
 		# 切掉母带尾部的静默，保留厅堂衰减。短测试流完全播完再接。
-		if _active.started and not player.stream_paused and (not player.playing or (player.stream.get_length() > 8.0 and left < 1.8)):
+		if _active.started and not player.stream_paused and (not player.playing or (_active.cue != MenuScore.ID and player.stream.get_length() > 8.0 and left < 1.8)):
 			if _mood in ["victory", "defeat"]:
 				_switch("calm", false, true)
 			else:

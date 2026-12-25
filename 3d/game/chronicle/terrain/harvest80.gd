@@ -44,7 +44,7 @@ static func dress(host,plant)->void:
 	var farm:=new()
 	farm.field=land
 	farm.geo=host.geo
-	farm.mobile=OS.has_feature("mobile")
+	farm.mobile=DesktopHost.mobile
 	farm.rolls.seed=land.salt+847611
 	farm._footings(host.records,host.keep_clear)
 	farm._plots(plant)

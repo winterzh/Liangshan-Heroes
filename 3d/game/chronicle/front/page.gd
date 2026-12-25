@@ -44,7 +44,7 @@ func manual_order() -> String:
 	return words(["托管关闭","弱托管","强托管"][level])
 
 func words(source: String) -> String:
-	return Phrases.localized(locale,source)
+	return DesktopHost.hint(Phrases.localized(locale,source))
 
 func fit(value: String, width: float, px: int, face := 0, minimum := 15) -> int:
 	var font := Ink.face(face)

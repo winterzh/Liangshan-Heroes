@@ -2,7 +2,7 @@ extends RefCounted
 ## All touch controls share the same visible canvas. Desktop previews set
 ## LS_TOUCH=phone/tablet and optionally LS_TOUCH_SAFE=l,t,r,b (physical px).
 static var _preview:=OS.get_environment("LS_TOUCH") if OS.has_feature("editor") else ""
-static var _android:=OS.has_feature("android")
+static var _legacy_preview:=OS.has_feature("editor") and OS.get_environment("TOUCH_UI")=="1"
 
 static func preview(window:Window)->void:
 	# A QA window can exceed the private Windows desktop's initial work area.
@@ -17,10 +17,14 @@ static func preview(window:Window)->void:
 	window.size=px
 
 static func enabled()->bool:
-	return _android or _preview=="phone" or _preview=="tablet"
+	return DesktopHost.mobile or _preview=="phone" or _preview=="tablet"
+
+# 旧版网页输入和编辑器调试开关仅供战斗层使用。桌面发行包忽略预览环境变量。
+static func battle_enabled()->bool:
+	return enabled() or DesktopHost.platform==DesktopHost.Platform.WEB or _legacy_preview
 
 static func phone()->bool:
-	if not _android:return _preview=="phone"
+	if not DesktopHost.mobile:return _preview=="phone"
 	var physical:=DisplayServer.screen_get_size()
 	var small:=mini(physical.x,physical.y)
 	var long:=maxi(physical.x,physical.y)
@@ -37,7 +41,7 @@ static func safe(viewport:Viewport)->Vector4:
 	var px:=Vector2(window.size)
 	if px.x<=0. or px.y<=0.:return Vector4.ZERO
 	var padding:=Vector4.ZERO
-	if _android:
+	if DesktopHost.mobile:
 		var screen:=Rect2i(DisplayServer.window_get_position(),window.size)
 		var usable:=DisplayServer.get_display_safe_area().intersection(screen)
 		if usable.has_area():

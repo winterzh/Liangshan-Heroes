@@ -148,7 +148,7 @@ func _fire_budget(paint:ShaderMaterial)->void:
 	# Preserve the ground mark and emitter count in a crowd. Bound the cost
 	# of sampling each volume, including after changing the live preset.
 	var count:int=[5,8,12][host.quality]
-	if OS.has_feature("mobile"):count=4
+	if DesktopHost.mobile:count=4
 	if count!=fire_slices:
 		fire_slices=count
 		paint.set_shader_parameter("slices",count)
@@ -221,10 +221,15 @@ func refresh()->void:
 		position=host.region.world(start)
 	var occupant:SagaUnit=null
 	if style==4:
+		# A withdrawn fighter can disappear one frame before its aura retires.
+		# Validate the reference before assigning it to the typed occupant.
+		if not is_instance_valid(source.target) or source.target.is_queued_for_deletion():
+			active=false
+			hide()
+			return
 		occupant=source.target
-		if is_instance_valid(occupant):
-			start=occupant.position
-			position=host.region.world(start)
+		start=occupant.position
+		position=host.region.world(start)
 	elif style==1 and is_instance_valid(source.follow) and source.follow.hp>0.:occupant=source.follow
 	if hearth:
 		visible=hearth.in_view(self)

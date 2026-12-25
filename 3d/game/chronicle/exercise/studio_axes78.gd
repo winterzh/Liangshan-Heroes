@@ -3,6 +3,7 @@ extends RefCounted
 ## 左斧与掌肉共用 Hand.L，把左斧单独交给原先闲置的 Hilt。右斧已独占 Ritual。
 ## 只给当前展示实例使用私有 Skin，不改原模型、动画库和攻击中的持械状态。
 
+const Grip = preload("res://chronicle/ensemble/grip84.gd")
 const ASH := Color("472b2c")
 const HOT := Color("ffa044")
 const EDGE := Color("fff0b5")
@@ -23,14 +24,14 @@ var _actor: Node3D
 var _prep_failed := false
 
 func grip(i: int) -> Vector3:
-	return Vector3(.37 if i == 0 else -.37, .85, .142)
+	return Grip.palm(i)
 
 func _shaft(i: int) -> Vector3:
-	return Vector3(.11 if i == 0 else -.11, -.48, .87).normalized()
+	return Grip.shaft(i)
 
 func edge(i: int) -> Vector3:
-	var shaft := _shaft(i)
-	return grip(i) + shaft * .431 + shaft.cross(Vector3.RIGHT).normalized() * (.220201 if _jiang else .220)
+	# held() 已包含绕柄的半周旋转，飞行在未变换的钢面上取样。
+	return Grip.raw_edge(i, _jiang)
 
 # 旋转中心来自对应斧身的三角面积积分。左右两手的刃口都朝前。
 func _balance(i: int) -> Vector3:

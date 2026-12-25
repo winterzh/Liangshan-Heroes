@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="96" viewBox="0 0 384 64">
+  <defs>
+    <linearGradient id="iron" x1="0" y1="0" x2="0.65" y2="1">
+      <stop stop-color="#fff3ba"/><stop offset=".27" stop-color="#fff2ce"/>
+      <stop offset=".49" stop-color="#d3a85e"/><stop offset=".7" stop-color="#885b33"/>
+      <stop offset=".93" stop-color="#e4b46b"/><stop offset="1" stop-color="#ffdea4"/>
+    </linearGradient>
+    <linearGradient id="jade" x1="1" y1="0" x2="0" y2="1">
+      <stop stop-color="#fffadc"/><stop offset=".43" stop-color="#cdfbc5"/>
+      <stop offset=".65" stop-color="#7fd9b1"/><stop offset="1" stop-color="#448c7c"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="0.26" y2="1">
+      <stop stop-color="#fff49b"/><stop offset=".27" stop-color="#ffc77a"/>
+      <stop offset=".55" stop-color="#ff8961"/><stop offset=".94" stop-color="#b74f3d"/>
+    </linearGradient>
+    <linearGradient id="sky" x1=".07" y1=".09" x2=".86" y2=".87">
+      <stop stop-color="#d9f4ec"/><stop offset=".26" stop-color="#a7dcfb"/>
+      <stop offset=".71" stop-color="#5586ac"/><stop offset="1" stop-color="#a3d6e3"/>
+    </linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2=".18" y2="1">
+      <stop stop-color="#fff5cc"/><stop offset=".42" stop-color="#b1efe9"/>
+      <stop offset=".79" stop-color="#5fbfcb"/><stop offset="1" stop-color="#418899"/>
+    </linearGradient>
+    <linearGradient id="plum" x1="0" y1="0" x2=".47" y2="1">
+      <stop stop-color="#fff2dc"/><stop offset=".42" stop-color="#e2d6fa"/>
+      <stop offset=".74" stop-color="#bf9ec4"/><stop offset="1" stop-color="#9c7896"/>
+    </linearGradient>
+  </defs>
+  <!-- March. A long tang, notches and a split feather. -->
+  <g stroke-linejoin="round">
+    <path d="M3 60L9 40 17 34 18 39 34 23 17 19 60 4 45 47 41 30 24 47 29 48 22 56Z" fill="url(#jade)" stroke="#081215" stroke-width="3"/>
+    <path d="M5 58L43 20 59 6 45 45 41 28 22 48 26 49 20 55Z" fill="#386d5d"/>
+    <path d="M44 43L43 23 57 9Z" fill="#6bb490"/>
+    <path d="M9 54L42 21 58 6" fill="none" stroke="#ffebbb" stroke-width="2.4"/>
+    <path d="M6 54L10 40 16 36 15 44Z" fill="url(#iron)"/>
+    <!-- Intercept. Broken bronze target, vermilion compass. -->
+    <g transform="translate(64)">
+      <circle cx="32" cy="32" r="21" stroke="#081212" stroke-width="12" fill="#55211e"/>
+      <circle cx="32" cy="32" r="21" stroke="url(#red)" stroke-width="7.2" fill="none"/>
+      <path d="M32 1L37 11 32 20 27 11Z M32 63L27 53 32 44 37 53Z M1 32L11 27 20 32 11 37Z M63 32L53 37 44 32 53 27Z" fill="#ffd285" stroke="#521e17" stroke-width="2"/>
+      <path d="M24 32L32 24 40 32 32 40Z" fill="url(#red)" stroke="#ffdf9b" stroke-width="2"/>
+    </g>
+    <!-- Halt. A cast square seal, recessed centre. -->
+    <g transform="translate(128)">
+      <path d="M8 15L15 8H49L56 15V49L49 56H15L8 49Z" fill="url(#iron)" stroke="#081619" stroke-width="3"/>
+      <path d="M14 17L17 14H47L50 17V47L47 50H17L14 47Z" fill="#694820"/>
+      <path d="M18 19H46V46H18Z" fill="url(#iron)"/>
+      <path d="M18 19H45L18 46Z" fill="#ffdfa0"/>
+      <path d="M19 46H46V19" fill="none" stroke="#966e38" stroke-width="2"/>
+    </g>
+    <!-- Stand fast. Rounded heater with a raised spine. -->
+    <g transform="translate(192)">
+      <path d="M32 2 Q44 8 58 9L55 35 Q52 47 32 62 Q12 47 9 35L6 9Q20 8 32 2Z" fill="url(#sky)" stroke="#06151d" stroke-width="3"/>
+      <path d="M32 11L50 16 47 34Q44 42 32 52Q20 42 17 34L14 16Z" fill="#213849"/>
+      <path d="M32 14L46 18 43 32Q42 38 32 47Z" fill="#44718e"/>
+      <path d="M31 20L22 23 23 33 31 43Z" fill="#75abc4"/>
+      <path d="M32 7V52" stroke="#f1e2b5" stroke-width="3.6"/>
+      <path d="M25 28L32 21 39 28 32 36Z" fill="url(#iron)"/>
+    </g>
+    <!-- Patrol, two opposed lances. -->
+    <g transform="translate(256)">
+      <path d="M2 21L22 6 20 16H48L60 26H19L22 36Z M62 43L42 58 44 48H16L4 38H45L42 28Z" fill="url(#wave)" stroke="#061414" stroke-width="2.7"/>
+      <path d="M3 21L20 10 18 18H47M60 43L44 53 46 46H17" stroke="#c4f4e7" stroke-width="2" fill="none"/>
+    </g>
+    <!-- Follow, two hooked fletchings. -->
+    <g transform="translate(320)">
+      <path d="M3 7L17 12 36 32 17 52 3 57 20 32Z M27 4L42 9 62 32 42 55 27 60 45 32Z" fill="url(#plum)" stroke="#090f17" stroke-width="2.4"/>
+      <path d="M7 11L30 32 9 52M32 9L55 32 33 55" stroke="#f1dae1" stroke-width="2.8" fill="none"/>
+    </g>
+  </g>
+</svg>

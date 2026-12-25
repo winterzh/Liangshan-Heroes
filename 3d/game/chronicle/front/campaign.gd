@@ -592,7 +592,7 @@ func handle_key(event: InputEventKey) -> bool:
 	return false
 
 func _read_key(event:InputEventKey)->bool:
-	if event.alt_pressed or event.ctrl_pressed or event.shift_pressed:
+	if event.alt_pressed or DesktopHost.shortcut(event) or event.shift_pressed:
 		return false
 	var name_key:="RecordDetail" if current=="chronicle" else ("Goal" if current=="campaign" else "Objectives")
 	if at("SupportRows"):

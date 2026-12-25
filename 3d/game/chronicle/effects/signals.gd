@@ -225,7 +225,7 @@ func _prime(gate=null)->void:
 	staging.add_child(ribbon)
 	ribbon.start(self,Brush.THRUST,focus,LIN,.6,1.,null,Vector3(-2.,.1,.5))
 	await rituals.warmup(staging,focus,gate)
-	if battle.level.id()=="wind_exercise" and not OS.has_feature("mobile"):
+	if battle.level.id()=="wind_exercise" and not DesktopHost.mobile:
 		# Compile the ship's real plume and ember passes in the same private
 		# preview. Never allocate a fire on a live hull before ignition.
 		var flame:=preload("res://chronicle/terrain/signal_fire.gd").new()
@@ -337,7 +337,7 @@ func _effect(key:String,p:Vector2,data:Dictionary)->void:
 			if data.signature:paint(Brush.SWELL,target,TALLY,.52,2.31)
 			return
 		"footwork":
-			if body:body.rush(p,.19)
+			if body and not (body._duel and body._duel.step):body.rush(p,.19)
 			if rituals.company.handles("mengzhou_step"):
 				rituals.company.chapter_hit(key,u,p,data)
 				return

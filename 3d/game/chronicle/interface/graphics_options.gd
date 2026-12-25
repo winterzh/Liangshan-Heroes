@@ -7,6 +7,11 @@ const Ink=preload("res://ui/ink.gd")
 const Touch=preload("res://scripts/touch_shell.gd")
 const RowsResolution=preload("res://chronicle/interface/pc_resolution.gd")
 const ROWS:={"aa":"抗锯齿","PCResolution":"三维分辨率","ev":"曝光补偿","glow":"高光泛光","dof":"近景景深","relief":"视差遮挡","fog":"体积光雾","water":"水面平面反射"}
+const QualityPicker=preload("res://chronicle/interface/quality_picker87.gd")
+var preset:QualityPicker
+var draft_grade:=1
+var _custom:Dictionary
+var _syncing:=true
 var resolution:RowsResolution
 var trigger:Control
 var sheet:Control
@@ -38,6 +43,8 @@ func _ready()->void:
 	z_index=10
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	draft=Settings.graphics.duplicate()
+	draft_grade=Settings.quality
+	_custom=Settings.custom_profile.duplicate(true)
 	sheet=Control.new()
 	sheet.name="Panel"
 	add_child(sheet)
@@ -52,9 +59,15 @@ func _ready()->void:
 	title.add_theme_font_override("font",Ink.face(0))
 	_label("Escape","Esc",Rect2(w-45,2,45,30),14,Surface.SOFT).horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	var start:=w*.5-2.
-	var i:=0
+	_label("TitleGraphicsPreset",caption("三维画质"),Rect2(3,45,start-9.,27.),14,Surface.GOLD)
+	preset=QualityPicker.new()
+	preset.staged=true
+	preset.preview_requested.connect(_change_grade)
+	_place(preset,"GraphicsPreset",Rect2(start,45,w-start,26))
+	ring.append(preset)
+	var i:=1
 	for key in ROWS:
-		var y:=50.+i*34.
+		var y:=45.+i*31.
 		var hint:=_label("Title"+key,caption(ROWS[key]),Rect2(3,y,start-9.,27.),14,Surface.PAPER)
 		var frame:=Rect2(start,y,w-start,26)
 		if key=="PCResolution":
@@ -62,7 +75,8 @@ func _ready()->void:
 			resolution.preview(Settings.pc_height,draft.aa)
 			resolution.fsr_grid_changed.connect(func(aa:int)->void:
 				draft.aa=aa
-				fields.aa.select(aa))
+				fields.aa.select(aa)
+				_update_profile())
 			_place(resolution,key,frame)
 			ring.append(resolution)
 			i+=1
@@ -73,6 +87,8 @@ func _ready()->void:
 			_choice(key,frame)
 		fields[key].accessibility_name=hint.text
 		i+=1
+	_syncing=false
+	_update_profile()
 	var reset:=_button("Default","恢复画面默认",Rect2(0,340,w*.359,29),false)
 	reset.pressed.connect(_reset)
 	var back:=_button("Back","取消",Rect2(w*.379,340,w*.257,29),false)
@@ -91,7 +107,7 @@ func _paper()->void:
 	var w:=sheet.size.x
 	sheet.draw_line(Vector2(0,328),Vector2(w,328),Color("bda47361"),1.,true)
 	for i in [1,3,5,7]:
-		sheet.draw_rect(Rect2(0,47+i*34,w,32),Color("89c3ad0a"))
+		sheet.draw_rect(Rect2(0,43+i*31,w,30),Color("89c3ad0a"))
 
 func _place(node:Control,id:String,frame:Rect2)->void:
 	node.name=id
@@ -122,7 +138,8 @@ func _choice(id:String,frame:Rect2)->void:
 	select.selected=draft[id]
 	select.item_selected.connect(func(index:int)->void:
 		draft[id]=index
-		if id=="aa":resolution.preview(resolution.height_limit,index))
+		if id=="aa":resolution.preview(resolution.height_limit,index)
+		_update_profile())
 	_place(select,id,frame)
 	fields[id]=select
 	ring.append(select)
@@ -138,7 +155,8 @@ func _slider(id:String,frame:Rect2)->void:
 	readout.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	slider.value_changed.connect(func(v:float)->void:
 		draft[id]=roundi(v)
-		readout.text=("%+.1f EV"%(v*.1)) if id=="ev" else ("%d%%"%roundi(v)))
+		readout.text=("%+.1f EV"%(v*.1)) if id=="ev" else ("%d%%"%roundi(v))
+		_update_profile())
 	slider.value=draft[id]
 	slider.value_changed.emit(slider.value)
 	_place(slider,id,Rect2(frame.position,frame.size-Vector2(84.,0.)))
@@ -154,16 +172,43 @@ func _button(id:String,text_key:String,frame:Rect2,primary:bool)->Button:
 	ring.append(b)
 	return b
 
+func _update_profile()->void:
+	if _syncing:return
+	var active:=Profile.selected(draft_grade,draft)
+	if active==Profile.CUSTOM:
+		_custom={"graphics":draft.duplicate(),"quality":draft_grade}
+	var index:=preset.get_item_index(Profile.CUSTOM)
+	preset.set_item_disabled(index,_custom.is_empty())
+	var label:=caption("自定义")
+	if not _custom.is_empty():label+="  ·  "+caption(Profile.NAMES[_custom.quality])
+	preset.set_item_text(index,label)
+	preset.show_profile(active)
+	for key in ["aa","dof","relief","fog","water"]:
+		var state:=caption("已开启" if Profile.automatic(key,draft_grade) else "已关闭")
+		if key=="aa":state="TAA" if draft_grade==2 else "FXAA"
+		fields[key].set_item_text(0,caption("跟随画质")+"  ·  "+state)
+
 func _reset()->void:
-	draft=Profile.DEFAULTS.duplicate()
-	resolution.preview(0,draft.aa)
+	_change_grade(draft_grade)
+
+func _change_grade(id:int)->void:
+	_syncing=true
+	if id==Profile.CUSTOM and not _custom.is_empty():
+		draft_grade=_custom.quality
+		draft=_custom.graphics.duplicate()
+	elif id>=0 and id<=2:
+		draft_grade=id
+		draft=Profile.preset(id)
+	resolution.preview(resolution.height_limit,draft.aa)
 	for key in fields:
 		var widget:Control=fields[key]
 		if widget is OptionButton:widget.selected=draft[key]
 		elif widget is HSlider:widget.value=draft[key]
+	_syncing=false
+	_update_profile()
 
 func _apply()->void:
-	Settings.set_graphics(draft,resolution.height_limit)
+	Settings.set_graphics(draft,resolution.height_limit,draft_grade)
 	_close()
 
 func _close()->void:

@@ -5,6 +5,8 @@ extends RefCounted
 # Interval scale, lid speed scale. Clothing aliases share the same character
 # rhythm but have independently fitted orbital geometry.
 const RHYTHM:={
+	"shi_en_recovery":Vector2(.913,1.126),
+	"yan_shun":Vector2(1.04,.931),"shi_qian":Vector2(.846,1.12),"yue_he":Vector2(.956,1.09),
 	"gongsun":Vector2(1.23,1.13), "linchong":Vector2(1.11,.97), "liutang":Vector2(.98,.94),
 	"wu_yong":Vector2(1.09,1.06), "song_jiang":Vector2(1.02,1.07), "gao_qiu":Vector2(.94,1.11),
 	"chao_gai":Vector2(1.08,1.09), "lu_junyi":Vector2(1.13,1.05), "wu_song":Vector2(.97,.94),
@@ -22,6 +24,8 @@ const RHYTHM:={
 	"xie_zhen":Vector2(1.16,.98), "xie_bao":Vector2(1.04,.92), "yan_qing":Vector2(1.09,.9)
 }
 const OUTFITS:={
+	"bound_shi_qian":"shi_qian","zhu_wounded_shi_qian":"shi_qian","shi_qian_lantern":"shi_qian",
+	"yue_he_officer":"yue_he",
 	"chai_jin_officer":"chai_jin", "hn_ruan_xiaoer":"ruan_brother",
 	"hn_ruan_xiaowu":"ruan_xiaowu", "hn_ruan_xiaoqi":"ruan_xiaoqi",
 	"song_jiang_bound":"song_jiang", "song_jiang_rescued":"song_jiang",
@@ -35,7 +39,20 @@ const OUTFITS:={
 	"bound_shi_xiu":"shi_xiu", "zhu_wounded_shi_xiu":"shi_xiu"
 }
 const ACTIVE:=["Idle","Rest","Walk","Run"]
+const FRINGES:=["wu_song_mengzhou","jiang_menshen_fists","shi_en_recovery"]
+static func has_fringe(id:String)->bool:
+	return id in FRINGES or id in SITTINGS.FACE
 const FOLDER:="res://models/eyelids/"
+# 人物志的呼吸、注视与瞬目叠加。普通战场的简化模型不提交眼睑和睫毛。
+const SITTINGS=preload("res://chronicle/ensemble/sittings91.gd")
+const MANNER:={
+	"song_jiang":.264,"wu_yong":.238,"gongsun":.209,"linchong":.137,"li_kui":.186,
+	"wu_song":.162,"lu_zhishen":.186,"hua_rong":.21,"liutang":.227,"chao_gai":.183,
+	"ruan_xiaoer":.159,"ruan_xiaowu":.247,"ruan_xiaoqi":.141,"lu_junyi":.121,"gao_qiu":.249,
+	"qin_ming":.134,"guan_sheng":.287,"hu_yanzhuo":.225,"dai_zong":.131,"hu_sanniang":.256,
+	"shi_jin":.139,"zhang_shun":.114,"yan_qing":.173,"chai_jin":.211,"yang_zhi":.23}
+var repose:=.0
+var phase91:=.0
 
 var windows:Array[Vector4]=[]
 var cycle:=.0
@@ -44,6 +61,7 @@ var amount:=.0
 var model:MeshInstance3D
 var anchor:BoneAttachment3D
 var lashes:MeshInstance3D
+var grooming:MeshInstance3D
 var _hair:=-1
 var _skin:MeshInstance3D
 var _surface:=-1
@@ -100,6 +118,10 @@ func setup(actor:Node3D, rig:Skeleton3D, key:String, field:bool) -> bool:
 	_geometry=load(file) as ArrayMesh
 	if not _geometry or _geometry.get_blend_shape_count()<1:return false
 	_field=field
+	var actor_name:=SITTINGS.owner(id)
+	if not field and SITTINGS.FACE.has(actor_name):
+		repose=MANNER.get(actor_name,.13+.093*_noise(actor_name,192))
+		phase91=_noise(actor_name,193)*TAU
 	for item:MeshInstance3D in rig.get_parent().find_children("*","MeshInstance3D",true,false):
 		if not item.mesh or not item.skin:continue
 		for i in item.mesh.get_surface_count():
@@ -128,10 +150,50 @@ func setup(actor:Node3D, rig:Skeleton3D, key:String, field:bool) -> bool:
 	model.mesh=_geometry
 	model.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	anchor.add_child(model)
-	if not field and id=="hu_sanniang":
+	if not field and has_fringe(id):
 		var path:=FOLDER+"lashes/"+id+".res"
 		if ResourceLoader.exists(path):fit_lashes(load(path) as ArrayMesh)
+	if not field and id in SITTINGS.FACE:
+		var locks:="res://models/comb91/"+id+".res"
+		if ResourceLoader.exists(locks):fit_groom(load(locks) as ArrayMesh)
 	return true
+
+func fit_groom(mesh:ArrayMesh) -> bool:
+	if not mesh or _field:return false
+	if _hair<0:
+		for i in _skin.mesh.get_surface_count():
+			if _skin.mesh.surface_get_material(i).resource_name=="Hair and whiskers":
+				_hair=i
+				break
+	if _hair<0:return false
+	if not grooming:
+		grooming=MeshInstance3D.new()
+		grooming.name="Comb"
+		# 下巴、长髯和鬓角的权重逐段来自原须发。举头或颔首时，
+		# 末梢留给 Beard、Chest 等原有骨位，不刚性跟着额头转。
+		grooming.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		anchor.get_parent().add_child(grooming)
+		grooming.skeleton=grooming.get_path_to(_skin.get_node(_skin.skeleton))
+		grooming.skin=_skin.skin
+	grooming.mesh=mesh
+	refit91()
+	return true
+
+func refit91()->void:
+	# 展台首次着装时眼睛已有细微开合，未必会回到完全睁开的状态。
+	if model:model.material_override=_skin.get_active_material(_surface)
+	if lashes:lashes.material_override=_skin.get_active_material(_hair)
+	if not grooming:return
+	# 外置部件不参与换装遍历。复合原模型到 Actor 的局部变换链，
+	# 在展台、骑乘和披枷等身高倍率下仍与原蒙皮相合。
+	var parent:Node3D=_skin
+	var relative:=Transform3D.IDENTITY
+	while parent and parent!=grooming.get_parent():
+		relative=parent.transform*relative
+		parent=parent.get_parent() as Node3D
+	grooming.transform=relative
+	grooming.material_override=_skin.get_active_material(_hair)
+	grooming.layers=_skin.layers
 
 func fit_lashes(mesh:ArrayMesh) -> bool:
 	if _field or not mesh or mesh.get_blend_shape_count()!=_geometry.get_blend_shape_count():return false
@@ -166,6 +228,8 @@ func apply(value:float) -> void:
 	# Once the hair shader is present, open eyes need no per-frame updates.
 	if lashes and not lashes.material_override is ShaderMaterial:
 		lashes.material_override=_skin.get_active_material(_hair)
+	if grooming and not grooming.material_override is ShaderMaterial:
+		grooming.material_override=_skin.get_active_material(_hair)
 	if level<.002:
 		if amount>.0:
 			model.hide()
@@ -214,6 +278,12 @@ func change(clip:String, instant:bool) -> void:
 	_from=amount
 	_action=clip
 
+func relaxed91(clip:String,seconds:float)->float:
+	if repose==.0 or clip not in ["Idle","Rest"]:return .0
+	# Make both harmonics periodic at the scheduling seam.
+	var turn:=TAU*seconds/cycle
+	return repose+.021*sin(7.*turn+phase91)+.012*cos(13.*turn+phase91)+.038*absf(look_at_time(seconds))
+
 func _sample(clip:String, cursor:float, length:float) -> void:
 	if clip in ["Idle","Rest"]:
 		_set_gaze(look_at_time(time))
@@ -224,7 +294,8 @@ func _sample(clip:String, cursor:float, length:float) -> void:
 		var end:=minf(.67,length*.94)
 		apply(maxf(_from,smoothstep(end-.133,end,cursor)))
 	elif clip in ACTIVE:
-		apply(1.-openness_at(time))
+		var open:=openness_at(time)
+		apply(1.-open*(1.-relaxed91(clip,time)))
 	elif amount>.0:
 		# Keep the gaze clear through a strike, cast or reaction.
 		apply(_from*(1.-smoothstep(.0,.057,cursor)))

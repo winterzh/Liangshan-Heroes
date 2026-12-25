@@ -19,7 +19,7 @@ const BOOK := {
 	"shi_jin_e": [.57, "双箍外滑扣紧时闪白，暴击只在击处擦出金线，吸血则将赤珠带回握棍手"],
 	"shi_jin_r": [1.32, "旋棍分为四影，依可见分身脚点翻落，棍尾轻顿反弹，红绸滞后下垂"],
 	"mu_hong_q": [1.05, "巨岩砸裂，两瓣岩壳向外翻倒，侧石回跳滚停，碎砾在贴地尘浪里二次弹落"],
-	"mu_hong_w": [.72, "双手先探后扣，劲风向掌心抽回，沿线砂石先后掀起，向内犁出两道刹痕"],
+	"mu_hong_w": [.72, "双手探扣，劲风向掌心抽回，双脚沿真实拖行路径犁出刹痕，落点碎石朝身后抛起"],
 	"mu_hong_e": [.86, "拔根时泥块从坑边掀起，竹节受弯后逐枝折断，重枝先落，轻叶打旋飘回地面"],
 	"mu_hong_r": [1.12, "石肩、曲肘、拳节分拍嵌合，橙光随落锁游过石隙，石臂逐节缩回手腕"],
 	"lei_heng_q": [.64, "双斧一高一低交错横旋，刃痕追随斧口，沿途芦苇依次倒伏再回弹"],
@@ -44,6 +44,7 @@ const BOOK := {
 	"zhu_wu_r": [1.27, "算筹合围锁定命门，铜轮交错咬合引下分叉雷霆，筹片震离阵心"],
 }
 
+const Impact = preload("res://chronicle/effects/arts/impact84.gd")
 const UP := Vector3.UP
 const GOLD := Color("ffbf56")
 const IVORY := Color("fff2cd")
@@ -106,6 +107,122 @@ func draw(v, e, u:float) -> void:
 		"zhu_wu_w": _dipper_step(v, e, u)
 		"zhu_wu_e": _eight_gates(v, e, u)
 		"zhu_wu_r": _thunder_engine(v, e, u)
+	if Impact.visible(e) and e.kind in ["smite", "line_nuke", "sector_nuke", "shield", "blink"]:
+		_legend_contacts(v, e)
+
+func _legend_contacts(v, e) -> void:
+	var t:float = e.age / Impact.SECONDS
+	var a := _fade(t, .43)
+	var kick := _lift(.5 * minf(1., 1.91 * t))
+	var personal:bool = e.kind == "shield" and not e.fx.get("allies", false)
+	var line:bool = e.kind == "line_nuke"
+	for i in mini(Impact.LIMIT, e.points.size()):
+		var foot:Vector3 = e.pos if personal else e.points[i]
+		var h := Impact.height(e, i)
+		var at := foot + UP * h
+		var center:Vector3 = e.origin if e.kind == "sector_nuke" else e.target
+		var d:Vector3 = e.dir if line else Impact.radial(foot, center, e.dir)
+		var s := d.cross(UP)
+		match e.id:
+			"chai_jin_q":
+				# 受锤面向下的冲力压低，紫火从甲缝中上窜。
+				var seam := at - UP * (.41 * kick)
+				Impact.ember(v, seam, d, t, IVORY, INDIGO, SOOT)
+				Impact.chip(v, seam, d * .76, t, "scale", .27, STEEL, .16)
+			"chai_jin_r":
+				for k:float in SIDES:
+					var clasp := at + s * k * (.86 - .45 * kick) + d * .29
+					v.item("link", clasp, s + UP * (.31 * k), .34, BRASS, a, k * PI * .23)
+					v.cord(clasp, clasp - s * k * .42 - UP * .13, .076, RED, a, t)
+			"zhu_tong_q":
+				Impact.ember(v, at - UP * .38, d, t, IVORY, FLAME, SOOT)
+				var cinder := at + d * (.74 * t) + UP * (.39 * _lift(t)) + s * (.27 * sin(9. * t))
+				v.line(cinder, cinder - d * .28, .073, GOLD, a, 1.21)
+			"suo_chao_q":
+				# 叱喝引起仇恨。两枚斧背形的尖角回指索超，不提示真实位移。
+				var lead := at - d * (.31 + .42 * kick)
+				for k:float in SIDES:
+					var tail := lead + d * .53 + s * k * .39 + UP * .17
+					v.ribbon(tail, lead, .19, RED, a, 6, t)
+					v.line(tail, lead, .047, GOLD, a)
+			"suo_chao_w":
+				var lock := foot + UP * .21
+				for k:float in SIDES:
+					var jaw := lock + s * k * (.62 - .34 * kick)
+					v.item("hook", jaw, d - s * k * .43, .73, BRASS, a, k * PI * .5)
+					v.ribbon(jaw - d * .34, jaw + UP * (.26 + t * .51), .27, RED, a, 3, t)
+			"shi_jin_q":
+				var offset:Vector3 = foot - e.origin
+				var edge := s * (-1. if offset.dot(s) < .0 else 1.)
+				# 棍身到实击点之间只留短促的横向气震，侧边目标和正中目标方向不同。
+				var joint:Vector3 = at - edge * minf(2.34, absf(offset.dot(s)))
+				v.ribbon(joint.lerp(at, kick), at, .23, BRASS, .87 * a, 4, t)
+				Impact.cut(v, at, d + edge * .18, t, IVORY, GOLD)
+				Impact.chip(v, at, d * 1.07 + edge * .39, t, "chunk", .21, IRON, .31)
+			"shi_jin_w":
+				var land := foot + UP * .17
+				var leaf := land + d * .91 * kick + UP * (.79 * _lift(t))
+				v.item("leaf", leaf, d + UP * sin(t * 8.7), .61, LEAF, a, 7.1 * t)
+				v.ribbon(land, leaf, .31, SAND, .61 * a, 1, t)
+			"mu_hong_q":
+				var gravel := at + UP * .17
+				Impact.chip(v, gravel, d * .81 + s * .49, t, "stone", .43, EARTH, .36)
+				v.puff(gravel - UP * t * .54, .66 + .41 * t, SAND, .79 * a, 1, t)
+			"mu_hong_e":
+				Impact.chip(v, at, d * .28 - s * 1.04, t, "bamboo", .71, BRASS, .38)
+				var leaf := at - s * kick + UP * (.68 * _lift(t) + .17 * sin(t * 11.3))
+				v.item("leaf", leaf, s + UP * sin(t * 8.3), .62, LEAF, a, 7.2 * t)
+				v.ribbon(at, leaf, .21, SAND, .54 * a, 4, t)
+			"lei_heng_q":
+				var offset:Vector3 = foot - e.origin
+				var right := 1. if offset.dot(s) > .0 else -1.
+				var blade := s * right + d * .49 - UP * (.29 * right)
+				Impact.cut(v, at, blade, t, IVORY, BRASS)
+				Impact.chip(v, at, blade * .76, t, "scale", .28, STEEL, .43)
+			"lei_heng_r":
+				var ear := at + UP * h * .39
+				for k:float in SIDES:
+					var shock := ear + d * .38 * kick + s * k * (.29 + .36 * kick)
+					v.ribbon(ear + s * k * .28, shock, .28, SAND, a, 4, t)
+					v.puff(shock + UP * .27 * t, .41, GOLD, .71 * a, 0, t)
+			"yang_xiong_r":
+				Impact.cuff(v, at + UP * h * .21, d, s, t, IRON, true)
+				var seal_pt := at - d * .39
+				v.item("paper", seal_pt, -UP + s * .17, .71, GOLD.lerp(RED,t), a, .47 * t)
+				v.ribbon(seal_pt, seal_pt + UP * .66, .42, FLAME, a, 3, t)
+			"xie_zhen_q":
+				var ankle := foot + UP * .23
+				Impact.chip(v, ankle, s * .81, t, "crystal", .48, FROST, .56)
+				var steam := ankle + d * .31 + UP * (.49 + .67 * t)
+				v.ribbon(ankle, steam, .33, FLAME, .89 * a, 3, t)
+				v.puff(steam, .73 + t * .58, MINT, .62 * _lift(t), 1, t)
+			"xie_zhen_e":
+				var wet := at + d * (.41 * kick) - UP * ((h - .17) * t * t)
+				v.ribbon(at.lerp(wet,t*t), wet, .13, JADE, a, 2, t)
+				v.glow(wet, .19, MINT, a, .93)
+				v.puff(wet + UP * .21, .56 + .31 * t, LEAF, .63 * _lift(t), 1, t)
+			"xie_bao_r":
+				var slab := (UP * .91 + d * .51).normalized()
+				var rise := .17 + h * .73 * kick
+				v.item("stone", foot + slab * (rise * .43), slab, rise, EARTH, a, .63, .57)
+				v.line(foot + UP * .16, foot + slab * rise, .073, SAND, a)
+				Impact.chip(v, at, d * .89, t, "chunk", .29, BRASS, .67)
+			"zhu_wu_w":
+				var paper := at + s * (.71 * kick) + UP * .47 * _lift(t)
+				v.item("paper", paper, d + UP * cos(t * 6.8), .54, GOLD, a, .71 + 5. * t)
+				v.line(foot + UP * .17, paper, .059, FROST, a, 1.17)
+			"zhu_wu_e":
+				for k:float in SIDES:
+					var glyph := at - d * .32 + UP * k * .17
+					var shard := s * (.23 + .19 * kick)
+					v.line(glyph - shard, glyph + shard, .081, GOLD, a)
+					v.ribbon(glyph - shard, glyph - shard * .19, .19, MINT, a, 4, t)
+			"zhu_wu_r":
+				var crown := at + UP * 1.12
+				var joint := at + UP * .43 + s * (.21 * cos(t * 28.))
+				v.line(crown, joint, .077, MINT, _fade(t*1.73), 1.28)
+				v.line(joint, at, .062, IVORY, _fade(t*1.73), 1.34)
+				Impact.chip(v, at, d * .71 + s * .26, t, "bamboo", .49, BRASS, .49)
 
 func _progress(t:float, start:float, finish:float) -> float:
 	return clampf((t - start) / (finish - start), 0., 1.)
@@ -194,7 +311,7 @@ func _blood_thread(v, e, u:float) -> void:
 	var source:Vector3 = palm + e.dir * .86 + UP * .37
 	var drain:bool = e.trigger == "lifesteal"
 	if drain:
-		source = e.target + UP * 1.08
+		source = e.target + UP * e.aim_height
 	# 两条血线的首尾先后离开伤口，血珠越过掌根才点亮心口。习得时只在手边示意。
 	var size := .74 if drain else 1.
 	for k:float in SIDES:
@@ -211,6 +328,8 @@ func _blood_thread(v, e, u:float) -> void:
 			v.ribbon(last, bead, (.053 + .109 * f) * size, RED, .89 * _fade(head, .7), 6, u)
 			last = bead
 		v.glow(last, (.16 + .122 * pull) * size, Color("ff6241"), _lift(head), 1.14)
+		if drain:
+			v.item("crystal", last, palm - source + arch * (4. - 8. * pull), .21 * _lift(head), RED, .84, k * u, .63)
 	var return_t := smoothstep(.57, .96, u)
 	var pulse := _lift(_progress(u, .54, .94))
 	var vein := palm.lerp(heart, return_t) - UP * (.073 * pulse)
@@ -234,7 +353,8 @@ func _fatal_edge(v, e, u:float) -> void:
 	v.glow(flare, .52 * spark, GOLD, spark)
 	v.puff(flare, 1.17, GOLD, .69 * spark, 0, u)
 	if e.trigger == "crit":
-		var contact:Vector3 = e.target + UP * 1.08
+		var contact:Vector3 = e.target + UP * e.aim_height
+		Impact.chip(v, contact, e.side * .68 + e.dir * .29, u, "scale", .28, STEEL, .47)
 		# 只有实暴击在命中点析出两道火星，向刃口退出方向减速下坠。
 		for k:float in SIDES:
 			var t := _progress(u, .0, .66 + .11 * k)
@@ -480,8 +600,9 @@ func _scale_lash(v, e, u:float) -> void:
 				v.glow(p + UP * (.21 - .12 * t), .28 - t * .13, MINT, .87)
 			last = p
 		for k:float in SIDES:
-			var fin := tip - d * .31 + s * (.34 * k)
-			v.item("scale", fin, (d - s * (.74 * k)).normalized(), 1.16, JADE, 1., .61 * k)
+			var undulate:float = .12 * sin(e.age * 19. + .44 * k)
+			var fin := tip - d * .31 + s * (.34 * k) + UP * undulate
+			v.item("scale", fin, (d - s * (.74 * k) - UP * undulate * 2.).normalized(), 1.16, JADE, 1., .61 * k + undulate)
 			v.line(fin - s * (.19 * k), tip + d * .14, .053, GOLD, .91)
 	elif e.phase == "impact":
 		var p:Vector3 = e.pos
@@ -529,9 +650,16 @@ func _dragon_blood(v, e, u:float) -> void:
 	var rise := smoothstep(.0, .36, u)
 	var fold := smoothstep(.52, .865, u)
 	var tail := smoothstep(.31, .85, u)
-	# 回血和初次习得共用一拍，回血时减轻辉光，收尾只在心口留一颗暖点。
-	var power := .74 if e.trigger == "regen" and not e.studio else 1.
-	var a := smoothstep(.0, .113, u) * (1. - smoothstep(.62, .88, u)) * power
+	# 学会时升龙。平时回血只从鞍侧亮起三片小鳞，收尾随暖珠沉入心口。
+	if e.trigger == "regen" and not e.studio:
+		for i in 3:
+			var step := _progress(u, .071 * i, .78 + .081 * i)
+			var start := spine + flank * (.46 - .13 * i) - UP * (.29 + .13 * i)
+			var plate := start.lerp(heart, step) + UP * (.31 * _lift(step))
+			v.item("scale", plate, -UP + d * step, .31, JADE.lerp(MINT, step), _lift(step), i * .34)
+		v.glow(heart, .26, GOLD, _lift(_progress(u, .47, .97)), .89)
+		return
+	var a := smoothstep(.0, .113, u) * (1. - smoothstep(.62, .88, u))
 	var last := spine
 	for i in 7:
 		var t := i / 6.
@@ -570,10 +698,10 @@ func _dragon_blood(v, e, u:float) -> void:
 		v.ribbon(snout, whisker, .063 * head, GOLD, a, 6, u)
 		v.ribbon(whisker, whisker - (d * .49 + UP * .14) * head, .048 * head, MINT, .81 * a, 6, u)
 	var beat := _lift(smoothstep(.61, 1., u))
-	v.ribbon(snout, heart, .163 * size, JADE, power * _lift(fold), 4, u)
+	v.ribbon(snout, heart, .163 * size, JADE, _lift(fold), 4, u)
 	var pearl := snout.lerp(heart, smoothstep(.51, .82, u))
-	v.glow(pearl, .142 * size, MINT, _lift(fold) * power)
-	v.glow(heart, (.21 + .21 * beat) * size, GOLD, beat * power, .9)
+	v.glow(pearl, .142 * size, MINT, _lift(fold))
+	v.glow(heart, (.21 + .21 * beat) * size, GOLD, beat, .9)
 
 # 人物志已有带须角的实体龙。小鳞从脚边同一圈延续到腾身，最高处回到身后。
 func _molting_scales(v, e, u:float) -> void:
@@ -645,6 +773,11 @@ func _dragon_ascent(v, e, u:float) -> void:
 		var facing := _turn(d, s, spin + .46 * (1. - rise))
 		var crossway := facing.cross(UP)
 		var snout := head + facing * 1.32 + UP * (.36 - .54 * fold)
+		# 鳞脊升到顶点时张颚，随后下颚回合、獠牙错开。两侧须角仍挂上颌。
+		var gape := _lift(_progress(u, .26, .79))
+		var mandible := snout - UP * (.19 + .56 * gape) - facing * (.23 + .09 * gape)
+		v.item("scale", mandible, facing - UP * (.36 * gape), 1.11, JADE, a, PI)
+		v.ribbon(head - UP * .16, mandible, .42, BRASS, a, 6, u)
 		v.ribbon(head, snout, 1.04, JADE, a, 6, u)
 		v.item("scale", snout - facing * .24, facing, 1.38, GOLD, a)
 		v.item("scale", head + UP * .23, (facing + UP * .15).normalized(), 1.68, JADE, a)
@@ -857,8 +990,9 @@ func _reverse_axe(v, e, u:float) -> void:
 		v.ribbon(last, p, .41 * (1.14 - f * .78), IVORY.lerp(BRASS, f), a * .79, 0, u)
 		last = p
 	if e.trigger == "crit":
-		var hit:Vector3 = e.target + UP * .89
+		var hit:Vector3 = e.target + UP * e.aim_height
 		v.ribbon(hit + s * .69 - UP * .31, hit - s * .67 + UP * .38, .35, IVORY, _fade(u * 1.87), 0, u)
+		Impact.chip(v, hit, d * .46 - s * .73, u, "scale", .32, BRASS, .61)
 
 func _headsman(v, e, u:float) -> void:
 	var d:Vector3 = e.dir
@@ -885,8 +1019,12 @@ func _headsman(v, e, u:float) -> void:
 		var angle := .5 - age * 26.4
 		var axis := _turn(d, vertical, angle)
 		var edge := _turn(d, vertical, angle - PI * .5)
-		_weapon(v, "axe", p - axis * .19, axis, edge, 2.53, GOLD, 1.)
-		var last := p + axis * .67 + edge * .82
+		# 离手前三帧从握点过渡到飞行重心。斧口、刃痕与柄端缨结共用同一坐标系。
+		var release := smoothstep(.0, .058, age)
+		var length_m := lerpf(1.94, 2.53, release)
+		var pivot := p + axis * lerpf(.59, -.19, release)
+		_weapon(v, "axe", pivot, axis, edge, length_m, GOLD, 1.)
+		var last := pivot + (axis * .34 + edge * .324) * length_m
 		v.line(last - axis * .35, last + axis * .32, .066, IVORY, .87, 1.34)
 		v.glow(last, .57, GOLD, .79)
 		v.puff(p - d * .43, 1.99, RED, .46, 4, u)
@@ -896,10 +1034,14 @@ func _headsman(v, e, u:float) -> void:
 		var distance := speed * trail
 		for j in 5:
 			var f := (j + 1.) / 5.
-			var q := p - d * (distance * f) + _turn(d, vertical, angle - .886 + 26.4 * trail * f) * (1.06 - .23 * f)
+			var before := smoothstep(.0, .058, age - trail * f)
+			var shaft := _turn(d, vertical, angle + 26.4 * trail * f)
+			var bevel := _turn(d, vertical, angle + 26.4 * trail * f - PI * .5)
+			var q := p - d * distance * f + shaft * lerpf(.59, -.19, before)
+			q += (shaft * .34 + bevel * .324) * lerpf(1.94, 2.53, before)
 			v.ribbon(last, q, .69 - .38 * f, GOLD if j < 2 else RED, .9 - .47 * f, 0, u)
 			last = q
-		var tassel := p - axis * 1.37
+		var tassel := pivot - axis * (.466 * length_m)
 		var knot := tassel - d * minf(1.17, .43 + distance) + s * .31
 		v.ribbon(tassel, knot, .37, RED, .91, 6, u)
 		v.ribbon(knot, knot.lerp(p - d * 3.62 + UP * .27, smoothstep(.0, .088, age)), .19, RED, .73, 6, u)
@@ -1109,14 +1251,15 @@ func _golden_bands(v, e, u:float) -> void:
 		v.ribbon(grip + spiral * .21, p, .21, GOLD, .77 * a, 0, u)
 		if e.trigger == "lifesteal":
 			var return_t := smoothstep(.0, .79, u)
-			var source:Vector3 = e.target + UP * .93
+			var source:Vector3 = e.target + UP * e.aim_height
 			var bead := source.lerp(strand, return_t) + spiral * (.37 * _lift(return_t))
 			var tail := source.lerp(strand, return_t * return_t) + spiral * (.29 * _lift(return_t * return_t))
 			v.ribbon(tail, bead, .098, RED, a, 6, u)
 			v.glow(bead, .161, RED, a)
 		elif e.trigger == "crit":
 			var ray:Vector3 = (s * k + UP * .53).normalized()
-			var center:Vector3 = e.target + UP * .94
+			var center:Vector3 = e.target + UP * e.aim_height
+			if k > .0:Impact.cut(v, center, e.dir * .83 + UP * .19, u, IVORY, BRASS)
 			v.line(center + ray * (.73 * t), center + ray * (.55 + .36 * t) - UP * (.23 * t * t), .06, GOLD, _fade(t), 1.18)
 		else:
 			v.ribbon(p, strand, .092, BRASS, a, 6, u)
@@ -1153,7 +1296,7 @@ func _monkey_kings(v, e, u:float) -> void:
 			var impulse := _lift(land)
 			var tilt := -1.17 + 4.63 * t + .18 * sin(22. * u) * (1. - t) - .192 * impulse
 			var axis := _turn(UP, sideway, tilt)
-			var crown := foot + ray * .51 + UP * 1.23
+			var crown := foot + ray * .51 + UP * (Impact.height(e,j) + .13)
 			if close_up:
 				# 四根短棍各自停在猴身外侧，棍梢向外张，红绸往身后甩。
 				crown = foot + ray * .236 + UP * .613
@@ -1250,17 +1393,40 @@ func _heave(v, e, u:float) -> void:
 				v.line(finger, claw, .066, GOLD, u)
 				v.ribbon(hand, finger, .114, SAND, u, 4, u)
 	elif e.phase == "release":
-		# 此技的实际位移是从远端拖向自己。先显满长的风压，再从外侧朝掌根回卷。
+		# 只有出手的风压走完整条判定线。手劲与脚下刹痕取实际前后两个脚点。
 		var grip:Vector3 = e.origin + d * .82 + UP * .87
 		var reach:float = minf(e.len, float(e.fx.get("pull_dist", 200.)) / 16.)
+		var outer:Vector3 = e.end
+		var stop:Vector3 = outer - d * reach
+		if e.longest_pull >= 0:
+			outer = e.origins[e.longest_pull]
+			stop = e.points[e.longest_pull]
+			grip = e.grips[e.longest_pull] + UP * (.71 * e.heights[e.longest_pull])
 		var half_lane := .27 * float(e.width)
 		var a := _fade(u * 1.24, .38)
-		var clutch := smoothstep(.0, .69, u)
+		var clutch := smoothstep(.0, .19 if e.longest_pull >= 0 else .69, u)
 		var clamp_down := _lift(_progress(u, .39, .77))
+		for i in mini(3, e.origins.size()):
+			var from:Vector3 = e.origins[i]
+			var mat:Vector3 = e.points[i]
+			var step := smoothstep(.0, .38, u)
+			var shade := _fade(u * 1.71, .33)
+			if shade < .01:break
+			for k:float in SIDES:
+				var toe := s * k * .16
+				var foot:Vector3 = v.ground(mat + toe, .095)
+				var mark:Vector3 = v.ground(from.lerp(mat, step) + toe, .072)
+				var slap:Vector3 = e.grips[i] + toe + UP * (.095 + e.heights[i] * (.81 - .47 * step)) + s * k * .27
+				v.ribbon(slap + d * .29 + UP * .31, slap, .19, IVORY, shade * .87, 4, u)
+				if from.distance_squared_to(mat) > .04:
+					v.ribbon(mark, foot, .25, EARTH, shade, 1, u)
+					v.puff(mark, .57, SAND, .57 * shade, 1, u)
+				var chip := foot + (d * .81 + toe * 2.) * step + UP * (.53 * _lift(step))
+				v.item("chunk", chip, s, .19, EARTH, shade, 8.6 * k * step)
 		for k:float in SIDES:
 			if a > .005:
 				var near := grip + s * k * (.48 - .32 * clutch)
-				var end_pt:Vector3 = v.ground(e.end - d * (reach * clutch) + s * k * (.38 * e.width) * (1. - .71 * clutch), .51)
+				var end_pt:Vector3 = v.ground(outer.lerp(stop, clutch) + s * k * (.38 * e.width) * (1. - .71 * clutch), .51)
 				var curve := end_pt.lerp(near, .42) + UP * (.72 + .68 * _lift(clutch)) + s * k * .72
 				var palm := near + d * (1.51 - clutch) + s * k * (.66 - .39 * clutch) + UP * (.43 * k)
 				var crook := palm.lerp(curve, .52) + s * (.47 * k) + UP * (.51 * k)
@@ -1271,15 +1437,16 @@ func _heave(v, e, u:float) -> void:
 				v.puff(palm - d * .34, 1.43, EARTH, (.29 + .47 * clamp_down) * a, 1, u)
 			# 近石先刹住，远石的位移受实际拉距限制。最后一程贴地拖行，留短土痕。
 			for j in 4:
-				var offset:float = e.len * (.31 + .21 * j)
+				var scatter := sin(j * 4.9 + k * 2.83 + e.seed * 2.31)
+				var offset:float = minf(e.len, outer.distance_to(e.origin)) * (.31 + .21 * j + .077 * scatter)
 				var t := _progress(u, .018 * (3 - j), .58 + .083 * j + k * .024)
 				var advance := smoothstep(.0, 1., t)
 				var dist := offset - advance * clampf(offset - (1.09 + .57 * j), .0, reach)
-				var width := (half_lane + .16 * sin(2.3 * j)) * (1. - .61 * advance)
-				var size := .53 + .16 * sin(j * 2.71)
+				var width := (half_lane + .41 * scatter) * (1. - .61 * advance)
+				var size := .34 + .18 * sin(j * 2.71 + 1.27 * scatter)
 				var land:Vector3 = v.ground(e.origin + d * dist + s * k * width, size * .15)
 				var hop := _lift(_progress(t, .0, .67)) + .12 * _lift(_progress(t, .67, .85))
-				var stone := land + UP * (hop * (.63 + .32 * j))
+				var stone := land + UP * (hop * (.46 + .11 * j + .31 * scatter))
 				var fade := _fade(u, .52 + j * .083)
 				v.item("chunk", stone, -d, size, EARTH, fade, (advance - 1.) * k * (6.7 + j * .39))
 				var streak := land + d * (.34 + 1.62 * _lift(t * .63)) + s * k * .14 + UP * (.09 + .42 * hop)
@@ -1394,6 +1561,17 @@ func _stone_giant(v, e, u:float) -> void:
 	var s:Vector3 = e.side
 	var d:Vector3 = e.dir
 	var a := _fade(u, .64)
+	if e.trigger == "stance":
+		# 常驻攻击只带动拳峰，习得才演出从地面升起的完整岩臂。
+		for k:float in SIDES:
+			var grip:Vector3 = e.hand if k < .0 else e.left
+			var punch := grip + d * .21 + s * .14 * k
+			v.item("stone", punch, d + UP * .39, .56, EARTH, a, .71 * k)
+			for j in 3:
+				var finger := punch + d * .21 + s * (.124 * (j - 1.)) + UP * .063
+				v.item("chunk", finger, d, .19, BRASS, a, .43 * j)
+			v.line(grip, punch + d * .31, .061, GOLD, _lift(u))
+		return
 	for k:float in SIDES:
 		var hand:Vector3 = e.hand if k < 0. else e.left
 		var foot:Vector3 = v.ground(e.pos + s * (.69 * k), .078)
@@ -1421,7 +1599,14 @@ func _stone_giant(v, e, u:float) -> void:
 		v.puff(foot + UP * .23, 1.29, SAND, .52 * _lift(u), 1, u)
 		v.glow(last, .56, GOLD, _lift(u))
 
-# 雷横。野斧由两腕平掷。草伏和虎痕只在实际到场的召唤兽脚边出现。
+# 雷横两枚野斧共用各自的出手坐标和时钟反推刃痕，离手后路径固定在战场。
+func _axe_path(hand:Vector3, start:Vector3, stop:Vector3, s:Vector3, k:float, u:float) -> Vector3:
+	var t := _lift(_progress(u, .0, .39) * .5)
+	var center := start.lerp(stop, t) + s * (.93 * k * cos(PI * t))
+	center += UP * (.149 * k + (.317 + .163 * k) * _lift(t) - .19 * u)
+	var offset := hand - (start + s * (.93 * k) + UP * (.149 * k))
+	return center + offset * (1. - smoothstep(.0, .16, u))
+
 func _wild_axes(v, e, u:float) -> void:
 	var d:Vector3 = e.dir
 	var s:Vector3 = e.side
@@ -1442,21 +1627,21 @@ func _wild_axes(v, e, u:float) -> void:
 			var spin := minf(u, .39) * 18.73 + 2.47 * (1. - exp(-7.58 * drift))
 			var axis := _turn(d, s, k * (.56 - spin))
 			var edge := axis.cross(UP) * -k
-			var center := start.lerp(stop, t) + s * (.93 * k * cos(PI * t))
-			center += UP * (.149 * k + (.317 + .163 * k) * _lift(t) - .19 * u)
-			var lead := center + axis * .54 + edge * .42
-			_weapon(v, "axe", center, axis, edge, 1.79, STEEL, a)
+			var wrist:Vector3 = e.hand if k > .0 else e.left
+			var hand := wrist + _turn(d, s, k * .56) * .29
+			var center := _axe_path(hand, start, stop, s, k, u)
+			var size := lerpf(1.09, 1.79, smoothstep(.0, .12, u))
+			var lead := center + (axis * .302 + edge * .235) * size
+			_weapon(v, "axe", center, axis, edge, size, STEEL, a)
 			var last := lead
 			for i in 5:
 				# 逐段回看真实飞过的斧口，刚出手时不在远端画满横向风痕。
 				var f := (i + 1.) / 5.
 				var past := maxf(.0, u - .152 * f)
-				var trail := _lift(_progress(past, .0, .39) * .5)
-				var q := start.lerp(stop, trail) + s * (k * .93 * cos(PI * trail))
-				q += UP * (.149 * k + (.317 + .163 * k) * _lift(trail) - .19 * past)
+				var q := _axe_path(hand, start, stop, s, k, past)
 				var angle := minf(past, .39) * 18.73 + 2.47 * (1. - exp(-7.58 * maxf(.0, past - .39)))
 				var z := _turn(d, s, k * (.56 - angle))
-				var blade := q + z * .54 - z.cross(UP) * (.42 * k)
+				var blade := q + (z * .302 - z.cross(UP) * (.235 * k)) * lerpf(1.09, 1.79, smoothstep(.0,.12,past))
 				v.ribbon(last, blade, .39 - .22 * f, IVORY.lerp(BRASS, f), .89 * a, 0, u)
 				last = blade
 			v.ribbon(lead - d * 1.45 - edge * .42, lead, .42, STEEL, a, 0, u)
@@ -1520,7 +1705,7 @@ func _beast_call(v, e, u:float) -> void:
 				var hop := _lift(_progress(local, .0, .76 + k * .08))
 				v.item("leaf", land + UP * (hop * 1.42 * tuft), away + UP * (.51 * hop), .71 * tuft, LEAF, a, 8.72 * local * k)
 			for i in 3:
-				var claw := foot + (side * (.32 * (i - 1)) + run * (.43 - .1 * absf(i - 1.))) * tuft
+				var claw:Vector3 = v.ground(foot + (side * (.32 * (i - 1)) + run * (.43 - .1 * absf(i - 1.))) * tuft, .027 * tuft)
 				if e.studio:
 					claw += d * .38
 				var scrape:Vector3 = v.ground(claw, .075 * tuft)
@@ -1537,17 +1722,21 @@ func _instinct(v, e, u:float) -> void:
 	var s:Vector3 = e.side
 	var d:Vector3 = e.dir
 	var arm:Vector3 = e.pos + UP * 1.36 + s * .38
-	var gain := .61 if e.trigger == "regen" and not e.studio else 1.
+	var regen:bool = e.trigger == "regen" and not e.studio
+	var gain := .61 if regen else 1.
 	for i in 3:
 		var t := _progress(u, i * .08, .78 + i * .11)
 		var surge := smoothstep(.0, .67, t)
 		var pulse := _lift(t) * gain
 		var mid:Vector3 = arm.lerp(e.hand, .13 * i + (.93 - .13 * i) * surge)
+		if regen:
+			# 恢复沿腕回肩，激励沿臂向外。保留虎纹形状，两者不再只是亮度有别。
+			mid = e.hand.lerp(arm, surge)
 		mid += d * (.118 + .076 * i) + s * (.093 * sin(t * TAU))
 		var spur := mid + s * (.123 + .27 * pulse) + UP * ((.28 - .061 * i) * (1. - .73 * surge))
 		v.ribbon(mid - UP * .17, spur, .194, BRASS, pulse, 4, u)
 		v.ribbon(spur, mid + d * .18, .119, GOLD, pulse, 0, u)
-		v.glow(mid + d * .18, .146, GOLD, pulse * surge)
+		v.glow(mid + d * .18, .146, MINT if regen else GOLD, pulse * surge)
 
 func _tiger_roar(v, e, u:float) -> void:
 	var d:Vector3 = e.dir
@@ -1666,6 +1855,10 @@ func _devour(v, e, u:float) -> void:
 		v.ribbon(wrist + axis * .16, tip, .22, FLAME, draw_in * a, 3, u)
 		v.line(wrist, tip + s * .064, .073, IVORY, draw_in * a)
 		v.glow(tip, .238, GOLD, flare)
+		if flare > .01:
+			var sparks := _progress(u,.43,.89)
+			var ember := tip + axis * .29 * sparks + UP * (.34 * _lift(sparks))
+			v.item("chunk", ember, axis, .16, GOLD.lerp(RED,sparks), flare, sparks * 8.71)
 
 func _scorched_earth(v, e, u:float) -> void:
 	var p:Vector3 = e.pos
@@ -1719,7 +1912,8 @@ func _scorched_earth(v, e, u:float) -> void:
 			v.ribbon(vent, vent + UP * flicker + ray * .18, .72, FLAME, .66 * a, 3, beat)
 			if i % 2 == 0 and pulse > .0:
 				var cinder := vent + UP * (1.69 * _lift(beat)) + ray * (.57 * beat)
-				v.glow(cinder, .164, GOLD, pulse * a)
+				v.item("chunk", cinder, ray + UP * (1. - beat * 2.), .21, GOLD.lerp(SOOT, beat), pulse * a, beat * 13.)
+				v.line(cinder, cinder - ray * .11 - UP * (.29 * (1. - beat * 2.)), .053, GOLD, pulse * a)
 
 func _infernal_edge(v, e, u:float) -> void:
 	if e.phase != "passive":
@@ -1733,9 +1927,13 @@ func _infernal_edge(v, e, u:float) -> void:
 	v.line(hand + axis * .28, (hand + axis * .28).lerp(tip, heat), .052, GOLD.lerp(IVORY, heat), a * heat, 1.24)
 	v.ribbon(tip, tip + UP * .61 - axis * (.37 + u * .32), .51, SOOT, .69 * _lift(u), 1, u)
 	if e.trigger == "bash":
-		var hit:Vector3 = e.target + UP * 1.29
+		var hit:Vector3 = e.target + UP * e.aim_height
 		for k:float in SIDES:
 			v.ribbon(hit, hit + UP * .39 + e.side * k * (.73 + .46 * u), .37, FLAME, _fade(u, .26), 3, u)
+		Impact.cut(v, hit, e.side - UP * .61, u, IVORY, FLAME)
+	elif e.trigger == "on_hit":
+		var mark:Vector3 = e.target + UP * e.aim_height
+		Impact.ember(v, mark, e.dir, u, GOLD, RED, SOOT)
 	for i in 3:
 		var t := _progress(u, .12 + i * .106, .76 + i * .119)
 		if t <= .0 or t >= 1.:continue
@@ -2049,6 +2247,10 @@ func _frost_snake(v, e, u:float) -> void:
 				v.item("crystal", shard, tooth, size, MINT, melt, j * .87 + k * (u + 4.2 * hop))
 				if j % 2 == 0 and local > .0:
 					v.puff(shard + UP * (.19 * ice), (.43 + .59 * hop) * ice, FROST, .62 * a * _lift(hop), 7, u)
+					if hop > .73:
+						var skid := _progress(hop,.73,1.)
+						var base:Vector3 = v.ground(shard,.073 * ice)
+						v.ribbon(base - forward * .41 * ice, base + forward * (.31 * ice * skid), .21 * ice, MINT, a * _lift(skid), 7, skid)
 				v.glow(shard + tooth * (.46 * size), .18 * ice, FROST, melt)
 			_snake_head(v, last, _turn(forward, UP, .18 - .92 * dip), d, 1.27 * ice, MINT, a)
 
@@ -2160,19 +2362,23 @@ func _twin_pyres(v, e, u:float) -> void:
 		# 地火由战斗层铺满全程。成对的火蛇沿已点燃的火线游走，收尾钻入地面。
 		var rush := .13 + .87 * smoothstep(.0, .67, u)
 		var a := _fade(u, .68)
+		var radius := maxf(.0, float(e.fx.get("patch_r", e.r * 16.)) / 16.)
 		for k:float in SIDES:
 			var c := GOLD if k > 0. else FLAME
 			var dive := smoothstep(.57 + .041 * k, .84 + .041 * k, u)
 			var last := p + d * 1.32 + s * k * 1.21 + UP * 2.21
+			var facing := d
 			for j in 7:
 				var f := (j + 1.) / 7.
 				var frac := lerpf(minf(.12, 1.32 / maxf(1., float(e.len))), rush, f)
 				var phase := frac * 11.76 - 2.91 * u
 				var pulse := _lift(_progress(u, .073 * j, .328 + .073 * j))
-				var weave:float = k * e.r * (.23 + .22 * f) * cos(phase) * (1. - dive)
+				var weave:float = k * radius * (.23 + .22 * f) * cos(phase) * (1. - dive)
 				var q:Vector3 = v.ground(p + d * (frac * e.len) + s * weave, .19)
 				var head := q + UP * ((1.56 + k * .89 * sin(phase)) * (1. - dive * f))
 				var turn := (head - last).normalized()
+				if j == 6 and not turn.is_zero_approx():
+					facing = (d + turn * .67 - UP * dive * 1.61).normalized()
 				v.ribbon(last, head, .43 + .57 * f, c, .71 * a, 4, u)
 				var flame := last.lerp(head, .57) + UP * (.18 + .29 * sin(j + 11. * u))
 				v.ribbon(flame - turn * .73, flame + turn * .58 + UP * .64, .86 + .41 * f, FLAME, .64 * a, 3, u)
@@ -2180,7 +2386,7 @@ func _twin_pyres(v, e, u:float) -> void:
 					v.item("scale", head, turn, .71 + .24 * f, BRASS.lerp(GOLD, pulse), a, .87 + k * sin(phase))
 					v.puff(q + UP * .46, 1.67, RED, .54 * _lift(u), 1, u)
 				last = head
-			_snake_head(v, last, (d - UP * dive).normalized(), s, 1.85, c, a)
+			_snake_head(v, last, facing, facing.cross(UP).normalized(), 1.85, c, a)
 			v.puff(last - d * .71, 1.34, FLAME, .53 * a, 3, u)
 			var jet := _progress(u, .698 + .041 * k, .951 + .037 * k)
 			if jet > .0 and jet < 1.:
@@ -2219,7 +2425,7 @@ func _burrow(v, e, u:float) -> void:
 			var pitch := clampf(drop / 1.51, -.86, .97)
 			var axis := planar.normalized() * sqrt(1. - pitch * pitch) - UP * pitch
 			var tip := h + axis * 1.51
-			point = Vector3(tip.x, point.y, tip.z)
+			point = v.ground(tip, .075)
 			_weapon(v, "hook", h + axis * .53, axis, -flank, 1.96, BRASS, a)
 			v.puff(point, .88 + .68 * t, EARTH, .71 * a * load_blade * (1. - lift), 1, u)
 			v.ribbon(tip - axis * .34, tip, .13, GOLD, .78 * a, 0, u)
@@ -2327,8 +2533,10 @@ func _sandstorm(v, e, u:float) -> void:
 			var n:Vector3 = v.axis(spin + 2.4 * j + inward * 1.63)
 			var hop := _progress(t, .0, .79)
 			var bounce := _progress(t, .79, 1.)
-			var height := (.17 + (2.19 + .42 * cos(j * 1.71)) * _lift(hop) + .168 * _lift(bounce))
-			var grit:Vector3 = v.ground(p + n * r * spread * (.75 - .61 * inward + .053 * bounce), height)
+			var height := (.17 + (2.19 + .42 * cos(j * 1.71) + .41 * gust) * _lift(hop) + .168 * _lift(bounce))
+			var grit:Vector3 = v.ground(p + n * r * spread * (.75 - .61 * inward + .053 * bounce - .12 * gust * _lift(hop)), height)
+			if bounce > .0:
+				v.puff(grit - UP * .07, .34 + .42 * bounce, SAND, .54 * a * _lift(bounce), 1, bounce)
 			v.item("chunk", grit, n + UP * (.61 - hop), .27 + .15 * cos(4.31 * j), EARTH.lerp(SAND, _lift(hop)), a * smoothstep(.0, .14, t) * _fade(bounce), spin + j + 1.8 * inward)
 
 func _stinger(v, e, u:float) -> void:
@@ -2362,6 +2570,12 @@ func _stinger(v, e, u:float) -> void:
 		var tail := ankle + _turn(s, d, 5.73 * u - 1.18) * .279 + UP * (.32 * u)
 		v.ribbon(tail, bead, .196, INDIGO, a, 6, u)
 		v.glow(bead, .17, LILAC, a)
+	elif e.trigger == "on_hit":
+		# 本次只结算附伤，针口留一滴毒液，不缠踝冒充减速。
+		var strike:Vector3 = e.target + UP * e.aim_height
+		var drip := strike - d * (.24 * u) - UP * (.57 * u * u)
+		v.ribbon(strike, drip, .107, INDIGO, a, 2, u)
+		v.glow(drip, .17, LILAC, a)
 
 func _earth_dragon(v, e, u:float) -> void:
 	var d:Vector3 = e.dir
@@ -2444,7 +2658,7 @@ func _pressure_point(v, e, u:float) -> void:
 	var s:Vector3 = e.side
 	var start:Vector3 = e.hand + d * .24
 	var hit:bool = e.trigger in ["on_hit", "lifesteal"]
-	var at:Vector3 = e.target + UP * 1.03 if hit else start + d * .64 + UP * .16
+	var at:Vector3 = e.target + UP * e.aim_height if hit else start + d * .64 + UP * .16
 	var close := smoothstep(.07, .61, u)
 	var a := _fade(u, .38)
 	for i in 3:

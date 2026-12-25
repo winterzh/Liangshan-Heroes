@@ -595,7 +595,17 @@ func _input(event: InputEvent) -> void:
 			goal_height = clampf(goal_height+event.relative.y*.00072*radius,.04,2.3)
 		get_viewport().set_input_as_handled()
 
+func _zoom_subject(factor:float,point:Vector2)->void:
+	var old:=goal_radius
+	goal_radius=clampf(goal_radius*factor,.65,maxf(10.5,goal_radius))
+	goal_height=clampf(goal_height+(old-goal_radius)*(.5-point.y/get_viewport().get_visible_rect().size.y)*.49,.07,2.36)
+
 func _unhandled_input(event: InputEvent) -> void:
+	if DesktopHost.mac and event is InputEventMagnifyGesture:
+		if hud and hud.visible and hud.over_panel(event.position):return
+		_zoom_subject(1./DesktopHost.magnification(event),event.position)
+		get_viewport().set_input_as_handled()
+		return
 	if hud and Handset.enabled():
 		if event is InputEventScreenTouch and event.pressed:
 			if hud.visible and hud.over_panel(event.position):return
@@ -614,9 +624,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if orbit:
 					toggle_orbit()
 			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
-				var old := goal_radius
-				goal_radius = clampf(goal_radius*(.89 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1.125),.65,maxf(10.5,goal_radius))
-				goal_height = clampf(goal_height+(old-goal_radius)*(.5-event.position.y/get_viewport().get_visible_rect().size.y)*.49,.07,2.36)
+				_zoom_subject(.89 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 1.125,event.position)
 	if event is InputEventKey and event.pressed and not event.echo:
 		if hud and hud.search.has_focus():
 			return

@@ -28,6 +28,8 @@ var _last:=Transform3D()
 var _projection:=Projection()
 var _valid:=false
 var _visible:=true
+var _deferred:=false
+var _hint:=-1
 var _ignore:=false
 var sliver:=false
 var small:=false
@@ -47,6 +49,7 @@ var _base_coverage:=ALL
 # Desktop editor maps keep the full reflection whenever even one wet
 # triangle might be visible. No cropping, throttling or fog assumptions.
 var dry_only:=false
+var campaign93:=false
 var _dry_still:=false
 var _dry_pose:=Transform3D()
 var _dry_projection:=Projection()
@@ -98,6 +101,8 @@ func build(points:PackedVector3Array,width:int,rows:int,chart:Vector2i)->void:
 	_fog=false
 	_known.clear()
 	_groups.clear()
+	_deferred=false
+	_hint=-1
 	_group_for.clear()
 	centers.clear()
 	radii.clear()
@@ -170,7 +175,12 @@ func dry(camera:Camera3D,wind:float,rain:float)->bool:
 	if not is_instance_valid(camera) or not camera.is_inside_tree():return false
 	var pose:=camera.get_camera_transform()
 	var projection:=camera.get_camera_projection()
-	# Never walk the shore list during a pan. Reopen on the very first
+	if campaign93:
+		if _horizon.outside93(camera,pose,projection,_groups,_wet_centers,_wet_radii,wind,rain):
+			if _dry_still:_horizon.reset()
+			_dry_still=false
+			return true
+	# Never walk the horizon search during a pan. Reopen on the very first
 	# change, including camera shake or a fractional change in the lens.
 	if not _dry_still or pose!=_dry_pose or projection!=_dry_projection:
 		if _dry_still:_horizon.reset()
@@ -181,14 +191,45 @@ func dry(camera:Camera3D,wind:float,rain:float)->bool:
 	var area:=_horizon.check(camera,pose,projection,_groups,_wet_centers,_wet_radii,ALL,true,wind,rain)
 	return _horizon.ready and not area.has_area()
 
-func in_view(camera:Camera3D,ignore_fog:=false)->bool:
+# Motion always requests the entire mirror and full update speed. Stop at
+# the first wet box, then measure the complete area on the first settled
+# frame. Never cache an approximate negative: every visible group is visited
+# until one member passes the same six planes and sight test as the full path.
+func _wet_in_frustum(i:int,planes:Array[Plane],all_water:bool)->bool:
+	if not all_water and not _known[i]:return false
+	var center:=centers[i]
+	var half:=radii[i]
+	for plane:Plane in planes:
+		if plane.distance_to(center)>plane.normal.abs().dot(half):return false
+	return true
+
+func _group_in_frustum(block:ShoreGroup,planes:Array[Plane],all_water:bool)->bool:
+	if not all_water and not block.visited:return false
+	for plane:Plane in planes:
+		if plane.distance_to(block.center)>plane.normal.abs().dot(block.extent):return false
+	return true
+
+func _first_water(planes:Array[Plane],all_water:bool)->bool:
+	if _hint>=0 and _hint<centers.size() and _wet_in_frustum(_hint,planes,all_water) \
+			and _group_in_frustum(_groups[_group_for[_hint]],planes,all_water):
+		return true
+	for block in _groups:
+		if not _group_in_frustum(block,planes,all_water):continue
+		for i in block.members:
+			if _wet_in_frustum(i,planes,all_water):
+				_hint=i
+				return true
+	_hint=-1
+	return false
+
+func in_view(camera:Camera3D,ignore_fog:=false,defer_area:=false)->bool:
 	if dry_only:return true
 	if not _horizon or not _horizon.bound or ignore_fog:
-		return _project_water(camera,ignore_fog)
+		return _project_water(camera,ignore_fog,defer_area)
 	# Classify area and cadence on the broad view. Only the rectangle
 	# submitted to the renderer may shrink after the independent proof.
 	coverage=_base_coverage
-	var seen:=_project_water(camera,false)
+	var seen:=_project_water(camera,false,defer_area)
 	_base_coverage=coverage
 	if not seen or not settled:
 		_horizon.reset()
@@ -201,7 +242,7 @@ func in_view(camera:Camera3D,ignore_fog:=false)->bool:
 	if bounded.has_area():coverage=bounded
 	return true
 
-func _project_water(camera:Camera3D,ignore_fog:bool)->bool:
+func _project_water(camera:Camera3D,ignore_fog:bool,defer_area:=false)->bool:
 	var pose:=camera.get_camera_transform()
 	var projection:=camera.get_camera_projection()
 	# A few cm of shake, or the first fraction of a keyboard turn, can
@@ -210,15 +251,23 @@ func _project_water(camera:Camera3D,ignore_fog:bool)->bool:
 	var exact:=ignore_fog or (_horizon!=null and _horizon.bound)
 	var stable:=pose==_last if exact else pose.basis.is_equal_approx(_last.basis) and pose.origin.distance_squared_to(_last.origin)<.0036
 	settled=_valid and _ignore==ignore_fog and stable and projection==_projection
-	if settled:return _visible
+	if settled and not _deferred:return _visible
+	_deferred=false
 	_ignore=ignore_fog
 	_last=pose
 	_projection=projection
 	_valid=true
 	_visible=false
 	var planes:=camera.get_frustum()
-	var screen:=camera.get_viewport().get_visible_rect()
 	coverage=ALL
+	sliver=false
+	small=false
+	var all_water:=ignore_fog or not _fog
+	if defer_area and exact and not settled:
+		_visible=_first_water(planes,all_water)
+		_deferred=_visible
+		return _visible
+	var screen:=camera.get_viewport().get_visible_rect()
 	var low:=Vector2.ONE
 	var high:=Vector2.ZERO
 	var world_to_clip:=projection*Projection(pose.affine_inverse())
@@ -228,28 +277,14 @@ func _project_water(camera:Camera3D,ignore_fog:bool)->bool:
 	var crest:=dy*CREST
 	var limit:=screen.get_area()*.20499
 	var area:=0.
-	sliver=false
-	small=false
-	var all_water:=ignore_fog or not _fog
 	_project.clear()
 	for group in _groups:
-		if not all_water and not group.visited:continue
-		var clipped:=false
-		for plane:Plane in planes:
-			if plane.distance_to(group.center)>plane.normal.abs().dot(group.extent):
-				clipped=true
-				break
-		if not clipped:_project.append_array(group.members)
+		if _group_in_frustum(group,planes,all_water):_project.append_array(group.members)
 	for i in _project:
-		if not all_water and not _known[i]:continue
+		if not _wet_in_frustum(i,planes,all_water):continue
 		var center:=centers[i]
 		var half:=radii[i]
-		var outside:=false
-		for plane:Plane in planes:
-			if plane.distance_to(center)>plane.normal.abs().dot(half):
-				outside=true
-				break
-		if outside:continue
+		if not _visible:_hint=i
 		_visible=true
 		# A small, stationary corner of the screen can reuse the last planar
 		# view for a few frames. The surface normals and ripples still animate.

@@ -4,6 +4,7 @@ extends RefCounted
 const Silks = preload("res://chronicle/effects/arts/silks.gd")
 const Fittings = preload("res://chronicle/effects/arts/fittings.gdshader")
 const Arms = preload("res://chronicle/effects/arts/arsenal.gd")
+const Hooks = preload("res://chronicle/effects/arts/hook84.gd")
 const Goods = preload("res://chronicle/effects/arts/relics.gd")
 const Bowyer = preload("res://chronicle/effects/arts/bowyer.gd")
 const Warship = preload("res://chronicle/effects/arts/warship.gd")
@@ -102,6 +103,7 @@ func setup(root: Node3D) -> void:
 		if not form:
 			form = create(key)
 		sources[key] = form
+	sources[Hooks.JAW] = Hooks.jaw()
 
 static func create(key: String) -> ArrayMesh:
 	if key in Arms.KEYS:
@@ -117,6 +119,7 @@ func warmup(room: SubViewport, focus: Vector3) -> void:
 	# 已加载的模型直接复用，避免罕见武器首次在多人同屏释放时临时创建 MultiMesh。
 	for key in FORMS:
 		_tray(key)
+	_tray(Hooks.JAW)
 	silk.warmup(room, focus)
 	tides.warmup(room, focus)
 	var tray := Tray.new(room, sources["dao"], fittings, 1)

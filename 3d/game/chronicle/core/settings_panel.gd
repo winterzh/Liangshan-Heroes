@@ -10,7 +10,7 @@ const Phrases := preload("res://chronicle/front/phrases.gd")
 
 var _pc := false
 
-var _scroll := ScrollContainer.new()
+var _scroll:ScrollContainer
 const PCOptions=preload("res://chronicle/interface/desktop_options.gd")
 var _nav:BoxContainer
 var _panes:Array[VBoxContainer]=[]
@@ -27,8 +27,6 @@ var _key_overview: Label
 
 
 func _ready() -> void:
-	_pc = OS.get_name()=="Windows" and get_parent().get("touch_ui")!=true
-	_nav=HBoxContainer.new() if _pc else VBoxContainer.new()
 	theme = UITheme.shared()
 	process_mode = Node.PROCESS_MODE_ALWAYS   # 暂停态(Esc 菜单)下仍可操作
 	z_index = 300  # Keep this modal above battle toasts, inventory and skill tips.
@@ -43,6 +41,9 @@ func _ready() -> void:
 
 
 func _build() -> void:
+	_pc = DesktopHost.supported and get_parent().get("touch_ui")!=true
+	_scroll=ScrollContainer.new()
+	_nav=HBoxContainer.new() if _pc else VBoxContainer.new()
 	var dim := ColorRect.new()
 	dim.color = Color("041a1fa8")
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -108,7 +109,7 @@ func _build() -> void:
 	_scroll.name = "SettingsScroll"
 	_scroll.size_flags_horizontal = SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.follow_focus = OS.get_name() == "Windows"
+	_scroll.follow_focus = DesktopHost.supported
 	columns.add_child(_scroll)
 	var p := VBoxContainer.new()
 	p.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -142,8 +143,8 @@ func _build() -> void:
 		attack.name = "QuickAMove"
 		attack.tooltip_text = Localize.text("按下攻移键直接前往光标位置，指向敌人则集火")
 		_row(p, "快捷攻移", attack)
-	# 慢=原来的正常速度(1.0)；中=1.2×；快=1.5×。改完「返回」恢复对战即生效（_close_pause 重置 time_scale）。
-	_row(p, "游戏速度", _seg([["慢", 1.0], ["中", 1.2], ["快", 1.5]], Settings.game_speed, func(v) -> void:
+	# 与首页和触屏菜单共享档位，返回时由当前战场恢复。
+	_row(p, "游戏速度", _seg([["×0.5", 0.5], ["×0.8", 0.8], ["×1.0", 1.0], ["×1.2", 1.2], ["×1.5", 1.5]], Settings.game_speed, func(v) -> void:
 		Settings.game_speed = v
 		if not get_tree().paused:
 			Engine.time_scale = v))
@@ -192,14 +193,13 @@ func _build() -> void:
 		resolution._refresh()
 		_row(p,"全屏",_fullscreen)
 		_row(p,Phrases.WEATHER,atmosphere)
-	var quality := _seg([["流畅",0],["均衡",1],["精细",2]],Settings.quality,func(value):
-		Settings.quality = int(value)
-		Settings.settings_applied.emit())
-	quality.name = "GraphicsQuality"
+	var quality := preload("res://chronicle/interface/quality_picker87.gd").new()
+	quality.custom_requested.connect(GraphicsOptions.open.bind(self,quality))
 	_row(p,"三维画质",quality)
-	if OS.has_feature("windows") and Settings.get("auto_frame_pacing") is bool:
+	quality.custom_minimum_size=Vector2(248,27)
+	if DesktopHost.windows and Settings.get("auto_frame_pacing") is bool:
 		_row(p, "自动降低显示延迟", _check(Settings.get("auto_frame_pacing"), func(on: bool) -> void: Settings.set("auto_frame_pacing", on)))
-		_row(p, "", _note("垂直同步持续拖慢战斗时临时关闭同步，可能出现画面撕裂"))
+		_row(p, "", _note("菜单或战斗因垂直同步持续卡顿时临时关闭同步，可能出现画面撕裂"))
 	# Old packaged Settings instances may predate this field; keep standard and hide this row.
 	var effects_value: Variant = Settings.get("effects_quality")
 	if effects_value is String and effects_value in ["standard", "reduced"]:
@@ -654,7 +654,7 @@ func _keybind_text() -> String:
 		lines.append(Localize.text("Ctrl+左键选同类 · Alt+右键让工人进驻"))
 	if Settings.key_for("base") != KEY_NONE:
 		lines.append(Settings.key_label("base") + "  " + Localize.text("选中基地"))
-	return "\n".join(lines)
+	return DesktopHost.hint("\n".join(lines))
 
 
 func _item_key_labels_compat() -> Array:

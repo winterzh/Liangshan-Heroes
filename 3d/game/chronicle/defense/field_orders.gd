@@ -24,6 +24,7 @@ func setup(layer)->void:
 	paper=layer
 	b=layer.b
 	eye=layer.eye
+	if b.hud and b.hud.minimap:b.hud.minimap.field_guide = self
 	rehearsal=b.level.has_method("defense_report")
 	if rehearsal:b.defense_event.connect(_event)
 
@@ -77,26 +78,58 @@ func _string(p:Vector2,title:String,color:Color,font_size:int)->void:
 	paper.draw_string_outline(font,pos,title,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,3,Color(INK,color.a*.88))
 	paper.draw_string(font,pos,title,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size,color)
 
-func _dash(a:Vector2,z:Vector2,tint:Color,wide:=1.5,spacing:=6.)->void:
+# 地表选择环会被身体自然遮住，Canvas 的行军线也应从脚边以外露出。
+# 只裁去发令者所占的一段，保持落点、转折和整条路线的战术含义。
+func _footprint(u:SagaUnit)->Rect2:
+	if not eye is Camera3D or u.is_resource:return Rect2()
+	var p:Vector3=eye.display_anchor(u)
+	if eye.is_position_behind(p):return Rect2()
+	var size:Vector2=paper.stage.dimensions(u)
+	var half:=maxf(.768,size.x*1.32)
+	if u.is_building:half=minf(half,2.75)
+	var foot:Vector2=eye.unproject_position(p)
+	var wide:float=eye.meters_to_pixels(half,p)+1.75
+	var rise:float=wide*absf(eye.global_basis.z.y)+2.
+	var point:=p+Vector3.UP*size.y
+	var top:Vector2=foot if eye.is_position_behind(point) else eye.unproject_position(point)
+	return Rect2(minf(foot.x,top.x)-wide,minf(top.y,foot.y-rise)-3.,
+		absf(foot.x-top.x)+wide*2.,foot.y+rise-minf(top.y,foot.y-rise)+3.)
+
+# Liang-Barsky 裁剪，返回在线段上的参数而非到直线的距离。
+static func _span(a:Vector2,delta:Vector2,rect:Rect2)->Vector2:
+	var low:=.0
+	var high:=1.
+	for d in 2:
+		if absf(delta[d])<=.00001:
+			if a[d]<rect.position[d] or a[d]>rect.end[d]:return Vector2.ZERO
+			continue
+		var x:float=(rect.position[d]-a[d])/delta[d]
+		var y:float=(rect.end[d]-a[d])/delta[d]
+		low=maxf(low,minf(x,y))
+		high=minf(high,maxf(x,y))
+		if high<=low:return Vector2.ZERO
+	return Vector2(low,high)
+
+func _trace(a:Vector2,z:Vector2,tint:Color,wide:float,spacing:float)->void:
+	if a.distance_squared_to(z)<4.:return
+	# 固定到达点一端，行走时不再因虚线总数改变而整条跳动。
+	paper.draw_dashed_line(z,a,Color(INK,tint.a*.55),wide+1.55,spacing,false,true)
+	paper.draw_dashed_line(z,a,tint,wide,spacing,false,true)
+
+func _dash(a:Vector2,z:Vector2,tint:Color,wide:=1.5,spacing:=6.,mask:=Rect2())->void:
 	# 相机近裁切面哨兵不连线。限制离屏虚线分段，防止仰角时产生上万段。
 	if not a.is_finite() or not z.is_finite() or minf(a.x,z.x)<-50000.:return
 	var reach:Rect2=paper.bounds.grow(64.)
 	if not Rect2(a,z-a).abs().grow(1.).intersects(reach):return
 	var delta:=z-a
-	var low:=0.
-	var high:=1.
-	for d in 2:
-		if absf(delta[d])<=.00001:continue
-		var x:float=(reach.position[d]-a[d])/delta[d]
-		var y:float=(reach.end[d]-a[d])/delta[d]
-		low=maxf(low,minf(x,y))
-		high=minf(high,maxf(x,y))
-	if high<=low:return
-	a+=delta*low
-	z=a+delta*(high-low)
-	if a.distance_squared_to(z)<4.:return
-	paper.draw_dashed_line(a,z,Color(INK,tint.a*.55),wide+1.55,spacing,true,true)
-	paper.draw_dashed_line(a,z,tint,wide,spacing,true,true)
+	var edge:=_span(a,delta,reach)
+	if edge.y<=edge.x:return
+	var cut:=_span(a,delta,mask) if mask.has_area() else Vector2.ZERO
+	if cut.y<=edge.x or cut.x>=edge.y or cut.y<=cut.x:
+		_trace(a+delta*edge.x,a+delta*edge.y,tint,wide,spacing)
+		return
+	if cut.x>edge.x:_trace(a+delta*edge.x,a+delta*cut.x,tint,wide,spacing)
+	if cut.y<edge.y:_trace(a+delta*cut.y,a+delta*edge.y,tint,wide,spacing)
 
 func _badge(point:Vector2,symbol:String,hue:Color)->void:
 	if not _visible(point):return
@@ -212,13 +245,14 @@ func orders(u:SagaUnit)->void:
 		var foot:Vector3=eye.display_anchor(u)
 		paper._ring(Vector2(foot.x,foot.z)*16.,u.atk_range,Color(IVORY,.49),1.4,64)
 	var origin:Vector2=eye.display_pixel(u,.1)
+	var mask:=_footprint(u)
 	if Settings.show_target_lines and _can_mark(u._target):
-		_dash(origin,eye.display_pixel(u._target,.35),Color(RED,.89),1.7,7.)
+		_dash(origin,eye.display_pixel(u._target,.35),Color(RED,.89),1.7,7.,mask)
 	if not Settings.show_command_queue:return
 	if u.has_rally and u.is_building:
 		var col:=TEAL if u.rally_kind=="wood" else GOLD
 		var rally:Vector2=eye.pixel(u.rally,.18)
-		_dash(origin,rally,col,1.65,8.)
+		_dash(origin,rally,col,1.65,8.,mask)
 		_flag(rally,col)
 		paper._ring(u.rally,15.,col,1.5,20)
 	if u.is_building:return
@@ -264,7 +298,7 @@ func orders(u:SagaUnit)->void:
 		var dest:Vector2=u.mission_order_target if click_only else u._path[i]
 		var entry:=Geometry.entry(from,dest,cast.goal,cast.reach) if not cast.is_empty() else Vector2.INF
 		var finish:Vector2=eye.pixel(entry if entry.is_finite() else dest,.11)
-		_dash(start,finish,Color(current,.78),1.45,6.)
+		_dash(start,finish,Color(current,.78),1.45,6.,mask)
 		start=finish
 		if entry.is_finite():
 			junction=detail and not b._touch_mode and _visible(start)
@@ -272,7 +306,7 @@ func orders(u:SagaUnit)->void:
 		from=dest
 	if _can_mark(intent):
 		var end:Vector2=eye.display_pixel(intent,.58)
-		_dash(start,end,Color(current,.68),1.4,5.)
+		_dash(start,end,Color(current,.68),1.4,5.,mask)
 		start=end
 		if u==b._active:_badge(end,icon,current)
 	elif start!=origin and not junction and _visible(start):
@@ -281,13 +315,13 @@ func orders(u:SagaUnit)->void:
 	if u._patrolling:
 		var a:Vector2=eye.pixel(u._patrol_a,.16)
 		var z:Vector2=eye.pixel(u._patrol_b,.16)
-		_dash(a,z,WATER)
+		_dash(a,z,WATER,1.5,6.,mask)
 		_badge(a,"巡",WATER)
 		_badge(z,"巡",WATER)
 	if not detail:return
 	if not cast.is_empty() and not veiled:
 		var aim:Vector2=eye.pixel(cast.goal,.32)
-		_dash(start,aim,WATER,1.6,7.)
+		_dash(start,aim,WATER,1.6,7.,mask)
 		if junction:
 			# The blue targeting leg branches off the walk.  Mark the actual
 			# handoff point before drawing subsequent orders from that point.
@@ -306,7 +340,7 @@ func orders(u:SagaUnit)->void:
 		var c:Vector2=eye.pixel(point,.34)
 		var color:=RED if kind in ["attack","amove"] else (WATER if kind=="patrol" else GOLD)
 		var line_start:=start.move_toward(c,7.) if junction and count==0 else start
-		_dash(line_start,c,Color(color,.82),1.4,7.)
+		_dash(line_start,c,Color(color,.82),1.4,7.,mask)
 		count+=1
 		if count<=24:
 			if b._touch_mode:
@@ -574,11 +608,11 @@ func _aim(point:Vector2,order:Vector2)->void:
 		paper._ring(source,reach,Color(WATER,.7),1.55,72)
 	if beyond:
 		hint="超出范围，接近后施放"
-		_dash(eye.pixel(source,.28),eye.pixel(origin,.28),GOLD,1.65)
+		_dash(eye.pixel(source,.28),eye.pixel(origin,.28),GOLD,1.65,6.,_footprint(caster))
 		paper._ring(origin,10.,GOLD,1.7,22)
 	var area:=maxf(0.,float(spec.get("radius",effect.get("radius",0.))))
 	if unit_spell:
-		_dash(eye.pixel(origin,.35),eye.pixel(point,.35),tone,1.85)
+		_dash(eye.pixel(origin,.35),eye.pixel(point,.35),tone,1.85,6.,_footprint(caster))
 		var r:=target.radius+5. if is_instance_valid(target) else 14.
 		paper._ring(point,maxf(r,14.),tone,2.,26)
 		if is_instance_valid(target):
@@ -629,7 +663,7 @@ func target()->void:
 	elif b._patrol_armed:
 		text="巡逻终点"
 		if is_instance_valid(b._active):
-			_dash(eye.pixel(b._active.position,.25),eye.pixel(pos,.25),WATER)
+			_dash(eye.pixel(b._active.position,.25),eye.pixel(pos,.25),WATER,1.5,6.,_footprint(b._active))
 	elif b._amove_armed:
 		hue=RED
 		if b._touch_mode or not is_instance_valid(actor):text="攻击移动"

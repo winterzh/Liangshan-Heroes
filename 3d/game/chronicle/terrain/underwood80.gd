@@ -251,6 +251,40 @@ func _openings()->void:
 				_grow(kind,point,scale_by,age)
 
 
+# 快活林路边的干草与林下落叶。窄小种群向草坡伸展，留出屋前脚道。
+func _inn_verges() -> void:
+	var road := preload("res://chronicle/terrain/wine_road90.gd")
+	var seats: Array = land.get_meta("booths90",[])
+	for side: float in [-1.,1.]:
+		for j in 57:
+			var x := 13.32+j*1.403+rng.randf_range(-.535,.535)
+			var offset := 4.37+.562*sin(x*.482)+.423*cos(x*.912)
+			var cluster := Vector2(x,39.+side*offset)
+			for k in 3:
+				var center := cluster+Vector2(rng.randfn(0.,.271),side*(k*3.05+rng.randf_range(.12,1.91)))
+				var age := clampf(.39+.275*cos(x*.537)+rng.randfn(0.,.093),.043,.927)
+				var axis := Vector2.RIGHT.rotated(rng.randf_range(-.497,.497))
+				if rng.randf() < .16:continue
+				var gap := false
+				for yard: Vector2 in road.YARDS:
+					if absf(center.x-yard.x) < 3.33 and absf(center.y-yard.y-1.4)<4.38:
+						gap=true
+				for shop: Vector3 in seats:
+					if center.distance_squared_to(Vector2(shop.x,shop.z))<5.4:gap=true
+				if gap:continue
+				var scale_by := rng.randf_range(.748,1.47)
+				var cnt := rng.randi_range(5,12)
+				for n in cnt:
+					var pos := center+axis*rng.randfn(0.,.703)+axis.orthogonal()*rng.randfn(0.,.385)
+					var kind := SWARD
+					if n==0 and k>0 and rng.randf()<.34:kind=BUSH
+					elif n==1 and k>0:kind=FERN
+					elif n<3:kind=DRIFT
+					elif n==3:kind=LITTER
+					var factor := .74 if kind == BUSH else 1.
+					_grow(kind,pos,scale_by*factor*rng.randf_range(.54,1.12),age)
+
+
 func _weave(geo:Landscape)->void:
 	# PC 层岩有旋转和倾角，按其三维包围半径留空。移动端仍用
 	# nature 的未倾斜山形，按平面投影避让。树根外沿允许积叶交叠。
@@ -269,3 +303,6 @@ func _weave(geo:Landscape)->void:
 	_crevices()
 	rng.seed=land.salt+800153
 	_openings()
+	if land.level=="level7" and not land.editable:
+		rng.seed=land.salt+900731
+		_inn_verges()

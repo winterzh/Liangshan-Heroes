@@ -5,6 +5,13 @@ render_mode cull_disabled, diffuse_burley, sss_mode_skin;
 uniform sampler2D pores : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic,repeat_disable;
 uniform sampler2D tones : source_color,filter_linear_mipmap_anisotropic,repeat_disable;
+// The three close Mengzhou charts store signed slope, pigment and perfusion.
+// They already share the real lid and lip coordinates. Do not shift their UV
+// a second time with the portrait approximation used for secondary actors.
+uniform sampler2D anatomy90 : filter_linear_mipmap_anisotropic,repeat_disable;
+uniform int study90=0;
+uniform vec3 socket92=vec3(33.1,105.98,.104);
+uniform vec4 lived91=vec4(0.); // sun, age, beard, grey
 uniform float age=1.0;
 uniform int persona=0;
 uniform vec4 anchor=vec4(378.,266.,3.02,110.);
@@ -56,8 +63,20 @@ void fragment() {
 
 	// The skin chart is measured in mm above the chin. Shift locks this
 	// reference to the actor's eyelids, including the blink attachment.
-	float lateral=offset-33.1;
+	float lateral=offset-(study90==1 ? 34.81 : (study90==2 ? 38.12 : (study90==3 ? 32.4 : 33.1)));
 	float eye_y=p.y-110.+.47*sign(p.x)-.092*lateral;
+	if (study90!=0) {
+		float mid=study90==1 ? 108.65 : (study90==2 ? 109.97 : 105.98);
+		float rise=study90==1 ? .092 : (study90==2 ? .141 : .104);
+		// The individual 91 maps were drawn at the fitted angular centres.
+		// Pair the wet edge and occlusion with the same reference in motion.
+		if(study90==4){
+			mid=socket92.y;
+			lateral=abs(chart.x)-socket92.x;
+			rise=socket92.z;
+		}
+		eye_y=chart.y-mid+.518*sign(chart.x)-rise*lateral;
+	}
 	float arc=lateral*lateral;
 	float opening=1.-smoothstep(10.3,18.8,abs(lateral));
 	float socket=1.-smoothstep(.226,1.24,arc*.00192+eye_y*eye_y*.00443);
@@ -123,6 +142,48 @@ void fragment() {
 	color*=vec3(1.)-vec3(.086,.143,.103)*trough*mature-vec3(.054,.211,.187)*waterline;
 	color*=1.-shade-.161*fold*mature-.218*roots*(.44+stress);
 	color*=1.+vec3(.864,.933,1.077)*tissue*grain;
+	if (study90!=0) {
+		vec2 region=vec2(.5+chart.x/192.,(177.-chart.y)/192.);
+		vec4 plane=texture(anatomy90,region)-vec4(.50196);
+		float clear=1.-smoothstep(1.39,4.76,footprint);
+		float cortex=clear*(.726+.274*tissue);
+		float density=plane.b*cortex;
+		if(study90==4){
+			// Fine cutaneous slopes under a broader plane of cheek colour,
+			// faded to the same vertex tint as the back of the head.
+			float veil=face_relief*(1.-smoothstep(149.,187.,chart.y));
+			float age91=lived91.y;
+			float tan91=lived91.x;
+			float worn=veil*(.29+.71*clear);
+			density*=1.32+.17*age91;
+			float socket91=clamp(socket*.59+trough*.34+lid_fold*.77+lash*.43,.0,1.);
+			float blue91=clamp(.38*pocket+.31*socket+.31*trough,.0,1.)*age91;
+			float beard91=(1.-smoothstep(30.+.35*offset,65.+.31*offset,p.y))*lived91.z;
+			color*=vec3(1.)-worn*(blue91*vec3(.16,.126,.059)+socket91*vec3(.147,.187,.219)
+					+beard91*vec3(.162,.129,.077));
+			float sun_edge=smoothstep(.23,.85,lived91.x);
+			color*=vec3(1.)+worn*cheek*mix(vec3(.013,.016,.023),vec3(.072,-.091,-.131),tan91);
+			float tender=(1.-smoothstep(.27,.47,age91))*(1.-sun_edge)*cheek;
+			color=mix(color,color*vec3(.883,1.031,1.069),tender);
+			// Warm light at the nose wing and lower lip. Do not bake a key
+			// direction into the facial map.
+			float flush91=max(cheek*.52,bridge*.8)*worn;
+			color*=vec3(1.)+vec3(.065,-.028,-.038)*flush91;
+			plane.rg*=1.33;
+			plane.a*=1.08;
+			polish+=clear*(.21*bridge+.22*waterline);
+		}
+		float blood_flow=plane.a*cortex;
+		vec3 vascular=vec3(.172,-.456,-.471);
+		color*=clamp(vec3(1.)+density*vec3(.914,1.073,1.116)+blood_flow*vascular,vec3(.441),vec3(1.399));
+		data.rg+=plane.rg*cortex*.762;
+		r+=clamp(-density*.251-.032*blood_flow,-.057,.114);
+		// Slightly oily T-zone over dry whisker roots. Keep the light out
+		// of the creases and carry a narrow reflection on the lower lid.
+		float sweat=study90==2 ? .483 : (study90==1 ? .337 : .211);
+		if(study90==4){sweat=.154+.191*lived91.x;}
+		polish+=clear*(sweat*max(glabella,bridge)+.761*waterline+.269*cheek);
+	}
 	ALBEDO=max(vec3(.0001),color)*vec3(.883,.944,.986);
 	ALBEDO*=1.+.156*far_face+(.146+.37*far_face)*cloak_dusk;
 

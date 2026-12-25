@@ -1,6 +1,7 @@
 extends RefCounted
 ## 从 Human_02 握刀手的原始曲线取出劈砍方向，在短暂的劈入段适配对方的身高和坡差。
 ## 坐标来自各组兵器实际蒙皮的刃尖，均相对绑定姿势。全程保留握柄和双脚位置。
+const Grip = preload("res://chronicle/ensemble/grip84.gd")
 const Motion=preload("res://chronicle/ensemble/motion74.gd")
 const EDGES:={
 	"blade":Vector3(-.447,.387,.937),
@@ -24,6 +25,7 @@ var _upper_rot:Quaternion
 var _elbow_rot:Quaternion
 var _wrist_rot:Quaternion
 var _applied:=false
+var _axe:=false
 
 
 static func bind(actor):
@@ -36,10 +38,11 @@ static func bind(actor):
 	if kit.is_empty() or not EDGES.has(kit[0]):return null
 	var edge:Vector3=EDGES[kit[0]]
 	if lead in ["liu_tang","li_jun","guan_zhanzi"]:edge=LONG_EDGE
-	if role=="li_kui":edge=Vector3(-.433,.722,.724)
+	if role in ["li_kui","li_kui_jiangzhou"]:edge=Grip.strike(1,role=="li_kui_jiangzhou")
 	if role=="shi_qian_lantern":edge=Vector3(-.365,.605,.268)
 	if role in ["lao_duguan","zhu_zhaofeng"]:edge=Vector3(-.420,.764,.367)
 	var stroke=new()
+	stroke._axe=role in ["li_kui","li_kui_jiangzhou"]
 	stroke._upper=rig.find_bone(&"UpperArm.R")
 	stroke._elbow=rig.find_bone(&"Forearm.R")
 	stroke._wrist=rig.find_bone(&"Hand.R")
@@ -86,6 +89,9 @@ func apply(f,progress:float,contact:float,target_local:Vector3)->void:
 	var facing:=Vector3(chest.x,0.,chest.z).normalized()
 	var goal:=chest-facing*(.085 if length>.48 else .064)
 	goal.y+=.044
+	if _axe:
+		# 让下刃劈在近侧肩颈，避免把整个斧头插入胸腔。
+		goal+=Vector3.UP*.077-facing*.058
 	# 刃口主接触区。棍梢和刀尖尽量停在身体前半部，近体时先收肘，
 	# 只有目标已经挤进了臂弯才沿兵器向内换接触点。
 	var span:=goal.distance_to(shoulder)

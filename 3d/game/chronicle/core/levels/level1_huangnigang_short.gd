@@ -409,8 +409,23 @@ func _march_tick(b, delta: float) -> void:
 	if is_instance_valid(yang):
 		yang.order_move(b.map.cell_to_world(INSPECT))
 	b.mission.set_title("杨志盘问 · 刘唐应对")
-	b.mission.set_objective("杨志走近枣车盘问来历。让刘唐到应答标记从容答话；若疑心升高，可撤回松阴或点【吴用 · 借话消疑】。")
+	b.mission.set_objective("杨志走近枣车盘问来历。让刘唐在枣车前等他问话。若疑心升高，可退回松阴或让吴用搭话。")
 	b.mission.add_action("answer_yang", "刘唐 · 当面应答杨志", ANSWER, ["liu_tang"], 0.8, 52.0)
+
+
+func arrival_wait(b, key: String, _actor) -> String:
+	match key:
+		"answer_yang":
+			if not b.mission.has_event("yang_inquired") or not _at(b, yang, INSPECT, 72.0):
+				return "等杨志走近"
+			if not _identity_ready(b):
+				return "先让同伴退回松阴"
+		"taste_wine", "distract_yang":
+			if not _identity_ready(b):
+				return "先让同伴退回松阴"
+			if key == "distract_yang" and not _attention_valid(b):
+				return "让杨志看见刘唐"
+	return ""
 
 
 func on_mission_action(b, action_id: String, actor) -> void:
@@ -550,7 +565,7 @@ func _begin_team_setup(b, retry: bool) -> void:
 	attention_left = 0.0
 	team_t = 0.0
 	scoop_prepared = false
-	b.mission.begin("wine_team_retry" if retry else "wine_team", "重找争酒时机" if retry else "酒计第二步 · 争酒引目下药", "先让吴用与白胜站到乙桶旁，再令刘唐右键争酒旗标引住押队目光（25秒窗口）；两人在桶旁配合 2.2 秒即药倒押队！")
+	b.mission.begin("wine_team_retry" if retry else "wine_team", "重找争酒时机" if retry else "酒计第二步 · 争酒引目下药", "让吴用和白胜靠近乙桶，刘唐到争酒处引开杨志。25秒内两人在桶旁配合2.2秒。")
 	b.mission.add_action("distract_yang", "刘唐 · 争酒引住目光", DISTRACT, ["liu_tang"], 0.6, 52.0)
 	_restore_cover_actions(b)
 

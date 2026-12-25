@@ -15,6 +15,9 @@ const Eye=preload("res://chronicle/overlook.gd")
 const Overlay=preload("res://chronicle/standard.gd")
 const Mounted=preload("res://chronicle/fauna/mounted.gd")
 var beasts:Mounted
+var stampede:=preload("res://chronicle/effects/stampede94.gd").new()
+const WetSteps = preload("res://effects/climate/steps85.gd")
+var wet_steps := WetSteps.new()
 const Cargo=preload("res://chronicle/terrain/props.gd")
 const Appearance=preload("res://chronicle/scenarios/appearance.gd")
 var props:Cargo
@@ -28,12 +31,15 @@ var battle:SagaBattle
 var region:Region
 const Wetland=preload("res://chronicle/terrain/frogs81.gd")
 var marsh:Wetland
+const Sparrows=preload("res://chronicle/terrain/sparrows90.gd")
+var sparrows:Sparrows
 var eye:Eye
 var forts
 var marks:Overlay
 var layer:CanvasLayer
 var field:=Node3D.new()
 var people:Dictionary={}
+var outskirts:=preload("res://chronicle/defense/outskirts93.gd").new()
 var retired:Array[Figure]=[]
 var quality:=1
 var sight:ImageTexture
@@ -84,6 +90,7 @@ func assemble(gate=null) -> void:
 	battle.original_defense_layout=saved_board is Dictionary and saved_board.get("size")==Vector2i(60,60)
 	battle.change_page.connect(_route)
 	battle.release_model.connect(_on_death)
+	stampede.bind(self)
 	battle.session_over.connect(_end)
 	add_child(battle)
 	var hud_mode:=battle.hud.process_mode
@@ -122,6 +129,9 @@ func assemble(gate=null) -> void:
 		# 编辑器可自行移动开局镜头，旧存档的朝向和距离也始终优先。
 		camera_data.merge({"dist":opening.dist,"yaw":opening.yaw,"pitch":opening.pitch})
 	eye.setup(self,camera_data)
+	if region.active and region.field.defense:outskirts.begin(eye,region.field)
+	if region.active and is_instance_valid(battle.hud.minimap):
+		battle.hud.minimap.install_relief(region.field)
 	if gate:await gate.checkpoint(88,"布置阵营")
 	if ResourceLoader.exists(FORTS):
 		var script:Script=load(FORTS)
@@ -129,16 +139,22 @@ func assemble(gate=null) -> void:
 			forts=script.new()
 			add_child(forts)
 			forts.setup(region,battle)
+		forts.stampede=stampede
+		sparrows=Sparrows.install(self)
 	if gate:await gate.checkpoint(90,"预热技能特效")
 	beasts=Mounted.new()
 	add_child(beasts)
 	beasts.setup(self)
+	var roster93:Array[String]=[]
+	if not vanguard.enabled:roster93=beasts.prime_roster()
 	props=Cargo.new()
 	add_child(props)
 	props.setup(self)
 	cues=Cues.new()
 	add_child(cues)
 	await cues.setup(self,gate)
+	if not roster93.is_empty():
+		await beasts.prime_skins(roster93,cues.staging,gate!=null)
 	if gate:await gate.checkpoint(95,"将士就位")
 	field.name="行军"
 	add_child(field)
@@ -181,6 +197,9 @@ func assemble(gate=null) -> void:
 		await gate.checkpoint(96,"将士就位")
 		show()
 	_tick(.0)
+	if region.active and region.lighting.forward and not DesktopHost.mobile and not Engine.get_main_loop().has_meta(&"bake_valley80"):
+		region.casters=region.Casters.new()
+		region.casters.install(self,region.geo.materials)
 	if gate:
 		await gate.first_view()
 		battle.hud.process_mode=hud_mode
@@ -277,6 +296,7 @@ func _on_death(unit:SagaUnit) -> void:
 func _place_people(dt:float) -> void:
 	var alpha:=Engine.get_physics_interpolation_fraction()
 	var budget:=4
+	var bounds:=outskirts if battle.units.size()>=56 and outskirts.begin(eye,region.field) else null
 	var live:={}
 	var shade:bool=grounding!=null and quality>0
 	if shade:grounding.begin(eye.global_position,battle.units.size())
@@ -297,10 +317,12 @@ func _place_people(dt:float) -> void:
 			people[u.entity_id]=model
 			field.add_child(model)
 			model.setup(u,self)
+			if stampede.tracks.has(u.entity_id):model.shoved(stampede.tracks[u.entity_id])
 			if Mounted.HERO_FORMS.has(u.key):beasts.to_human(u,model)
-		if model.step(dt,alpha,budget>0):
+		if model.step(dt,alpha,budget>0,bounds):
 			budget-=1
 			if vanguard.enabled and model.lod>0:vanguard.visible_fit(model.body.key)
+		if wet_steps.active:wet_steps.person(model)
 		if shade:grounding.place(model)
 	if shade:grounding.finish()
 	for id in people.keys():
@@ -318,18 +340,40 @@ func _process(dt:float) -> void:
 func _landmark(targets:PackedVector3Array,ids:PackedInt64Array,u:SagaUnit)->void:
 	var aboard:=u.movement_profile=="water"
 	if not aboard and is_instance_valid(forts) and forts.handles(u):return
-	var chest:=region.world(u.position,aboard)+Vector3.UP*(1.62 if aboard else 1.19)
+	var sparring:=battle.level.id()=="level7" and u.key in ["wu_song","jiang_menshen"]
+	# 抬腿、腾跃、收步的落脚点会离开战斗圆心数米。取本帧模型，不从下一个物理步猜位置。
+	var foot:=eye.display_anchor(u) if sparring else region.world(stampede.position(u,u.position),aboard)
+	var chest:=foot+Vector3.UP*(1.62 if aboard else 1.19)
 	# 贴地观景时，远处人质的透视孔会把屋脊切开。保留主动选择和镜头附近的己方英雄。
-	if not u.selected and not u.inspected:
+	if not u.selected and not u.inspected and not (sparring and battle.level.st==battle.level.SHOWDOWN):
 		var axis:=eye.global_basis.z
 		var depth:float=axis.dot(eye.global_position-chest)
 		if axis.y<.47 and eye.radius<32.:
-			if u.faction!=SagaUnit.FACTION_LIANG or not u.is_hero or chest.distance_squared_to(eye.focus)>10.24:
+			# 转镜时近处的友方英雄仍占用大半个取景宽度。只保护焦点附近已显形的
+			# 同伴，远处背景、俘虏和雾里的敌人不能让檐瓦与林冠开孔。
+			var near_by:=clampf(eye.radius*.608,3.2,8.64)
+			if u.faction!=SagaUnit.FACTION_LIANG or not u.is_hero or chest.distance_squared_to(eye.focus)>near_by*near_by or depth>eye.radius+3.2:
 				return
 		elif depth>eye.radius+maxf(4.,eye.radius*.34):
 			return
 	targets.append(chest)
 	ids.append(u.entity_id)
+
+# 接招时让开两人之间的狭长区域。只取此前已经过视野筛选的玩家和对手。
+# 沿途落点跟着显示坐标，不泄露雾里敌人。负编号不会与战场单位或押送地点相撞。
+func _duel_space(targets:PackedVector3Array,ids:PackedInt64Array)->void:
+	var l=battle.level
+	if l.st!=l.SHOWDOWN or not is_instance_valid(l.wu) or not is_instance_valid(l.menshen):return
+	var wi:=ids.find(l.wu.entity_id)
+	var ji:=ids.find(l.menshen.entity_id)
+	if wi<0 or ji<0:return
+	var a:=targets[wi]
+	var b:=targets[ji]
+	if a.distance_squared_to(b)>7.3*7.3:return
+	for i in range(1,6):
+		targets.append(a.lerp(b,float(i)/6.))
+		ids.append(-100-i)
+
 
 func _update_weather() -> void:
 	var ritual:=.0
@@ -359,11 +403,17 @@ func _tick(dt:float) -> void:
 	clock+=dt
 	vanguard.tick(dt)
 	eye.tick(dt)
+	stampede.tick(dt)
 	fog_counter-=dt
 	if battle.fog and fog_counter<=0.:
 		fog_counter=.11
 		_update_sight()
 	_update_weather()
+	# 快活林没有船台和水上角色，可先解姿势，再为当帧建筑和树冠留出视线。
+	var duel:=battle.level.id()=="level7"
+	if duel:
+		wet_steps.begin(self,dt)
+		_place_people(dt)
 	var targets:=PackedVector3Array()
 	var ids:=PackedInt64Array()
 	for u:SagaUnit in battle.selection:
@@ -379,12 +429,17 @@ func _tick(dt:float) -> void:
 	if forest and battle.phase==SagaBattle.Phase.FIGHT:
 		targets.append(region.world(marks.forest_goal())+Vector3.UP*.58)
 		ids.append(-1)
-	region.sightlines.track(targets,ids,dt/maxf(.05,Engine.time_scale))
+	if duel:_duel_space(targets,ids)
+	region.sightlines.track(targets,ids,dt/maxf(.05,Engine.time_scale),1.28 if duel else 1.)
 	_sync_air()
 	if marsh:marsh.tick(self,region.motion.time)
+	if sparrows:sparrows.tick(self,region.motion.time)
 	if region.harbour:region.harbour.rite(battle.level,clock,wind,quality)
 	if is_instance_valid(forts):forts.sync(clock,dt,wind)
-	_place_people(dt)
+	if not duel:
+		wet_steps.begin(self,dt)
+		_place_people(dt)
+	beasts.footfalls = wet_steps if wet_steps.active else null
 	beasts.sync(dt)
 	props.sync(dt)
 	cues.tick(dt)
@@ -415,6 +470,7 @@ func release()->void:
 	if is_instance_valid(props):props.release()
 	if is_instance_valid(forts):forts.release()
 	marsh=null
+	sparrows=null
 	if is_instance_valid(region):region.release()
 	if is_instance_valid(field) and not field.is_inside_tree():field.free()
 	people.clear()

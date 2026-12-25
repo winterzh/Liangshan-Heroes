@@ -19,6 +19,9 @@ uniform float snow = 0.;
 uniform sampler2D sight : filter_linear, repeat_disable;
 uniform bool fog_map = false;
 uniform bool lilypad = false;
+uniform bool swell90 = false;
+uniform float current90 = -1.;
+#include "res://shaders/swell90.gdshaderinc"
 uniform vec3 focus=vec3(0.);
 uniform bool survey_woods=false;
 uniform vec4 region = vec4(0.,0.,120.,120.);
@@ -32,8 +35,85 @@ varying flat float lens_reach_sq;
 #endif
 varying vec3 face;
 
+#include "res://shaders/wind87.gdshaderinc"
 void vertex(){
 	vec3 wp = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
+	if(lilypad && UV.x>23.98 && UV.x<25.02){
+		// Per-leaf lateral growth about the attachment point. The five
+		// positions are the actual local axes of marsh80.py, in Godot XZ.
+		float instance90=dot(MODEL_MATRIX[3].xz,vec2(2.349,-1.175));
+		if(UV.y>31.5){
+			// The blossom, the bud and the seed capsule age on separate
+			// stems. Use the patch translation, common to geometry, sun,
+			// reflection and both LODs. No camera- or time-based choice.
+			float organ90=floor((UV.y-31.75)*.125);
+			UV.y-=32.+8.*organ90;
+			bool petal90=UV.y>1.5 && UV.y<3.5;
+			float flush90=.5+.5*sin(instance90*1.871);
+			float age90=.5+.5*sin(instance90*.5686);
+			float open90=smoothstep(.036,.86,age90);
+			float side90=sin(instance90*.916+organ90*2.14);
+			vec2 hub90=organ90<.5?vec2(-.012,-.006):
+				organ90<1.5?vec2(-.135,-.085):vec2(.188,.123);
+			float root90=clamp((VERTEX.y+.135)/.201,0.,1.);
+			float spread90=1.;
+			float grow90=1.;
+			if(organ90<.5){
+				spread90=mix(.372,1.,open90);
+				grow90=.846+.152*side90;
+				// Young sepals still cup the unopened heart.
+				if(petal90){
+					float rim90=smoothstep(.0,1.,UV.y-2.);
+					VERTEX.y+=rim90*(.068*(1.-open90)+.01*side90);
+				}
+			}else if(organ90<1.5){
+				float bud90=smoothstep(-.914,.58,cos(instance90*1.29));
+				grow90=.732+.258*bud90;
+				spread90=.763+.221*bud90;
+			}else{
+				float pod90=smoothstep(.091,.814,age90+.17*side90);
+				grow90=.352+.642*pod90;
+				spread90=.478+.514*pod90;
+				COLOR.rgb*=mix(vec3(.65,.923,.586),vec3(.921,.737,.697),age90);
+			}
+			// Shear from the buried end so the top remains seated.
+			vec2 lean90=vec2(-.028*side90,.031*sin(instance90+organ90));
+			VERTEX.xz=hub90+(VERTEX.xz-hub90)*spread90+lean90*root90;
+			VERTEX.y=(VERTEX.y+.135)*grow90-.135;
+			NORMAL.xz/=spread90;
+			NORMAL.y=(NORMAL.y-dot(lean90,NORMAL.xz)*(1.-step(.999,root90))/.201)/grow90;
+			NORMAL=normalize(NORMAL);
+			if(petal90){
+				float blush90=smoothstep(.38,1.,UV.y-2.);
+				vec3 white90=vec3(1.012,.922,.773)*(.662+.338*(1.-blush90));
+				COLOR.rgb=mix(COLOR.rgb*vec3(1.109,.898,.986),white90,
+					smoothstep(.6,1.,flush90)*(organ90<.5?(.521+.186*blush90):.237*blush90));
+			}
+			wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+		}else if(UV.y>9.5){
+			int part90=int(floor((UV.y-9.75)*.25));
+			vec2 hub90=part90==0?vec2(.417,.051):part90==1?vec2(-.314,-.287):
+				part90==2?vec2(-.015,.338):part90==3?vec2(.159,-.293):vec2(-.421,.138);
+			float along90=UV.y-10.-4.*float(part90);
+			bool stem90=along90>1.5;
+			float surface90=stem90?clamp(along90-2.,0.,1.):1.;
+			UV.y=stem90?along90+2.:along90;
+			float seed90=sin(instance90*2.4+float(part90)*2.39);
+			float age90=.5+.5*sin(instance90+float(part90)*13.781);
+			float upright90=smoothstep(.426,.962,seed90);
+			float size90=1.-.157*age90-.394*upright90;
+			vec2 arm90=VERTEX.xz-hub90;
+			VERTEX.xz=hub90+arm90*size90+vec2(hub90.y,-hub90.x)*(.216*seed90*surface90);
+			VERTEX.y+=surface90*(upright90*.069 + (.19*seed90*arm90.x+.076*arm90.y));
+			if(!stem90){
+				NORMAL=normalize(NORMAL-vec3(.19*seed90,0.,.076)*NORMAL.y/size90);
+				float autumn90=smoothstep(.48,.997,age90)*smoothstep(-.59,.18,seed90);
+				COLOR.rgb*=mix(vec3(.701,.931,1.142),vec3(1.59,1.047,.711),age90);
+				COLOR.rgb=mix(COLOR.rgb,vec3(.174,.108,.031),autumn90*.692*smoothstep(.326,1.,along90));
+			}
+			wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+		}
+	}
 	face=normalize(MODEL_NORMAL_MATRIX*NORMAL);
 	float height=smoothstep(.66,4.6,VERTEX.y);
 	crown=vec3(height,clamp(.62*height+.49*smoothstep(.34,1.86,length(VERTEX.xz)),0.,1.),
@@ -52,14 +132,16 @@ void vertex(){
 	if(!IN_SHADOW_PASS && fog_map && !lilypad && softness>0. && softness<.21 && CAMERA_POSITION_WORLD.y>0.
 			&& PROJECTION_MATRIX[3].w<.5 && dot(eye_delta,eye_delta)<.0001){
 		vec3 ray=focus-CAMERA_POSITION_WORLD;
-		lens_reach_sq=clamp(.207*dot(ray,ray),.0625,10.24);
+		// On a low orbit the same branch sweeps much farther across the
+		// frame. Hand back the original clearance by the command angle.
+		// TreeDepth uses both outer radii (plus a one centimetre guard).
+		float reach90=mix(5.6,3.2,smoothstep(.182,.513,abs(INV_VIEW_MATRIX[2].y)));
+		lens_reach_sq=clamp(.222*dot(ray,ray),.0625,reach90*reach90);
 	}
 #endif
 	float phase = dot(wp.xz, vec2(-.71,-.32));
 	float t=air_time*1.49+wind*.737;
-	float ripple = sin(phase+t)*.61+sin(phase*2.7+t*2.)*.19+sin(phase*.45+t*.55)*.34;
-	float factor = max(0.,VERTEX.y)*softness;
-	vec2 motion = vec2(.96,.28)*(wind*.68+ripple*(.12+wind*.47))*factor;
+	vec2 motion = crown_wind87(phase,t,VERTEX.y,softness,wind);
 #ifdef CROWN80
 	if(fog_map && !survey_woods && !lilypad && softness>.041 && softness<.102){
 		vec4 seasonal=woodland80(COLOR.rgb,MODEL_MATRIX[3].xz,UV,softness,crown,phase*4.69+t*3.67);
@@ -74,8 +156,22 @@ void vertex(){
 	if(!IN_SHADOW_PASS && !lilypad && softness>.06 && softness<.16){
 		COLOR.a=step(.018,abs(UV.x-10.5));
 	}
-	VERTEX += transpose(mat3(MODEL_MATRIX)) * vec3(motion.x,-length(motion)*.21,motion.y) /
-			max(.01,dot(MODEL_MATRIX[0].xyz,MODEL_MATRIX[0].xyz));
+	if(lilypad && swell90){
+		float flow=current90>=0.?current90:air_time*(.72+.95*wind);
+		// Average the short components over the metre-scale water grid.
+		// The rooted stem base never moves. Folded leaves roll with the
+		// wave slope instead of translating the entire cluster as a unit.
+		vec3 phase90=basin_phase90(wp.xz,flow);
+		vec3 amp=basin_amplitude90(wind,rain)*vec3(.862,.897,.786);
+		float bob=dot(sin(phase90),amp);
+		float span90=max(.01,length(MODEL_MATRIX[1].xyz));
+		float float90=smoothstep(-.126,.003,VERTEX.y);
+		VERTEX.y+=bob*float90/span90;
+		wp.y+=bob*float90;
+		vec3 tilt90=-cos(phase90)*amp;
+		face=normalize(face+face.y*vec3(dot(tilt90,BASIN_KX),0.,dot(tilt90,BASIN_KZ)));
+	}
+	VERTEX += crown_bend87(motion,mat3(MODEL_MATRIX));
 	surface_pos=wp;
 	variation=.95+.085*sin(dot(MODEL_MATRIX[3].xz,vec2(342.23,5.91)));
 }
@@ -170,19 +266,37 @@ void fragment(){
 			float lens=0.;
 			float d2=dot(VERTEX,VERTEX);
 			if(d2<lens_reach_sq){
-				vec2 off80=SCREEN_UV-vec2(.5,.529);
-				float axis80=1.-smoothstep(.088,.412,length(off80));
-				float nearness80=1.-smoothstep(.039,lens_reach_sq,d2);
-				lens=nearness80*mix(.45*nearness80,1.,axis80);
+				// Full coverage beside the optical centre prevents stacked
+				// leaves leaving speckles in front of a moving silhouette.
+				// Use the depth of the lens, not a constant per-leaf opacity.
+				vec2 off80=(SCREEN_UV-vec2(.5,.529))*vec2(1.19,1.);
+				float axis80=1.-smoothstep(.073,.69,length(off80));
+				float extent80=mix(.467,.997,axis80);
+				lens=1.-smoothstep(extent80-.354,extent80,d2/lens_reach_sq);
 			}
 			float actor=landmark_coverage(SCREEN_UV,CAMERA_POSITION_WORLD,-VERTEX.z);
 			if(actor>0. || lens>0.){
-				// Keep a trace of the silhouette even on a dense group of
-				// targets. UVs identify pine limbs, bark and bamboo poles.
+				// Keep the outer wood and leaf silhouette; multiple remaining
+				// dither layers would make a face inscrutable under a canopy.
 				bool wood=(UV.x>4.8 && UV.x<8.1) || (UV.x>11.8 && UV.x<15.2);
 				float rim=max(1.-smoothstep(.0,.26,crown.x),smoothstep(.74,.98,crown.x));
 				float cut=actor*(wood?.66:.85)*(1.-.39*rim);
-				cut=max(cut,lens*(wood?.78:.93));
+				// Only the front part of the actor cone fills in completely.
+				// Taper coverage on the outer branches as the camera pans.
+				if(actor>.002){
+					// Tie the feather to clusters of leaves in their undeformed
+					// position. This breaks up perfect circles without a new
+					// screen-space random pattern on every frame.
+					vec2 grove=sin(vec2(dot(surface_pos,vec3(7.3,10.4,5.8)),
+						dot(surface_pos,vec3(-16.4,8.1,19.54))));
+					float branch=.14*grove.x+.087*grove.y+.091*face.y;
+					float spot=smoothstep(.225,.854,actor);
+					float peel=.522+branch*(wood?.52:1.);
+					float taper=smoothstep(peel-.141,peel+.141,actor);
+					cut=mix(.42*cut,taper,.67+.33*spot);
+					cut=max(cut,smoothstep(.685,.883,actor));
+				}
+				cut=max(cut,lens);
 				float n=fract(52.982*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))));
 				if(n<cut){discard;}
 			}
@@ -227,33 +341,40 @@ void fragment(){
 				float radial=UV.y;
 				float hub=1.-smoothstep(.012,.155,radial);
 				float rim=smoothstep(.902,1.,radial);
-				float spoke_px=12.*footprint.x;
-				float vein=0.;
-				float slope=0.;
-				if(spoke_px<.484 && closeup>0.){
-					float sector=fract(12.*(UV.x-24.)+.5)-.5;
-					float weight=closeup*(1.-smoothstep(.133,.484,spoke_px))*(1.-hub);
-					float width=.031+.03*(1.-radial);
-					float ridge=1.-smoothstep(0.,width+.484*spoke_px,abs(sector));
-					float fine_px=8.*footprint.y+.97*spoke_px;
-					float split=abs(fract(radial*8.-.97*abs(sector))-.5);
-					float fine=(1.-smoothstep(.061,.326,fine_px))*(1.-smoothstep(.0,.072,split));
-					vein=weight*(ridge*width/max(width,spoke_px)+.34*fine*(1.-1.78*abs(sector)));
-					slope=weight*sign(sector)*ridge*min(1.,abs(sector)*34.);
-				}
-				NORMAL=normalize(mat3(VIEW_MATRIX)*n+.067*slope*TANGENT);
-				tint*=vec3(.882,.977,1.004)*(1.+.192*vein-.069*wet);
-				tint=mix(tint,vec3(.297,.331,.112),.354*hub+.119*rim);
-				texture_roughness=.628-.137*wet+.049*vein-.022*rim;
-				gloss=.281+.086*wet;
-				cavity=.953-.067*hub;
-				transmission=vec3(.122,.194,.076)*(1.-.284*vein);
+				// Midrib width in the leaf plane, integrated over a fragment.
+				// Branches curve toward the margin and resolve only at macro
+				// scale. Distal fibres fade before their one-pixel limit.
+				float sector=fract(12.*(UV.x-24.)+.5)-.5;
+				float spoke_px=max(12.*length(vec2(dx.x,dy.x)),.0001);
+				float weight=closeup*(1.-smoothstep(.233,.741,spoke_px))*(1.-hub);
+				float width=.044+.031*(1.-radial);
+				float ridge=(1.-smoothstep(.013,width+.63*spoke_px,abs(sector)));
+				float rib=ridge*min(1.,1.68*width/spoke_px);
+				float fine_px=6.3*footprint.y+1.43*spoke_px;
+				float fork=radial*6.3-abs(sector)*(1.38-.099*cos(13.*radial))-.29*sector*sector;
+				float split=abs(fract(fork+.5)-.5);
+				float fine=(1.-smoothstep(.19,.63,fine_px))*(1.-smoothstep(.007,.074+.44*fine_px,split));
+				float vein=weight*(rib+.41*fine*(1.-1.53*abs(sector)));
+				float slope=weight*sign(sector)*rib*min(1.,abs(sector)*34.);
+				float outer=sin(UV.x*31.4159+radial*5.);
+				float age=(.5+.5*outer)*smoothstep(.937,1.,radial);
+				NORMAL=normalize(mat3(VIEW_MATRIX)*n+.159*slope*TANGENT);
+				tint*=vec3(.816,.956,1.047)*(1.-.083*wet);
+				tint=mix(tint,vec3(.339,.419,.142),.39*hub+.128*rim+.367*age);
+				tint+=vec3(.049,.078,.021)*vein;
+				texture_roughness=.574-.137*wet+.049*vein-.019*rim;
+				gloss=.265+.086*wet;
+				cavity=.931-.163*hub;
+				transmission=vec3(.101,.175,.071)*(1.-.284*vein);
 			}else if(UV.y<3.5){
 				// Blush deepens at the tips. Thin rims glow in backlight.
 				float rim=smoothstep(.18,.5,abs(UV.x-24.5));
 				float petal=UV.y-2.;
 				float folds=(1.-smoothstep(.022,.079,footprint.x))*closeup;
-				tint*=1.+.037*folds*cos(37.6991*(UV.x-24.5)+1.26*petal);
+				float stria=cos(37.6991*(UV.x-24.5)+1.26*petal);
+				tint*=1.+.072*folds*stria;
+				tint*=vec3(1.036,.973,.991)*(.889+.188*smoothstep(.06,.791,petal));
+				NORMAL=normalize(NORMAL+TANGENT*(.081*stria*folds));
 				texture_roughness=.679-.103*wet-.046*rim;
 				gloss=.218+.071*wet;
 				cavity=.828+.172*petal;

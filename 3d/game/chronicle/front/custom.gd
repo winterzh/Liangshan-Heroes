@@ -78,8 +78,8 @@ func _footer() -> void:
 	var title:=input("Name",cfg.name,Rect2(193,757,374,65) if touch_ui else Rect2(193,764,374,52),"输入名称后保存")
 	title.max_length=Design.NAME_LIMIT
 	title.text_changed.connect(_rename)
-	button("SaveCopy","另存草稿" if tab==4 else "另存副本",Rect2(586,760,165,60),_save.bind(true),"quiet").tooltip_text="" if touch_ui else "Ctrl + Shift + S"
-	button("Save","保存草稿" if tab==4 else "保存配置",Rect2(768,760,198,60),_save.bind(false)).tooltip_text="" if touch_ui else "Ctrl + S"
+	button("SaveCopy","另存草稿" if tab==4 else "另存副本",Rect2(586,760,165,60),_save.bind(true),"quiet").tooltip_text="" if touch_ui else DesktopHost.hint("Ctrl + Shift + S")
+	button("Save","保存草稿" if tab==4 else "保存配置",Rect2(768,760,198,60),_save.bind(false)).tooltip_text="" if touch_ui else DesktopHost.hint("Ctrl + S")
 	button("Briefing","战前简报",Rect2(985,760,206,60),_briefing)
 	button("Launch","开始据守",Rect2(1211,758,284,64),_launch,"red",false,"",null,24)
 	nodes.Launch.disabled=cfg.waves.is_empty()
@@ -748,16 +748,16 @@ func back() -> bool:
 
 func handle_key(event: InputEventKey) -> bool:
 	if draft.has("confirm_repair"):return false
-	if event.ctrl_pressed and event.keycode==KEY_F and at("Search"):
+	if DesktopHost.shortcut(event) and event.keycode==KEY_F and at("Search"):
 		at("Search").grab_focus()
 		at("Search").select_all()
 		return true
-	if event.ctrl_pressed and event.keycode==KEY_S:
+	if DesktopHost.shortcut(event) and event.keycode==KEY_S:
 		_save(event.shift_pressed)
 		return true
 	var node:=get_viewport().gui_get_focus_owner()
 	if node is LineEdit or node is TextEdit or picker>=0 or tab!=3:return false
-	if event.ctrl_pressed and event.keycode==KEY_Z and draft.has("removed"):
+	if DesktopHost.shortcut(event) and event.keycode==KEY_Z and draft.has("removed"):
 		_undo_wave()
 		return true
 	if not cfg.waves.is_empty() and event.keycode in [KEY_PAGEUP,KEY_PAGEDOWN]:

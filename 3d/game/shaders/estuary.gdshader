@@ -4,6 +4,7 @@ uniform float air_time=0.;
 // Integrated surface flow during a battle. Timed gallery poses use air_time.
 uniform float ripple_time=-1.;
 uniform float rain=0.;
+uniform float drop_time=-1.;
 render_mode cull_disabled, specular_disabled;
 uniform sampler2D ripples : filter_linear_mipmap, repeat_enable;
 uniform sampler2D mirror : filter_linear, repeat_disable;
@@ -30,6 +31,9 @@ uniform bool use_maps=false;
 uniform bool fog_map=false;
 uniform vec4 region=vec4(0.,0.,120.,120.);
 varying vec3 wp;
+#include "res://effects/climate/rain_contact84.gdshaderinc"
+#include "res://effects/climate/shower85.gdshaderinc"
+uniform sampler2D rooftops : hint_default_black, filter_nearest, repeat_disable;
 varying vec3 swell;
 varying float visibility;
 varying float sparkle;
@@ -42,8 +46,9 @@ float wave(vec2 p,float t){
 float flow_clock(){
 	return ripple_time>=0.?ripple_time:air_time*(.72+.95*wind);
 }
-const vec3 BASIN_KX=vec3(.743,.318,1.039);
-const vec3 BASIN_KZ=vec3(.213,-.819,.589);
+#include "res://shaders/swell90.gdshaderinc"
+uniform sampler2D water_roots90 : hint_default_black, filter_linear_mipmap, repeat_disable;
+uniform bool water_roots_visible90=false;
 vec2 wake_slope81(vec2 offset, float t, float weight) {
 	float r2=dot(offset,offset);
 	if(r2>1.21)return vec2(0.);
@@ -56,7 +61,7 @@ vec2 wake_slope81(vec2 offset, float t, float weight) {
 	return (offset/r)*dot(grad,vec2(.221,.108))*strength;
 }
 vec3 wave_amplitude(){
-	return vec3(.506,.302,.192)*(.021+.116*wind+.03*rain);
+	return basin_amplitude90(wind,rain);
 }
 void vertex(){
 	wp = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
@@ -68,7 +73,7 @@ void vertex(){
 		// Interpolate phase rather than normals. The phase is affine in
 		// world XZ; the cosine is not. This removes the mesh diagonals
 		// from the highlights and reflected skyline on the coarse grid.
-		swell=v.x*BASIN_KX+v.y*BASIN_KZ-flow_clock()*vec3(1.169,1.386,1.782);
+		swell=basin_phase90(v,flow_clock());
 		float height=dot(sin(swell),wave_amplitude())*wave_scale;
 		VERTEX.y+=height;
 		wp.y+=height;
@@ -134,13 +139,22 @@ void fragment(){
 	float scale=.77+.91*wind;
 	vec2 slope=(a.rg+.69*vec2(.744*b.r+.668*b.g,-.668*b.r+.744*b.g)+(.424+rain*.48)*c.rg);
 	float distance_m=length(VERTEX);
+	// Project the reeds and floating leaves from their recorded roots. Wind
+	// is weaker between stems. Only the outer bank is ruffled by the fetch.
+	float roots=0.;
+	if(water_roots_visible90){
+		vec2 border=min(uv,1.-uv);
+		vec2 plant=texture(water_roots90,uv).rg;
+		roots=max(plant.r,.84*plant.g)*smoothstep(.0,.002,min(border.x,border.y));
+		roots*=1.-smoothstep(32.,65.,distance_m);
+	}
 	lobe_width=.064+.086*clamp(wind,.0,1.)+.052*rain;
 	if(canyon_lake){
 		vec3 d=-cos(swell)*wave_amplitude();
 		vec2 tilt=vec2(dot(d,BASIN_KX),dot(d,BASIN_KZ));
 		float fetch=mix(.606,1.117,smoothstep(-.255,.322,bars.a+.48*b.a+.21*a.a));
 		fetch*=mix(.632,1.,smoothstep(.012,.71,depth_m));
-		slope=(tilt+(slope+.184*c.rg)*vec2(.318,.245)*scale)*fetch;
+		slope=(tilt+(slope+.184*c.rg)*vec2(.318,.245)*scale)*fetch*(1.-.391*roots);
 		// A tighter lobe on the resolved wavelets, broader in distant
 		// pixels where the capillary field is integrated by the mip chain.
 		lobe_width=.037+.079*wind+.065*rain+.031*smoothstep(17.,69.,distance_m);
@@ -151,6 +165,29 @@ void fragment(){
 		slope+=wake_slope81(wp.xz-shore_wake81.xy,shore_wake81.z,shore_wake81.w);
 		if(shore_wake_b81.w>0.)slope+=wake_slope81(wp.xz-shore_wake_b81.xy,shore_wake_b81.z,shore_wake_b81.w);
 	}
+	// Capillary waves perturb the same normals that refract the sky and the live reflection.
+	float footprint84 = max(length(dFdx(wp.xz)), length(dFdy(wp.xz)));
+	float beads84 = .0;
+	float local_film85 = .0;
+	if (shower_count85 > 0) {
+		local_film85 = shower_film85(wp.xz, bars.a);
+	}
+	if ((rain > .42 || local_film85 > .0) && distance_m < 66.) {
+		float wet84 = max(smoothstep(.42,.94,rain),local_film85) * (1. - smoothstep(21.,66.,distance_m));
+		if (max(abs(uv.x-.5),abs(uv.y-.5)) <= .5 && textureLod(rooftops,uv,0.).r > .0) wet84 = .0;
+		vec4 impact84 = rain_contact84(wp.xz, rain>.42 ? (drop_time>=.0 ? drop_time : air_time) : shower_time85, min(.122, footprint84), wet84);
+		slope += impact84.xy;
+		slope += c.rg * (.118*local_film85*wet84);
+		lobe_width += .027 * local_film85 * wet84;
+		beads84 = impact84.z;
+	}
+	// Subpixel specular AA. Widen the GGX lobe by the unresolved
+	// slope variance, especially on nearly horizontal views. Retain
+	// the direction and strength of the visible long-wave normals.
+	vec2 sx=dFdx(slope);
+	vec2 sy=dFdy(slope);
+	float rough_variance=dot(sx,sx)+dot(sy,sy);
+	lobe_width=sqrt(lobe_width*lobe_width+min(.017,rough_variance*.143));
 	vec3 world_normal=normalize(vec3(slope.x,1.,slope.y));
 	NORMAL=normalize((VIEW_MATRIX*vec4(world_normal,0.)).xyz);
 	float facing=clamp(dot(VIEW,NORMAL),.0,1.);
@@ -164,6 +201,12 @@ void fragment(){
 		vec3 ray=refract(-eye,world_normal,.7502);
 		vec4 basin=basin_pigment(p,bars,depth_m,ray,crest,a.b-.509*b.b+.271*c.b);
 		albedo=basin.rgb;
+		// A narrow capillary fringe makes the water meet the gravel.
+		// Keep the transparent bed cool near sheltered plants instead of
+		// projecting the distant bright sky all the way up the slope.
+		float fringe=1.-smoothstep(.0,.198,depth_m+.053*c.a+.029*a.b+.069*bars.a);
+		float leaf_litter=smoothstep(-.139,.186,.939*bars.b+.62*c.a+.395*b.a);
+		albedo*=mix(vec3(1.),mix(vec3(.836,.907,.921),vec3(.516,.72,.687),leaf_litter),fringe);
 		caustic=basin.a;
 		// Wave fronts run up the sloping bed. Separate the broken leading
 		// edge from the retreating film, leaving quiet stretches between.
@@ -187,7 +230,7 @@ void fragment(){
 		float d=distance(wp.xz,ring_origin)-ring_time*4.2;
 		ripple=(1.-smoothstep(.04,.21,abs(d)))*(1.-smoothstep(.45,1.45,ring_time));
 	}
-	albedo=mix(albedo,vec3(.668,.737,.687),clamp(foam+ripple,0.,1.));
+	albedo=mix(albedo,vec3(.668,.737,.687),clamp(foam+ripple+.391*beads84,0.,1.));
 	visibility=fog_map?texture(sight,uv).r:1.;
 	vec3 sky=mix(vec3(.275,.423,.534),vec3(.492,.567,.581),fresnel)*(1.-.49*rain)*(1.-.848*night);
 	float distortion=mix(1.,.55,smoothstep(22.,83.,distance_m));
@@ -215,7 +258,7 @@ void fragment(){
 			// brighter sky between dark branches prior to the main exposure.
 			vec3 reflected=mirror_color*mirror_color;
 			float luminance=dot(reflected,vec3(.2126,.7152,.0722));
-			reflected*=vec3(.927,.979,1.)/(1.047-.527*min(1.,luminance));
+			reflected*=vec3(.898,.975,1.)/(1.082-.452*min(1.,luminance));
 			sky=mix(sky,reflected,.979*revealed);
 		}else{
 			vec3 reflected=pow(max(vec3(.0),mirror_color),vec3(1.87));
@@ -229,15 +272,23 @@ void fragment(){
 		// Give the planar image a small broad lobe for the subpixel ripples.
 		float interface_f=.0204+.9796*pow(1.-facing,5.);
 		shine=mix(interface_f,1.,.027+.113*(1.-facing))*(1.-.69*foam);
+		float rim90=(1.-smoothstep(.0,.17,depth_m+.039*c.a+.028*b.b+.046*bars.a));
+		shine*=1.-.427*rim90;
 		// Refracted caustics vanish under the trees and never modulate
 		// overcast skylight, specular glints, lanterns or spells.
 		solar_factors=sky_sunlight(wp)*vec2(1.+caustic*(1.-foam),1.);
-		sparkle=visibility*(1.-.246*shoal)*(1.-.64*rain)*(1.-.743*foam);
+		sparkle=visibility*(1.-.246*shoal)*(1.-.64*rain)*(1.-.743*foam)*(1.-.545*rim90);
 	}else{
 		vec3 diffuse_cloud=projected_daylight(wp);
 		albedo*=diffuse_cloud;
 		sparkle=visibility*(1.-.61*shoal)*(1.-.64*rain)*diffuse_cloud.g;
 	}
+	// Algae settle in the calm water under plants. This darkens the
+	// refracted bed and only the local fraction of the reflected sky.
+	float occlusion=smoothstep(.033,.918,roots);
+	albedo*=mix(vec3(1.),vec3(.506,.622,.576),occlusion);
+	sky*=1.-.394*occlusion;
+	sparkle*=1.-.794*occlusion;
 	ALBEDO=albedo*visibility*(1.-shine);
 	ROUGHNESS=.47+.14*wind;
 	METALLIC=.0;
@@ -261,7 +312,7 @@ void light(){
 	float fresnel=.0204+.9796*pow(1.-voh,5.);
 	float glint=distribution*visibility_ggx*fresnel;
 	// Smoothly compress very oblique sun paths in HDR, before tone mapping.
-	float forward=glint/(1.+.33*glint);
+	float forward=glint/(1.+.449*glint);
 	vec2 irradiance=LIGHT_IS_DIRECTIONAL?solar_factors:vec2(1.);
 	vec3 incoming=ATTENUATION*LIGHT_COLOR*diffuse;
 	DIFFUSE_LIGHT+=incoming*(irradiance.x/PI);

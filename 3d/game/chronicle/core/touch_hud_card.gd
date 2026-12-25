@@ -15,6 +15,8 @@ static func held(source) -> void:
 
 
 static func cancel(source) -> void:
+	if source._aiming and is_instance_valid(source.hud) and is_instance_valid(source.hud.minimap):
+		source.hud.minimap.preview_drag()
 	if source._tip_shown and is_instance_valid(source.hud):
 		source.hud.hide_skill_tip(source)
 	source._held = false
@@ -79,6 +81,19 @@ static func _begin(source, skill: bool) -> void:
 static func _update(source, global_position: Vector2, skill: bool, release: bool) -> void:
 	var h = source.hud
 	var b = h.battle
+	if skill and is_instance_valid(h.minimap):
+		if h.minimap.contains_pixel(global_position):
+			if not source._aiming:_begin(source,true)
+			if source._aiming and _owns_aim(source,true):
+				if is_instance_valid(b.overlay):
+					b.overlay.pointer=global_position
+					b.overlay.queue_redraw()
+				if release:
+					h.minimap.cast_pixel(global_position)
+				else:
+					h.minimap.preview_drag(global_position)
+			return
+		h.minimap.preview_drag()
 	if not _over_field(h, global_position):
 		if release and source._aiming and _owns_aim(source, skill):
 			b.cancel_armed()

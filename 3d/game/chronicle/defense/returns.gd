@@ -33,6 +33,15 @@ static func shore_count(data:Dictionary,key:String,lane:=-1)->int:
 
 static func defenses(b)->Dictionary:
 	var result:={}
+	if b.map.hero_route and b.map.has_meta("three_roads"):
+		var hall = b.level.hall
+		if is_instance_valid(hall) and hall.hp > 0. and hall.faction == SagaUnit.FACTION_LIANG:
+			result.hall = hall
+		for id in b.map.gate_occupants:
+			var gate = b.map.gate_occupants[id]
+			if is_instance_valid(gate) and gate.hp > 0. and gate.faction == SagaUnit.FACTION_LIANG:
+				result[id] = gate
+		return result
 	for u in b.units:
 		if not is_instance_valid(u) or u.hp<=0. or u.faction!=SagaUnit.FACTION_LIANG:continue
 		if u==b.level.hall:result.hall=u
@@ -56,12 +65,12 @@ static func heroes(b)->Dictionary:
 		totals[u.key].standing=true
 	return totals
 
-static func snapshot(b)->Dictionary:
+static func snapshot(b, for_watch := false, occupants := {})->Dictionary:
 	var level=b.level
 	var record:Dictionary=level.defense_totals.duplicate(true)
 	var posts:=shore(level,b.time_played)
 	if not posts.is_empty():record.shore=posts
-	var alive:=defenses(b)
+	var alive: Dictionary = occupants if for_watch else defenses(b)
 	var health:={}
 	# 门破以后已没有单位，地图标记仍在。旧局不写入不存在的第四项。
 	for id in IDS:
@@ -72,7 +81,7 @@ static func snapshot(b)->Dictionary:
 		"forts":health,"age":b.current_age,"tech":b._tech_done.size(),"population":b.population_summary(),
 		"gold":b.gold,"wood":b.wood,"kills":b.kills,"scale":b.enemy_count_mult(),
 		"hero_scale":Campaign.hero_mult if Campaign.scale_on else 1.,"auto":b.ai_friendly,
-		"lanes":level.tally_by_lane.duplicate(true),"heroes":heroes(b),"seed":str(b.run_seed)},true)
+		"lanes":level.tally_by_lane.duplicate(true),"heroes":{} if for_watch else heroes(b),"seed":str(b.run_seed)},true)
 	if b.phase==SagaBattle.Phase.END:
 		var history:PackedInt32Array=level.march_log.duplicate()
 		Logbook.capture(b,Logbook.FINISH,history)

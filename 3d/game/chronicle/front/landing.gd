@@ -21,16 +21,19 @@ func build()->void:
 	if touch_ui:
 		studio=button("Studio","地图编辑器",Rect2(1262,32,245,70),_studio,"edition")
 	else:
-		var classic:=button("SwitchToClassic","切换到旧版",Rect2(0,0,172,40),_classic,"edition",false,"",self,18)
-		classic.set_anchors_preset(PRESET_TOP_RIGHT,true)
-		classic.position=Vector2(size.x-202.,27.)
+		var right:=size.x-30.
+		if DesktopHost.windows:
+			var classic:=button("SwitchToClassic","切换到旧版",Rect2(0,0,172,40),_classic,"edition",false,"",self,18)
+			classic.set_anchors_preset(PRESET_TOP_RIGHT,true)
+			classic.position=Vector2(right-172.,27.)
+			right-=182.
 		studio=button("Studio","地图编辑器",Rect2(0,0,151,40),_studio,"edition",false,"",self,18)
 		studio.set_anchors_preset(PRESET_TOP_RIGHT,true)
-		studio.position=Vector2(size.x-363.,27.)
+		studio.position=Vector2(right-151.,27.)
 		var meter:=preload("res://chronicle/defense/notification_ink.gd").Meter.new()
 		add_child(meter)
 		meter.set_anchors_preset(PRESET_TOP_RIGHT,true)
-		meter.position=Vector2(size.x-461.,32.)
+		meter.position=Vector2(right-249.,32.)
 	studio.tooltip_text=words("绘制地图、编辑单位与技能，在三维战场试玩")
 	var previous:=""
 	for item in catalog.slots:
@@ -189,7 +192,10 @@ func hero_label()->void:
 
 func _drag(event:InputEvent)->void:
 	if not home.exhibit:return
-	if event is InputEventMouseButton:
+	if DesktopHost.mac and event is InputEventMagnifyGesture:
+		home.exhibit.pinch(DesktopHost.magnification(event))
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton:
 		if event.button_index==MOUSE_BUTTON_LEFT:
 			dragging=event.pressed
 			if event.double_click and event.pressed:
@@ -215,7 +221,7 @@ func _baijing()->void:
 	home.emit_action("baijing",{})
 
 func handle_key(event:InputEventKey)->bool:
-	if event.alt_pressed or event.ctrl_pressed:return false
+	if event.alt_pressed or DesktopHost.shortcut(event):return false
 	match event.keycode:
 		KEY_F9:
 			if not at("Continue").disabled:go("resume")

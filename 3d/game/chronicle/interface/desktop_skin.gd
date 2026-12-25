@@ -142,9 +142,14 @@ static func confirm(vb:VBoxContainer,title:Label,detail:Label,cancel:Button,acce
 		button.custom_minimum_size.y=33.
 		button.add_theme_font_size_override("font_size",15)
 
-static func short_skill(raw:String)->String:
+static func short_skill(raw:String, capacity:=6)->String:
 	# Long compound Chinese move names keep the distinguishing technique on the bar.
 	# Use the full name in the hover card, and leave unrelated translations untouched.
+	# Seven ideographs fit a regular PC cell. The phone rail can shrink to four.
+	if raw.length()<=capacity:return raw
+	match raw:
+		"醉神大闹快活林","醉神大鬧快活林":return raw.right(5) if capacity>=5 else raw.left(4)
+		"八十万禁军教头","八十萬禁軍教頭","登州马军幻阵","登州馬軍幻陣":return raw.right(4)
 	if raw.length()>5 and raw.contains("·"):
 		var lead:=raw.get_slice("·",0).strip_edges()
 		var move:=raw.get_slice("·",1).strip_edges()

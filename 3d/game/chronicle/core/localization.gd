@@ -402,6 +402,7 @@ func _ensure_locale_loaded(code: String) -> void:
 	# The studio always uses source keys. Do not register short translated
 	# labels as reverse aliases in the rest of the game (e.g. JSON, 松).
 	var additions := StudioPhrases.for_locale(code)
+	additions.merge(preload("res://chronicle/core/match_phrases84.gd").for_locale(code))
 	for source: String in additions:
 		if pack_dict.has(source):
 			continue

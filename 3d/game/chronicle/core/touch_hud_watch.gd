@@ -67,7 +67,9 @@ func frame(w) -> void:
 	w.size = Vector2(width, ROW_HEIGHT)
 	var clock: Button = w.tiles[2]
 	clock.position = Vector2.ZERO
-	clock.size = w.size
+	clock.size = Vector2(width - 77., ROW_HEIGHT)
+	w.tempo.position = Vector2(width - 71., 0.)
+	w.tempo.size = Vector2(71., ROW_HEIGHT)
 	var count: int = w.gate_buttons.size()
 	var part := floorf((POPUP_WIDTH - 6.0 * (count - 1)) / count)
 	for tile in w.gate_buttons:
@@ -91,6 +93,8 @@ func frame(w) -> void:
 		index += 1
 	var body := top + ROW_HEIGHT + 6.0
 	var chrome := 30.0 + ROW_HEIGHT + 9.0
+	if w.commands.visible:
+		chrome += ROW_HEIGHT + 9.0
 	if w.coast.visible:
 		chrome += ROW_HEIGHT + 9.0
 	var available := maxf(72.0, bottom - body - chrome)

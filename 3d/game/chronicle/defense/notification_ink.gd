@@ -2,6 +2,8 @@ extends RefCounted
 ## Battle HUD ornaments. The shapes and the frame counter share no game state.
 ## Each instance draws only when its geometry or its displayed value changes.
 
+const Tally = preload("res://chronicle/interface/tally90.gd")
+
 class Meter extends Label:
 	var _start_usec := 0
 	var _samples := 0
@@ -17,9 +19,7 @@ class Meter extends Label:
 		vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		add_theme_font_size_override("font_size", 16)
 		add_theme_color_override("font_color", Color("fff4d9"))
-		var ink := StyleBoxFlat.new()
-		ink.bg_color = Color("092126d9")
-		ink.set_corner_radius_all(8)
+		var ink := Tally.band()
 		ink.content_margin_left = 19
 		ink.content_margin_right = 8
 		add_theme_stylebox_override("normal", ink)
@@ -66,9 +66,7 @@ class Dispatch extends PanelContainer:
 	func _init() -> void:
 		name = "InfoToast"
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var ink := StyleBoxFlat.new()
-		ink.bg_color = Color("0b262bea")
-		ink.set_corner_radius_all(8)
+		var ink := Tally.band()
 		ink.content_margin_left = 41
 		ink.content_margin_right = 13
 		ink.content_margin_top = 7
@@ -76,16 +74,24 @@ class Dispatch extends PanelContainer:
 		add_theme_stylebox_override("panel", ink)
 
 	func _draw() -> void:
-		# A folded dispatch with a tiny red seal. The most recent letter is lit.
-		var accent := Color("f1cd8b") if latest else Color("8ec3b7")
+		# 卷边、绳扣与朱印仅点亮最新一封。旧信降低明度，保留正文的对比度。
+		var paper := Color("f7d79c") if latest else Color("86a298")
+		var backing := Color("b38b57") if latest else Color("4e756e")
+		var seal := Color("c04729") if latest else Color("294749")
 		var at := Vector2(21, roundf(size.y * .5))
-		draw_circle(at, 12.0, Color(accent, .11), true, -1, true)
-		draw_set_transform(at, -.13)
-		draw_rect(Rect2(-7,-5,14,10), accent, false, 1.3, true)
-		draw_polyline(PackedVector2Array([Vector2(-7,-5),Vector2(0,.8),Vector2(7,-5)]), accent, 1.3, true)
-		draw_circle(Vector2(0,1), 1.95, Color("eb8961") if latest else accent, true, -1, true)
+		draw_set_transform(at, -.164)
+		draw_rect(Rect2(-9,-6,18,14),Color("01060b9c"))
+		draw_rect(Rect2(-8,-6,16,12),backing)
+		draw_rect(Rect2(-8,-6,16,9),paper)
+		draw_colored_polygon(PackedVector2Array([Vector2(-8,-5),Vector2(8,-5),Vector2(8,-3),Vector2(0,2),Vector2(-8,-3)]),backing.darkened(.265))
+		draw_colored_polygon(PackedVector2Array([Vector2(-8,-6),Vector2(8,-6),Vector2(8,-4),Vector2(0,.54),Vector2(-8,-4)]),paper)
+		draw_polyline(PackedVector2Array([Vector2(-8,-4),Vector2(0,.54),Vector2(8,-4)]),paper.lightened(.28),.934,true)
+		draw_circle(Vector2(0,1.6),3.35,Color("25191091"),true,-1,true)
+		draw_circle(Vector2(0,.96),3.01,seal,true,-1,true)
+		draw_arc(Vector2(0,.96),2.428,-2.93,-.589,9,seal.lightened(.38),1.,true)
 		draw_set_transform(Vector2.ZERO)
-		draw_line(Vector2(1,7),Vector2(1,size.y-7),Color(accent,.85),2)
+		if latest:
+			draw_line(Vector2(2,7),Vector2(2,size.y-7),Color(paper,.912),1.6,true)
 
 
 class Seal extends Control:

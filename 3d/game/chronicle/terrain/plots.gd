@@ -8,6 +8,7 @@ const CLEARABLE:=[
 	"Willow","WillowInk","Trail","Rig","Moorage","BankSedge"
 ]
 const PREVIEW:=-1
+const BURY:=2.16 # 施工下压的深度也用于草木根心范围。
 var patches:Array[MultiMesh]=[]
 var originals:Array=[]
 var attributes:Dictionary={}
@@ -93,7 +94,7 @@ func _publish() -> void:
 			var t:Transform3D=originals[slot][index]
 			if changes[index]:
 				t.basis=Basis.IDENTITY.scaled(Vector3.ONE*.0001)
-				t.origin.y-=2.16
+				t.origin.y-=BURY
 			_encode(packet,index*stride,t)
 			if crown:crown.poses[index]=t
 		buffers[slot]=packet

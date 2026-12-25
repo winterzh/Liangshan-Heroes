@@ -272,7 +272,7 @@ const RUN_PREFS:=["ai_difficulty","campaign_difficulty","victory_mode","scale_on
 
 func _ready()->void:
 	defaults=preferences()
-	defense_choices=DefenseSortie.defaults({},defaults.merged({"id":"skirmish","auto_camera":false,"reveal_map":false}))
+	defense_choices=DefenseSortie.defaults({},defaults.merged({"id":"skirmish","auto_camera":false,"reveal_map":false,"defense_rotation":true}))
 	_disk_stamp=Profile.stamp(SAVE_PATH)
 	_observed=_values()
 	var cfg:=Profile.recover(SAVE_PATH)

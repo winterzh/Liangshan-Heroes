@@ -2,6 +2,7 @@ extends RefCounted
 ## 演武仅占用专用文件，不走战役或驻守奖章、难度、解锁与战局目录。
 const Journal=preload("res://chronicle/archive/journal.gd")
 const Roster=preload("res://chronicle/exercise/roster.gd")
+const Sparring=preload("res://chronicle/exercise/sparring.gd")
 const SLOT:=Journal.EXERCISE
 const ID:="wind_exercise"
 const EDITION:=1
@@ -17,6 +18,13 @@ static func read(backup:=false)->Dictionary:
 	var fields:Variant=save.world.get("scenario")
 	if not fields is Dictionary or fields.get("guest_id")!=Roster.identity(save.options.model):return {}
 	if not fields.get("step") is int or fields.step<0 or fields.step>4:return {}
+	# 新选项随关卡字段保存，旧档没有这些键，读入后由关卡补齐客将。
+	if not fields.get("zero_cooldown",false) is bool:return {}
+	var count:Variant=fields.get("hero_count",2)
+	if not count is int or count<1 or count>Sparring.MAX_FOES:return {}
+	var cursor:Variant=fields.get("rival_cursor",0)
+	if not cursor is int or cursor<0:return {}
+	if fields.has("zero_cooldown") and fields.guest_id in Roster.STORY_HEROES:return {}
 	if not save.options.get("seed") is int:return {}
 	return save
 

@@ -240,8 +240,8 @@ func _drink(art,cue:Cue,rig:Skeleton3D,t:float)->void:
 	var mouth:=_skin(rig,head)*MOUTH
 	if not _seen(art,lip) or not _seen(art,mouth) or lip.distance_squared_to(mouth)>.024:return
 	if neck.basis.y.y<.0:
-		art._line(lip,mouth,.032,STRAW,.73,.89)
-		art._orb(lip,Color("ffefbf"),.071+.045*_zoom,.94,.83)
+		art._line(lip,mouth,.007+.018*_zoom,STRAW,.35,.66)
+		art._orb(lip,Color("ffdf9e"),.025+.047*_zoom,.47,.44)
 		if cue.step<2 and t>=cue.step*.158:
 			var away:=Vector3(neck.basis.y.x,.0,neck.basis.y.z)+rig.global_basis.x*.68
 			var ground:Vector3=art._at(Vector2(lip.x,lip.z)*16.)
@@ -411,15 +411,17 @@ func _scatter(art,cue:Cue,t:float)->void:
 		else:
 			var tail:=point-(v+Vector3.DOWN*(9.81*t))*minf(t,.043+.009*sin(seed))
 			if not _seen(art,tail):continue
-			var size:=(.061+.043*_zoom+.016*sin(seed))*fade
-			art._line(tail,point,size*.37,Color("efb14e"),.54,fade*.87)
-			art._orb(point,Color("ebb358"),size,.58,.83)
-			art._orb(point+Vector3.UP*size*.26,Color("ffedc8"),size*.59,1.43,.85)
+			# 酒珠刚离开壶嘴时七条轨迹仍重叠，先分开再出高光。
+			var shine:=smoothstep(.014,.092,t)*fade
+			var size:=(.021+.046*_zoom+.006*sin(seed))*fade
+			art._line(tail,point,size*.26,Color("dca448"),.38,shine*.73)
+			art._orb(point,Color("de9c3e"),size,.34,.54*shine)
+			art._orb(point+Vector3.UP*size*.26,Color("ffebbb"),size*.53,.79,.62*shine)
 
 func _splash(art,landing:Vector3,dir:Vector3,t:float)->void:
 	if t>=.105 or not _seen(art,landing):return
 	# Sample relief once per landing point, independent of the display rate.
 	var ground:Vector3=art._at(Vector2(landing.x,landing.z)*16.)
 	var drop:=ground+dir*(.76*t)+Vector3.UP*(.008+t*(.51-4.905*t))
-	var width:=(.041+.024*_zoom)*(1.-smoothstep(.04,.105,t))
+	var width:=(.018+.031*_zoom)*(1.-smoothstep(.04,.105,t))
 	if _seen(art,drop):art._orb(drop,Color("ffd697"),width,.45,.78)

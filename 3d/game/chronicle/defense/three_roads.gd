@@ -104,15 +104,22 @@ static func open_economy(b,crew:Array)->void:
 
 ## Split the counts after applying the difficulty multiplier. Never mint extra
 ## units or duplicate a named commander. Forecast and spawn use the same list.
-static func deploy_groups(level,raw:Array,scale:float)->Array:
+## Classic assistance changes routes, never the named troops, counts, timings or RNG.
+## Keep siege (wave % 3) on the main approach. Preview and deployment share this code.
+static func deploy_groups(level,raw:Array,scale:float,wave:=-1)->Array:
 	var groups:=raw.duplicate(true)
 	var strength:=[0,0,0]
+	var rotating: bool = level.three_roads and wave >= 0 and level.defense_rotation and (wave+1)%10 != 0
+	var first := wave % 3
+	var active_lanes: Array = [first] if wave < 3 else [first, (first+1)%3]
 	for g in groups:
 		g[1]=level._wave_group_count(String(g[0]),int(g[1]),scale)
+		if rotating:
+			g[2] = active_lanes[int(g[2]) % active_lanes.size()]
 		strength[clampi(int(g[2]),0,2)]+=int(g[1])
 	if not level.three_roads or not strength.has(0):return groups
 	for lane in 3:
-		if strength[lane]:continue
+		if strength[lane] or (rotating and lane not in active_lanes):continue
 		var donor:=-1
 		for index in groups.size():
 			var member:Array=groups[index]
@@ -120,7 +127,7 @@ static func deploy_groups(level,raw:Array,scale:float)->Array:
 			if donor<0 or int(member[1])>int(groups[donor][1]):donor=index
 		if donor<0:continue
 		var source:Array=groups[donor]
-		var count:=maxi(1,roundi(float(source[1])/float(1+strength.count(0))))
+		var count:=maxi(1,roundi(float(source[1])/float(2 if rotating else 1+strength.count(0))))
 		var detachment:=source.duplicate()
 		source[1]-=count
 		strength[source[2]]-=count

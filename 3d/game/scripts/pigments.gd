@@ -1,5 +1,7 @@
 extends RefCounted
 ## Materials for close rigs. The two army meshes retain a single draw surface.
+const Sockets=preload("res://chronicle/ensemble/orbits92.gd")
+const SITTINGS=preload("res://chronicle/ensemble/sittings91.gd")
 const EYE=preload("res://shaders/cornea.gdshader")
 const FACE=preload("res://shaders/complexion.gdshader")
 const LINEN=preload("res://shaders/lining77.gdshader")
@@ -45,6 +47,16 @@ static func bind_detail(cloth:ShaderMaterial,typ:int) -> void:
 	if typ==1 or typ==2:
 		cloth.set_shader_parameter("stitch81",CLOUD_THREAD if typ==1 else BRAID_THREAD)
 
+static func portrait_detail(face:ShaderMaterial,identity:String) -> void:
+	var name:=SITTINGS.owner(identity)
+	if not SITTINGS.FACE.has(name):return
+	var planes:Texture2D=load("res://materials/plane91_"+name+".png")
+	var style:Array=SITTINGS.FACE[name]
+	face.set_shader_parameter("study90",4)
+	face.set_shader_parameter("socket92",Sockets.ORBITS[name])
+	face.set_shader_parameter("anatomy90",planes)
+	face.set_shader_parameter("lived91",Vector4(style[18],style[19],style[20],style[21]))
+
 static func dress(person:Node3D,key:String) -> void:
 	if key not in AGE:
 		return
@@ -70,6 +82,7 @@ static func dress(person:Node3D,key:String) -> void:
 					face.set_shader_parameter("wash",FACES[key][2])
 					face.set_shader_parameter("age",AGE[key][0])
 					face.set_shader_parameter("shift",AGE[key][1])
+					portrait_detail(face,key)
 					library[identifier]=face
 				elif name in MODES:
 					var cloth:=ShaderMaterial.new()

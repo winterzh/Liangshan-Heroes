@@ -223,7 +223,7 @@ func _draw(s:Strike,base:Vector3,age:float)->void:
 		s.wake.set_shader_parameter("center",base+local if falling else base)
 		s.wake.set_shader_parameter("age",age)
 		s.wake.set_shader_parameter("scale_m",scale_m)
-		s.wake.set_shader_parameter("samples",[12,18,25][host.quality] if not OS.has_feature("mobile") else 11)
+		s.wake.set_shader_parameter("samples",[12,18,25][host.quality] if not DesktopHost.mobile else 11)
 	if s.light:
 		var flash:=1.-smoothstep(.012,.233,age)
 		s.light.visible=age<.24

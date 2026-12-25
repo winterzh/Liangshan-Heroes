@@ -104,7 +104,7 @@ var _damage_fx_frame := 0
 var _ground_fire_visuals := 0
 var _unit_draw_rect := Rect2()
 const TREE_SWAY_VIEW_MARGIN := 200.0
-var _defer_tree_sway := OS.get_name() == "Windows" and DisplayServer.get_name() != "headless"
+var _defer_tree_sway := DesktopHost.supported and DisplayServer.get_name() != "headless"
 var _deferred_tree_sway: Dictionary[int, SagaUnit] = {}
 var _tree_sway_canvas := Transform2D()
 var _tree_sway_view := Rect2()
@@ -210,6 +210,7 @@ var _drag_from := Vector2.ZERO
 const HoldMove = preload("res://chronicle/core/hold_move.gd")
 var _hold_move: HoldMove
 var _desktop_press_actor: SagaUnit
+var _desktop_press_story := ""
 var _click_fx_pos := Vector2.ZERO
 var _click_fx_t := 0.0
 var _click_fx_attack := false
@@ -266,9 +267,8 @@ var _camera_poses := {}
 var _camera_locs := {}     # Ctrl/⌘+F1-F4 记录；Shift+F1-F4 跳转
 var touch_orders:RefCounted
 var _touch_mode := false   # 触摸屏模式（一旦收到触摸事件即开启触摸交互：轻点选取、长按下令）
-# 桌面端(Win/Mac exe)纯键鼠：默认不接触屏事件，避免触屏笔记本(如荣耀 MagicBook)误入触屏布局、
-# 且杜绝杂散触摸打断鼠标框选/施法。仅移动端/网页/TOUCH_UI=1 预览才允许触屏交互。
-var _allow_touch := OS.has_feature("mobile") or OS.has_feature("web") or OS.get_environment("TOUCH_UI") == "1"
+# 触控板手势由桌面镜头接管。杂散触摸不能切换 HUD、打断框选或施法。
+var _allow_touch := preload("res://scripts/touch_shell.gd").battle_enabled()
 var _press_ms := 0         # 左键/单指按下的时刻
 var _box_mode := false     # 触屏：长按原地后进入「框选」态（再拖动拖出选择框）
 var _panning := false      # 触屏：单指拖动地图中
@@ -304,6 +304,11 @@ signal change_page(key:String,options:Dictionary)
 signal session_over(victory:bool,outcome:Dictionary)
 signal release_model(unit:SagaUnit)
 signal play_effect(key:String,p:Vector2,payload:Dictionary)
+# Presentation consumes the actual swept contact and the *clipped* endpoint.
+# The instantaneous movement, damage, slow and once-per-line set stay authoritative.
+signal stampede_contact(victim:SagaUnit,origin:Vector2,endpoint:Vector2,direction:Vector2,speed:float)
+var _stampede_victim:SagaUnit
+var _stampede_origin:=Vector2.ZERO
 # Optional presentation-only notifications. No signal handler participates in
 # hit detection, targeting, RNG, resource costs, or advancement of a cast.
 signal art_event(key:String,p:Vector2,payload:Dictionary)
@@ -346,7 +351,7 @@ func _ready()->void:
 	else:
 		level=Campaign.make_level()
 		if level.id()=="skirmish" and not original_defense_layout:
-			level.expand_field()
+			level.expand_field(options.get("defense_rotation",false) == true and not options.get("defense_random",false))
 	if level.has_method("landing_cell"):
 		outposts=Pickets.new()
 		defense_event.connect(Sfx.defense_notice)
@@ -471,11 +476,30 @@ func defense_options()->void:
 
 func _goto_menu()->void:
 	if not sealed:change_page.emit("home",{})
+# 驻守时的应急半速只影响本局，菜单保存的档位继续作为恢复速度。
+var _tempo_base := -1.0
+var _tempo_now := -1.0
+
+func match_speed() -> float:
+	if not is_equal_approx(Settings.game_speed, _tempo_base):
+		_tempo_now = -1.0
+	return _tempo_now if _tempo_now > 0.0 else Settings.game_speed
+
+func toggle_defense_speed() -> void:
+	if sealed or phase != Phase.FIGHT or get_tree().paused or _run_capture_input_closed() \
+			or not is_instance_valid(hud.defense_watch): return
+	var slow := match_speed() > 0.5
+	_tempo_base = Settings.game_speed
+	_tempo_now = 0.5 if slow else (1.0 if _tempo_base <= 0.5 else _tempo_base)
+	Engine.time_scale = _tempo_now
+	hud.defense_watch.sync_speed()
+	hud.show_order_hint(Localize.text("游戏速度") + "  ×%.1f" % _tempo_now, 1.0)
+
 func _on_settings_applied() -> void:
 	# A late cloud pull can arrive during play. Respect presentation/pause clocks
 	# and let _close_pause apply the new speed after an already paused battle.
 	if is_inside_tree() and phase in [Phase.DEPLOY, Phase.FIGHT] and not get_tree().paused:
-		Engine.time_scale = Settings.game_speed
+		Engine.time_scale = match_speed()
 
 
 ## 安卓系统「返回键」：开/关暂停菜单——而非默认「直接退出 app」(被当成闪退)。
@@ -519,7 +543,7 @@ func _close_pause() -> void:
 		return
 	get_tree().paused = false
 	if phase != Phase.END:
-		Engine.time_scale = Settings.game_speed   # 恢复对战时套用最新游戏速度（设置改了即生效）
+		Engine.time_scale = match_speed()   # 恢复对战时套用最新游戏速度（设置改了即生效）
 	hud.hide_pause()
 
 
@@ -571,8 +595,8 @@ func spawn_unit(key: String, faction: int, world_pos: Vector2, observers: Array[
 	u.entity_id = stable_id
 	units_root.add_child(u)
 	u.setup(key, _defs[key], faction, self, map)
-	if not u.is_building and not map.is_open_world(world_pos, u.movement_profile):
-		var legal := map.nearest_open(map.world_to_cell(world_pos), u.movement_profile)
+	if not u.is_building and not u.map.is_open_world(world_pos, u.movement_profile):
+		var legal := u.map.nearest_open(map.world_to_cell(world_pos), u.movement_profile)
 		if legal.x < 0:
 			u.queue_free()
 			push_error("No passable spawn region for " + key)
@@ -626,7 +650,7 @@ func spawn_unit(key: String, faction: int, world_pos: Vector2, observers: Array[
 func spawn_at(key: String, faction: int, cell: Vector2i) -> SagaUnit:
 	var d: Dictionary = _defs.get(key, {})
 	var is_bld := bool(d.get("building", false)) and not d.has("res_kind")
-	var blocks := is_bld and not bool(d.get("captive", false))
+	# 任务建筑沿用 captive 禁止战斗交互；是否有实体占地由 register_building_footprint 统一决定。
 	# 建筑必须落在关卡声明的准确格位；机动单位/资源仍避开实心地形。
 	var at := cell if is_bld else map.nearest_open(cell, String(d.get("movement_profile", "land")))
 	if at.x < 0:
@@ -634,9 +658,7 @@ func spawn_at(key: String, faction: int, cell: Vector2i) -> SagaUnit:
 		return null
 	var u := spawn_unit(key, faction, map.cell_to_world(at))
 	if u == null: return null
-	if blocks:
-		u.set_meta("fcell", at)
-		u.set_meta("fhalf", building_footprint_half(key))
+	if is_bld:
 		register_building_footprint(u)
 	elif u != null and u.is_resource and (u.res_kind=="wood" or (map.clearance and u.res_kind=="gold")):
 		# 树干与驻守金矿各自独占一格，采空时同步释放。
@@ -645,7 +667,7 @@ func spawn_at(key: String, faction: int, cell: Vector2i) -> SagaUnit:
 		u.set_meta("resource_footprint", true)
 		map.block_footprint(at, 0, true)
 		u.set_meta("footprint_blocked", true)
-		if map.clearance and u.res_kind=="gold":map.clearance.register(u.entity_id,at,0)
+		if map.clearance and u.res_kind=="gold":map.register_clearance(u,at,0)
 	return u
 
 
@@ -660,7 +682,7 @@ func register_building_footprint(bld: SagaUnit) -> void:
 	map.block_footprint(c, half, true)
 	bld.set_meta("footprint_blocked", true)
 	if map.clearance:
-		map.clearance.register(bld.entity_id,c,half)
+		map.register_clearance(bld,c,half)
 		# Those already outside the site need only a small local correction
 		# if they stood with one shoulder inside the future wall.
 		for pawn:SagaUnit in units:
@@ -682,7 +704,7 @@ func rebuild_clearance()->void:
 	for u:SagaUnit in units:
 		if u.hp<=0. or not u.get_meta("footprint_blocked",false):continue
 		if (u.is_building and not u.is_resource) or u.res_kind=="gold":
-			map.clearance.register(u.entity_id,u.get_meta("fcell",map.world_to_cell(u.position)),int(u.get_meta("fhalf",0)))
+			map.register_clearance(u,u.get_meta("fcell",map.world_to_cell(u.position)),int(u.get_meta("fhalf",0)))
 	for pawn:SagaUnit in units:
 		if _wall_actor(pawn) and map.clearance.close_to_wall(pawn.position):eject_from_buildings(pawn)
 
@@ -692,7 +714,7 @@ func unregister_building_footprint(bld: SagaUnit) -> void:
 		return
 	map.block_footprint(bld.get_meta("fcell"), int(bld.get_meta("fhalf", 1)), false)
 	bld.set_meta("footprint_blocked", false)
-	if map.clearance:map.clearance.remove(bld.entity_id)
+	if map.clearance:map.remove_clearance(bld.entity_id)
 	_refresh_building(bld)
 
 
@@ -717,6 +739,13 @@ func resolve_path_blocker(mover: SagaUnit, destination: Vector2, known_no_dynami
 		return null
 	if not known_no_dynamic_route and not map.find_path(mover.position, destination, mover.faction, mover.movement_profile).is_empty():
 		return null
+	# 波次的最终目的地是忠义堂周围各轴 ±70 的落点。先攻本路可接触的关隘；
+	# 门破、前方另有封锁或其他临时目标，仍按原预算解析静态路线上第一座障碍。
+	if outposts and mover.has_meta("defense_lane") and is_instance_valid(level.hall) \
+			and destination.distance_squared_to(level.hall.position) <= 2.0 * 70.0 * 70.0:
+		var gate := preload("res://chronicle/defense/threat84.gd").lane_gate(mover)
+		if gate != null:
+			return gate
 	var revision := map.navigation_revision()
 	if revision != _blocker_cache_revision:
 		_blocker_cache_revision = revision
@@ -925,12 +954,52 @@ func confirm_armed_march(p: Vector2, queued: bool, exact := false, hit: SagaUnit
 	return true
 
 
+func pointing_spell() -> bool:
+	return not _ability_armed.is_empty() or not _item_armed.is_empty()
+
+
+# 小地图已经是世界坐标，因此不取主镜头深度，也不沿镜头方向二次投射。
+# 色点只协助选择当前可见且合法的单位，不能借此锁定阴影里的位置记忆。
+func _map_cast_unit(logic_pos: Vector2, pixels_per_unit: Vector2, spec: Dictionary) -> SagaUnit:
+	var team := String(spec.get("unit_team", "enemy"))
+	var best: SagaUnit
+	var nearest := INF
+	for u: SagaUnit in units:
+		if not is_instance_valid(u) or u.hp <= 0.0 or u.garrisoned or u.is_resource or u.story_outcome != "":
+			continue
+		if u.story_assistance_hidden() or (bool(spec.get("hero_only", false)) and not u.is_hero): continue
+		if bool(spec.get("combat_only", false)) and (u.is_building or u.is_captive): continue
+		var gap := ((u.position - logic_pos) * pixels_per_unit).length_squared()
+		var reach := (9.0 if touch_orders else 4.0) + (2.0 if u.is_hero else 0.0)
+		if gap >= nearest or gap > reach * reach: continue
+		if _armed_unit_at(Vector2.ZERO, team, true, u) == null: continue
+		best = u
+		nearest = gap
+	return best
+
+
+func aim_from_minimap(logic_pos: Vector2, pixels_per_unit: Vector2) -> void:
+	if not pointing_spell() or not logic_pos.is_finite() or phase != Phase.FIGHT \
+			or get_tree().paused or _run_capture_input_closed() or not _gameplay_rng_issue.is_empty(): return
+	var spec := _aim_spec()
+	var hit: SagaUnit
+	if spec.get("target", "point") == "unit":
+		hit = _map_cast_unit(logic_pos, pixels_per_unit, spec)
+	# 从快捷键松开施法切回确认模式，避免移镜后松键误投。
+	_release_cast_key = KEY_NONE
+	var p := to_screen(logic_pos)
+	if _ability_armed != "":
+		_cast_armed_at(p, true, hit)
+	else:
+		_cast_item_armed_at(p, true, hit)
+
+
 func minimap_order(logic_pos: Vector2, amove: bool, queued := false) -> void:
 	var p := to_screen(logic_pos)
 	if amove:
 		_order_amove_at(p, queued)
 		_disarm_amove()
-	elif (OS.has_feature("windows") or touch_orders) and hud != null and hud.minimap != null:
+	elif (DesktopHost.supported or touch_orders) and hud != null and hud.minimap != null:
 		_issue_context_order(p, queued, false, hud.minimap.resource_marker_at(logic_pos))
 	else:
 		_issue_order(p, queued)
@@ -1083,7 +1152,8 @@ func spawn_damage(lp: Vector2, amount: float, crit := false, on_player := false,
 			return
 		_damage_fx_frame += 1
 	var fl := FloatLabel.new()
-	fl.position = lp + Vector2(0, -float(radius_hint()))
+	var hit:=_stampede_origin if victim!=null and victim==_stampede_victim else lp
+	fl.position = hit + Vector2(0, -float(radius_hint()))
 	fl.amount = int(round(amount))
 	fl.crit = crit
 	fl.on_player = on_player
@@ -1264,15 +1334,16 @@ func nearest_free_gold(p: Vector2, exclude: SagaUnit, w: SagaUnit) -> SagaUnit:
 ## 大一圈，把合法走廊上的工人反复弹出、与寻路拔河钉死（竞技场喽啰采矿卡住的元凶）。
 ## 只兜「传送类」落点：出生挤压、钩拽/闪现落点、AI 直点建筑中心。单位侧 10Hz 限流，O(1)。
 func eject_from_buildings(u: SagaUnit) -> void:
-	var c := map.world_to_cell(u.position)
-	if map.is_open_cell(c, u.movement_profile):
-		if map.clearance and u.movement_profile=="land":
-			var safe:=map.clearance.fit(u.position,u.radius)
+	var route := u.map if u.map else map
+	var c := route.world_to_cell(u.position)
+	if route.is_open_cell(c, u.movement_profile):
+		if route.clearance and u.movement_profile=="land":
+			var safe:=route.clearance.fit(u.position,u.radius)
 			if safe!=u.position:u.position=safe
 		return
-	var legal := map.nearest_open(c, u.movement_profile)
+	var legal := route.nearest_open(c, u.movement_profile)
 	if legal.x >= 0:
-		u.position = map.cell_to_world(legal)
+		u.position = route.cell_to_world(legal)
 
 
 func _resource_blocked(node: SagaUnit) -> bool:
@@ -2026,7 +2097,7 @@ func _queued_training_seconds(bld: SagaUnit) -> float:
 
 
 func _can_batch_train(key: String) -> bool:
-	return OS.has_feature("windows") and not _touch_mode and not bool(_defs.get(key, {}).get("hero_trainable", false))
+	return DesktopHost.supported and not _touch_mode and not bool(_defs.get(key, {}).get("hero_trainable", false))
 
 
 func _selected_producers_for(bld: SagaUnit, key := "") -> Array[SagaUnit]:
@@ -2244,8 +2315,8 @@ func on_unit_trained(bld: SagaUnit, key: String) -> bool:
 		if bld.rally_node != null and is_instance_valid(bld.rally_node) and bld.rally_node.res_left > 0.0:
 			node = bld.rally_node
 		elif bld.rally_kind != "":
-			node = nearest_resource(bld.rally, bld.rally_kind, u if touch_orders or OS.has_feature("windows") else null)
-		elif bld.has_rally and not touch_orders and not OS.has_feature("windows"):
+			node = nearest_resource(bld.rally, bld.rally_kind, u if touch_orders or DesktopHost.supported else null)
+		elif bld.has_rally and not touch_orders and not DesktopHost.supported:
 			var rn := nearest_resource(bld.rally, "")
 			if rn != null and rn.position.distance_to(bld.rally) < 70.0:
 				node = rn
@@ -2276,9 +2347,14 @@ func _on_intro_done() -> void:
 	if not _gameplay_rng_issue.is_empty(): return
 	phase = Phase.DEPLOY
 	var hint: String = level.deploy_hint()
+	var immediate: bool = level.auto_start_after_intro()
 	if not hint.is_empty():
-		hud.show_message(hint, 6.0)
-	if level.auto_start_after_intro():
+		# 这五关会在同一帧派发即时军令。长篇布阵说明留在军报，不压住开场。
+		if immediate and level.id() in ["level2", "level3", "level4", "level5", "level8"]:
+			hud.record_message(hint)
+		else:
+			hud.show_message(hint, 6.0)
+	if immediate:
 		hud.hide_deploy()
 		_on_start_battle()
 		if mission == null and phase == Phase.FIGHT and _gameplay_rng_issue.is_empty():
@@ -6061,7 +6137,8 @@ static func _blocks_contact_step(mover: SagaUnit, other: SagaUnit, after: Vector
 func can_unit_step(mover: SagaUnit, next: Vector2) -> bool:
 	if mover == null or not is_instance_valid(mover):
 		return false
-	if map and map.clearance and mover.movement_profile=="land" and not map.clearance.clear(mover.position,next,mover.radius):
+	var route := mover.map if mover.map else map
+	if route and route.clearance and mover.movement_profile=="land" and not route.clearance.clear(mover.position,next,mover.radius):
 		return false
 	if _grid.is_empty():
 		for other in units:   # 首帧/自检兜底；正常物理帧都走下方零分配网格查询。
@@ -6125,11 +6202,11 @@ func _separation_pass(_delta: float) -> void:
 	# 分离是软约束：常规规模逐帧；超过 320 名机动单位后分三组轮询（每组 20Hz）。
 	# 位移/攻击仍是 60Hz，这里只给每对重叠单位隔几帧做一次位置校正。
 	_sep_phase = (_sep_phase + 1) % 3
-	# Packed neighbors also save work in compact Windows encounters such as
+	# Packed neighbors also save work in compact desktop encounters such as
 	# the 53-mover arena. Small groups need more overlap to repay setup.
 	var populated_cells := _mob_grid.size()
 	if _mob_count <= 320 and ((_mob_count >= 64 and populated_cells * 2 < _mob_count) \
-			or (_mob_count >= 48 and populated_cells * 5 < _mob_count * 2 and OS.has_feature("windows"))):
+			or (_mob_count >= 48 and populated_cells * 5 < _mob_count * 2 and DesktopHost.supported)):
 		preload("res://chronicle/core/crowd_separation.gd").solve(units, _mob_grid, map, GRID_CELL)
 		return
 	var stagger := _mob_count > 320
@@ -6209,25 +6286,27 @@ func _separation_pass(_delta: float) -> void:
 					var overlap := min_d - d
 					var ap := a_pos + dirn * overlap * aw
 					var bp := b_pos - dirn * overlap * bw
+					var a_map := a.map if map.hero_route and a.map else map
+					var b_map := b.map if map.hero_route and b.map else map
 					var b_walking := a.faction == b.faction and b.walking_route()
 					if a_walking and b_walking and a.faction == b.faction:
-						var delta := SagaUnit.march_passing_step(a, a_pos, b, b_pos, dirn, overlap, aw, map)
+						var delta := SagaUnit.march_passing_step(a, a_pos, b, b_pos, dirn, overlap, aw, a_map if a_map == b_map else map)
 						ap += Vector2(delta.x,delta.y)
 						bp += Vector2(delta.z,delta.w)
 					elif a.faction == b.faction and (a_walking or a.closing_on_ally(dirn)) and b.protects_position():
 						bp = b_pos
-						ap = SagaUnit.separation_yield_position(a, a_pos, b, b_pos, a_pos+dirn*overlap, overlap, map, true)
+						ap = SagaUnit.separation_yield_position(a, a_pos, b, b_pos, a_pos+dirn*overlap, overlap, a_map, true)
 					elif a.faction == b.faction and (b_walking or b.closing_on_ally(-dirn)) and a.protects_position():
 						ap = a_pos
-						bp = SagaUnit.separation_yield_position(b, b_pos, a, a_pos, b_pos-dirn*overlap, overlap, map, true)
+						bp = SagaUnit.separation_yield_position(b, b_pos, a, a_pos, b_pos-dirn*overlap, overlap, b_map, true)
 					elif (a_hold and not b_hold) or (b_march and not a_mv):
-						bp = SagaUnit.separation_yield_position(b, b_pos, a, a_pos, bp, overlap, map)
-						ap = SagaUnit.idle_door_position(a, a_pos, b, b_pos, ap, map)
+						bp = SagaUnit.separation_yield_position(b, b_pos, a, a_pos, bp, overlap, b_map)
+						ap = SagaUnit.idle_door_position(a, a_pos, b, b_pos, ap, a_map)
 					elif (b_hold and not a_hold) or (a_march and not b_mv):
-						ap = SagaUnit.separation_yield_position(a, a_pos, b, b_pos, ap, overlap, map)
-						bp = SagaUnit.idle_door_position(b, b_pos, a, a_pos, bp, map)
-					a_pos=map.separate_body(a_pos,ap,a_profile,a_radius)
-					var free_b:=map.separate_body(b_pos,bp,a_profile,b.radius)
+						ap = SagaUnit.separation_yield_position(a, a_pos, b, b_pos, ap, overlap, a_map)
+						bp = SagaUnit.idle_door_position(b, b_pos, a, a_pos, bp, b_map)
+					a_pos=a_map.separate_body(a_pos,ap,a_profile,a_radius)
+					var free_b:=b_map.separate_body(b_pos,bp,a_profile,b.radius)
 					if free_b!=b_pos:b.position=free_b
 		if a.position != a_pos:
 			a.position = a_pos
@@ -6245,6 +6324,7 @@ func _item_slot_for_event_compat(event: InputEventKey) -> int:
 
 
 func _cancel_desktop_press() -> void:
+	_desktop_press_story = ""
 	_dragging = false
 	_desktop_press_actor = null
 
@@ -6260,7 +6340,7 @@ func _desktop_leave() -> void:
 	# An ordinary click-to-cast stays armed across the edge. A pending
 	# key release must never survive a pause or a trip outside the client.
 	if _release_cast_key != KEY_NONE: _disarm_ability()
-	# Edge scrolling separately samples the Windows desktop pointer.
+	# Edge scrolling separately samples the desktop pointer.
 	_cancel_desktop_press()
 	if overlay is Overlay:
 		overlay.pointer = Vector2(-1, -1)
@@ -6323,6 +6403,10 @@ func _input(event: InputEvent) -> void:
 	var cancel_click: bool = event is InputEventMouseButton and event.pressed \
 		and event.button_index == MOUSE_BUTTON_RIGHT and (selecting or is_armed())
 	if not esc and not cancel_click:
+		return
+	# 指向过程中右击小地图交给其 GUI 移镜，战场上的右击仍可取消指向。
+	if cancel_click and not selecting and pointing_spell() and hud != null \
+			and is_instance_valid(hud.minimap) and hud.minimap.contains_pixel(event.position):
 		return
 	if get_tree().paused or _run_capture_input_closed() or not _gameplay_rng_issue.is_empty():
 		return
@@ -6488,13 +6572,17 @@ func _unhandled_input(event: InputEvent) -> void:
 					return
 				if (event.double_click or event.ctrl_pressed or event.meta_pressed) and not _touch_mode:
 					var du := actor if (actor or exact) else _unit_at(p)
-					if not exact and du == null and OS.get_name() == "Windows":
+					if not exact and du == null and DesktopHost.supported:
 						du = _friendly_building_at(p, true)
 					if du != null and not du.is_constructing:
 						_select_all_type(du, event.shift_pressed)
 						return
 				_dragging = true
-				if desktop: _desktop_press_actor = hit
+				if desktop:
+					_desktop_press_actor = hit
+					_desktop_press_story = ""
+					if mission and not (event.shift_pressed or event.alt_pressed or event.ctrl_pressed or event.meta_pressed or event.double_click) and viewport_bridge.has_method("story_press"):
+						_desktop_press_story = viewport_bridge.story_press(event.position, not is_instance_valid(hit))
 				_drag_from = p
 				_drag_cur = p if _touch_mode else event.position
 				_box_mode = false
@@ -6560,6 +6648,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif kc >= KEY_F1 and kc <= KEY_F8:
 			_select_hero_by_index(kc - KEY_F1)
 			if not _gameplay_rng_issue.is_empty(): return
+		elif kc == KEY_F10 and kc not in Settings.keybinds.values() and is_instance_valid(hud.defense_watch) \
+				and not (event.ctrl_pressed or event.alt_pressed or event.meta_pressed or event.shift_pressed):
+			toggle_defense_speed()
 		elif Settings.key_matches(event, "alert"):
 			_jump_alert_or_home()
 		elif Settings.key_matches(event, "base"):
@@ -6610,7 +6701,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_cycle_subgroup(event.shift_pressed, event.ctrl_pressed or event.meta_pressed)
 		elif Settings.key_matches(event, "idle_worker") \
 				or (Settings.key_for("idle_worker") == KEY_PERIOD and kc == KEY_COMMA and not Settings.keybinds.values().has(kc)):
-			_cycle_idle_worker(OS.has_feature("windows") and event.shift_pressed)
+			_cycle_idle_worker(DesktopHost.supported and event.shift_pressed)
 
 
 ## 「圈中带点」指向光标：注册到 CURSOR_CROSS 形状上。攻击移动(A)与指向施法
@@ -6890,7 +6981,7 @@ func _context_follow_target(movers: Array, p: Vector2, exact := false, hit: Saga
 	if not exact and (_pick_score(leader, p, 0.0) == INF or _friendly_building_at(p, true) != null): return null
 	if mission != null and not pixel.is_finite(): pixel = get_viewport().get_mouse_position()
 	if mission != null and (mission.can_tap_action(movers, to_logic(p)) \
-			or (OS.has_feature("windows") and mission.clicked_pennant_target(movers, p, pixel) != Vector2.INF)):
+			or (DesktopHost.supported and mission.clicked_pennant_target(movers, p, pixel) != Vector2.INF)):
 		return null
 	return leader if _can_follow_group(movers, leader, false) else null
 
@@ -7436,6 +7527,7 @@ func _desktop_picker() -> bool:
 
 func _finish_desktop_selection(event: InputEventMouseButton) -> void:
 	var hit = _desktop_press_actor
+	var story := _desktop_press_story
 	_cancel_desktop_press()
 	overlay.queue_redraw()
 	if event.canceled or get_tree().paused or phase != Phase.FIGHT or _run_capture_input_closed() or not _gameplay_rng_issue.is_empty():
@@ -7452,6 +7544,9 @@ func _finish_desktop_selection(event: InputEventMouseButton) -> void:
 		return
 	var under := get_viewport().gui_get_hovered_control()
 	if under and under.get_global_rect().has_point(pixel):
+		return
+	if not story.is_empty() and viewport_bridge.has_method("story_release"):
+		viewport_bridge.story_release(pixel, story)
 		return
 	# A short click owns the body visible when the button went down. A
 	# crossing unit must not steal the press, even when the hit was empty.
@@ -7992,12 +8087,29 @@ func transfer_hero_item(from_hero: SagaUnit, slot: int, to_hero: SagaUnit) -> bo
 	return ok
 
 
+# 只有玩家确认另一项技能时才换招。瞄准中、同键连按、失效目标与 AI 都不能抢走本次出手。
+func can_command_spell(caster: SagaUnit, slot: int) -> bool:
+	if not is_instance_valid(caster) or caster.garrisoned or not caster.slot_ready(slot, true):
+		return false
+	if caster._cast_t <= 0.0:
+		return not is_cast_pending(caster, slot)
+	return caster.faction == SagaUnit.FACTION_LIANG and is_cast_pending(caster, -1) \
+			and not is_cast_pending(caster, slot)
+
+
+func _replace_manual_spell(caster: SagaUnit) -> void:
+	if caster._cast_t > 0.0:
+		caster.cancel_cast_windup()
+	_cancel_walk_cast_intents(caster)
+	_stamp_manual([caster])
+
+
 func cast_ability(caster: SagaUnit, slot := 0, show_blocked := false, held_key: int = KEY_NONE) -> void:
 	if not _gameplay_rng_issue.is_empty(): return
 	if is_instance_valid(caster) and (caster.story_outcome != "" or caster.is_captive): return
 	if caster == null or not is_instance_valid(caster) or slot < 0 or slot >= caster.slot_count():
 		return
-	if not caster.slot_ready(slot):
+	if not can_command_spell(caster, slot):
 		if show_blocked:
 			_show_cast_blocked(caster, slot)
 		return
@@ -8008,7 +8120,7 @@ func cast_ability(caster: SagaUnit, slot := 0, show_blocked := false, held_key: 
 	var aid: String = caster.ability_slots[slot]["id"]
 	var ad: Dictionary = _abilities[aid]
 	# Both normal click-to-cast and held hotkeys defer manual takeover.
-	if not ad["targeted"] or (held_key == KEY_NONE and not _desktop_cast_preview()):
+	if ad["targeted"] and held_key == KEY_NONE and not _desktop_cast_preview() and caster._cast_t <= 0.0:
 		_stamp_manual([caster])
 		_cancel_walk_cast_intents(caster)
 	if ad["targeted"]:
@@ -8025,7 +8137,7 @@ func cast_ability(caster: SagaUnit, slot := 0, show_blocked := false, held_key: 
 			aim_hint = Localize.text("左键点选目标单位（超射程会自动走近再放）")
 		hud.show_message(Localize.format_text("%s · %s：%s", [caster.display_name, ad["name"], aim_hint]), 2.5)
 	else:
-		_stamp_manual([caster])
+		_replace_manual_spell(caster)
 		_begin_cast(caster, slot, caster.position)
 
 
@@ -8129,7 +8241,7 @@ func _cast_ability_slot(slot: int, held_key: int = KEY_NONE) -> void:
 	if int(s["rank"]) <= 0:
 		hud.show_message(Localize.format_text("%s 尚未学习该技能（升级后点 + 学习）", h.display_name), 1.5)
 		return
-	if h.slot_ready(slot):
+	if can_command_spell(h, slot):
 		cast_ability(h, slot, false, held_key)
 	else:
 		_show_cast_blocked(h, slot)
@@ -8175,7 +8287,7 @@ func _cast_armed_at(p: Vector2, exact := false, hit: SagaUnit = null) -> void:
 	var ab := _ability_armed
 	var slot := _ability_slot
 	if caster == null or not is_instance_valid(caster) or slot >= caster.slot_count() \
-			or caster.ability_slots[slot]["id"] != ab or not caster.slot_ready(slot):
+			or caster.ability_slots[slot]["id"] != ab or not can_command_spell(caster, slot):
 		_disarm_ability()
 		return
 	var ad: Dictionary = _abilities.get(ab, {})
@@ -8194,7 +8306,7 @@ func _cast_armed_at(p: Vector2, exact := false, hit: SagaUnit = null) -> void:
 		if bool(ad.get("hero_only", false)) and not tu.is_hero:
 			hud.show_message(Localize.text("该技能只能选择敌方武将"), 1.2)
 			return
-		_confirm_cast_target(caster)
+		_replace_manual_spell(caster)
 		_disarm_ability()
 		var rng := ability_cast_range(caster, ad)
 		if rng != INF and caster.position.distance_to(tu.position) > rng:
@@ -8202,7 +8314,8 @@ func _cast_armed_at(p: Vector2, exact := false, hit: SagaUnit = null) -> void:
 		else:
 			_begin_cast(caster, slot, tu.position, tu)
 		return
-	_confirm_cast_target(caster)
+	if not p.is_finite(): return
+	_replace_manual_spell(caster)
 	_disarm_ability()
 	var lp := to_logic(p)
 	var rng := ability_cast_range(caster, ad)
@@ -8294,9 +8407,17 @@ func hero_command_state(hero: SagaUnit, slot: int) -> Dictionary:
 		if wc.get("c") == hero and int(wc.get("slot", -1)) == slot and int(wc.get("serial", -1)) == hero._order_serial:
 			return {"state": "approaching", "label": Localize.text("接近目标")}
 	if is_cast_pending(hero, slot):
-		return {"state": "casting", "label": Localize.text("施法中"), "remaining": hero._cast_t}
+		return {"state": "casting", "label": Localize.text("施法中"), "remaining": hero._cast_t, "span": hero._cast_dur}
 	if hero._channel_t > 0.0:
-		return {"state": "casting", "label": Localize.text("引导中"), "remaining": hero._channel_t}
+		# 读出实际引导的技能。其他三个槽暂不可用，不能都亮起施法进度。
+		if slot>=0 and slot<hero.slot_count():
+			var key := String(hero.ability_slots[slot]["id"])
+			for ch: Dictionary in _channels:
+				if ch.caster != hero:continue
+				var source := String(ch.eff.get("_ability_id",""))
+				if source==key or (source.is_empty() and ability_def(key).get("effect",{}).get("kind","")=="channel"):
+					return {"state": "casting", "label": Localize.text("引导中"), "remaining": hero._channel_t, "span": hero._channel_dur}
+		return {"state": "busy", "label": Localize.text("引导中")}
 	if hero._charge_t > 0.0 or hero._charge_dash > 0.0:
 		return {"state": "controlled", "label": Localize.text("冲锋中")}
 	return {"state": "ready", "label": ""}
@@ -8439,7 +8560,7 @@ func _tick_pending_casts() -> void:
 		if c == null or not is_instance_valid(c) or c.hp <= 0.0:
 			continue                        # 抬手途中阵亡：取消
 		if int(pc.get("serial", -1)) != c._cast_serial:
-			continue                        # 被控制/新指令打断，或已被下一次起手替代
+			continue                        # 被控制、停止、据守打断，或已被下一次起手替代
 		if c._cast_t > 0.0:
 			keep.append(pc)                 # 仍在抬手
 		else:
@@ -8570,7 +8691,7 @@ func _apply_riders(u: SagaUnit, eff: Dictionary, rank: int, caster: SagaUnit = n
 	if is_instance_valid(u) and u.story_outcome != "": return
 	if is_instance_valid(caster) and caster.story_outcome != "": return
 	if eff.get("slow", 0.0) > 0.0:
-		u.apply_slow(eff["slow"], float(eff.get("slow_dur", 2.0)))
+		u.apply_slow(eff["slow"], float(eff.get("slow_dur", 2.0)), String(eff.get("_ability_id", "")))
 	if eff.get("stun", 0.0) > 0.0:
 		u.apply_stun(eff["stun"])
 	if eff.has("def_down"):
@@ -8650,6 +8771,7 @@ func _do_ability(caster: SagaUnit, slot: int, lp: Vector2, tgt: SagaUnit = null)
 			var rally_heal := float(_pick(eff.get("active_heal_ranks", [90.0, 140.0, 190.0]), rank))
 			for u in snap:
 				if is_instance_valid(u) and u.faction == ally and u.is_hero and u.hp > 0.0 and not u.garrisoned and u.story_outcome == "":
+					contacts.append({"at":u.position, "unit":u})
 					u.heal(rally_heal, caster)
 					if bool(eff.get("cleanse_command_control", false)):
 						u.cleanse_command_control()
@@ -8660,18 +8782,24 @@ func _do_ability(caster: SagaUnit, slot: int, lp: Vector2, tgt: SagaUnit = null)
 			for u in snap:
 				if is_instance_valid(u) and u.faction == ally and not u.is_building and not u.garrisoned and u.story_outcome == "" and u.hp > 0.0 \
 						and caster.position.distance_to(u.position) <= r:
+					contacts.append({"at":u.position, "unit":u})
 					u.heal(float(eff["heal"]) * sc, caster)
-					u.apply_temp_atk(rally_atk, eff["dur"])
+					u.apply_temp_atk(rally_atk, eff["dur"], aid)
 					spawn_impact(u.position + Vector2(0, -10), false, u)   # 鼓舞金光
 		"haste":
 			for u in snap:
 				if is_instance_valid(u) and u.faction == ally and not u.is_building and not u.garrisoned and u.story_outcome == "" and u.hp > 0.0 \
 						and caster.position.distance_to(u.position) <= r:
-					u.apply_slow(eff["speed_mult"], eff["dur"])
+					contacts.append({"at":u.position, "unit":u})
+					u.apply_slow(eff["speed_mult"], eff["dur"], aid)
 		"smite":
+			var needs_contact := bool(eff.get("needs_contact",false))
 			for u in snap:
 				if is_instance_valid(u) and u.faction == foe and u.hp > 0.0 and not u.garrisoned and u.story_outcome == "" and not u.is_resource \
 						and center.distance_to(u.position) <= r:
+					if needs_contact and not map.strike_open(caster.position,u.position,caster.radius):
+						continue
+					contacts.append({"at":u.position, "unit":u})
 					var dmg: float = float(eff["dmg"]) * sc
 					if eff.get("cav_bonus", 0.0) > 0.0 and u.is_cavalry:
 						dmg *= eff["cav_bonus"]
@@ -8680,7 +8808,7 @@ func _do_ability(caster: SagaUnit, slot: int, lp: Vector2, tgt: SagaUnit = null)
 					if not _gameplay_rng_issue.is_empty(): return
 					spawn_impact(u.position, true, u)   # 命中火花
 			if eff.get("self_atk", 0.0) > 0.0:
-				caster.apply_temp_atk(eff["self_atk"], eff["self_dur"])
+				caster.apply_temp_atk(eff["self_atk"], eff["self_dur"], aid)
 			if eff.get("self_lifesteal", 0.0) > 0.0:
 				caster.apply_lifesteal(eff["self_lifesteal"], eff["self_lifesteal_dur"], aid)
 			if eff.get("self_shield", 0.0) > 0.0:   # 索超急锋叱喝：暴喝后自披硬甲护盾
@@ -8726,7 +8854,7 @@ func _do_ability(caster: SagaUnit, slot: int, lp: Vector2, tgt: SagaUnit = null)
 						var dot_dur := float(eff.get("dot_dur", 5.0))
 						var dot_tick := float(eff.get("dot_tick", 1.0))
 						_hua_snipe_dots.append({"target": tgt, "caster": caster, "ability_id": aid,
-							"t": dot_dur, "tick_t": dot_tick, "tick": dot_tick, "pct": dot_pct,
+							"t": dot_dur, "span": dot_dur, "tick_t": dot_tick, "tick": dot_tick, "pct": dot_pct,
 							"ticks_left": maxi(1, int(round(dot_dur / maxf(dot_tick, 0.05))))})
 						var mark := HuaSnipeMarkFx.new()
 						mark.target = tgt
@@ -8747,17 +8875,20 @@ func _do_ability(caster: SagaUnit, slot: int, lp: Vector2, tgt: SagaUnit = null)
 			for u in snap:
 				if is_instance_valid(u) and u.faction == foe and u.hp > 0.0 and not u.garrisoned and u.story_outcome == "" and not u.is_resource \
 						and center.distance_to(u.position) <= r:
-					u.apply_slow(eff["slow"], eff["dur"])
-					u.apply_temp_atk(eff["atk_mult"], eff["dur"])
+					contacts.append({"at":u.position, "unit":u})
+					u.apply_slow(eff["slow"], eff["dur"], aid)
+					u.apply_temp_atk(eff["atk_mult"], eff["dur"], aid)
 		"drag":
 			for u in snap:
 				if is_instance_valid(u) and u.faction == foe and u.hp > 0.0 and not u.garrisoned and u.story_outcome == "" and not u.is_resource \
 						and center.distance_to(u.position) <= r:
+					var pull_origin: Vector2 = u.position
 					var wdir := _nearest_water_dir(u.position)
 					if wdir != Vector2.ZERO:
 						var np: Vector2 = u.position + wdir * 36.0
-						if map._segment_open(u.position, np, u.movement_profile):
-							u.position = map.limit_displacement(u.position,np,u.movement_profile,u.radius) if map.clearance else np
+						if u.map._segment_open(u.position, np, u.movement_profile):
+							u.position = u.map.limit_displacement(u.position,np,u.movement_profile,u.radius) if map.clearance else np
+					contacts.append({"at":u.position, "unit":u, "origin":pull_origin})
 					u.take_damage(float(eff["dmg"]) * sc, caster, false, false, aid)
 					if not _gameplay_rng_issue.is_empty(): return
 		"line_nuke":   # 林冲 Q·破阵突刺：从施法者朝指向贯穿一条矩形带
@@ -8772,6 +8903,7 @@ func _do_ability(caster: SagaUnit, slot: int, lp: Vector2, tgt: SagaUnit = null)
 			for u in snap:
 				if is_instance_valid(u) and u.faction == foe and u.hp > 0.0 and not u.garrisoned and u.story_outcome == "" and not u.is_resource \
 						and _in_capsule(caster.position, ldir, llen, lhw + u.radius, u.position):
+					contacts.append({"at":u.position, "unit":u})
 					_apply_riders(u, eff, rank, caster)   # 21 条直线技顺带获得全套骑手（缠绕/缴械/沉默…）
 					if bool(eff.get("lin_break", false)) and not u.is_building and not u.is_captive:
 						if u.is_hero or u.is_cavalry:
@@ -8781,15 +8913,15 @@ func _do_ability(caster: SagaUnit, slot: int, lp: Vector2, tgt: SagaUnit = null)
 							var push := float(_pick(eff.get("push_ranks", [60.0, 80.0, 100.0]), rank))
 							var desired: Vector2 = u.position + ldir * push
 							var landing: Vector2 = desired
-							if map._segment_open(u.position, landing, u.movement_profile):
-								u.position = map.limit_displacement(u.position,landing,u.movement_profile,u.radius) if map.clearance else landing
+							if u.map._segment_open(u.position, landing, u.movement_profile):
+								u.position = u.map.limit_displacement(u.position,landing,u.movement_profile,u.radius) if map.clearance else landing
 					u.take_damage(line_dmg, caster, false, false, aid)
 					if not _gameplay_rng_issue.is_empty(): return
 					spawn_impact(u.position, true, u)
 			if bool(eff.get("lin_break", false)):
 				center = caster.position + ldir * llen   # 专属枪影始终刺满固定260射程，不随近点点击或英雄倍率伸长。
 		"blink_shot":   # 花荣 Q·凌空闪：闪现落地，获得 5 秒闪避 + 移速（旧沿路 AoE 已取消）
-			var route := AimGeometry.blink_shot(map, caster.position, center, eff, r, caster.face_left, caster.movement_profile)
+			var route := AimGeometry.blink_shot(caster.map, caster.position, center, eff, r, caster.face_left, caster.movement_profile)
 			var bdir: Vector2 = route.dir
 			var blen: float = route.length
 			var bhw := float(eff.get("width", 42.0)) * 0.5
@@ -8798,13 +8930,14 @@ func _do_ability(caster: SagaUnit, slot: int, lp: Vector2, tgt: SagaUnit = null)
 				for u in snap:
 					if is_instance_valid(u) and u.faction == foe and u.hp > 0.0 and not u.garrisoned and u.story_outcome == "" and not u.is_resource \
 							and _in_capsule(caster.position, bdir, blen, bhw + u.radius, u.position):
+						contacts.append({"at":u.position, "unit":u})
 						u.take_damage(blink_dmg * sc, caster, false, false, aid)
 						if not _gameplay_rng_issue.is_empty(): return
 						spawn_impact(u.position, true, u)
 			var bstart := caster.position
 			# A custom damaging dash can destroy a blocker. Keep the old order
 			# of operations and resolve that landing on the newly opened ground.
-			caster.position = AimGeometry.open_center(map, bstart + bdir * blen, caster.movement_profile) if blink_dmg > 0.0 else route.landing
+			caster.position = AimGeometry.open_center(caster.map, bstart + bdir * blen, caster.movement_profile) if blink_dmg > 0.0 else route.landing
 			var buff_dur := float(eff.get("buff_dur", 5.0))
 			caster.apply_temp_evasion(float(_pick(eff.get("evasion_ranks", [0.30, 0.60, 0.90]), rank)), buff_dur)
 			caster.apply_move_boost(float(_pick(eff.get("move_ranks", [1.30, 1.40, 1.50]), rank)), buff_dur)
@@ -8842,18 +8975,19 @@ func _do_ability(caster: SagaUnit, slot: int, lp: Vector2, tgt: SagaUnit = null)
 					continue
 				if dd > 1.0 and absf(rel.angle_to(sdir)) > shalf:
 					continue
+				contacts.append({"at":u.position, "unit":u})
 				if not u.is_building and eff.has("push_range") and dd<=float(eff.push_range):
 					var shove:Vector2=rel.normalized() if dd>1. else sdir
-					u.position=map.limit_displacement(u.position,u.position+shove*float(eff.get("push",0.)),u.movement_profile,u.radius)
+					u.position=u.map.limit_displacement(u.position,u.position+shove*float(eff.get("push",0.)),u.movement_profile,u.radius)
 				if eff.get("slow", 0.0) > 0.0:
-					u.apply_slow(eff["slow"], eff["slow_dur"])
+					u.apply_slow(eff["slow"], eff["slow_dur"], aid)
 				u.take_damage(float(eff["dmg"]) * sc, caster, false, false, aid)
 				if not _gameplay_rng_issue.is_empty(): return
 				spawn_impact(u.position, true, u)
 			center = caster.position + sdir * clampf(caster.position.distance_to(center), 50.0, srange * 0.95)   # 演出贯穿到扇区前沿(与真实伤害范围一致)
 		"orbit_axes":   # 李逵 Q·双斧回旋：绕身持续扫伤的区域，跟随施法者
 			var orbit_dur := float(eff.get("dur", 3.0))
-			_orbit_zones.append({"caster": caster, "foe": foe, "ability_id": aid, "r": r, "t": float(eff.get("dur", 3.0)),
+			_orbit_zones.append({"caster": caster, "foe": foe, "ability_id": aid, "r": r, "t": orbit_dur, "span": orbit_dur,
 				"tick": float(eff.get("tick", 0.5)), "tick_t": float(eff.get("tick", 0.5)),
 				"dmg": float(eff["dmg"]) * sc, "slow": float(eff.get("slow", 0.0)), "slow_dur": float(eff.get("slow_dur", 1.0))})
 			if float(eff.get("self_reduction", 0.0)) > 0.0:
@@ -8904,14 +9038,14 @@ func _do_ability(caster: SagaUnit, slot: int, lp: Vector2, tgt: SagaUnit = null)
 					approach = Vector2(-1.0 if tgt.face_left else 1.0, 0.0)
 				var gap := float(eff.get("dash_gap", 34.0)) + caster.radius + tgt.radius
 				var desired := tgt.position + approach.normalized() * gap
-				var landing := _nearest_duel_landing(tgt.position, desired, gap, caster.movement_profile)
-				if map.is_open_world(landing, caster.movement_profile):
+				var landing := _nearest_duel_landing(tgt.position, desired, gap, caster.movement_profile, caster.map)
+				if caster.map.is_open_world(landing, caster.movement_profile):
 					caster.position = landing
 				caster.apply_damage_reduction(duel_reduce, duel_dur, -600000 - int(caster.get_instance_id()))
-				caster.apply_atkspeed(duel_speed, duel_dur)
+				caster.apply_atkspeed(duel_speed, duel_dur, aid)
 				tgt.apply_taunt(caster, duel_dur)
 				caster.order_attack(tgt, false, true)
-				_lin_duels.append({"caster": caster, "target": tgt, "t": duel_dur,
+				_lin_duels.append({"caster": caster, "target": tgt, "t": duel_dur, "span": duel_dur,
 					"heal_pct": float(_pick(eff.get("heal_pct_ranks", [0.30, 0.40, 0.50]), rank))})
 				play_effect.emit("rush",from,{"caster":caster,"target":tgt.position,"end":caster.position})
 				var dash_fx := BlinkShotFx.new()
@@ -8927,7 +9061,7 @@ func _do_ability(caster: SagaUnit, slot: int, lp: Vector2, tgt: SagaUnit = null)
 				fx_root.add_child(duel_fx)
 				shake(4.0, tgt.position)
 		"self_buff":   # 李逵 R·嗜血暴走：自身平攻 +N、吸血拉满
-			caster.apply_temp_atk_add(float(eff.get("atk_add", 0.0)) * sc, float(eff.get("dur", 5.0)))
+			caster.apply_temp_atk_add(float(eff.get("atk_add", 0.0)) * sc, float(eff.get("dur", 5.0)), aid)
 			caster.apply_lifesteal(float(eff.get("lifesteal", 1.0)), float(eff.get("dur", 5.0)), aid)
 		"summon":   # 召唤物：武松·驱使猛虎及其他英雄召唤技
 			_do_summon(caster, eff, rank, contacts)
@@ -8956,7 +9090,7 @@ func _do_ability(caster: SagaUnit, slot: int, lp: Vector2, tgt: SagaUnit = null)
 			caster.start_drunk_god(float(_pick(eff.get("bonus", [10.0]), rank)), god_dur,
 				int(eff.get("max_stacks", 5)))
 		"blink":   # 闪现：朝落点闪现(限 dist)，落点可带小范围伤
-			center = _do_blink(caster, eff, sc, center, r, foe, snap, ad)
+			center = _do_blink(caster, eff, sc, center, r, foe, snap, ad, contacts)
 			if not _gameplay_rng_issue.is_empty(): return
 		"channel":   # 引导：定身逐 tick 轰击落点区域（凌振轰天连炮）；被眩晕/沉默即止
 			_begin_channel(caster, center, eff, sc, rank, ad)
@@ -8965,10 +9099,10 @@ func _do_ability(caster: SagaUnit, slot: int, lp: Vector2, tgt: SagaUnit = null)
 		"transform":   # 变身：临时换形态（燕顺狼形/朱仝龙形）——换攻/攻速/移速/体型/染色，到期还原
 			caster.apply_form(eff.get("form", {}), float(eff.get("dur", 15.0)))
 		"pull":   # 钩拉：沿一线把敌人拖向施法者
-			_do_pull(caster, eff, sc, center, r, foe, snap)
+			_do_pull(caster, eff, sc, center, r, foe, snap, contacts)
 			if not _gameplay_rng_issue.is_empty(): return
 		"knockback":   # 击退：推离落点 + 伤害
-			_do_knockback(caster, eff, sc, center, r, foe, snap)
+			_do_knockback(caster, eff, sc, center, r, foe, snap, contacts)
 			if not _gameplay_rng_issue.is_empty(): return
 		"global_nuke":   # 全图轰击(或仅敌方英雄)
 			_do_global_nuke(caster, eff, sc, foe, snap, contacts)
@@ -8977,9 +9111,9 @@ func _do_ability(caster: SagaUnit, slot: int, lp: Vector2, tgt: SagaUnit = null)
 			_do_chain_nuke(caster, eff, sc, center, foe, snap, ad, contacts)
 			if not _gameplay_rng_issue.is_empty(): return
 		"shield":   # 护盾：自身/范围友军吸收盾
-			_do_shield(caster, eff, sc, r, ally, snap)
+			_do_shield(caster, eff, sc, r, ally, snap, contacts)
 		"atkspeed":   # 攻速狂暴：自身/范围友军提速
-			_do_atkspeed(caster, eff, r, ally, snap, aid)
+			_do_atkspeed(caster, eff, r, ally, snap, aid, contacts)
 		"bolt":   # 单体弹：默认追踪弹（飞向目标单位）；homing:false 变体为非追踪直线弹（可走位躲开）
 			if bool(eff.get("homing", true)):
 				var bolt_t: SagaUnit = tgt
@@ -9014,7 +9148,7 @@ func _do_ability(caster: SagaUnit, slot: int, lp: Vector2, tgt: SagaUnit = null)
 		"fire_trail":   # 火径：随身移动，沿途不断在脚下落地火（魏定国 E）
 			var ft_dur := float(_pick(eff["dur_ranks"], rank)) if eff.has("dur_ranks") else float(eff.get("dur", 6.0))
 			var ft_dps := float(_pick(eff["dps_ranks"], rank)) if eff.has("dps_ranks") else float(eff.get("dps", 16.0))
-			_fire_trails.append({"caster": caster, "ability_id": aid, "t": ft_dur, "drop_t": 0.0, "drop": float(eff.get("drop", 0.3)),
+			_fire_trails.append({"caster": caster, "ability_id": aid, "t": ft_dur, "span": ft_dur, "drop_t": 0.0, "drop": float(eff.get("drop", 0.3)),
 				"dps": ft_dps, "dot_dur": float(eff.get("patch_dur", 2.0)), "r": float(eff.get("patch_r", 46.0)), "foe": foe})
 			var ff := FireflyFx.new()   # 随身飞舞的橙红萤火，存续整段火径
 			ff.follow = caster
@@ -9080,7 +9214,7 @@ func _start_song_shared_cooldown(caster: SagaUnit, cast_aid: String) -> void:
 			q_slot = i
 		if slot_aid == linked_aid and int(caster.ability_slots[i]["rank"]) > 0:
 			linked_slot = i
-	if q_slot < 0 or linked_slot < 0:
+	if q_slot < 0 or linked_slot < 0 or caster.training_ready(linked_slot):
 		return
 	var linked_lock := caster.slot_cd(q_slot)
 	caster.ability_slots[linked_slot]["cd_t"] = maxf(
@@ -9100,18 +9234,19 @@ func _in_capsule(origin: Vector2, dir: Vector2, length: float, hw: float, p: Vec
 
 ## 点将突进优先落在目标身边的开放格。单纯 nearest_open(desired) 会受扫描顺序影响，
 ## 在建筑群里偶尔把林冲送到目标另一侧一百多像素外，视觉上像没有突进到位。
-func _nearest_duel_landing(target_pos: Vector2, desired: Vector2, gap: float, profile: String = "land") -> Vector2:
-	if map.is_open_world(desired, profile):
+func _nearest_duel_landing(target_pos: Vector2, desired: Vector2, gap: float, profile: String = "land", route: GameMap = null) -> Vector2:
+	if route == null: route = map
+	if route.is_open_world(desired, profile):
 		return desired
-	var tc := map.world_to_cell(target_pos)
+	var tc := route.world_to_cell(target_pos)
 	var best := Vector2.INF
 	var best_score := INF
 	for dy in range(-3, 4):
 		for dx in range(-3, 4):
 			var cell := tc + Vector2i(dx, dy)
-			if not map.is_open_cell(cell, profile):
+			if not route.is_open_cell(cell, profile):
 				continue
-			var wp := map.cell_to_world(cell)
+			var wp := route.cell_to_world(cell)
 			var td := wp.distance_to(target_pos)
 			if td < gap * 0.65 or td > gap + float(GameMap.CELL) * 0.9:
 				continue
@@ -9121,7 +9256,7 @@ func _nearest_duel_landing(target_pos: Vector2, desired: Vector2, gap: float, pr
 				best = wp
 	if best != Vector2.INF:
 		return best
-	return map.cell_to_world(map.nearest_open(map.world_to_cell(desired), profile))
+	return route.cell_to_world(route.nearest_open(route.world_to_cell(desired), profile))
 
 
 ## 时空封印 + 双斧回旋：每帧推进计时，按各自节拍结算范围目标。
@@ -9159,7 +9294,7 @@ func _zone_pass(delta: float) -> void:
 					if is_instance_valid(u) and u.faction == zfoe2 and u.hp > 0.0 and not u.is_resource \
 							and not u.garrisoned and u.story_outcome == "" and src.position.distance_to(u.position) <= zr2:
 						if float(z["slow"]) > 0.0:
-							u.apply_slow(float(z["slow"]), float(z["slow_dur"]))
+							u.apply_slow(float(z["slow"]), float(z["slow_dur"]), String(z.get("ability_id", "")))
 						u.take_damage(float(z["dmg"]), src, false, false, String(z.get("ability_id", "")))
 						if not _gameplay_rng_issue.is_empty(): return
 						spawn_impact(u.position, false, u)
@@ -9215,13 +9350,18 @@ func _zone_pass(delta: float) -> void:
 				if not _in_capsule(sweep_start, dir_g, step_g, hw_g + u.radius, u.position):
 					continue
 				hit_g[u.get_instance_id()] = true
-				var desired: Vector2 = u.position + dir_g * float(z["push"])
-				u.position = map.limit_displacement(u.position, desired, u.movement_profile,u.radius)
-				u.apply_slow(float(z["slow"]), float(z["slow_dur"]))
+				var contact:Vector2=u.position
+				var desired: Vector2 = contact + dir_g * float(z["push"])
+				u.position = u.map.limit_displacement(contact, desired, u.movement_profile,u.radius)
+				stampede_contact.emit(u,contact,u.position,dir_g,float(z["speed"]))
+				_stampede_victim=u
+				_stampede_origin=contact
+				u.apply_slow(float(z["slow"]), float(z["slow_dur"]), String(z.get("ability_id", "")))
 				u.take_damage(float(z["dmg"]), src if is_instance_valid(src) else null, false, false,
 					String(z.get("ability_id", "")))
+				_stampede_victim=null
 				if not _gameplay_rng_issue.is_empty(): return
-				spawn_impact(u.position, true, u)
+				spawn_impact(contact, true, u)
 		_gong_lines = _gong_lines.filter(func(z): return float(z["traveled"]) < float(z["length"]))
 
 
@@ -9252,10 +9392,10 @@ func _do_meteor(caster: SagaUnit, eff: Dictionary, rank: int, center: Vector2, f
 
 ## ===== 新技能原语结算（闪现/钩拉/击退/全图/弹射/护盾/攻速）=====
 ## 闪现：朝落点闪现(限 dist)，落点可带小范围伤；返回闪现后中心(供演出落点)。
-func _do_blink(caster: SagaUnit, eff: Dictionary, sc: float, center: Vector2, r: float, foe: int, snap: Array, ad: Dictionary) -> Vector2:
+func _do_blink(caster: SagaUnit, eff: Dictionary, sc: float, center: Vector2, r: float, foe: int, snap: Array, ad: Dictionary, contacts: Array = []) -> Vector2:
 	if not _gameplay_rng_issue.is_empty(): return center
 	var from := caster.position
-	caster.position = AimGeometry.blink(map, from, center, eff, caster.movement_profile)
+	caster.position = AimGeometry.blink(caster.map, from, center, eff, caster.movement_profile)
 	# 双端闪（19 个 blink 英雄零演出→有）：起点残影消散 + 落点闪现绽放 + 中间流光带（复用 BlinkShotFx）
 	if from.distance_to(caster.position) > 4.0:
 		var bfx := BlinkShotFx.new()
@@ -9271,8 +9411,9 @@ func _do_blink(caster: SagaUnit, eff: Dictionary, sc: float, center: Vector2, r:
 			if is_instance_valid(u) and u.faction == foe and u.hp > 0.0 and not u.garrisoned and u.story_outcome == "" and not u.is_resource and not u.is_building:
 				var nearest:=Geometry2D.get_closest_point_to_segment(u.position,from,caster.position) if trail else caster.position
 				if nearest.distance_squared_to(u.position)>r*r:continue
+				contacts.append({"at":u.position, "unit":u})
 				if eff.get("slow", 0.0) > 0.0:
-					u.apply_slow(eff["slow"], eff.get("slow_dur", 1.0))
+					u.apply_slow(eff["slow"], eff.get("slow_dur", 1.0), String(eff.get("_ability_id", "")))
 				u.take_damage(dmg, caster, false, false, String(eff.get("_ability_id", "")))
 				if not _gameplay_rng_issue.is_empty(): return caster.position
 				spawn_impact(u.position, true, u)
@@ -9280,7 +9421,7 @@ func _do_blink(caster: SagaUnit, eff: Dictionary, sc: float, center: Vector2, r:
 
 
 ## 钩拉：沿 caster→落点一线把敌人拖向施法者 + 伤害(可眩晕)。
-func _do_pull(caster: SagaUnit, eff: Dictionary, sc: float, center: Vector2, r: float, foe: int, snap: Array) -> void:
+func _do_pull(caster: SagaUnit, eff: Dictionary, sc: float, center: Vector2, r: float, foe: int, snap: Array, contacts: Array = []) -> void:
 	if not _gameplay_rng_issue.is_empty(): return
 	var dir := center - caster.position
 	if dir.length() < 1.0:
@@ -9291,10 +9432,12 @@ func _do_pull(caster: SagaUnit, eff: Dictionary, sc: float, center: Vector2, r: 
 	var pull := float(eff.get("pull_dist", 120.0))
 	for u in snap:
 		if is_instance_valid(u) and u.faction == foe and u.hp > 0.0 and not u.garrisoned and u.story_outcome == "" and not u.is_resource and not u.is_building and _in_capsule(caster.position, dir, llen, hw + u.radius, u.position):
+			var pull_origin: Vector2 = u.position
 			var toc: Vector2 = caster.position - u.position
 			var np: Vector2 = u.position + toc.normalized() * minf(pull, maxf(0.0, toc.length() - (caster.radius + u.radius)))
-			if map._segment_open(u.position, np, u.movement_profile):
-				u.position = map.limit_displacement(u.position,np,u.movement_profile,u.radius) if map.clearance else np
+			if u.map._segment_open(u.position, np, u.movement_profile):
+				u.position = u.map.limit_displacement(u.position,np,u.movement_profile,u.radius) if map.clearance else np
+			contacts.append({"at":u.position, "unit":u, "origin":pull_origin})
 			if eff.get("stun", 0.0) > 0.0:
 				u.apply_stun(eff["stun"])
 			u.take_damage(float(eff.get("dmg", 0.0)) * sc, caster, false, false,
@@ -9359,11 +9502,11 @@ func _spawn_hook(caster: SagaUnit, at: Vector2, ad: Dictionary, eff: Dictionary,
 func _do_swap(caster: SagaUnit, tgt: SagaUnit, ad: Dictionary, eff: Dictionary, sc: float, rank: int, contacts: Array = []) -> void:
 	if not _gameplay_rng_issue.is_empty(): return
 	if caster.story_outcome != "" or tgt.story_outcome != "" or caster.is_captive or tgt.is_captive: return
-	if not map.is_open_world(tgt.position, caster.movement_profile) or not map.is_open_world(caster.position, tgt.movement_profile): return
+	if not caster.map.is_open_world(tgt.position, caster.movement_profile) or not tgt.map.is_open_world(caster.position, tgt.movement_profile): return
 	var pa := caster.position
 	var pb := tgt.position
-	caster.position=map.clearance.fit(pb,caster.radius) if map.clearance and caster.movement_profile=="land" else pb
-	tgt.position=map.clearance.fit(pa,tgt.radius) if map.clearance and tgt.movement_profile=="land" else pa
+	caster.position=caster.map.clearance.fit(pb,caster.radius) if caster.map.clearance and caster.movement_profile=="land" else pb
+	tgt.position=tgt.map.clearance.fit(pa,tgt.radius) if tgt.map.clearance and tgt.movement_profile=="land" else pa
 	contacts.append({"at":tgt.position, "unit":tgt})
 	if tgt.faction != caster.faction:
 		_apply_riders(tgt, eff, rank, caster)
@@ -9509,13 +9652,13 @@ func _bolt_pass(delta: float) -> void:
 								String(heff.get("_ability_id", "")))
 							if not _gameplay_rng_issue.is_empty(): return
 						# 拖行逐段检查通行域，停在岸边或墙前，不越界寻找落点
-						v.position = map.limit_displacement(v.position, v.position, v.movement_profile,v.radius)
+						v.position = v.map.limit_displacement(v.position, v.position, v.movement_profile,v.radius)
 						spawn_impact(v.position, true, v)
 						art_event.emit("contact", v.position, {"shot":b, "unit":v})
 						alive = false
 					else:
 						var desired: Vector2 = v.position + toc2.normalized() * step3
-						var legal: Vector2 = map.limit_displacement(v.position, desired, v.movement_profile,v.radius)
+						var legal: Vector2 = v.map.limit_displacement(v.position, desired, v.movement_profile,v.radius)
 						if legal.distance_to(desired) > 0.1: alive = false
 						v.position = legal
 						b["pos"] = v.position
@@ -9766,18 +9909,20 @@ func _channel_tick(caster: SagaUnit, ch: Dictionary) -> void:
 
 
 ## 击退：范围内敌人被推离落点 + 伤害(可减速/眩晕)。
-func _do_knockback(caster: SagaUnit, eff: Dictionary, sc: float, center: Vector2, r: float, foe: int, snap: Array) -> void:
+func _do_knockback(caster: SagaUnit, eff: Dictionary, sc: float, center: Vector2, r: float, foe: int, snap: Array, contacts: Array = []) -> void:
 	if not _gameplay_rng_issue.is_empty(): return
 	for u in snap:
 		if is_instance_valid(u) and u.faction == foe and u.hp > 0.0 and not u.garrisoned and u.story_outcome == "" and not u.is_resource and not u.is_building and center.distance_to(u.position) <= r:
+			var pull_origin: Vector2 = u.position
 			var away: Vector2 = u.position - center
 			if away.length() < 1.0:
 				away = Vector2(1, 0)
 			var np: Vector2 = u.position + away.normalized() * float(eff.get("push", 90.0))
-			if map._segment_open(u.position, np, u.movement_profile):
-				u.position = map.limit_displacement(u.position,np,u.movement_profile,u.radius) if map.clearance else np
+			if u.map._segment_open(u.position, np, u.movement_profile):
+				u.position = u.map.limit_displacement(u.position,np,u.movement_profile,u.radius) if map.clearance else np
+			contacts.append({"at":u.position, "unit":u, "origin":pull_origin})
 			if eff.get("slow", 0.0) > 0.0:
-				u.apply_slow(eff["slow"], eff.get("slow_dur", 1.0))
+				u.apply_slow(eff["slow"], eff.get("slow_dur", 1.0), String(eff.get("_ability_id", "")))
 			if eff.get("stun", 0.0) > 0.0:
 				u.apply_stun(eff["stun"])
 			u.take_damage(float(eff.get("dmg", 0.0)) * sc, caster, false, false,
@@ -9814,7 +9959,7 @@ func _do_chain_nuke(caster: SagaUnit, eff: Dictionary, sc: float, center: Vector
 		hit[cur.get_instance_id()] = true
 		contacts.append({"at":cur.position, "unit":cur})
 		if eff.get("slow", 0.0) > 0.0:
-			cur.apply_slow(eff["slow"], eff.get("slow_dur", 1.0))
+			cur.apply_slow(eff["slow"], eff.get("slow_dur", 1.0), String(eff.get("_ability_id", "")))
 		if eff.get("stun", 0.0) > 0.0:
 			cur.apply_stun(eff["stun"])
 		cur.take_damage(dmg, caster, false, false, String(eff.get("_ability_id", "")))
@@ -9845,39 +9990,43 @@ func _nearest_foe_to(p: Vector2, foe: int, hit: Dictionary, maxd: float, snap: A
 
 
 ## 护盾：给自身(或范围友军)一层吸收盾。
-func _do_shield(caster: SagaUnit, eff: Dictionary, sc: float, r: float, ally: int, snap: Array) -> void:
+func _do_shield(caster: SagaUnit, eff: Dictionary, sc: float, r: float, ally: int, snap: Array, contacts: Array = []) -> void:
 	var amt := float(eff.get("shield", 100.0)) * sc
 	var dur := float(eff.get("dur", 8.0))
 	var cleanse := String(eff.get("dispel", "")) == "debuffs"   # 安道全·神医解控：护体同时净化友军减益
 	if bool(eff.get("allies", false)):
 		for u in snap:
 			if is_instance_valid(u) and u.faction == ally and not u.is_building and not u.garrisoned and u.story_outcome == "" and u.hp > 0.0 and caster.position.distance_to(u.position) <= r:
+				contacts.append({"at":u.position, "unit":u})
 				u.apply_shield(amt, dur, eff.get("_ability_id", ""))
 				if cleanse:
 					u.dispel(false)
 	else:
+		contacts.append({"at":caster.position, "unit":caster})
 		caster.apply_shield(amt, dur, eff.get("_ability_id", ""))
 		if cleanse:
 			caster.dispel(false)
 
 
 ## 攻速狂暴：自身(或范围友军)提升攻速(可加移速/平攻)。
-func _do_atkspeed(caster: SagaUnit, eff: Dictionary, r: float, ally: int, snap: Array, source_id := "") -> void:
+func _do_atkspeed(caster: SagaUnit, eff: Dictionary, r: float, ally: int, snap: Array, source_id := "", contacts: Array = []) -> void:
 	var asx := float(eff.get("atkspeed", 1.5))
 	var dur := float(eff.get("dur", 6.0))
 	var spd := float(eff.get("speed_mult", 0.0))
 	if bool(eff.get("allies", false)):
 		for u in snap:
 			if is_instance_valid(u) and u.faction == ally and not u.is_building and not u.garrisoned and u.story_outcome == "" and u.hp > 0.0 and caster.position.distance_to(u.position) <= r:
+				contacts.append({"at":u.position, "unit":u})
 				u.apply_atkspeed(asx, dur, source_id)
 				if spd > 0.0:
-					u.apply_slow(spd, dur)
+					u.apply_slow(spd, dur, source_id)
 	else:
+		contacts.append({"at":caster.position, "unit":caster})
 		caster.apply_atkspeed(asx, dur, source_id)
 		if spd > 0.0:
-			caster.apply_slow(spd, dur)
+			caster.apply_slow(spd, dur, source_id)
 	if eff.get("self_atk", 0.0) > 0.0:
-		caster.apply_temp_atk(eff["self_atk"], dur)
+		caster.apply_temp_atk(eff["self_atk"], dur, source_id)
 
 
 ## ===== 第二批「兑现宣称」原语：立桩 / 裂地 / 回音 / 影波 / 一线火 =====
@@ -9908,7 +10057,7 @@ func _do_ward(caster: SagaUnit, eff: Dictionary, rank: int, center: Vector2, all
 		visual_pos += Vector2(10, -10)
 	var ward_col: Color = Color("4b92df") if banner_kind == "loyalty" else ad["color"]
 	_ward_serial += 1
-	_wards.append({"pos": pos, "r": wr, "t": dur, "pulse": pulse, "pulse_t": pulse * 0.35, "aura_t": 0.0,
+	_wards.append({"pos": pos, "r": wr, "t": dur, "span": dur, "pulse": pulse, "pulse_t": pulse * 0.35, "aura_t": 0.0,
 		"mode": mode, "ally": ally, "foe": foe, "caster": caster,
 		"ability_id": String(eff.get("_ability_id", "")),
 		"heal": heal, "dmg": dmg, "atkspeed": atkspeed, "banner_kind": banner_kind,
@@ -9998,7 +10147,7 @@ func _ward_pass(delta: float) -> void:
 						best = u
 			if best != null:
 				if float(w["slow"]) > 0.0:
-					best.apply_slow(float(w["slow"]), float(w["slow_dur"]))
+					best.apply_slow(float(w["slow"]), float(w["slow_dur"]), String(w.get("ability_id", "")))
 				best.take_damage(float(w["dmg"]), src, false, false, String(w.get("ability_id", "")))
 				if not _gameplay_rng_issue.is_empty(): return
 				spawn_impact(best.position, true, best)
@@ -10024,7 +10173,7 @@ func _do_fissure(caster: SagaUnit, eff: Dictionary, sc: float, center: Vector2, 
 		if is_instance_valid(u) and u.faction == foe and u.hp > 0.0 and not u.garrisoned and u.story_outcome == "" and not u.is_resource \
 				and _in_capsule(caster.position, ldir, llen, lhw + u.radius, u.position):
 			if eff.get("slow", 0.0) > 0.0:
-				u.apply_slow(eff["slow"], eff.get("slow_dur", 1.5))
+				u.apply_slow(eff["slow"], eff.get("slow_dur", 1.5), String(eff.get("_ability_id", "")))
 			if eff.get("stun", 0.0) > 0.0:
 				u.apply_stun(float(eff["stun"]))
 			u.take_damage(float(eff["dmg"]) * sc, caster, false, false,
@@ -10072,7 +10221,7 @@ func _do_echo(caster: SagaUnit, eff: Dictionary, sc: float, center: Vector2, r: 
 		if eff.get("stun", 0.0) > 0.0:
 			u.apply_stun(float(eff["stun"]))
 		if eff.get("slow", 0.0) > 0.0:
-			u.apply_slow(eff["slow"], eff.get("slow_dur", 1.5))
+			u.apply_slow(eff["slow"], eff.get("slow_dur", 1.5), String(eff.get("_ability_id", "")))
 		u.take_damage(per, caster, false, false, String(eff.get("_ability_id", "")))
 		if not _gameplay_rng_issue.is_empty(): return
 		spawn_impact(u.position, true, u)
@@ -10890,6 +11039,7 @@ func _do_summon(caster: SagaUnit, eff: Dictionary, rank: int, contacts: Array = 
 				su.atk = float(_pick(eff["atk"], rank))
 		if dur > 0.0:
 			su._summon_ttl = dur
+			su._status_spans["summon"] = dur
 		su.set_stance(SagaUnit.STANCE_AGGRO)   # 召唤物默认进攻姿态：自己索敌（配合 _summon_hunt_pass 持续出击）
 		var tp := _nearest_foe_pos(pos, caster.faction)
 		if tp != Vector2.INF and pos.distance_to(tp) < 1200.0:
@@ -10967,7 +11117,7 @@ func _do_ice_wall(caster: SagaUnit, eff: Dictionary, sc: float, rank: int, cente
 				and _in_capsule(wc - perp * half_len, perp, half_len * 2.0, 24.0 + u.radius, u.position):
 			u.take_damage(dmg, caster, false, false, String(eff.get("_ability_id", "")))
 			if not _gameplay_rng_issue.is_empty(): return
-			u.apply_slow(float(eff.get("slow", 0.45)), float(eff.get("slow_dur", 1.4)))
+			u.apply_slow(float(eff.get("slow", 0.45)), float(eff.get("slow_dur", 1.4)), String(eff.get("_ability_id", "")))
 			spawn_impact(u.position, false, u)
 	var cells: Array = []
 	var step := float(GameMap.CELL) * 0.85
@@ -11048,7 +11198,7 @@ func _add_ground_dot(center: Vector2, r: float, total: float, dur: float, caster
 	var dot := {
 		"pos": center, "r": r, "foe": foe, "caster": caster, "follow": follow,
 		"attack_slow": attack_slow, "attack_miss": attack_miss,
-		"ability_id": ability_id, "t": dur, "tick_t": tick, "tick": tick, "per": total / float(ticks)}
+		"ability_id": ability_id, "t": dur, "span": dur, "tick_t": tick, "tick": tick, "per": total / float(ticks)}
 	# 自订时长精确到毫秒。完整半秒照常跳伤，末段只收剩余时间的份额。
 	# 保存本段长度和下次结算倒计时，读档后不会把残余不足半秒当整跳。
 	if outposts and dur > 0.0:
@@ -11178,7 +11328,7 @@ func trigger_lin_guard(caster: SagaUnit, attacker: SagaUnit, rank: int) -> void:
 		dir = Vector2(-1.0 if caster.face_left else 1.0, 0.0)
 	dir = dir.normalized()
 	var desired := attacker.position + dir * float(eff.get("counter_push", 70.0))
-	attacker.position = map.limit_displacement(attacker.position, desired, attacker.movement_profile,attacker.radius)
+	attacker.position = attacker.map.limit_displacement(attacker.position, desired, attacker.movement_profile,attacker.radius)
 	attacker.apply_stun(stun)
 	attacker.take_damage(dmg, caster, false, false, "lin_sweep")
 	if not _gameplay_rng_issue.is_empty(): return
@@ -11652,14 +11802,14 @@ func _issue_order(p: Vector2, queued := false, allow_pennant := false, force_gar
 
 func _issue_context_order(p: Vector2, queued: bool, allow_pennant: bool, resource: SagaUnit, force_garrison := false, pixel := Vector2.INF, exact:=false, hit:SagaUnit=null, steer:=false) -> void:
 	if not _gameplay_rng_issue.is_empty(): return
-	if allow_pennant and not queued and mission != null and (touch_orders or (not _touch_mode and OS.has_feature("windows"))):
+	if allow_pennant and not queued and mission != null and (touch_orders or (not _touch_mode and DesktopHost.supported)):
 		var selected := _selected_movers()
 		var task_target: Vector2 = mission.clicked_pennant_target(selected, p, pixel)
 		if task_target != Vector2.INF:
 			_mark_order(to_screen(task_target))
 			_order_sound(queued)
 			_stamp_manual(selected, false)
-			_issue_ground_order(selected, task_target, false, null, null)
+			_issue_pennant_order(selected, task_target)
 			if hud != null and hud.has_method("notify_contextual_hint_completed"):
 				hud.notify_contextual_hint_completed("pennant_dispatch")
 			return
@@ -11667,7 +11817,7 @@ func _issue_context_order(p: Vector2, queued: bool, allow_pennant: bool, resourc
 	# stamp, movement receipt or hold-to-move controller can touch the queue.
 	if exact and not hit and not valid_order_ground(pixel, to_logic(p)):
 		return
-	# 选工人右键工地可续建。Windows 的取消施工通过工地命令卡或拆除键处理，
+	# 选工人右键工地可续建。桌面端的取消施工通过工地命令卡或拆除键处理，
 	# 否则为空选或生产建筑设置集结点而右键，也可能误拆工地。
 	var structure:=hit if hit and hit.is_building and not hit.is_resource and hit.faction==SagaUnit.FACTION_LIANG else null
 	var con:SagaUnit=(structure if structure and structure.is_constructing else null) if exact else _constructing_building_at(p)
@@ -11683,7 +11833,7 @@ func _issue_context_order(p: Vector2, queued: bool, allow_pennant: bool, resourc
 			_order_sound(queued)
 			hud.show_order_hint(Localize.format_text("工人前去续建 %s", con.display_name), 1.2)
 			return
-		if movers_c.is_empty() and not OS.has_feature("windows") and not touch_orders:
+		if movers_c.is_empty() and not DesktopHost.supported and not touch_orders:
 			cancel_construction(con)
 			return
 		# 继续处理部队移动或生产建筑集结点。
@@ -11790,14 +11940,22 @@ func _issue_context_order(p: Vector2, queued: bool, allow_pennant: bool, resourc
 		_issue_ground_order(movers, goal, queued, resource, rep, true, null, gather)
 
 
+func _issue_pennant_order(movers: Array, site: Vector2) -> void:
+	_issue_ground_order(movers, site, false, null, null, true, null, false, true)
+
+
 func _issue_ground_order(movers: Array, lp: Vector2, queued: bool, node: SagaUnit, rep: SagaUnit,
-		interact := true, held = null, gather := false) -> void:
+		interact := true, held = null, gather := false, explicit_site := false) -> void:
 	var ground_movers := movers
 	if node != null or rep != null:
 		ground_movers = movers.filter(func(u: SagaUnit) -> bool: return not u.is_worker)
 	var task_move: Dictionary = {}
 	if interact and not queued and mission != null:
-		task_move = mission.prepare_manual_move(ground_movers, lp)
+		var site: String = mission._nearest_clicked_action(lp)
+		if not explicit_site and mission.needs_explicit_order(site):
+			interact = false
+		elif not site.is_empty():
+			task_move = mission.prepare_manual_move(ground_movers, lp, site)
 	var targets := _formation_targets(ground_movers, lp, 30.0, queued, held, gather and task_move.is_empty())
 	if not task_move.is_empty():
 		_hold_move = null
@@ -11976,7 +12134,7 @@ func _resource_at(p: Vector2) -> SagaUnit:
 	for u in units:
 		if not (is_instance_valid(u) and u.is_resource and u.res_left > 0.0):
 			continue
-		if OS.has_feature("windows") and fog and not is_explored_world(u.position):
+		if DesktopHost.supported and fog and not is_explored_world(u.position):
 			continue
 		var o := to_screen(u.position)
 		var s: float = u.radius * 3.4

@@ -85,7 +85,7 @@ func velocity(global: Vector2, client: Rect2, canvas: Vector2, hover: Control = 
 func poll(window: Window, viewport: Viewport) -> Vector2:
 	var canvas := viewport.get_visible_rect()
 	var hovered := viewport.gui_get_hovered_control()
-	if DisplayServer.get_name() == "Windows":
+	if DesktopHost.has_display():
 		var id := window.get_window_id()
 		var origin := Vector2(DisplayServer.window_get_position(id))
 		var size := Vector2(DisplayServer.window_get_size(id))

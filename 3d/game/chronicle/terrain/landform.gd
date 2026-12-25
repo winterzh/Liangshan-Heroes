@@ -8,7 +8,8 @@ const RIM:=18
 const ShoreHills=preload("res://chronicle/terrain/shore_hills.gd")
 var outer:ShoreHills
 var strips:=RIM
-const GROUND=preload("res://chronicle/terrain/soil.gdshader")
+const Chart=preload("res://chronicle/terrain/soil_chart87.gd")
+const GROUND=Chart.Ground
 const WET:=[T.SHORE,T.MARSH,T.REEDS]
 const CITY:=[T.TOWN,T.PLAZA,T.HALL]
 var grid:PackedInt32Array
@@ -31,12 +32,16 @@ var depth:ImageTexture
 const BASIN_MARGIN:=40
 var basin_depth:ImageTexture
 var material:ShaderMaterial
+var hill_shape:ArrayOccluder3D
 var baked_ambient:=false
 var heights:=PackedFloat32Array()
 var bed:=PackedFloat32Array()
 var coast:=PackedFloat32Array()
 var tracks:=PackedFloat32Array()
 var course:=PackedVector2Array()
+# 驻守战地表的植被、踩实和枯落层。与岸线合用原有顶点色，不改通行格和高度。
+var verge84:=PackedVector3Array()
+var tufts91:=PackedVector2Array()
 var root_shade:=PackedFloat32Array()
 var noise:=FastNoiseLite.new()
 var network:=Image.new()
@@ -267,7 +272,7 @@ func _hummocks() -> void:
 			heights[k]=bed[k]
 
 func _lagoon() -> void:
-	# Rounded littoral in the defense basin only. Blur a signed distance,
+	# Round the defense basin and the chapter-five waterfront. Blur a signed distance,
 	# never heights, occupied cells or movement masks. A 9-tap binomial
 	# across one logical cell preserves narrow spits and boat channels.
 	const WEIGHTS:=[1.,8.,28.,56.,70.,56.,28.,8.,1.]
@@ -284,6 +289,10 @@ func _lagoon() -> void:
 			var k:=x+z*size.x
 			var before:=coast[k]
 			if absf(before)>3.67 or heights[k]!=bed[k]:continue
+			# 留住第五幕码头、寨墙和城门底座。纵深不改航道中心和陆队通行面。
+			if not defense:
+				var tile:=Vector2i(x>>1,z>>1)
+				if terrain(tile) in [T.DOCK,T.CLIFF,T.HALL] or walls.has(tile):continue
 			var total:=.0
 			for j in 9:
 				total+=band[clampi(z+j-4,0,size.y-1)*size.x+x]*float(WEIGHTS[j])
@@ -293,7 +302,10 @@ func _lagoon() -> void:
 			var swell:=noise.get_noise_2dv(p*.681+Vector2(35.,-51.))
 			var seam:=noise.get_noise_2dv(p*1.923)
 			var grain:=noise.get_noise_2dv(p*3.796)
-			tide+=.657*swell+.179*seam+.061*grain
+			if not defense:
+				tide+=.839*swell+.322*seam+.107*grain
+			else:
+				tide+=.657*swell+.179*seam+.061*grain
 			tide=clampf(tide,before-.812,before+.812)
 			# Exact centres must remain on their authored side. Clamp over
 			# a band so isolated cells do not leave spikes in the depth mesh.
@@ -306,7 +318,8 @@ func _lagoon() -> void:
 			var level_m:=lerpf(beach,bed[k],inland)
 			if x%2==1 and z%2==1:
 				level_m=minf(level_m,-.141) if wet else maxf(.097,level_m)
-			coast[k]=lerpf(tide,before,inland)
+			# 第五幕沿用原水深分区抽签，避免只改一个湾就把远处松林与荷丛也重排。
+			if defense or absf(before)<.843:coast[k]=lerpf(tide,before,inland)
 			heights[k]=level_m
 			bed[k]=level_m
 
@@ -366,6 +379,8 @@ func _surface(chart) -> void:
 	if defense and humid:
 		_lagoon()
 		_hummocks()
+	elif level=="level5" and humid and not editable:
+		_lagoon()
 	for index in n:
 		bath[index]=clampi(roundi(-bed[index]*102.),0,255)
 	depth=ImageTexture.create_from_image(Image.create_from_data(size.x,size.y,false,Image.FORMAT_R8,bath))
@@ -401,7 +416,7 @@ func setup(chart,level_id:String) -> void:
 	else:
 		_surface(chart)
 	# 战役只细分战场以外的山麓。内圈沿用各幕既有表面、桥高与通行格。
-	var campaign_rim:=not defense and (editable or level in ["level1","level2","level3","level4","level5","level6","level7","level8"]) and not OS.has_feature("mobile")
+	var campaign_rim:=not defense and (editable or level in ["level1","level2","level3","level4","level5","level6","level7","level8"]) and not DesktopHost.mobile
 	if ((defense and humid) or campaign_rim) and not exercise_shore:
 		outer=ShoreHills.new()
 		outer.setup(extent,salt,RIM,coast,size)
@@ -469,7 +484,7 @@ func _outskirts(p:Vector2,k:int,distance:float) -> float:
 	return lerpf(bed[k],ridge,smoothstep(.0,8.621,distance))
 
 func _exercise_masks() -> Image:
-	if level!="wind_exercise" or not exercise_shore or OS.has_feature("mobile") or not course.is_empty():
+	if level!="wind_exercise" or not exercise_shore or DesktopHost.mobile or not course.is_empty():
 		return null
 	# Check the finished maps, including restored boards. Only combine channels
 	# that share both the grid and the UVs. Keep the original RGBA8 samples.
@@ -529,6 +544,8 @@ func mesh(fog:Texture2D) -> MeshInstance3D:
 	var normals:=PackedVector3Array()
 	var road_shade:=PackedVector2Array()
 	var lane:=PackedVector2Array()
+	var habitat:=PackedVector2Array()
+	if not tufts91.is_empty():habitat.resize(width*rows)
 	var fringes:=PackedColorArray()
 	if not course.is_empty():
 		lane.resize(width*rows)
@@ -557,7 +574,10 @@ func mesh(fog:Texture2D) -> MeshInstance3D:
 				if outer and rim>2.:
 					# The new bank can be several strips out from a deep edge.
 					shore=lerpf(shore,height*4.1,smoothstep(2.,5.,rim))
-				fringes[i]=Color(clampf(.5+.102*shore,.0,1.),.0,.0,1.)
+				var cover:=Vector3.ZERO if verge84.is_empty() else verge84[k]*(1.-smoothstep(.0,2.5,rim))
+				fringes[i]=Color(clampf(.5+.102*shore,.0,1.),cover.x,cover.y,1.-cover.z)
+			elif not habitat.is_empty():
+				habitat[i]=tufts91[k]*(1.-smoothstep(.0,2.5,rim))
 			road_shade[i]=Vector2(lerpf(tracks[k],4.,smoothstep(.0,5.,rim)),root_shade[k])
 			if row<rows-1 and col<width-1:
 				var offset:=(row*(width-1)+col)*6
@@ -569,7 +589,7 @@ func mesh(fog:Texture2D) -> MeshInstance3D:
 				indices[offset+5]=i+width
 	if humid and (defense or outer!=null):
 		basin_depth=_basin_depth(pos,width,rows)
-	if humid and (defense or basin.dry_only or (exercise_shore!=null and not OS.has_feature("mobile"))):
+	if humid and (defense or basin.dry_only or (exercise_shore!=null and not DesktopHost.mobile)):
 		basin.build(pos,width,rows,Vector2i(w,h))
 	for z in rows:
 		for x in width:
@@ -584,17 +604,31 @@ func mesh(fog:Texture2D) -> MeshInstance3D:
 	if not lane.is_empty():
 		arrays[Mesh.ARRAY_TEX_UV]=lane
 		arrays[Mesh.ARRAY_COLOR]=fringes
+	elif not habitat.is_empty():
+		arrays[Mesh.ARRAY_TEX_UV]=habitat
 	arrays[Mesh.ARRAY_TEX_UV2]=road_shade
 	arrays[Mesh.ARRAY_INDEX]=indices
 	var model:=ArrayMesh.new()
 	model.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	# Keep the optional, zoom-dependent terrain occlusion buffer on Vulkan.
+	# D3D12 camera cuts can lose the device after a near/far transition.
+	# The ordinary depth test, terrain mesh and shadow casters stay identical.
+	if defense and not DesktopHost.mobile and DisplayServer.get_name()!="headless" and \
+			RenderingServer.get_current_rendering_method()=="forward_plus" and RenderingServer.get_current_rendering_driver_name()=="vulkan":
+		# Preserve the actual diagonal and the irregular strip around the lake.
+		# Pass the CPU arrays directly, before the temporary data goes away.
+		hill_shape=ArrayOccluder3D.new()
+		hill_shape.set_arrays(pos,indices)
 	material=ShaderMaterial.new()
-	material.shader=GROUND
+	var combined:=_exercise_masks()
+	material.shader=Chart.landscape(level,editable,not lane.is_empty(),combined!=null)
 	material.set_shader_parameter("extent",extent)
 	baked_ambient=preload("res://chronicle/terrain/valley_light.gd").bind(self)
 	material.set_shader_parameter("defense",not lane.is_empty())
+	material.set_shader_parameter("seedbed91",not habitat.is_empty())
+	material.set_shader_parameter("riverside91",level=="level2" and not editable)
+	material.set_shader_parameter("fen93",level=="level4" and not editable)
 	material.set_shader_parameter("sight",fog)
-	var combined:=_exercise_masks()
 	if combined:
 		material.set_shader_parameter("exercise_masks",true)
 		material.set_shader_parameter("routes",ImageTexture.create_from_image(combined))
@@ -613,4 +647,7 @@ func mesh(fog:Texture2D) -> MeshInstance3D:
 	result.mesh=model
 	result.material_override=material
 	result.layers=2
+	if (defense or basin.dry_only) and not DesktopHost.mobile and (width-1)*(rows-1)>6000:
+		if DisplayServer.get_name()!="headless" and RenderingServer.get_current_rendering_method()=="forward_plus" and not Engine.get_main_loop().has_meta(&"bake_valley80"):
+			preload("res://chronicle/terrain/ground_depth87.gd").split_shadows(result,pos,normals,width,rows)
 	return result

@@ -461,6 +461,7 @@ func _wagon(unit) -> void:
 		p.before=unit.position
 		p.goal=unit.position
 	var frame:=Engine.get_physics_frames()
+	var slide=stage.stampede.active(unit)
 	if frame!=p.physics_tick or p.goal!=unit.position:
 		p.physics_tick=frame
 		p.before=p.goal
@@ -469,14 +470,17 @@ func _wagon(unit) -> void:
 		if motion.length_squared()>24.*24.:
 			p.before=p.goal
 			motion=Vector2.ZERO
+		if slide:motion=unit.motion_step if unit.walking_route() else Vector2.ZERO
 		if motion.length_squared()>.0001:
 			p.wanted=atan2(motion.x,motion.y)
-		elif is_instance_valid(unit._target):
+		elif is_instance_valid(unit._target) and (not slide or unit._lunge>.0):
 			var direction:Vector2=unit._target.position-unit.position
 			if direction.length_squared()>1.:
 				p.wanted=atan2(direction.x,direction.y)
-	var yaw:=lerp_angle(p.heading,p.wanted,1.-exp(-dt*6.94))
-	var point:Vector3=region.world(p.before.lerp(p.goal,Engine.get_physics_interpolation_fraction()))
+	var steering:float=slide.steer() if slide and unit._lunge<=.0 else 1.
+	var yaw:=lerp_angle(p.heading,p.wanted,1.-exp(-dt*6.94*steering))
+	var show:=p.before.lerp(p.goal,Engine.get_physics_interpolation_fraction())
+	var point:Vector3=region.world(stage.stampede.position(unit,show))
 	_step_cart(p,point,yaw,WAGON_WHEEL,.838)
 	p.position=point
 	p.basis=_basis(point,yaw)
@@ -617,11 +621,11 @@ func sync(delta:float) -> void:
 		elif _scenario and stage.in_sight(unit):
 			var cart:=_piece("Cart"+str(unit.entity_id))
 			if not cart.frame:cart.frame=_attach(cart,"PackedCart")
-			_place(cart,unit.position,_yaw(unit))
+			_place(cart,stage.stampede.position(unit,unit.position),_yaw(unit))
 			bindings[unit.entity_id]=cart
 		elif not chapter1 and stage.in_sight(unit):
 			var p:=_piece("Bundle"+str(unit.entity_id))
-			_porter(p,unit.position,null,false,.0)
+			_porter(p,stage.stampede.position(unit,unit.position),null,false,.0)
 			bindings[unit.entity_id]=p
 	if labor:labor.finish()
 	_story()

@@ -18,6 +18,7 @@ var _last_id:=-1
 var _last_pixel:=Vector2.ZERO
 var _armed:=""
 var _owner:=0
+var _story_down:=""
 var _ignore_emulated:=false
 
 func _init(battle:SagaBattle)->void:
@@ -80,6 +81,7 @@ func start(event:InputEventScreenTouch)->bool:
 	mode=Mode.WAIT
 	_armed=""
 	_owner=_owner_id()
+	_story_down=""
 	_ignore_emulated=true
 	_cursor(anchor)
 	b._drag_from=b._drag_cur
@@ -91,8 +93,13 @@ func start(event:InputEventScreenTouch)->bool:
 		if b.is_armed():
 			_armed=_arm_key()
 			mode=Mode.AIM
-		elif b.level.has_method("begin_armed_hook_line") and b.level.begin_armed_hook_line(b,b._drag_from):
-			mode=Mode.LINE
+		else:
+			if b.mission and b.viewport_bridge.has_method("story_press"):
+				_story_down=b.viewport_bridge.story_press(anchor,b.selection.is_empty() and not b.viewport_bridge.pick_actor(anchor))
+			if b.level.has_method("begin_armed_hook_line") and not _story_down.ends_with("/do/" + b.level.HOOK_FORMATION_BUTTON):
+				if b.level.begin_armed_hook_line(b,b._drag_from):
+					_story_down=""
+					mode=Mode.LINE
 	return true
 
 func _add(event:InputEventScreenTouch)->bool:
@@ -251,8 +258,9 @@ func _lift(at:Vector2)->void:
 			b.cancel_armed()
 		else:b.confirm_armed_march(point,false)
 		return
-	if b.level.id()=="level6" and b.viewport_bridge.stage.marks.touch_forest(at):
+	if not _story_down.is_empty():
 		_last_stamp=-1000
+		b.viewport_bridge.story_release(at,_story_down)
 		return
 	_tap(at,point,hit)
 

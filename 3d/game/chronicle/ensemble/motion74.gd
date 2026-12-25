@@ -275,42 +275,65 @@ static func approach(role:String,prior:String,target:String,fade:float) -> float
 ## A native Transition only retains its last input on interruption.
 ## Capture the current composite once, including prop visibility and the
 ## translated drape. There is no per-frame bone pass during the new blend.
-static var _template:Animation
-static var _moving:=PackedInt32Array()
-static var _held:=PackedInt32Array()
+## Each Field library is local to an actor. Finger rigs and battle LODs can have
+## different counts and different ordering even when they share the same clip.
+class JoinLayout:
+	var owner_id: int
+	var bones := PackedStringArray()
+	var moving := PackedInt32Array()
+	var held := PackedInt32Array()
 
-static func _channel(kind:Animation.TrackType,path:NodePath,value:Variant) -> void:
-	var track:=_template.add_track(kind)
-	_template.track_set_path(track,path)
-	_template.track_insert_key(track,.0,value)
+	func _channel(pose: Animation, kind: Animation.TrackType, bone: String, value: Variant) -> void:
+		var track := pose.add_track(kind)
+		pose.track_set_path(track, NodePath("Human/Skeleton3D:" + bone))
+		pose.track_insert_key(track, .0, value)
 
-static func _prepare(rig:Skeleton3D) -> void:
-	_template=Animation.new()
-	_template.length=1.
-	for i in rig.get_bone_count():
-		var name:=rig.get_bone_name(i)
-		var path:=NodePath("Human/Skeleton3D:"+name)
-		_channel(Animation.TYPE_ROTATION_3D,path,Quaternion.IDENTITY)
-		if name in [&"Root",&"Hips",&"Chest",&"Ritual",&"Hilt",&"Sleeve.R",&"Sleeve.L",&"RobeBackEnd",&"Hem.L",&"Hem.R"]:
-			_moving.append(i)
-		if name==&"Ritual" or name==&"Hilt":_held.append(i)
-	for i in _moving:
-		_channel(Animation.TYPE_POSITION_3D,NodePath("Human/Skeleton3D:"+rig.get_bone_name(i)),Vector3.ZERO)
-	for i in _held:
-		_channel(Animation.TYPE_SCALE_3D,NodePath("Human/Skeleton3D:"+rig.get_bone_name(i)),Vector3.ONE)
+	func build(rig: Skeleton3D) -> Animation:
+		var pose := Animation.new()
+		pose.length = 1.
+		owner_id = rig.get_instance_id()
+		for i in rig.get_bone_count():
+			var bone := rig.get_bone_name(i)
+			bones.append(bone)
+			_channel(pose, Animation.TYPE_ROTATION_3D, bone, Quaternion.IDENTITY)
+			if bone in [&"Root",&"Hips",&"Chest",&"Ritual",&"Hilt",&"Sleeve.R",&"Sleeve.L",&"RobeBackEnd",&"Hem.L",&"Hem.R"]:
+				moving.append(i)
+			if bone==&"Ritual" or bone==&"Hilt": held.append(i)
+		for i in moving:
+			_channel(pose, Animation.TYPE_POSITION_3D, bones[i], Vector3.ZERO)
+		for i in held:
+			_channel(pose, Animation.TYPE_SCALE_3D, bones[i], Vector3.ONE)
+		return pose
 
-static func capture(rig:Skeleton3D,library:AnimationLibrary) -> void:
-	if not _template:_prepare(rig)
-	var fresh:=not library.has_animation("Join")
-	var pose:Animation=_template.duplicate() if fresh else library.get_animation("Join")
-	pose.set_block_signals(true)
-	var t:=rig.get_bone_count()
-	for i in t:pose.track_set_key_value(i,0,rig.get_bone_pose_rotation(i))
-	for i in _moving:
-		pose.track_set_key_value(t,0,rig.get_bone_pose_position(i))
-		t+=1
-	for i in _held:
-		pose.track_set_key_value(t,0,rig.get_bone_pose_scale(i))
-		t+=1
-	pose.set_block_signals(false)
-	if fresh:library.add_animation("Join",pose)
+	func sample(source: Skeleton3D, dest: Skeleton3D, pose: Animation) -> void:
+		var same := source == dest
+		var n := bones.size()
+		pose.set_block_signals(true)
+		# On LOD handoff, only the bones with matching names inherit a pose.
+		# A newly visible joint keeps its own already-sampled pose.
+		for i in n:
+			var idx := i if same else source.find_bone(bones[i])
+			pose.track_set_key_value(i, 0, source.get_bone_pose_rotation(idx) if idx >= 0 else dest.get_bone_pose_rotation(i))
+		for i in moving:
+			var idx := i if same else source.find_bone(bones[i])
+			pose.track_set_key_value(n, 0, source.get_bone_pose_position(idx) if idx >= 0 else dest.get_bone_pose_position(i))
+			n += 1
+		for i in held:
+			var idx := i if same else source.find_bone(bones[i])
+			pose.track_set_key_value(n, 0, source.get_bone_pose_scale(idx) if idx >= 0 else dest.get_bone_pose_scale(i))
+			n += 1
+		pose.set_block_signals(false)
+
+
+static func capture(rig: Skeleton3D, library: AnimationLibrary, dest: Skeleton3D = null) -> void:
+	if not dest: dest = rig
+	var layout: JoinLayout = library.get_meta(&"_join_layout") if library.has_meta(&"_join_layout") else null
+	if not layout or layout.owner_id != dest.get_instance_id() or not library.has_animation(&"Join"):
+		layout = JoinLayout.new()
+		var pose := layout.build(dest)
+		layout.sample(rig, dest, pose)
+		if library.has_animation(&"Join"): library.remove_animation(&"Join")
+		library.add_animation(&"Join", pose)
+		library.set_meta(&"_join_layout", layout)
+	else:
+		layout.sample(rig, dest, library.get_animation(&"Join"))

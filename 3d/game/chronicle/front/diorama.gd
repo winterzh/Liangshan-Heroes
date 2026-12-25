@@ -278,7 +278,11 @@ func turn(angle: float) -> void:
 	turned.emit(yaw)
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
+	if DesktopHost.mac and event is InputEventMagnifyGesture:
+		zoom=clampf(zoom/DesktopHost.magnification(event),.44,1.57)
+		_frame()
+		accept_event()
+	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
 		dragging = event.pressed
 		accept_event()
 	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:

@@ -62,6 +62,7 @@ func animate_surface(air_time:float,ripple_time:float) -> void:
 	if water_mat:
 		water_mat.set_shader_parameter("air_time",air_time)
 		water_mat.set_shader_parameter("ripple_time",ripple_time)
+		if materials.has("Lotus"):materials["Lotus"].set_shader_parameter("current90",ripple_time)
 	for mat in materials.values():
 		mat.set_shader_parameter("air_time",air_time)
 
@@ -73,6 +74,7 @@ func gust(amount: float, night := 0.,air_time:=0.,rain:=0.,ripple_time:=-1.) -> 
 		water_mat.set_shader_parameter("air_time",air_time)
 		water_mat.set_shader_parameter("rain",rain)
 		water_mat.set_shader_parameter("ripple_time",ripple_time)
+		if materials.has("Lotus"):materials["Lotus"].set_shader_parameter("current90",ripple_time)
 	for mat in materials.values():
 		mat.set_shader_parameter("wind",wind)
 		mat.set_shader_parameter("air_time",air_time)

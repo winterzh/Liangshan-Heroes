@@ -7,6 +7,7 @@ const CUTOUT:=&"_cutout81"
 static var transition_stamp:=0
 var settled_material:Material
 const LINK:=&"_crown_pass"
+const CASTER:=&"_cast87"
 const PLACEMENT:=&"_crown_layout"
 const SPAN:=.202
 var surface:GeometryInstance3D
@@ -53,6 +54,7 @@ static func display(layer:GeometryInstance3D,mesh:Mesh,bias:float)->void:
 	if layer is MultiMeshInstance3D:layer.multimesh.mesh=mesh
 	else:layer.mesh=mesh
 	layer.lod_bias=bias
+	if layer.has_meta(CASTER):layer.get_meta(CASTER).refresh()
 
 static func swap(parent:GeometryInstance3D,mesh:Mesh,bias:float,enter:bool,enabled:bool)->void:
 	if parent is MeshInstance3D and not parent.custom_aabb.has_volume():
@@ -117,6 +119,7 @@ func initialize(parent:GeometryInstance3D,enter:bool,mesh:Mesh,bias:float)->void
 	other.ignore_occlusion_culling=surface.ignore_occlusion_culling
 	add_child(other)
 	parent.set_meta(LINK,self)
+	if parent.has_meta(CASTER):parent.get_meta(CASTER).restore()
 	parent.add_child(self)
 
 func _send()->void:
@@ -152,6 +155,7 @@ func _unlink()->void:
 	if not is_instance_valid(surface) or not surface.has_meta(LINK) or surface.get_meta(LINK)!=self:return
 	surface.set_instance_shader_parameter(PARAM,null)
 	surface.remove_meta(LINK)
+	if surface.has_meta(CASTER):surface.get_meta(CASTER).refresh()
 	if surface.has_meta(CUTOUT):
 		# The hand-off can finish on a paused frame, without a new stage
 		# tick. Reapply the last safe single-pass choice immediately.

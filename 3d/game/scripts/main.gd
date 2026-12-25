@@ -46,7 +46,7 @@ func _ready() -> void:
 	print("Liangshan 3D | ",RenderingServer.get_video_adapter_name()," | ",OS.get_user_data_dir())
 	add_child(audio)
 	progress=get_node_or_null("/root/ContinueFlow")
-	if args.has("visit79") and OS.has_feature("windows") and OS.get_user_data_dir().replace("\\","/").contains("/.cache/qa/visit79/"):
+	if args.has("visit79") and DesktopHost.windows and OS.get_user_data_dir().replace("\\","/").contains("/.cache/qa/visit79/"):
 		# 只响应本地赏景入口，正式存档和桌面窗口偏好保持独立。
 		Settings.edge_scroll=false
 		Sfx.enabled=false
@@ -223,6 +223,10 @@ func _begin(request:Dictionary,restore:Dictionary,exercise:bool,back:Dictionary,
 		ticket.old_level=Campaign.last_level
 		if not Campaign.configure(request,false):return null
 		if restore.is_empty():_dismiss()
+	# Exercises and restored games may keep the menu alive until the new
+	# scene is ready. Give the window back before the HUD takes its sample.
+	if mode=="home" and is_instance_valid(screen) and screen.has_method("release_display"):
+		screen.release_display(true)
 	var pending:Node=load(STAGE).new()
 	ticket.pending=pending
 	pending.staged=staged

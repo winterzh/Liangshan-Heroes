@@ -29,11 +29,14 @@ func _make(show, b: Dictionary) -> Moment:
 	return e
 
 # 钩头与握点可能各在一片视野内。逐格检查两端之间的线段，不能跨过暗格连索。
-func _clear_link(show, a: Vector2, b: Vector2) -> bool:
+func clear_link(show, a: Vector2, b: Vector2) -> bool:
+	return visible_fraction(show, a, b) >= 1.
+
+func visible_fraction(show, a: Vector2, b: Vector2) -> float:
 	if not show.battle.fog:
-		return true
+		return 1.
 	if not show.host.seen(a):
-		return false
+		return .0
 	var cell := float(GameMap.CELL)
 	var p := a / cell
 	var delta := (b - a) / cell
@@ -45,11 +48,11 @@ func _clear_link(show, a: Vector2, b: Vector2) -> bool:
 	while lo < 1.:
 		var hi := minf(1., minf(tx, ty))
 		if not show.host.seen(a.lerp(b, (lo + hi) * .5)):
-			return false
+			return lo
 		lo = hi
 		if tx <= hi: tx += dx
 		if ty <= hi: ty += dy
-	return true
+	return 1. if show.host.seen(b) else .99999
 
 # 人物已经在本帧按 previous/newest 插值落地。回拖时连同钩柄、扬尘、火星一并挂在该位置。
 # 过期模型、出屏或插值跨过暗格时只认当前物理位置，不外推上一帧的身位。
@@ -64,7 +67,7 @@ func _drag_anchor(show, b: Dictionary, e: Moment, head: Vector2) -> Vector3:
 	# 角色与战斗的物理回调可相差一步，显示再插值一步。超出两步的旧姿势不得拉长钩索。
 	var stride := float(b.speed) * 1.15 * Engine.time_scale / Engine.physics_ticks_per_second
 	if not body.is_finite() or point.distance_to(head) > 2. * maxf(24., stride) + .1 \
-			or not show.stage.eye.contains(point) or not _clear_link(show, point, head):
+			or not show.stage.eye.contains(point) or not clear_link(show, point, head):
 		return e.pos
 	return body + Vector3.UP * 1.05
 
@@ -74,6 +77,7 @@ func _paint_hook(show, e: Moment, anchor: Vector3, connected: bool) -> void:
 	var hand := e.hand
 	var left := e.left
 	e.pos = anchor
+	e.hook_connected = connected
 	if not connected:
 		e.hand = anchor - e.dir * .22
 		if not show.host.seen(e.planar(e.hand)):
@@ -113,6 +117,9 @@ func _draw(show, b: Dictionary, e: Moment, ahead: float) -> void:
 			return
 		head = caught.position
 		e.target = show.art._at(head)
+		if e.hook_caught < .0:
+			# 第一次就看到回拖，说明刚读档或从暗处现身。保持已咬合状态，不补播撞击。
+			e.hook_caught = e.age if linked_last_frame else INF
 		# The hook's point remains engaged while the chain reels in.
 		if source_seen:
 			v = actor.position.direction_to(head)
@@ -141,7 +148,7 @@ func _draw(show, b: Dictionary, e: Moment, ahead: float) -> void:
 	if hook and source_seen:
 		# 施法者在发射后位移离开钩索射程时也不向远处延长链身。
 		source_seen = actor.position.distance_to(head) <= float(b.len) + float(b.width) \
-			and _clear_link(show, e.planar(e.hand), head)
+			and clear_link(show, e.planar(e.hand), head)
 	if not source_seen:
 		e.hand = fx_center - e.dir * .22
 		if hook and not show.host.seen(e.planar(e.hand)):
@@ -157,7 +164,7 @@ func _draw(show, b: Dictionary, e: Moment, ahead: float) -> void:
 		# 重新现身的第一帧不能带出迷雾内的旧插值点。
 		var anchor := _drag_anchor(show, b, e, head) if linked_last_frame and e.trigger == "hook_drag" else e.pos
 		if source_seen and anchor != e.pos:
-			source_seen = _clear_link(show, e.planar(e.hand), e.planar(anchor))
+			source_seen = clear_link(show, e.planar(e.hand), e.planar(anchor))
 		_paint_hook(show, e, anchor, source_seen)
 	else:
 		show.paint(e)
@@ -177,10 +184,50 @@ func contact(show, b: Dictionary, p: Vector2, victim) -> void:
 		"effect":b.eff, "trigger":b.mode, "target_unit":victim})
 	e.duration = .44
 	e.orient(Vector2(flight.dir.x, flight.dir.z))
-	e.fixed_pos = show.art._at(p, e.aim_height)
+	e.fixed_pos = show.art._at(p, 1.05 if e.kind == "hook" else e.aim_height)
 	if flight.hidden_at_start:
 		e.origin = e.target
 	show.pending.append(e)
+
+# 只有看完去程、确实飞满距离的空钩才卸力回收。断索、死亡、入雾和命中均不走这条路径。
+# 回收没有模拟弹体，不查目标也不会产生 impact。
+func _release_empty(show, e: Moment, ahead: float) -> void:
+	if e.kind != "hook" or not e.hook_connected or not e.hook_anchor.is_finite():
+		return
+	var b := e.link
+	if b.mode != "hook_out" or float(b.traveled) < float(b.len):
+		return
+	var stop: Vector2 = b.pos - b.dir * maxf(.0, float(b.traveled) - float(b.len))
+	if not clear_link(show, e.planar(e.hand), stop):
+		return
+	e.target = show.art._at(stop, 1.05)
+	e.phase = "recover"
+	e.trigger = "hook_miss"
+	e.elapsed_from = show.battle.effect_clock
+	e.age = ahead
+	e.duration = clampf(.58 * float(b.len) / maxf(1., float(b.speed)), .11, .44)
+	e.link = {}
+	e.emitter = null
+	if recover(show, e):
+		show.pending.append(e)
+
+func recover(show, e: Moment) -> bool:
+	var actor := e.actor
+	if not is_instance_valid(actor) or actor.hp <= .0 or not show.host.in_sight(actor):
+		return false
+	show.sample(e, show.art._at(actor.position), true)
+	if e.hand.distance_to(e.target) > e.len + 1.8:
+		return false
+	var u := clampf(e.age / e.duration, .0, 1.)
+	var retreat := smoothstep(.0, 1., u)
+	var nose := e.target.lerp(e.hand + e.dir * .86, retreat)
+	nose.y = maxf(nose.y + .31 * sin(PI * u), show.art._at(e.planar(nose), .62).y)
+	if not clear_link(show, e.planar(e.hand), e.planar(nose)):
+		return false
+	e.orient(e.planar(nose) - e.planar(e.hand))
+	e.pos = nose
+	_paint_hook(show, e, nose, true)
+	return true
 
 func tick(show, ahead: float) -> void:
 	generation += 1
@@ -200,4 +247,5 @@ func tick(show, ahead: float) -> void:
 	if not live.is_empty():
 		for key in live.keys():
 			if live[key].visible_stamp != generation:
+				_release_empty(show, live[key], ahead)
 				live.erase(key)

@@ -18,6 +18,8 @@ var _old_held:Dictionary={}
 var _health:Dictionary={}
 var _old_health:Dictionary={}
 var _clock:=.0
+var _spent:=.0
+var _rate:=.0
 var enabled:=false
 var crowded:=0
 
@@ -28,7 +30,9 @@ func begin(area:Rect2,clock:float,numbers:bool)->void:
 	_health=swap
 	_health.clear()
 	if clock<_clock:_old_health.clear()
+	_spent=_clock
 	_clock=clock
+	_rate=clampf(193.*(_clock-_spent),1.,6.)
 	swap=_old_slots
 	_old_slots=_slots
 	_slots=swap
@@ -123,38 +127,73 @@ func _rise(r:Rect2,limit:float)->float:
 		if r.position.y<_bounds.position.y or start-r.position.y>limit:return INF
 	return INF
 
-func place(id:int,want:Rect2,remaining:=.0)->Rect2:
+# Preserve the side chosen on impact as names part or a target recoils.
+# Try the smallest displacement beside the LAST frame, not the unoccupied
+# origin on the other side of a moving label. All limits are in HUD pixels.
+func _slide(r:Rect2,base:Vector2,paired:bool)->Vector2:
+	var best:=Vector2.INF
+	var cost:=INF
+	var rise:=94. if paired else 65.
+	var width:=maxf(87. if paired else 48.,absf(base.x))
+	var start:=r.position
+	for i in 7:
+		var x:=float(((i+1)>>1)*2)
+		if x*1.2>=cost:break
+		if i%2==0:x=-x
+		if absf(base.x+x)>width:continue
+		r.position.x=start.x+x
+		if not _bounds.encloses(r):continue
+		var lift:=_rise(r,minf(rise+base.y,6. if absf(x)<6. else 4.))
+		var price:=absf(x)*1.2+lift
+		if price<cost:
+			cost=price
+			best=r.position-Vector2(.0,lift)
+	return best
+
+func place(id:int,want:Rect2,remaining:=.0,duel:=false)->Rect2:
 	var origin:=want.position.clamp(_bounds.position,_bounds.end-want.size)
 	var chosen:=Rect2(origin,want.size)
 	var previous:Vector2=_old_slots.get(id,Vector2.ZERO)
 	var trial:=chosen
 	trial.position+=previous
-	var fresh:=remaining>.0 and not _old_slots.has(id)
+	var keep:=_old_slots.has(id)
+	var fresh:=remaining>.0 and not keep
 	var inside:=_bounds.encloses(trial)
 	if not inside or _rise(trial,.0)>.0 or (fresh and _blocked_ahead(trial,remaining)):
 		# In a completely full block, recheck the preferred lane every draw
 		# but stagger the more expensive alternatives. No wall-clock timers.
 		var again:float=_old_held.get(id,-1.)
-		if inside and again>_clock:
+		if inside and again>_clock and not duel:
 			_held[id]=again
 			_slots[id]=previous
 			crowded+=1
 			reserve(trial)
 			return trial
+		if inside and keep:
+			var safe:=_slide(trial,previous,duel)
+			if safe.is_finite():
+				chosen.position=trial.position.move_toward(safe,_rate)
+				_slots[id]=chosen.position-origin
+				reserve(chosen)
+				return chosen
 		var cost:=INF
 		var side:=clampf(ceilf(want.size.x+1.),19.,41.)
-		for direction in 5:
+		# Only the two-person duel has a reserved reaction banner. An
+		# outside lane keeps a critical hit from jumping above the banner.
+		for direction in (9 if duel else 5):
 			var shift:=.0
 			if direction>0:
-				shift=(1. if direction%2 else -1.)*(side if direction<3 else minf(48.,2.*side))
-			if absf(shift)*1.19>=cost:break
+				var lane:=side if direction<3 else minf(48.,2.*side)
+				if direction>=5:lane=67. if direction<7 else 87.
+				shift=(1. if direction%2 else -1.)*lane
+			if not keep and absf(shift)*1.19>=cost:break
 			trial.position=origin+Vector2(shift,.0)
 			if not _bounds.encloses(trial):continue
-			var lift:=_rise(trial,65.)
+			var lift:=_rise(trial,94. if duel else 65.)
 			if not is_finite(lift):continue
 			trial.position.y-=lift
-			var merit:=lift+absf(shift)*1.19
-			if fresh and _blocked_ahead(trial,remaining):merit+=67.
+			var merit:=absf(lift+previous.y)+absf(shift-previous.x)*1.19
+			if fresh and _blocked_ahead(trial,remaining):merit+=94. if duel else 67.
 			if merit<cost:
 				cost=merit
 				chosen.position=trial.position
@@ -166,6 +205,10 @@ func place(id:int,want:Rect2,remaining:=.0)->Rect2:
 			crowded+=1
 	else:
 		chosen=trial
+	# A moving foreground label can fill the last few free pixels in a
+	# lane. Approach the next opening, never warp back to the origin.
+	if keep and inside:
+		chosen.position=(origin+previous).move_toward(chosen.position,_rate)
 	_slots[id]=chosen.position-origin
 	reserve(chosen)
 	return chosen

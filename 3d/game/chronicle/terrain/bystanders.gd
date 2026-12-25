@@ -30,6 +30,8 @@ const TABLEAUX:={
 		[.036,.114,-.058,.886,5,Part.LISTEN],
 		[.976,-.025,-.237,.961,4,Part.WATCH]]
 }
+const MERCHANTS:=["Vintner","Hostess","Changer","Player","Cook","Dyer"]
+const JOINTS:=["Belt","Chest","Head","ArmL","WristL","ArmR","WristR","FootL","FootR"]
 const HORIZON:=86.
 const CELL:=20.
 const LIVE_LIMIT:=72
@@ -38,6 +40,7 @@ const RESERVE:=12
 class Neighbor:
 	var root:Transform3D
 	var dye:int
+	var trade:=-1
 	var part:int
 	var phase:float
 	var rate:float
@@ -341,7 +344,37 @@ func _ground_feet(who:Neighbor,anchor:Vector3,land:Land)->void:
 		var shoe:=who.root*Vector3(s*.111,.0,s*.043+.05)
 		who.feet[i]=clampf((land.ground(Vector2(shoe.x,shoe.z))-floor_y)/k,-.085,.093)
 
-func populate_groups(groups:Array,land:Land,material:Material)->void:
+# glTF orders joints by traversal. Rebuild the nine bind *references*, leaving
+# the imported mesh, generated LODs and packed vertex buffers untouched.
+func _merchants(geo,bindings:Dictionary)->ShaderMaterial:
+	var source:Node=(load("res://models/vendors90.glb") as PackedScene).instantiate()
+	for model:MeshInstance3D in source.find_children("*","MeshInstance3D",true,false):
+		var trade:=MERCHANTS.find(String(model.name))
+		if trade<0:continue
+		var skin:=Skin.new()
+		for j in model.skin.get_bind_count():
+			var bone:=JOINTS.find(String(model.skin.get_bind_name(j)))
+			if bone<0:break
+			skin.add_bind(bone,Transform3D(Basis.IDENTITY,-REST[bone]))
+		if skin.get_bind_count()!=JOINTS.size():continue
+		var slot:=meshes.size()
+		_wardrobe[PALETTE.size()+trade]=slot
+		meshes.append(model.mesh)
+		bindings[slot]=skin
+	source.free()
+	var cloth:=ShaderMaterial.new()
+	cloth.shader=preload("res://chronicle/terrain/vendor90.gdshader")
+	cloth.set_shader_parameter("thread90",preload("res://materials/thread81_spun.png"))
+	cloth.set_shader_parameter("chart_extent",Vector2(geo.map_rect.z,geo.map_rect.w))
+	if geo.sight:cloth.set_shader_parameter("sight",geo.sight)
+	geo.materials["Vendors90"]=cloth
+	return cloth
+
+func populate_groups(groups:Array,land:Land,material:Material,geo=null)->void:
+	var bindings:Dictionary={}
+	var cloth:ShaderMaterial
+	if geo and land.level=="level7" and not land.editable and groups.size()*3<=LIVE_LIMIT:
+		cloth=_merchants(geo,bindings)
 	var people:Array[Neighbor]=[]
 	for group:Array in groups:
 		var key:=String(group[0])
@@ -359,7 +392,12 @@ func populate_groups(groups:Array,land:Land,material:Material)->void:
 			who.phase=float(seed_id)/997.
 			who.rate=1./(6.72+.016*posmod(x*17-z*89,103))
 			var dye:int=item[4]
-			if variant==1:dye=int([4,5,3,2,0,1][dye])
+			if key=="stall_keeper" and group.size()>2:
+				dye=clampi(int(group[2]),0,PALETTE.size()-1)
+				if _wardrobe.has(PALETTE.size()+dye):
+					who.trade=dye
+					dye+=PALETTE.size()
+			elif variant==1:dye=int([4,5,3,2,0,1][dye])
 			if not _wardrobe.has(dye):
 				_wardrobe[dye]=meshes.size()
 				meshes.append(_costume(dye,true))
@@ -372,7 +410,12 @@ func populate_groups(groups:Array,land:Land,material:Material)->void:
 			people.append(who)
 	if people.size()<=LIVE_LIMIT:
 		for who in people:
-			who.rig=_spawn(who.root.origin,.0,1.,who.dye,material)
+			who.rig=_spawn(who.root.origin,.0,1.,who.dye,cloth if who.trade>=0 else material)
+			if who.trade>=0:
+				var actor:=who.rig.get_child(0) as MeshInstance3D
+				actor.name=MERCHANTS[who.trade]
+				actor.lod_bias=1.63
+				actor.skin=bindings[who.dye]
 			who.rig.transform=who.root
 			_live.append(who)
 			_act(who,.0,1.)
@@ -490,6 +533,9 @@ func _act(who:Neighbor,t:float,weight:float)->void:
 			var ankle:Vector3=REST[7+i]-REST[0]
 			rig.set_bone_pose_position(7+i,ankle+Vector3.UP*who.feet[i]*weight)
 	who.weight=weight
+	if who.trade>=0:
+		_work(who,t,weight)
+		return
 	var p:=fposmod(t*who.rate+who.phase,1.)
 	var phase:=who.phase*TAU+1.723*who.part
 	var breath:=sin(t*(1.71+.046*who.part)+phase)
@@ -555,3 +601,79 @@ func _act(who:Neighbor,t:float,weight:float)->void:
 	rig.set_bone_pose_rotation(4,Quaternion.from_euler(elbow_l*weight))
 	rig.set_bone_pose_rotation(5,Quaternion.from_euler(right*weight))
 	rig.set_bone_pose_rotation(6,Quaternion.from_euler(elbow_r*weight))
+
+
+# 桌边端碗、托盘、执扇共用一副手臂。先压肩或转肘，再把前臂转到
+# 器物的持握角。茶汤和托盘留平，扇沿、秤钱和衣袖各有独立的回程。
+func _work(who:Neighbor,t:float,w:float)->void:
+	var rig:=who.rig
+	var p:=fposmod(t*who.rate+who.phase,1.)
+	var a:=_cue(p,.06,.239,.33,.532)
+	var b:=_cue(p,.551,.731,.817,.962)
+	var late:=_cue(p,.103,.279,.356,.546)
+	var second:=_cue(p,.588,.764,.853,.992)
+	var nod:=_cue(p,.384,.424,.434,.499)
+	var look:=_cue(p,.483,.613,.69,.806)
+	var u:=t*1.633+who.phase*TAU
+	var chest:=Vector3(.056+.018*sin(u),.041*sin(u*.59-.7),.017*sin(u*.43))
+	var head:=Vector3(.063-.012*sin(u),.082*cos(.41*u),.012*cos(.84*u))
+	var left:=Vector3(.071+.035*cos(.834*u),-.012,-.007)
+	var elbow_l:=Vector3(-.11+.017*sin(.91*u),.027,.023)
+	var right:=Vector3(-.21+.025*sin(u-.407),-.12,.066)
+	var aim:=Vector3(-1.019,-.249+.032*cos(u*.61),.0)
+	match who.trade:
+		0: # 掌柜举壶相邀，再低头看向酒瓮。
+			chest+=Vector3(-.046*a+.053*b,.092*a-.191*b,.034*a)
+			head+=Vector3(-.112*a+.186*look+.146*nod,.152*a-.36*b,-.058*a)
+			right+=Vector3(-.72*a,-.023*a,.172*a)
+			aim+=Vector3(-.144*late+.047*b,.154*late-.153*b,-.105*late)
+			left+=Vector3(-.321*b,.294*b,-.125*b)
+			elbow_l+=Vector3(-1.08*second,.078*second,.047*second)
+		1: # 茶娘侧身敬茶，抬眼后略一点头。
+			chest+=Vector3(.126*a,-.152*a+.236*b,-.024*b)
+			head+=Vector3(.231*a-.234*late+.131*nod,.14*late+.183*look,.062*b)
+			right+=Vector3(-.547*a,.026*b,-.046*a)
+			aim+=Vector3(.016*late,-.143*a+.182*b,.0)
+			left+=Vector3(-.265*b,.286*b,-.058*b)
+			elbow_l+=Vector3(-.854*second,-.12*second,.046*second)
+		2: # 掂钱先沉后起，拇指压绳，逐串随肘落下。
+			var weigh:=sin(p*TAU*6.-.414)
+			chest+=Vector3(.068*a,-.214*a+.136*b,-.038*a)
+			head+=Vector3(.288*a+.11*look+.108*nod,.32*late-.339*b,.028*a)
+			right+=Vector3((-.396+.071*weigh)*a,-.183*a,.058*a)
+			aim+=Vector3(-.057*weigh*late,-.317*a-.062*b,.047*weigh*late)
+			left+=Vector3(-.216*b,.114*b,.035*b)
+			elbow_l+=Vector3(-.86*second,-.046*second,.191*second)
+		3: # 棋客身向棋局，先慢后快三扇，再转头看客人。
+			var pulse:=sin(p*TAU*5.+sin(p*TAU)*.659)
+			chest+=Vector3(.071*b,-.096-.142*b,-.037*a)
+			head+=Vector3(.24*look+.081*nod-.041*a,.238*a-.259*b,-.081*look)
+			right+=Vector3(-.417-.157*a+.034*a*pulse,-.078,.055*late)
+			aim+=Vector3(-.246-.311*late*pulse+.097*b,-.073-.217*b,-.42+.097*a*pulse)
+			left+=Vector3(-.264*b,.238*b,-.038*b)
+			elbow_l+=Vector3(-.931*second,.178*second,-.077*second)
+		4: # 蒸作师傅提盘示意，探头望向屉口，左手轻拂热气。
+			var sweep:=sin(p*TAU*5.86-.341)
+			chest+=Vector3(.087*b,-.061*a-.198*b,.057*b)
+			head+=Vector3(-.051*a+.129*nod+.18*look,.196*a-.308*b,-.041*b)
+			right+=Vector3(-.636*a,.081*late,.082*late)
+			aim+=Vector3(.032*a,.157*late-.016*b,.032*late)
+			left+=Vector3(-.503*b,.203*b,-.063*b)
+			elbow_l+=Vector3((-1.293+.198*sweep)*second,.201*sweep*second,.13*second)
+		5: # 布贩托住叠好的绢，摊袖比划幅宽。
+			chest+=Vector3(.043*a,-.157*a+.103*b,-.046*b)
+			head+=Vector3(.201*a+.111*nod-.127*b,.393*a-.281*b,.087*b)
+			right+=Vector3(-.401*a-.14*b,-.221*a,.364*b)
+			aim+=Vector3(.063*late,-.437*a+.321*b,-.074*late)
+			left+=Vector3(-.544*b,.134*b,-.206*b)
+			elbow_l+=Vector3(-.934*second,.206*second,-.216*second)
+	# 远景收回到托物站姿，不能退回双手下垂的绑定姿势。
+	var spine:=Quaternion.from_euler(chest*w)
+	var shoulder:=Quaternion.from_euler(Vector3(-.21,-.12,.066).lerp(right,w))
+	var hand:=Quaternion.from_euler(Vector3(-1.019,-.249,.0).lerp(aim,w))
+	rig.set_bone_pose_rotation(1,spine)
+	rig.set_bone_pose_rotation(2,Quaternion.from_euler(head*w))
+	rig.set_bone_pose_rotation(3,Quaternion.from_euler(left*w))
+	rig.set_bone_pose_rotation(4,Quaternion.from_euler(elbow_l*w))
+	rig.set_bone_pose_rotation(5,shoulder)
+	rig.set_bone_pose_rotation(6,(spine*shoulder).inverse()*hand)

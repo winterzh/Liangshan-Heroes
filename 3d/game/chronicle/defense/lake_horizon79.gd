@@ -2,6 +2,7 @@ extends RefCounted
 ## Static perspective only. No guessed terrain, depth probes, or sampled
 ## viewing rays. The regular central grid is the only possible occluder.
 ## The wet targets include the entire irregular outer skirt.
+const Soil=preload("res://chronicle/terrain/soil_chart87.gd")
 const ALL:=Rect2(0.,0.,1.,1.)
 const CROSSINGS:=[.66,.82,.49,.37,.912,.246,.741,.552,.314,.873,.16,.962]
 const CLEAR:=.052
@@ -118,7 +119,7 @@ func bind(ground:MeshInstance3D,water:MeshInstance3D)->bool:
 	if not _earth or not _surface:return false
 	_ground_shader=_earth.shader
 	_lake_shader=_surface.shader
-	if not _ground_shader or _ground_shader.resource_path!="res://chronicle/terrain/soil.gdshader":return false
+	if not _ground_shader or _ground_shader.resource_path not in Soil.FULL_GROUND:return false
 	if not _lake_shader or _lake_shader.resource_path!="res://shaders/estuary.gdshader":return false
 	if not _surface.get_shader_parameter("canyon_lake"):return false
 	_lake_pose=water.global_transform
@@ -158,9 +159,12 @@ func _applicable(camera:Camera3D)->bool:
 	return true
 
 func _clear_near(eye:Vector3)->bool:
+	return eye.y<=15. and above_land(eye)
+
+func above_land(eye:Vector3)->bool:
 	# The projection guards below put every jittered near-plane point
 	# within 0.5 m of the eye. Prove this entire cube is above the ground.
-	if not eye.is_finite() or eye.y<1. or eye.y>15.:return false
+	if not eye.is_finite() or eye.y<1.:return false
 	var low:=Vector2i(floori(eye.x-.5),floori(eye.z-.5))
 	var high:=Vector2i(ceili(eye.x+.5),ceili(eye.z+.5))
 	if low.x<0 or low.y<0 or high.x>_extent.x or high.y>_extent.y:return false
@@ -297,6 +301,40 @@ func _safe_sheet(camera:Camera3D,pose:Transform3D,wind:float,rain:float)->bool:
 	if not pose.is_finite() or not pose.basis.is_equal_approx(pose.basis.orthonormalized()):return false
 	if camera.near<.025 or camera.fov<20. or camera.fov>75. or absf(pose.basis.z.y)>.97:return false
 	return true
+
+# For a moving battle camera we can only suppress the entire reflection
+# when every possible point of the displaced water sheet is off screen.
+# This does not need the low-camera horizon search or a cached result.
+# All campaign ground variants share the same opaque vertex program.
+func outside93(camera:Camera3D,pose:Transform3D,projection:Projection,groups:Array,
+		centers:PackedVector3Array,radii:PackedVector3Array,wind:float,rain:float)->bool:
+	if not _applicable(camera) or not _safe_sheet(camera,pose,wind,rain):return false
+	if not (projection.x.is_finite() and projection.y.is_finite() and projection.z.is_finite() and projection.w.is_finite()):return false
+	if projection.x.x<.74 or projection.y.y<.74 or projection.z.w!= -1.:return false
+	if projection.z.x!=.0 or projection.z.y!=.0 or projection.w.w!=.0:return false
+	if not above_land(pose.origin):return false
+	var clip:=projection*Projection(pose.affine_inverse())
+	var x:=clip.x.abs()
+	var y:=clip.y.abs()
+	var z:=clip.z.abs()
+	for group in groups:
+		var point:Vector3=group.center
+		var box:Vector3=group.extent
+		var center:=clip*Vector4(point.x,point.y,point.z,1.)
+		var half:=x*box.x+y*box.y+z*box.z
+		# Homogeneous bounds also cover blocks cut by the near plane.
+		# Retain 4% overscan in both axes for jitter and bilinear taps.
+		var reach:=(center.w+half.w)*1.04+.04
+		if absf(center.x)-half.x>reach or absf(center.y)-half.y>reach:continue
+		for i in group.members:
+			point=centers[i]
+			box=radii[i]
+			center=clip*Vector4(point.x,point.y,point.z,1.)
+			half=x*box.x+y*box.y+z*box.z
+			reach=(center.w+half.w)*1.04+.04
+			if absf(center.x)-half.x<=reach and absf(center.y)-half.y<=reach:return false
+	return true
+
 
 func _begin(pose:Transform3D,projection:Projection,groups:Array,dry_only:=false)->void:
 	_started=true

@@ -195,6 +195,8 @@ func _fringe() -> void:
 		for strip in [3,5,7,9]:
 			for lane in range(1,span-1,3):
 				var point:=field.apron(side,lane+rng.randi_range(-1,1),strip)
+				if field.level=="level7" and not field.editable and side==3 and lane>13 and lane<67 and strip<9:
+					continue
 				if point.y<.129:
 					continue
 				var p:=Vector2(point.x,point.z)

@@ -4,7 +4,7 @@ extends RefCounted
 ## 右靴前缘在踝前 198 mm。命中取拳面和靴尖，不能直接拿腕、踝代替。
 const TOE:=Vector3(.0,-.061,.198)
 const SOLE:=Vector3(.0,-.111,.036)
-const FIST:=.112
+const FIST:=.111
 const X:=Vector3.RIGHT
 const Y:=Vector3.UP
 const Z:=Vector3.BACK
@@ -95,13 +95,26 @@ func _limb(top:String,mid:String,end:String,goal:Vector3,pole:Vector3,extension:
 	_bend_joint(top,_swing(a,first)*upper.basis)
 	_bend_joint(mid,_swing(b,last)*hinge.basis)
 
-func _hand(side:String,palm:Vector3,pole:Vector3)->void:
+func _hand(side:String,palm:Vector3,pole:Vector3,press:=.0)->void:
 	var hand:="Hand."+side
 	var fingers:="Fingers."+side
 	_limb("UpperArm."+side,"Forearm."+side,hand,palm,pole,FIST)
 	var now:=_at(hand)
 	var line:=now.origin-_at("Forearm."+side).origin
 	_bend_joint(hand,_swing(_at(fingers).origin-now.origin,line)*now.basis)
+	# 过渡中保留护手的弯度，出拳最后三分之一才让指腹扣紧手掌。
+	# 以腕部实际旋转为基准。掌骨、拳面、拇指根始终跟随手腕，不改变肢长。
+	var thumb:="Thumb."+side
+	if _idx(thumb)<0:return
+	var sign_x:=1. if side=="R" else -1.
+	var frame:=_at(hand).basis*_rest(hand).basis.inverse()
+	var force:=smoothstep(.23,.91,press)
+	var flex:=lerpf(71.6,84.23,force)
+	var joint:=Basis(Z,deg_to_rad(sign_x*flex))
+	var turn:=Basis(Z,deg_to_rad(sign_x*lerpf(11.4,-7.7,force)))
+	turn*=Basis(Y,deg_to_rad(sign_x*lerpf(24.,33.6,force)))*Basis(X,deg_to_rad(9.65))
+	_bend_joint(fingers,frame*joint*_rest(fingers).basis)
+	_bend_joint(thumb,frame*turn*_rest(thumb).basis)
 
 func _plant(x:float,z:float)->Vector3:
 	# 大步凌空时前腿屈膝，后脚发力，落地与回撤交换先后脚。
@@ -161,17 +174,17 @@ func _punch(hit:Vector3,shot:float,lift:float)->void:
 	_leg("R",_plant(-.175,-.163)+Y*(.027*shot),Vector3(-.31,0,1),.147*shot,-.34)
 	var front:=Vector3(-.223-.086*flex,1.202-.081*flex,.334-.186*flex)
 	var wrist:=front.lerp(hit,shot)
-	_hand("R",wrist,Vector3(-.52,-1.,.06))
+	_hand("R",wrist,Vector3(-.52,-1.,.06),shot)
 	_hand("L",Vector3(.222,1.405-.05*shot,.327-.081*shot),Vector3(.63,-1.,-.08))
 
-func _kick(hit:Vector3,shot:float,lift:float)->void:
+func _kick(hit:Vector3,shot:float,lift:float,pressed:bool)->void:
 	# 左靴支撑，收膝后从髋发力，足尖自下向上挑。收腿先屈膝再落地。
 	var tuck:=lift*(1.-shot)
 	var up:=clampf(tuck+shot,.0,1.)
 	_trunk(Vector3(.096*up,.865+.039*shot-.057*tuck,.036+.069*shot),
 			.27*up,-.094*up-.239*shot,-.19*up,-.53*shot)
 	_leg("L",_plant(.161,.049),Vector3(.28,0,1),.0,.49*up)
-	var curl:=-.31*tuck-1.03*shot
+	var curl:=-.31*tuck-(.289 if pressed else 1.03)*shot
 	var ankle:=_plant(-.184,-.147).lerp(Vector3(-.105,.612,.226),lift)
 	ankle=ankle.lerp(hit-Basis(X,curl)*TOE,shot)
 	var bend:=Vector3(-.31,sin(1.83*up),cos(1.83*up))
@@ -181,6 +194,36 @@ func _kick(hit:Vector3,shot:float,lift:float)->void:
 	_bend_joint("RobeFront",Basis(X,-.43*tuck-.78*shot)*Basis(Z,.29*up)*_rest("RobeFront").basis)
 	_hand("R",Vector3(-.283-.202*up,1.26-.29*shot,.322-.401*shot),Vector3(-.64,-1.,-.12))
 	_hand("L",Vector3(.182+.047*shot,1.365+.091*shot,.289+.039*up),Vector3(.56,-1.,-.22))
+
+# 玉环步接鸳鸯脚。高脚之后先收膝，脚跟向下兜转，再在肋下弹直。
+# 以第一次接触的位置为锚，腿长照实限制，遇到移动指令不拖住重心。
+func finish_kick(high:Vector3,low:Vector3,age:float,link:=false)->void:
+	var k:=smoothstep(.0,.151,age)
+	var arc:=sin(PI*k)
+	# 屈腿沿弧线收回，不能对髋膝两次套用同一个缓动而在后半段加倍转速。
+	# 已接直拳时，第二踢之后要抢回后脚支点，让髋先于右肩发力。
+	# 未接拳的收势仍把完整弧线留给落脚。两种节奏共用上、下两个命中点。
+	var travel:=clampf((age-.148)/.192 if link else (age-.157)/.239,.0,1.)
+	var pull:=(travel-.08)/.84
+	if travel<.16:pull=travel*travel/.2688
+	elif travel>.84:pull=1.-(1.-travel)*(1.-travel)/.2688
+	var local:=_rig.to_local(high.lerp(low,k))
+	local-=Vector3(.095*arc,.016*arc,.24*arc)
+	var pitch:=-1.03+.741*k+.069*arc
+	var ankle:=local-Basis(X,pitch)*TOE
+	# 追踪距离受限于两段骨骼。若出现新的位移命令，逐步交还操控。
+	var margin:=maxf(absf(local.x)*.96,absf(local.z-.983))
+	var handover:=smoothstep(.312,.352,age) if link else smoothstep(.347,.392,age)
+	_mix=(1.-handover)*(1.-smoothstep(.19,.63,margin))
+	if _mix<.0001:return
+	var withdraw:=sin(PI*pull)
+	ankle=ankle.lerp(_plant(-.175,-.163),pull)+Y*(.093 if link else .114)*withdraw
+	var pole:=Vector3(-.31,1.,-.251+.411*k).lerp(Vector3(-.31,.0,1.),pull)
+	_leg("R",ankle,pole,lerpf(pitch,.14,pull),-.32*pull)
+	_mix*=1.-pull
+	_bend_joint("Skirt.R",Basis(X,-1.41+.47*k+.074*arc)*Basis(Z,-.25)*_rest("Skirt.R").basis)
+	_bend_joint("RobeFront",Basis(X,-.78+.317*k)*Basis(Z,.29)*_rest("RobeFront").basis)
+
 
 func _heavy(hit:Vector3,slam:float,lift:float)->void:
 	# 双腿屈曲蓄力，右臂高举。沉髋、折腰、下砸连成一拍，左臂外展配平。
@@ -194,16 +237,54 @@ func _heavy(hit:Vector3,slam:float,lift:float)->void:
 	var elbow:=Vector3(-.93+1.29*slam*slam,-.12+.30*slam,-.71+1.66*slam)
 	# 由肩外画弧下砸。手腕走直线穿过肩关节时，肘会在相邻两帧急转。
 	var arc:=sin(PI*slam)
-	_hand("R",high.lerp(hit,slam)+Vector3(-.08,.0,.227)*arc,elbow)
+	_hand("R",high.lerp(hit,slam)+Vector3(-.08,.0,.227)*arc,elbow,slam)
 	# 支撑手回收时绕开胸肋，肘尖顺着外弧下沉，两端仍在相同位置。
 	var brace:=Vector3(.21+.32*slam,1.229-.69*slam,.366-.144*slam)
 	_hand("L",brace+Vector3(.03,.0,.095)*arc,Vector3(.17-.085*arc,-1.,.22-.15*arc))
 
-func draw(rig:Skeleton3D,region,action:String,progress:float,recovery:float,weight:float,hit:Vector3,air:float)->void:
+func _use(rig:Skeleton3D)->void:
 	if not is_instance_valid(_rig) or _rig!=rig:
 		_outgoing.clear()
 		_bones.clear()
 		_rig=rig
+
+
+func _roll(joint:String,r:Basis)->void:
+	_bend_joint(joint,r*_at(joint).basis)
+
+
+# 接触瞬间不让受力面后退。随后胸椎、颈项、肩肘分拍吸收推力。
+# 只偏转已有 Hurt 的父子关节，不动人物坐标、下肢或兵器接触姿势。
+func recoil(rig:Skeleton3D,kind:String,incoming:Vector3,t:float,counter:bool)->void:
+	if t<=0. or t>=.49:return
+	_use(rig)
+	_mix=1.
+	var from:=rig.global_basis.inverse()*incoming
+	from.y=.0
+	if from.is_zero_approx():from=Z
+	var away:=from.normalized().cross(Y)
+	var kick:=kind=="mengzhou_kick"
+	var slam:=kind=="heavy"
+	var scale:=(1.18 if counter else 1.)*(1.06 if kick else .89 if slam else .84)
+	var impulse:=smoothstep(.0,.097,t)*(1.-smoothstep(.102,.327,t))
+	var after:=smoothstep(.135,.278,t)*(1.-smoothstep(.28,.48,t))
+	var follow:=smoothstep(.016,.135,t)*(1.-smoothstep(.14,.36,t))
+	var travel:=(impulse-.42*after)*scale
+	var head:=(follow-.31*after)*scale
+	var turn:=-1. if slam or kick else 1.
+	_roll("Spine",Basis(away,.064*travel)*Basis(Y,turn*.047*travel))
+	_roll("Chest",Basis(away,.084*travel)*Basis(Y,turn*.086*travel))
+	_roll("Neck",Basis(away,.068*head)*Basis(Y,turn*.091*head))
+	_roll("Head",Basis(away,(.077 if kick else .019)*head))
+	for side:String in ["L","R"]:
+		var sign_side:=1. if side=="L" else -1.
+		var lag:=(follow-.76*impulse-.33*after)*scale
+		_roll("UpperArm."+side,Basis(away,-.074*travel)*Basis(Z,sign_side*.14*lag))
+		_roll("Forearm."+side,Basis(X,-.106*lag)*Basis(Y,sign_side*.084*lag))
+
+
+func draw(rig:Skeleton3D,region,action:String,progress:float,recovery:float,weight:float,hit:Vector3,air:float,linked:=false)->void:
+	_use(rig)
 	_mix=weight
 	_air=air
 	_stride=clampf(air/.26,.0,1.)*(-1. if recovery>=.0 else 1.)
@@ -221,7 +302,12 @@ func draw(rig:Skeleton3D,region,action:String,progress:float,recovery:float,weig
 		"mengzhou_kick":
 			# 脚跟先回，膝盖稍停后落下，避免绷直的腿整段扫回。
 			var shot:=smoothstep(.49,.997,progress)*(1.-smoothstep(.0,.52,recovery))
-			_kick(goal,shot,lift*(1.-smoothstep(.40,.94,recovery)))
+			var pressed:=linked and recovery>=.0
+			# 已下压到腹部时从腹前直接收膝，切回基础姿态时不能再回到面门高度。
+			if pressed:
+				goal.y=1.004-.216*smoothstep(.03,.31,recovery)
+				shot=1.-smoothstep(.0,.535,recovery)
+			_kick(goal,shot,lift*(1.-smoothstep(.29 if pressed else .40,.895 if pressed else .94,recovery)),pressed)
 		"heavy":
 			var slam:=smoothstep(.51,.998,progress)*(1.-smoothstep(.0,.68,recovery))
 			_heavy(goal,slam,smoothstep(.0,.51,progress)*(1.-smoothstep(.0,.32,recovery)))

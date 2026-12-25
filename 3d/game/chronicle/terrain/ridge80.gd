@@ -75,7 +75,7 @@ static func note_author(region)->void:
 	land.outer.author_space=keep
 
 static func settle(region)->void:
-	if OS.has_feature("mobile"):return
+	if DesktopHost.mobile:return
 	var land:Land=region.field
 	if land.defense or land.exercise_shore:return
 	if not land.editable and land.level not in CHAPTERS:return

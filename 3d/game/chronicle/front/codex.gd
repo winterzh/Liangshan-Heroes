@@ -109,11 +109,11 @@ func _build_nav()->void:
 		button(_nav_ids[i],TABS[id],_nav_rects[i],_tab.bind(id),"branch",tab==id,"",null,19)
 	button("Guide","驻守军令",_nav_rects[7],_manual,"tool",false,"",null,17)
 	var listen:=button("Listen","音频馆",_nav_rects[8],_leave.bind("audio"),"tool",false,"",null,17)
-	if not touch_ui:listen.tooltip_text=words("音乐")+"  Ctrl + 2    "+words("音效")+"  Ctrl + 3"
+	if not touch_ui:listen.tooltip_text=DesktopHost.hint(words("音乐")+"  Ctrl + 2    "+words("音效")+"  Ctrl + 3")
 	button("Back",_captions[9],_nav_rects[9],home.back,"tool",false,"",null,17)
 
 func _build_panes()->LineEdit:
-	var search:=input("Search",home.state.get("codex_search",""),_search_box,words("搜索图鉴")+("" if touch_ui else "    Ctrl + F"))
+	var search:=input("Search",home.state.get("codex_search",""),_search_box,words("搜索图鉴")+("" if touch_ui else DesktopHost.hint("    Ctrl + F")))
 	search.add_theme_font_size_override("font_size",24 if touch_ui else 16)
 	Ink.at(search,_search_box)
 	if not touch_ui:search.tooltip_text=words("Ctrl + F   搜姓名、诨名、技能或代号")
@@ -955,7 +955,7 @@ func _texture(texture: Texture2D, area: Rect2, parent: Control) -> void:
 	Ink.at(icon,area)
 
 func handle_key(event: InputEventKey) -> bool:
-	if event.ctrl_pressed and event.keycode==KEY_F:
+	if DesktopHost.shortcut(event) and event.keycode==KEY_F:
 		at("Search").grab_focus()
 		at("Search").select_all()
 		return true
@@ -964,7 +964,7 @@ func handle_key(event: InputEventKey) -> bool:
 			at("Tab"+str(tab)).grab_focus()
 			return true
 		return false
-	if event.ctrl_pressed and not event.alt_pressed and not event.shift_pressed:
+	if DesktopHost.shortcut(event) and not event.alt_pressed and not event.shift_pressed:
 		if event.keycode==KEY_1:
 			_tab(0)
 			return true

@@ -62,7 +62,7 @@ func _slide(value: float, key: String) -> void:
 
 func _reset() -> void:
 	for key in MOBILE_KEYS:
-		var value: int = Profile.DEFAULTS[key]
+		var value: int = Profile.preset(Settings.quality)[key]
 		if options.has(key):_select(key,value)
 		else:
 			at(key).value = value

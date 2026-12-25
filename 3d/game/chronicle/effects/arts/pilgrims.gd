@@ -48,6 +48,7 @@ const SLOT_NOTES := {
 	},
 }
 
+const Grip = preload("res://chronicle/ensemble/presence/grasp.gd")
 const UP := Vector3.UP
 const IVORY := Color("fff1c9")
 const BRASS := Color("e9a04d")
@@ -64,6 +65,15 @@ const JADE := Color("4ec4c6")
 const WIND := Color("85d7fc")
 
 func draw(v, e, u: float) -> void:
+	if e.id in ["lu_zhishen_q", "lu_zhishen_w", "lu_zhishen_r", "lu_sweep"] and (e.phase == "cast" or e.id == "lu_zhishen_w"):
+		_staff_pose(v, e)
+	if e.phase == "release" and not e.studio and not e.points.is_empty() and e.age < .48:
+		match e.id:
+			"chao_rally", "yang_zhi_q", "dai_zong_w", "dai_dash", "shi_xiu_r": _answer(v, e)
+			"wu_yong_q", "wu_yong_w", "shi_xiu_w", "dai_zong_r": _seal_contact(v, e)
+			"liu_tang_w", "liu_tang_r", "liu_cleave", "shi_xiu_q", "lu_sweep", "shi_spear": _cut_contact(v, e)
+			"yang_zhi_w", "yang_zhi_r": _plate_contact(v, e)
+			"shi_en_q", "shi_en_r", "jiang_smash": _bar_contact(v, e)
 	match e.id:
 		"wu_yong_q": _pearl(v, e, u)
 		"wu_yong_w": _mist(v, e, u)
@@ -132,6 +142,193 @@ func _stroke(v, a: Vector3, b: Vector3, c: Vector3, n: int, w0: float, w1: float
 		v.ribbon(last, p, lerpf(w0, w1, t), color, alpha, mode, phase)
 		last = p
 
+# 受术位置、视野与身高都取自本次结算。演武台、挥空、未生效时不添受击。
+# 限制同屏的细部落笔，近身反馈不再全沿脚下铺大圈；相位锁在地面坐标上，
+# 某一人消失不会改变旁边人身上的摆动方向。
+func _contact_height(e, i: int) -> float:
+	return e.heights[i] if i < e.heights.size() else 1.05
+
+func _salt(p: Vector3) -> float:
+	return fposmod(p.x * .721 + p.z * .391, 1.)
+
+func _answer(v, e) -> void:
+	for i in mini(4, e.points.size()):
+		var base: Vector3 = e.points[i]
+		if base.distance_squared_to(e.origin) < .09: continue
+		var salt := _salt(base)
+		var t := clampf(e.age / (.32 + .15 * salt), .0, 1.)
+		if t >= 1.: continue
+		var d: Vector3 = (base - e.origin).slide(UP).normalized()
+		if d.is_zero_approx(): d = e.dir
+		var side := d.cross(UP)
+		var w := smoothstep(.0, .13, t) * _fade(t, .29)
+		var push := _ease(t)
+		match e.id:
+			"chao_rally":
+				# 七星印先从脚面升至腰际，响应的是受益者，北斗阵纹另绘。
+				var coin := base + UP * (.19 + _contact_height(e, i) * push) + side * .41
+				v.item("coin", coin, d, .38, BRASS, w, t * 4.13)
+				v.ribbon(coin - UP * (.19 + .36 * push), coin, .149, MINT, w, 6, t)
+			"yang_zhi_q":
+				# 起步的两片青甲从各自肩侧向后掠起。
+				var shoulder := base + UP * (_contact_height(e, i) * 1.22)
+				for s: float in [-1., 1.]:
+					var lower := shoulder + side * (.31 + .24 * push) * s
+					var high := lower - d * (.24 + .57 * push) + UP * (.39 - .23 * t)
+					v.ribbon(lower, high, .184, STEEL, w, 4, t)
+			"dai_zong_w", "dai_dash":
+				var sign_i := 1. if salt < .5 else -1.
+				var ankle := base + UP * (.12 + .43 * push) + side * (.32 * sign_i)
+				var draw := ankle - d * (.23 + .61 * push) + side * (.21 * sign_i)
+				v.ribbon(ankle, draw, .17, WIND, w, 4, t)
+				if e.id == "dai_dash":
+					v.item("paper", draw, UP - d * push, .46, CINNABAR, w, 4.4 * t)
+				else:
+					v.line(ankle, ankle + d * .39, .043, MINT, w, 1.18)
+			"shi_xiu_r":
+				# 鼓震牵动腕上短绸，末梢比根部慢半拍落下。
+				var wrist := base + UP * _contact_height(e, i) + side * .41
+				var knot := wrist + d * (.17 + .36 * push) + UP * .31 * sin(PI * t)
+				var tail := knot + d * (.16 + .31 * push) - UP * .19 * cos(t * 8.9)
+				v.ribbon(wrist, knot, .136, CINNABAR, w, 6, t)
+				v.ribbon(knot, tail, .099, EMBER, w, 6, t)
+
+func _seal_contact(v, e) -> void:
+	for i in mini(4, e.points.size()):
+		var base: Vector3 = e.points[i]
+		var salt := _salt(base)
+		var t := clampf(e.age / (.35 + .11 * salt), .0, 1.)
+		if t >= 1.: continue
+		var drift: Vector3 = e.side * (1. if salt < .5 else -1.)
+		var mark := base + UP * _contact_height(e, i)
+		var w := _fade(t, .34)
+		match e.id:
+			"wu_yong_q":
+				# 智珠贯阵时每道墨眼向外打开半扇，余墨连同纸签飘向穿行方向。
+				var start: Vector3 = mark - e.dir * .29
+				var end: Vector3 = mark + e.dir * (.21 + .87 * _ease(t)) + drift * (.29 * t)
+				var curve := mark + drift * (.24 + .31 * t) + UP * (.26 - .41 * t)
+				_stroke(v, start, curve, end, 3, .138, .043, JADE, w, 4, t)
+				v.item("paper", end, drift + UP * cos(3.8 * t), .38, MINT, w, 6.3 * t)
+			"wu_yong_w":
+				# 封口只在肩侧出现，后续沉默图标仍由状态层管理。
+				var knot := mark + drift * .29 + UP * (.18 + .19 * _ease(t))
+				var gather := _ease(t * 2.61)
+				var crossbar := drift * (.47 - .31 * gather)
+				v.ribbon(knot - crossbar, knot + crossbar, .15, PLUM, w, 4, t)
+				v.item("paper", knot, UP + drift * (.71 - .56 * gather), .38, GOLD_LEAF, w, .84 * gather)
+			"dai_zong_r":
+				# 夺魄只震到落点周围的敌人，冷色断符勒到脚踝，下落时顺势松开。
+				var low := base + UP * (.16 + .27 * sin(PI * t))
+				var span := .57 - .26 * sin(PI * t)
+				var toe: Vector3 = low + e.dir * .31
+				v.ribbon(low - drift * span, toe, .127, WIND, w, 6, t)
+				v.ribbon(toe, low + drift * span, .093, MINT, w, 6, t)
+				v.item("paper", toe, drift + UP * (.37 - .68 * t), .41, WIND, w, 3.9 * t)
+			"shi_xiu_w":
+				var face := mark + UP * (.18 + .51 * _ease(t))
+				var end := face + drift * (.27 + .31 * t)
+				v.ribbon(mark - drift * .49 - UP * .18, end, .23, DUST, .76 * w, 1, t)
+				v.puff(end, .56 + .26 * t, SOIL, .53 * w, 1, t)
+
+func _cut_contact(v, e) -> void:
+	for i in mini(4, e.points.size()):
+		var root: Vector3 = e.points[i]
+		var salt := _salt(root)
+		var t := clampf(e.age / (.27 + .12 * salt), .0, 1.)
+		if t >= 1.: continue
+		var n: Vector3 = (root - e.origin).slide(UP).normalized()
+		if n.is_zero_approx(): n = e.dir
+		var tangent := n.cross(UP)
+		var w := _fade(t, .17)
+		var at := root + UP * _contact_height(e, i)
+		var edge := tangent
+		var tint := BRASS
+		match e.id:
+			"liu_tang_w":
+				edge = (tangent + UP * (.63 if e.hero == "yan_shun" else -.17)).normalized()
+			"liu_tang_r":
+				edge = (n * .47 - UP).normalized()
+				tint = EMBER
+			"liu_cleave":
+				at.y = lerpf(root.y, at.y, .47)
+				edge = (-tangent + UP * .25).normalized()
+				tint = GOLD_LEAF
+			"shi_xiu_q":
+				edge = (n + tangent * .53 - UP * .44).normalized()
+				tint = EMBER
+			"lu_sweep":
+				edge = (-tangent + UP * .34).normalized()
+				tint = GOLD_LEAF
+			"shi_spear":
+				edge = (tangent - UP * .41).normalized()
+				tint = STEEL
+		var point := at + edge * (.16 + .41 * _ease(t))
+		v.line(at - edge * .31, point, .063, SILVER, w, 1.29)
+		var throw_dir := edge * (.71 + .54 * salt) + n * .47 + UP * 1.02
+		var chip := at + throw_dir * t - UP * (1.39 * t * t)
+		if chip.y < root.y + .07: continue
+		v.ribbon(at.lerp(chip, .39 + .51 * t), chip, .129, tint, 1. - t, 0, t)
+		if e.id == "lu_sweep" or e.id == "liu_cleave":
+			v.item("leaf", chip, edge + UP * (.73 - 1.43 * t), .41, tint, 1. - t * t, t * 6.)
+		else:
+			v.line(chip, chip - (throw_dir - UP * (2.78 * t)) * .086, .047, tint, 1. - t * t, 1.16)
+
+func _plate_contact(v, e) -> void:
+	for i in mini(4, e.points.size()):
+		var root: Vector3 = e.points[i]
+		var salt := _salt(root)
+		var t := clampf(e.age / (.37 + .09 * salt), .0, 1.)
+		if t >= 1.: continue
+		var d: Vector3 = (root - e.target).slide(UP).normalized()
+		if d.is_zero_approx(): d = e.dir
+		var w := _fade(t, .43)
+		if e.id == "yang_zhi_w":
+			var toe := root + UP * .086
+			var dirt := toe + d * (.19 + .52 * _ease(t))
+			v.ribbon(toe, dirt, .21, SOIL, w, 1, t)
+			v.item("chunk", dirt + UP * (.37 * _hop(t)), d, .24, SOIL, w, _soil_roll(salt, 6.88, t))
+		else:
+			# 小札从受击位置脱开，铆绳先绷断，甲片绕长边翻面后才落地。
+			var chest := root + UP * _contact_height(e, i)
+			var plate := chest + d * (.21 + .69 * _ease(t))
+			plate.y = lerpf(chest.y, root.y + .079, t * t) + .49 * sin(PI * t)
+			var axis := d.cross(UP) + UP * (.93 - 1.64 * t)
+			v.item("scale", plate, axis, .39, STEEL, _fade(t, .82), t * 8.9 + salt)
+			if t < .37: v.cord(chest, plate, .054, BRASS, 1. - t / .37, t)
+
+func _bar_contact(v, e) -> void:
+	for i in mini(4, e.points.size()):
+		var end: Vector3 = e.points[i]
+		var start: Vector3 = e.origins[i] if i < e.origins.size() else end
+		var salt := _salt(end)
+		var t := clampf(e.age / (.27 + .14 * salt), .0, 1.)
+		if t >= 1.: continue
+		var d: Vector3 = (start - e.origin).slide(UP).normalized()
+		if d.is_zero_approx(): d = e.dir
+		var side := d.cross(UP)
+		var w := _fade(t, .34)
+		if e.id == "shi_en_r":
+			# 取实际推开前后位置。若被关墙挡住，或去路在雾中，不猜测位移距离。
+			var foot := end + UP * .076
+			if start.distance_squared_to(end) < .01:
+				v.puff(foot + UP * (.09 + .17 * t), .47, SOIL, .63 * w, 1, t)
+				continue
+			var heel := start.lerp(end, _ease(t)) + UP * .076
+			v.ribbon(heel, foot, .41, SOIL, w, 1, t)
+			v.puff(foot + UP * (.19 + .26 * t), .79, DUST, .61 * w, 1, t)
+		else:
+			var p := start + UP * _contact_height(e, i)
+			var push := d * (.28 + .69 * _ease(t))
+			if e.id == "shi_en_q":
+				var sliver := p + push + side * (.41 * t) - UP * (.63 * t * t)
+				v.item("chunk", sliver, side + UP * (.46 - 1.31 * t), .32, DUST, w, 7. * t, .39)
+				v.line(p - side * .28, p + side * .28, .053, BRASS, w, 1.11)
+			else:
+				var sweat := p + push + UP * (.47 * sin(PI * t))
+				v.ribbon(p - side * .37, p + side * .37, .26, DUST, .63 * w, 4, t)
+				v.line(sweat, sweat - d * .17 + UP * (.13 * t), .044, SILVER, w, 1.14)
+
 func _jewel(v, e, p: Vector3, size: float, turn: float, alpha: float) -> void:
 	v.glow(p, size * 1.18, JADE, .69 * alpha, .98)
 	v.glow(p + UP * (.044 * size), size * .61, SILVER, alpha, 1.37)
@@ -156,11 +353,27 @@ func _pearl(v, e, u: float) -> void:
 	if e.phase != "release": return
 	var base: Vector3 = e.origin + UP * 1.08
 	var tip: Vector3 = e.end + UP * 1.08
+	# 直线法术的站位随释放锁定，八个坡面高度只采一次。相邻两段墨线共用
+	# 中点，陡坡上也不断开。只写本次独立的显示记录，战场持久对象不借用。
+	var path := PackedVector3Array()
+	if not e.studio and e.kind == "line_nuke":
+		if e.link.has("pearl_ground"):
+			path = e.link.pearl_ground
+		elif e.link.is_empty():
+			path.append(base)
+			for i in 8:
+				path.append(v.ground(base.lerp(tip, .1 + .116 * i), 1.08))
+			path.append(tip)
+			e.link["pearl_ground"] = path
 	# 行程只读珠子的释放时钟。停珠以后，尾风继续前行，避免在终点僵住。
 	var t := clampf(e.age / .286, 0., 1.)
 	var width_tail := 1. - smoothstep(.286, .352, e.age)
-	var head: Vector3 = (e.left + UP * .19 + e.dir * .16).lerp(base.lerp(tip, t), _ease(t * 3.))
+	var spine := base.lerp(tip, t)
 	var tail := base.lerp(tip, maxf(.0, t - .39 * width_tail))
+	if not e.studio and u < .51:
+		spine = v.ground(spine, 1.08)
+		tail = v.ground(tail, 1.08)
+	var head: Vector3 = (e.left + UP * .19 + e.dir * .16).lerp(spine, _ease(t * 3.))
 	var crowded: bool = not e.studio and v.mix > .42
 	var width := maxf(.28, e.width * .45)
 	if u < .51:
@@ -195,15 +408,17 @@ func _pearl(v, e, u: float) -> void:
 		var k := clampf(since / (.379 if brass else .426), .0, 1.)
 		if k >= 1.: continue
 		var sign_i := _sign(i)
-		var station := base.lerp(tip, f)
+		var station := path[i + 1] if path.size() == 10 else base.lerp(tip, f)
 		var bend: Vector3 = e.side * sign_i * width * (.16 + .087 * sin(i * 2.8)) + UP * (.137 * scale * cos(i * 3.3 + t))
 		var hint := guide * (1. - smoothstep(.0, .26, k))
 		if hint > .01:
 			var lead := base.lerp(tip, .0 if i == 0 else f - .058)
+			if path.size() == 10 and i > 0: lead = path[i].lerp(station, .5)
 			var loop := station + bend
 			v.ribbon(lead, loop, .29 * scale, JADE, .69 * hint, 4, u)
 			if not crowded or i == 7:
 				var end := base.lerp(tip, 1. if i == 7 else f + .058)
+				if path.size() == 10 and i < 7: end = station.lerp(path[i + 2], .5)
 				v.ribbon(loop, end, curl_scale, GOLD_LEAF if brass else MINT, .73 * hint, 4, u)
 		if k <= .0: continue
 		var unfold := smoothstep(.0, .14, k)
@@ -315,6 +530,16 @@ func _vanish(v, e, u: float) -> void:
 	# 虚扇留在闪避处。先手掠开，另一扇稍迟翻背，羽毛走一条缓沉的摆线。
 	var drift: Vector3 = e.side * (1. if e.seed < .5 else -1.)
 	var p: Vector3 = e.origin + UP * 1.24
+	if e.trigger == "learn":
+		# 习得时在掌中开扇，不凭空触发一次闪避。沿扇骨展开三枚羽签。
+		var spread := _ease(u * 1.41)
+		var hinge: Vector3 = e.left + e.dir * .17
+		var alpha := smoothstep(.0, .14, u) * _fade(u, .57)
+		for j in range(-1, 2):
+			var rib: Vector3 = (UP + e.dir * .57 + e.side * (j * .84 * spread)).normalized()
+			v.item("feather", hinge + rib * .31, rib, .67, MINT, alpha, .23 * j)
+			v.line(hinge, hinge + rib * .49, .026, GOLD_LEAF, alpha, 1.14)
+		return
 	for i in 2:
 		var t := (u - .108 * i) / (.69 + .05 * i)
 		if t < .0 or t >= 1.: continue
@@ -392,6 +617,10 @@ func _drag_chain(v, foot: Vector3, lock: Vector3, side: Vector3, count: int, loo
 			point.y += (slack + (.105 + .08 * belly) * absf(wave)) * scale
 			twist += .14 * wave
 		_iron_link(v, last, point, twist, j, alpha)
+		# 每一节被拉紧的瞬间，铜光抵达相应的咬合点，越过锁头便熄灭。
+		var beat := (after - .12 * x) / .083
+		if beat >= .0 and beat < 1. and j % 2 == 0:
+			v.line(point - side * .091 * scale, point + side * .091 * scale, .043 * scale, GOLD_LEAF, sin(PI * beat), 1.22)
 		last = point
 
 # 印角挤出扁尘，碎土在印座外二次跳落，锁头处只溅短促的金屑。
@@ -472,12 +701,20 @@ func _shackle(v, e, u: float) -> void:
 
 func _fire_letter(v, e, u: float) -> void:
 	if e.phase == "cast":
-		var p: Vector3 = e.left + UP * .13
-		var lit: Vector3 = p + e.dir * (.39 - .37 * u)
-		v.item("paper", p, e.dir, .78, GOLD_LEAF, u, .27)
-		v.ribbon(lit, lit + UP * (.16 + u * .51), .4, EMBER, u, 3, u)
-		v.glow(lit, .43, IVORY, u, 1.4)
+		# 火信由封蜡向手中烧蚀，明火贴着正在缩短的残纸，不穿过完整纸面。
+		var root: Vector3 = e.left + UP * .13
+		var burn := smoothstep(.26, 1., u)
+		var axis: Vector3 = (e.dir + UP * (.094 + .36 * burn)).normalized()
+		var length := .78 - .58 * burn
+		var lit := root + axis * length
+		var peel: Vector3 = e.side * .13 * sin(PI * burn)
+		v.item("paper", root.lerp(lit, .5), axis, length, GOLD_LEAF.lerp(SOIL, burn), u, .27)
+		v.ribbon(lit, lit + UP * (.16 + u * .51) + peel, .31, EMBER, u, 3, u)
+		v.glow(lit, .28, IVORY, u, 1.32)
 		v.line(e.hand, lit, .037, BRASS, u, .84)
+		if burn > .0:
+			var seal: Vector3 = lit + peel - UP * (.66 * burn * burn) + e.dir * (.51 * burn)
+			v.item("coin", seal, e.dir, .159, CINNABAR, sin(PI * burn), burn * 5.34)
 		return
 	if e.phase != "release": return
 	var f := _fade(u, .32)
@@ -564,7 +801,11 @@ func _scarlet_silk(v, e, h: Vector3, d: Vector3, ready: bool, u: float, f: float
 	var knot := h - d * .284
 	var beat := u * .34 if ready else .34 + .73 * u
 	var pull := smoothstep(.04, .52, beat)
-	v.puff(knot, .36, CINNABAR, f, 6, beat)
+	# 戒环扣住绦首，转腕时绕刀柄摆动，惯性由紧绷的两股绸线带走。
+	var recoil := .0 if ready else sin(16.7 * u) * exp(-4.7 * u)
+	var eye: Vector3 = -d + e.side * (.34 * recoil) + UP * (.19 * recoil)
+	v.item("link", knot, eye, .29, BRASS, f, .29 + .71 * pull + recoil)
+	v.puff(knot, .27, CINNABAR, f, 6, beat)
 	for i in 2:
 		var side := _sign(i)
 		var last := knot
@@ -697,8 +938,8 @@ func _sabre(v, e, u: float) -> void:
 		if i == 3 or i == 10:
 			v.puff(q, (.74 - .26 * x) * scale, IVORY, (.53 + .37 * touch) * trail, 0, u)
 		prev = q
-	# 暖火只在横过正前方的刀口擦出，四束火星沿刀的切线飞离。
-	if u > .106 and u < .57:
+	# 实战刃火跟真实受力点走。演武台没有目标，在正前方演示切向迸星。
+	if e.studio and u > .106 and u < .57:
 		v.burst(e.origin + UP * 1.007 + e.dir * (reach * .87), e.side, 1.64 * scale, BRASS, (u - .106) / .464, 4, 0)
 
 func _edge(v, e, u: float) -> void:
@@ -732,7 +973,13 @@ func _edge(v, e, u: float) -> void:
 			var loose := center + side * (.41 * cut + .21 * whip) + axis * ((.37 * cut + .28 * whip) * _sign(i)) - UP * (.41 * drop)
 			var bend := fixed.lerp(loose, .45) + axis * (.38 * _sign(i) * sin(PI * cut)) + UP * (.19 * cut - .29 * drop)
 			_stroke(v, fixed, bend, loose, 5, .213, .126, Color("c9281a"), fade, 6, u)
-			v.line(loose, loose + bend.direction_to(loose) * (.079 + .097 * cut), .024, GOLD_LEAF, fade * cut, 1.07)
+			var thread := loose + bend.direction_to(loose) * (.079 + .097 * cut)
+			v.line(loose, thread, .024, GOLD_LEAF, fade * cut, 1.07)
+			# 断口和飞丝分离。飞丝只受先前那一拽，不再跟着腕部跳动。
+			if age > .0:
+				var snag: Vector3 = e.origin + UP * 1.16 + e.dir * .76
+				var thread_tip := snag + side * (.29 + 1.07 * age) + UP * (age * (1.29 - 2.17 * age))
+				v.line(thread_tip, thread_tip - side * .16 + UP * (.089 * whip), .028, BRASS, fade * cut, 1.07)
 		return
 	var d: Vector3 = (e.dir + UP * .58).normalized()
 	var p: Vector3 = e.hand + d * (.3 + _ease(u) * .91)
@@ -1058,7 +1305,7 @@ func _heavy_back(v, e, u: float) -> void:
 	var recoil := maxf(.0, u - .24)
 	var spring := sin(recoil * 13.1) * exp(-4.2 * recoil)
 	var fade := _fade(u, .38)
-	var strike: Vector3 = e.target - e.dir * .31 + UP * .98
+	var strike: Vector3 = e.target - e.dir * .31 + UP * e.aim_height
 	var at := strike + UP * (.06 * (1. - press) + .15 * spring)
 	var axis: Vector3 = (e.dir - e.side * (.54 - .16 * press) + UP * (.18 - .48 * press + .22 * spring)).normalized()
 	# 刀长锁在出手距离，只随握刀手转向。双方错开后，残影仍留在原撞点。
@@ -1087,9 +1334,10 @@ func _heavy_back(v, e, u: float) -> void:
 		if t <= .0 or t >= 1.: continue
 		var speed: Vector3 = e.side * _sign(i) * (.62 + .147 * i) + e.dir * (.37 * cos(i * 2.4)) + UP * (.42 + .31 * (i % 3))
 		var gravity := 1.46 if i % 2 == 0 else 1.12
-		var head := strike + speed * t - UP * minf(.92 + speed.y * t, gravity * t * t)
+		var clearance: float = e.aim_height - .059
+		var head := strike + speed * t - UP * minf(clearance + speed.y * t, gravity * t * t)
 		var trail := maxf(.0, t - (.16 - t * .081))
-		var tail := strike + speed * trail - UP * minf(.92 + speed.y * trail, gravity * trail * trail)
+		var tail := strike + speed * trail - UP * minf(clearance + speed.y * trail, gravity * trail * trail)
 		v.line(tail, head, .036, BRASS, _fade(t, .28), 1.16)
 		if i % 2 == 0: v.item("chunk", head, tail.direction_to(head), .119, BRASS, _fade(t, .4), 6. * t)
 
@@ -1186,6 +1434,27 @@ func _plates(v, e, u: float) -> void:
 	v.glow(blade, (.74 - .38 * cut) * scale, IVORY, _fade(u, .21), 1.35)
 	if u < .43: v.burst(center, e.dir, e.r * .83 * scale, EMBER, u / .43, 6, 0)
 
+# 纸马绑在本人脚腕。冲锋插值可能比模型领先一步，取骨骼相对根节点的
+# 偏移量加到当前可见脚点。停步后若模型已经走远，旧符只在原处消散。
+func _boot(v, e, right: bool, height: float, fallback: Vector3) -> Vector3:
+	if e.studio or not is_instance_valid(e.actor) or e.hero != "dai_zong": return fallback
+	if not "art" in v or not is_instance_valid(v.art) or not "stage" in v.art: return fallback
+	var stage = v.art.stage
+	if not is_instance_valid(stage) or not "people" in stage: return fallback
+	var model = stage.people.get(e.actor.entity_id)
+	if not is_instance_valid(model) or model.u != e.actor or not model.visible: return fallback
+	if not model.body or not is_instance_valid(model.body.rig): return fallback
+	if e.landed and model.global_position.distance_squared_to(e.pos) > .81: return fallback
+	var bone := "Foot.R" if right else "Foot.L"
+	var calf := "Calf.R" if right else "Calf.L"
+	if model.body.rig.find_bone(bone) < 0 or model.body.rig.find_bone(calf) < 0: return fallback
+	var joint: Vector3 = model.joint(bone).lerp(model.joint(calf), height)
+	var out: Vector3 = model.body.global_basis.x.normalized() * (-1. if right else 1.)
+	var at: Vector3 = joint + out * .123
+	if e.kind == "charge": at += e.pos - model.global_position
+	at.y = maxf(at.y, e.pos.y + .18 + .31 * height)
+	return at
+
 # 戴宗。纸背贴胫，符面朝外，横穿的朱绳把甲马缚在足侧。
 func _leg_charm(v, e, foot: Vector3, side: Vector3, lean: float, f: float, phase: float) -> Vector3:
 	var z: Vector3 = (UP - e.dir * lean + side * .14).normalized()
@@ -1206,6 +1475,7 @@ func _courier_road(v, e, u: float, wait: float, step: float, travel: float, rest
 	for i in 2:
 		var side: Vector3 = e.side * _sign(i)
 		var foot: Vector3 = e.pos + side * (.34 + .09 * run) + UP * (.46 + .098 * stride * _sign(i))
+		foot = _boot(v, e, i == 0, .72, foot)
 		var flutter := sin(1.19 * travel + 4.71 * step + i * 2.13)
 		var lean := .52 + run * (1.29 + .18 * flutter) * (1. - brake)
 		var knot := _leg_charm(v, e, foot, side, lean, f, u)
@@ -1264,7 +1534,8 @@ func _courier(v, e, u: float) -> void:
 			var hand: Vector3 = e.hand if i == 0 else e.left
 			if not close_up:
 				var side: Vector3 = e.side * _sign(i)
-				var ankle: Vector3 = hand.lerp(e.pos + side * .34 + UP * .46, u * u)
+				var anchor := _boot(v, e, i == 0, .72, e.pos + side * .34 + UP * .46)
+				var ankle: Vector3 = hand.lerp(anchor, u * u)
 				var tie := _leg_charm(v, e, ankle, side, .52 + .89 * (1. - u), u, u)
 				_stroke(v, hand, hand.lerp(tie, .6) + side * .37 - UP * .22, tie, 5, .083, .173, CINNABAR, u, 6, u)
 				continue
@@ -1341,6 +1612,7 @@ func _stride(v, e, u: float) -> void:
 			var d: Vector3 = e.side * _sign(i)
 			var press := smoothstep(.13 * i, 1., u)
 			var shoe: Vector3 = e.pos + d * .29 + UP * (.25 - .06 * press)
+			shoe = _boot(v, e, i == 0, .14, shoe) + UP * (.06 * (1. - press))
 			v.item("paper", shoe, e.dir + UP * (.7 - .63 * press), .66 * scale, MINT, u, _sign(i) * .24)
 			v.ribbon(shoe + d * ((1.3 - press) * scale), shoe, .33 * scale, MINT, u * .68, 4, u)
 			v.glow(shoe, (.33 + .26 * press) * scale, IVORY, u, 1.)
@@ -1349,7 +1621,7 @@ func _stride(v, e, u: float) -> void:
 	for i in 2:
 		var d: Vector3 = e.side * _sign(i)
 		var t := (u - .16 * i) / .84
-		var shoe: Vector3 = e.pos + d * .29 + UP * .19
+		var shoe: Vector3 = _boot(v, e, i == 0, .14, e.pos + d * .29 + UP * .19)
 		if t <= .0:
 			v.item("paper", shoe, e.dir + UP * .07, .66 * scale, MINT, 1., _sign(i) * .24)
 			v.glow(shoe, .59 * scale, IVORY, 1., 1.)
@@ -1383,14 +1655,14 @@ func _buckle(v, e, u: float) -> void:
 	if e.phase != "passive": return
 	var f := _fade(u, .18)
 	if e.trigger == "learn":
-		var ankle: Vector3 = e.pos + e.side * .32 + UP * .46
+		var ankle: Vector3 = _boot(v, e, true, .72, e.pos + e.side * .32 + UP * .46)
 		v.item("coin", ankle, e.dir, .37, BRASS, f, PI * .5)
 		v.ribbon(ankle, ankle - e.dir * (.46 + .62 * u), .16, CINNABAR, f, 6, u)
 		v.glow(ankle, .33, IVORY, f, 1.19)
 		return
 	if e.trigger == "on_hit":
 		var light := _fade(u * 1.72, .12)
-		var shin: Vector3 = e.pos + e.side * .31 + UP * .48
+		var shin: Vector3 = _boot(v, e, true, .78, e.pos + e.side * .31 + UP * .48)
 		var pitch := sin(7.2 * u) * .33
 		var ray: Vector3 = e.dir + UP * pitch
 		var slip: Vector3 = shin + e.dir * (.17 + .69 * _ease(u * 1.8)) + UP * (.23 * u + .29 * pitch)
@@ -1399,7 +1671,7 @@ func _buckle(v, e, u: float) -> void:
 		v.line(slip - ray * .31, slip, .042, BRASS, light, 1.13)
 		return
 	if e.trigger != "bash": return
-	var p: Vector3 = e.target - e.dir * .39 + UP * .97
+	var p: Vector3 = e.target - e.dir * .39 + UP * e.aim_height
 	# 台上从胫甲前弹出金扣，符纸由膝下翻至腰带，给摆臂留出空隙。
 	var scale := .55 if e.studio else 1.
 	if e.studio: p = e.target - e.dir * .28 + UP * .58
@@ -1467,7 +1739,17 @@ func _soul(v, e, u: float) -> void:
 			v.ribbon(fold + d * .8 + UP * .46, offset, .61, MINT, .53 * _fade(u, .02), 4, u)
 		v.puff(fold, 1.11 + snap, STEEL, .58 * _fade(u, .09), 4, u)
 	var crown: Vector3 = p + UP * 2.63 - e.dir * .67
-	var toe: Vector3 = p + UP * .12 + e.dir * .96
+	var toe: Vector3 = v.ground(p + e.dir * .39 + e.side * .21, .089)
+	# 着地先踏出朱砂足印，另一脚稍迟压上。足迹固定在实际落点，二次移动不拖走。
+	if u < .54:
+		for i in 2:
+			var age := clampf((u - .063 * i) / .46, .0, 1.)
+			if age >= 1. or (i == 1 and age <= .0): continue
+			var seat: Vector3 = toe if i == 0 else v.ground(p - e.dir * .29 - e.side * .24, .061)
+			var pointing := _dir(e, .21 * _sign(i))
+			v.ribbon(seat - pointing * .23, seat + pointing * .24, .21, CINNABAR, _fade(age, .41), 6, age)
+			var toe_dust := seat + pointing * (.19 + .46 * _ease(age)) + UP * (.31 * age)
+			v.puff(toe_dust, .41 + .38 * age, DUST, .61 * _fade(age, .09), 1, age)
 	_stroke(v, crown, toe + UP * 1.69 + e.side * .55, toe, 7, .22, .55, WIND, .83 * _fade(u, .12), 0, u)
 	v.glow(toe, .96, MINT, f, 1.17)
 	for i in 4:
@@ -1588,6 +1870,11 @@ func _axe_pose(v, e, reach: float, spread: float, t: float, windup := 1.) -> Tra
 	var place: Vector3 = e.origin + radial * (reach * radius)
 	var lift := (.972 + .34 * (1. - t) + .73 * sin(PI * t)) * scale
 	var center: Vector3 = v.ground(place, lift)
+	# 最后一转以实体刃趾接触的坡面为准。斜坡上不能拿斧柄中央的地高代替刃口。
+	if t > .86 and not e.studio:
+		var toe := center + frame * AXE_TOE
+		var seat: Vector3 = v.ground(toe, .034)
+		center.y += (seat.y - toe.y) * smoothstep(.86, 1., t)
 	if out < 1.:
 		var hand: Vector3 = e.hand + shaft * (.352 * length)
 		center = hand.lerp(center, out)
@@ -1740,10 +2027,17 @@ func _frenzy(v, e, u: float) -> void:
 	var back := smoothstep(.21, .33, u)
 	var finish := smoothstep(.33, .57, u)
 	var turn := .65 - 1.21 * first + 1.07 * back - .91 * finish + .19 * smoothstep(.57, 1., u)
+	# 升级攻速让真正的刃尖先回抖一次，避免第二斧和收势都匀速滑过。
+	var spring := maxf(.0, u - .57)
+	var grip := clampi(e.rank, 1, 3)
+	turn += .23 * sin(spring * (21. + 3. * grip)) * exp(-8.1 * spring)
 	var shaft: Vector3 = e.dir * cos(turn) + plane * sin(turn)
 	var edge: Vector3 = e.dir * sin(turn) - plane * cos(turn)
 	var p: Vector3 = e.hand + shaft * .339
 	_bladed(v, "axe", p, shaft, edge, .94, STEEL, _fade(u, .38) * .64)
+	var toe := p + (edge * AXE_TOE.x + shaft * AXE_TOE.z) * .94
+	var hit := maxf(sin(first * PI), maxf(sin(back * PI), sin(finish * PI)))
+	v.line(toe - shaft * .23, toe, .039, SILVER, hit, 1.32)
 	for i in 3:
 		var delay := .0 if i == 0 else (.21 if i == 1 else .33)
 		var k := (u - delay) / (.48 + .094 * i)
@@ -1912,10 +2206,37 @@ func _route(v, e, u: float) -> void:
 	var tip := elbow.lerp(stop, smoothstep(.32, .57, u))
 	v.line(start, pivot, .059, BRASS, f, 1.21)
 	v.line(elbow, tip, .059, BRASS, f, 1.21)
-	v.glow(tip if u > .32 else pivot, .38, IVORY, f, 1.23)
+	var cursor := tip if u > .32 else pivot
+	var pointer: Vector3 = (e.side * .63 + e.dir * .41 + UP * .89).normalized()
+	# 图上转折处有松枝点注，位置随左手，不能在关卡中暗示另一条安全路径。
+	var tap := .061 + .13 * absf(sin(PI * smoothstep(.21, .57, u)))
+	v.item("bamboo", cursor + pointer * (.41 + tap), -pointer, .82, BRASS, f, .71, .39)
+	v.glow(cursor, .23, IVORY, f, 1.23)
+	var stop_ink := smoothstep(.52, .61, u) * f
+	v.line(stop - e.side * .079, stop + e.side * .079, .053, CINNABAR, stop_ink, 1.09)
 
 # 鲁智深。Earthstrike 和 MountainSlam 已有双手握杖动作，触地帧只描杖上黄铜和撞点。
 # .225 / .235 对齐 fissure.gd 中的裂墙、回音扫过时间，地形和敌人脚下的余震仍归原演出。
+func _staff_pose(v, e) -> void:
+	if e.studio or e.hero != "lu_zhishen" or not is_instance_valid(e.actor): return
+	if not "art" in v or not is_instance_valid(v.art) or not "stage" in v.art: return
+	var stage = v.art.stage
+	if not is_instance_valid(stage) or not "people" in stage: return
+	var model = stage.people.get(e.actor.entity_id)
+	if not is_instance_valid(model) or model.u != e.actor or not model.visible: return
+	if not model.body or not is_instance_valid(model.body.rig): return
+	var rig: Skeleton3D = model.body.rig
+	var joint := rig.find_bone(&"Ritual")
+	if joint < 0: return
+	# 同 contact_spark79 的禅杖刃口标定。翻腕抡杖时手背会远离铁杆。
+	var frame := rig.global_transform * rig.get_bone_global_pose(joint) * rig.get_bone_global_rest(joint).affine_inverse()
+	var handle: Vector3 = frame * Grip.STAFF[0]
+	var edge: Vector3 = handle + frame.basis * Grip.STAFF[1].normalized() * 1.239
+	if edge.distance_squared_to(handle) < .04: return
+	if "host" in v.art and is_instance_valid(v.art.host) and not v.art.host.seen(e.planar(edge)): return
+	e.weapon_grip = handle
+	e.weapon_tip = edge
+
 func _willow(v, e, u: float) -> void:
 	var heel: Vector3 = v.ground(e.origin + e.dir * .93, .115)
 	if e.phase == "cast":
@@ -1923,7 +2244,14 @@ func _willow(v, e, u: float) -> void:
 		var falling := swing * swing
 		var raised: Vector3 = e.hand + e.dir * .24 + e.side * .21 - UP * .63
 		var rim := raised.lerp(heel, falling) + UP * (.18 * sin(PI * u))
-		v.ribbon(e.hand, rim, .17, BRASS, u, 0, u)
+		var grip: Vector3 = e.hand
+		if e.weapon_tip != Vector3.ZERO and e.weapon_grip != Vector3.ZERO:
+			grip = e.weapon_grip
+			rim = e.weapon_tip
+			# 末段单独描出杖口至落点间的受压空气，绝不把杖光从刃口拉开。
+			if falling > .37:
+				v.ribbon(rim, heel, .23, DUST, .54 * falling, 4, u)
+		v.ribbon(grip, rim, .17, BRASS, u, 0, u)
 		v.glow(rim, .41 + .32 * falling, IVORY, u, 1.36)
 		for i in 5:
 			var d := _dir(e, i * 2.4 - u * 1.8)
@@ -1961,9 +2289,16 @@ func _willow(v, e, u: float) -> void:
 		var split: Vector3 = elbow + (side * .38 + e.dir * .53 + UP * (.46 - .19 * grain)) * lift * drive
 		var toe: Vector3 = tip + (side * .34 - e.dir * .38 + UP * .13) * lift * drive
 		var f := _fade(k, .37)
-		v.ribbon(root, heel_knot, .42, SOIL, f, 4, k)
-		v.ribbon(heel_knot, elbow, .34, SOIL, f, 4, k)
-		v.ribbon(elbow, tip, .224, SOIL, f, 4, k)
+		# 横截面连接两个实际根梢，根须在近景中有厚度和背光面。
+		if not e.studio and drive > .025:
+			var stem := tip - root
+			var z := stem.normalized()
+			var x: Vector3 = z.cross(e.dir).normalized()
+			var radius := (.84 + .23 * lift) * drive
+			v.prop("briar", root.lerp(tip, .5), Basis(x * radius, z.cross(x) * radius, stem), SOIL, f)
+		v.ribbon(root, heel_knot, .34, SOIL, f, 4, k)
+		v.ribbon(heel_knot, elbow, .24, SOIL, f, 4, k)
+		v.ribbon(elbow, tip, .176, SOIL, f, 4, k)
 		v.ribbon(elbow, split, .15, DUST, f, 4, k)
 		v.ribbon(tip, toe, .137, DUST, f, 4, k)
 		v.item("leaf", split, side + e.dir * .53 + UP * sin(13. * k), .52 * drive, MINT, f, 3. * k)
@@ -1990,6 +2325,10 @@ func _field_beads(v, e, u: float, ready: bool, f: float, gather: float) -> void:
 	var phase := 1.53 * u if ready else 1.53 + 3.7 * _ease(u)
 	var palm: Vector3 = e.left + e.dir * .55 + UP * (.12 + .16 * bloom)
 	var staff: Vector3 = e.hand + e.dir * .09 - UP * .074
+	var rod: Vector3 = -UP
+	if e.weapon_tip != Vector3.ZERO and e.weapon_grip != Vector3.ZERO:
+		rod = e.weapon_grip.direction_to(e.weapon_tip)
+		staff = e.weapon_grip + rod * .23
 	var center: Vector3 = palm.lerp(staff, feed) + e.dir * (.32 * arc) - UP * (.19 * arc)
 	var seat := center - UP * (.073 + .041 * arc)
 	var face: Vector3 = (e.dir + UP * (.19 - .11 * gather)).normalized()
@@ -2030,8 +2369,10 @@ func _field_beads(v, e, u: float, ready: bool, f: float, gather: float) -> void:
 		var flutter := sin(i * 1.73 + 10.4 * t) * t
 		var petal := seat + radial * (.36 + .47 * sin(PI * t)) + UP * (.72 * t - 1.34 * t * t + .09 * flutter)
 		v.item("petal", petal, radial + UP * (.76 - t + .34 * flutter), .39 - .11 * t, EMBER, f * _fade(t), i + 5.9 * t)
-	var tip := staff - UP * (.89 * gather)
-	v.ribbon(staff + UP * (.69 * gather), tip, .159, BRASS, f, 0, u)
+	var tip := staff + rod * (.89 * gather)
+	if e.weapon_tip != Vector3.ZERO and e.weapon_grip != Vector3.ZERO:
+		tip = staff.lerp(e.weapon_tip, gather)
+	v.ribbon(staff - rod * (.69 * gather), tip, .159, BRASS, f, 0, u)
 	v.glow(tip, .29, IVORY, f * gather, 1.17)
 
 func _beads(v, e, u: float) -> void:
@@ -2081,6 +2422,12 @@ func _broken_earth(v, e, u: float) -> void:
 	var shove := _ease(u * 3.7)
 	# 杖口压进地面，先挤出月牙状泥脊。裂口局限在受击者足下。
 	var heel: Vector3 = p - e.dir * .38
+	# 只有实际重击时才把沉劲从被击高度压至泥脊，习得与普通攻击不画震线。
+	if u < .41:
+		var high: Vector3 = e.target + UP * e.aim_height - e.dir * .26
+		var down := high.lerp(heel, _ease(u / .41))
+		v.ribbon(down, heel, .24, SOIL, .73 * heat, 1, u)
+		v.line(down + e.side * .071, heel, .048, GOLD_LEAF, heat, 1.09)
 	v.glow(heel, .44, BRASS, heat, 1.14)
 	v.puff(p, .87 + 1.46 * u, DUST, .61 * _fade(u, .22), 1, u)
 	for i in 2:
@@ -2163,7 +2510,12 @@ func _temple_bell(v, e, u: float) -> void:
 			var cap := bowl + tilt * (.427 * size)
 			_stroke(v, cap, cap.lerp(e.hand, .33) - UP * .13, e.hand, 4, .071, .034, BRASS, u * .51, 0, u)
 		else:
-			v.ribbon(e.hand, strike + UP * .16, .24, BRASS, u * .67, 0, u)
+			if e.weapon_tip != Vector3.ZERO and e.weapon_grip != Vector3.ZERO:
+				var axis: Vector3 = e.weapon_grip.direction_to(e.weapon_tip)
+				v.line(e.weapon_tip - axis * .23, e.weapon_tip, .068, IVORY, u, 1.24)
+				v.ribbon(e.weapon_tip, bowl + tilt * (.38 * size), .18, BRASS, u * .67, 0, u)
+			else:
+				v.ribbon(e.hand, strike + UP * .16, .24, BRASS, u * .67, 0, u)
 		for i in 6:
 			var d := _dir(e, i * PI / 3. + u)
 			var p := strike + (d * (1.62 - .56 * u) + UP * (.24 + .56 * u)) * scale
@@ -2183,6 +2535,16 @@ func _temple_bell(v, e, u: float) -> void:
 	var span := 2.43 * scale
 	v.prop("bell", focus, Basis(edge * span, -e.dir * span, axis * span), GILT, .83 * f)
 	v.glow(lip, (1.09 + .34 * amplitude) * scale, IVORY, f * (.72 + .28 * cos(48. * t)), 1.18)
+	# 余震只随钟唇的摆动掀起金屑，落点固定，不能把它误读成第二次伤害。
+	if not close_up and t < .77:
+		for i in 3:
+			var beat := (t - (.067 + i * PI / 24.)) / .36
+			if beat < .0 or beat >= 1.: continue
+			var side: Vector3 = e.dir.cross(UP) * _sign(i)
+			var tap := strike + side * .79 + UP * .11
+			var ray := side * (.58 - .09 * i) + UP * (1.77 - .21 * i)
+			var chip := tap + ray * beat - UP * (ray.y * beat * beat)
+			v.line(chip, chip - (ray - UP * (2. * ray.y * beat)) * .093, .049, GOLD_LEAF, (1. - beat) * (.94 - .22 * i), 1.32)
 	v.ribbon(strike, focus + axis * (.77 * scale), (.49 + .17 * amplitude) * scale, BRASS, f * .74, 0, u)
 	# 首浪紧贴主地裂前缘，二音沿错开的沟槽回收。薄尘止在外缘，花瓣随回声翻起。
 	var front := clampf(t / .235, .0, 1.)
@@ -2223,8 +2585,13 @@ func _iron_moon(v, e, u: float) -> void:
 	if e.phase == "cast":
 		var h: Vector3 = e.hand
 		var z: Vector3 = (_dir(e, -2.42 + .62 * u) + UP * (.23 - .28 * u)).normalized()
-		v.item("staff", h + z * .48, z, 2.67, STEEL, .62 * u, .29)
-		v.line(h + z * 1.31, h + z * 1.78, .088, IVORY, u, 1.19)
+		if e.weapon_tip != Vector3.ZERO and e.weapon_grip != Vector3.ZERO:
+			h = e.weapon_grip
+			z = h.direction_to(e.weapon_tip)
+			v.line(e.weapon_tip - z * .27, e.weapon_tip, .076, IVORY, u, 1.19)
+		else:
+			v.item("staff", h + z * .48, z, 2.67, STEEL, .62 * u, .29)
+			v.line(h + z * 1.31, h + z * 1.78, .088, IVORY, u, 1.19)
 		v.ribbon(h - z * .67, h - z * .98 - UP * .44, .24, CINNABAR, u, 6, u)
 		return
 	if e.phase != "release": return
@@ -2238,10 +2605,12 @@ func _iron_moon(v, e, u: float) -> void:
 	_bladed(v, "staff", head - d * 1.44, d, tangent, 2.91, STEEL, .92 * f)
 	v.glow(head, .57, IVORY, f, 1.26)
 	var prev: Vector3 = head
-	for i in 26:
-		var x := (i + 1.) / 26.
-		var b := _dir(e, angle - 4.43 * x)
-		var r := lerpf(2.27, e.r, _ease(x * 4.6)) * (1. - .16 * x * x)
+	var swept := minf(4.43, .18 + turn * 6.07)
+	var strokes := clampi(ceili(swept * 5.86), 3, 26)
+	for i in strokes:
+		var x := (i + 1.) / strokes
+		var b := _dir(e, angle - swept * x)
+		var r := lerpf(2.27, e.r, _ease(x * 4.6) * smoothstep(.0, .39, turn)) * (1. - .16 * x * x)
 		var q: Vector3 = h + b * r - UP * (.63 * sin(PI * x))
 		v.ribbon(prev, q, .79 - .59 * x, GOLD_LEAF, (.86 - .68 * x) * f, 0, u)
 		if i % 5 == 3:
@@ -2288,8 +2657,9 @@ func _bar(v, e, u: float) -> void:
 		_stroke(v, back, elbow, tip, 4, .13 * scale, .49 * scale, MINT, .88 * f, 4, u)
 		v.puff(bounce, (.76 + 1.21 * u) * scale, DUST, .74 * _fade(u), 1, u)
 		v.ribbon(tip, bounce, .33 * scale, SOIL, .63 * _fade(u, .29), 1, u)
-		var contact: Vector3 = e.origin + UP * .92 + e.dir * (.41 + .68 * scale) + e.side * (half * _sign(i))
-		v.burst(contact, e.dir + e.side * (.3 * _sign(i)), .88 * scale, GOLD_LEAF, u, 3, 3)
+		if e.studio:
+			var contact: Vector3 = e.origin + UP * .92 + e.dir * (.41 + .68 * scale) + e.side * (half * _sign(i))
+			v.burst(contact, e.dir + e.side * (.3 * _sign(i)), .88 * scale, GOLD_LEAF, u, 3, 3)
 	if not ready:
 		v.ribbon(p - z * half, p + z * half, .34, DUST, .56 * f, 1, u)
 
@@ -2339,15 +2709,23 @@ func _quick_grip(v, e, u: float) -> void:
 		var q := hand + d * (.063 + (.91 - .31 * pull) * k) + (normal * cos(a) + raised * sin(a)) * radius
 		if i > 0: v.ribbon(last, q, .159 - .042 * pull, Color("54b69e").lerp(MINT, k), .95 * f, 6, u)
 		last = q
-	v.ribbon(last, last + d * .23 - raised * (.21 - .17 * shift), .113, GOLD_LEAF, f, 6, u)
+	# 两只绳耳沿棍面收紧，末梢随后弹起。余影也按同一根棍轴作平面。
+	var clasp := last + d * .23 - raised * (.21 - .17 * shift)
+	var stretch := smoothstep(.33, .89, shift)
+	v.ribbon(last, clasp, .113, GOLD_LEAF, f, 6, u)
+	for s: float in [-1., 1.]:
+		var loop := clasp + normal * s * (.079 + .14 * (1. - stretch)) - raised * .089
+		var tail := clasp - raised * (.19 + .11 * stretch) + d * (.17 * s * flick)
+		v.ribbon(clasp, loop, .057, MINT, f, 6, u)
+		v.ribbon(loop, tail, .046, GOLD_LEAF, f, 6, u)
 	v.glow(last, .144, GOLD_LEAF, f, 1.03)
 	if ready: return
 	var tip := p + d * .92
 	for i in 2:
 		var t := clampf((u - .16 * i) * 1.79, 0., 1.)
 		if t <= .0 or t >= 1.: continue
-		var trail: Vector3 = tip - d * (.97 - .32 * t) + e.side * _sign(i) * .53 - UP * (.67 * _sign(i) * sin(t * PI))
-		var bend: Vector3 = tip + d * .29 - UP * (.84 * _sign(i))
+		var trail: Vector3 = tip - d * (.97 - .32 * t) - normal * _sign(i) * .53 - raised * (.67 * _sign(i) * sin(t * PI))
+		var bend: Vector3 = tip + d * .29 - raised * (.84 * _sign(i))
 		_stroke(v, trail, bend, tip, 5, .11, .31, MINT, .92 * _fade(t), 4, t)
 		v.puff(tip, .88 - .39 * t, GOLD_LEAF, .71 * _fade(t), 0, t)
 
@@ -2360,13 +2738,19 @@ func _sidestep(v, e, u: float) -> void:
 		if t <= .0: continue
 		var a: Vector3 = e.origin + e.dir * (_sign(i) * .24) + side * (.21 * _sign(i)) + UP * .09
 		var b: Vector3 = a - side * (1.26 - .29 * i) * _ease(t * 1.6) * scale
+		if not e.studio:
+			a = v.ground(a, .069)
+			b = v.ground(b, .069)
 		var kick: Vector3 = b + UP * (.73 + .24 * _sign(i)) - e.dir * (.66 * scale)
 		_stroke(v, a, kick, b - e.dir * (.39 * scale), 5, .15 * scale, .42 * scale, MINT, .81 * _fade(t), 4, t)
 		v.ribbon(b, a, (.51 - .09 * i) * scale, SOIL, .87 * _fade(t), 1, t)
 		v.puff(b, (.91 + .61 * t - .13 * i) * scale, DUST, .79 * _fade(t), 1, t)
 		v.line(a - e.dir * .19, a + e.dir * .19, .063, GOLD_LEAF, .72 * _fade(t), .82)
 	var p: Vector3 = e.origin - side * (1.17 * _ease(u) * scale) + UP * (.17 + .92 * sin(u * PI))
-	v.item("leaf", p, side * cos(9. * u) + e.dir * sin(9. * u), .69 * scale, MINT, _fade(u), u * 6.)
+	if not e.studio:
+		p = v.ground(p, .081 + .92 * _hop(u))
+	var roll := _soil_roll(.0, 6., u) if not e.studio else 6. * u
+	v.item("leaf", p, side * cos(9. * u) + e.dir * sin(9. * u), .69 * scale, MINT, _fade(u, .79), roll)
 
 func _shove(v, e, u: float) -> void:
 	var ready: bool = e.phase == "cast"
@@ -2400,7 +2784,8 @@ func _shove(v, e, u: float) -> void:
 			v.ribbon(prev, q, .59 - .041 * j, GOLD_LEAF, f * (.82 - .059 * j), 4, u)
 			prev = q
 	if ready: return
-	var push := float(e.fx.get("push", 24.)) / 16.
+	# 战场上的滑痕取真实位移。空挥只在棍程以内推开浮尘。
+	var push := float(e.fx.get("push", 24.)) / 16. if e.studio else .0
 	var rush := _ease(u * 2.67)
 	for i in 8:
 		var d := _dir(e, i * PI / 4. + .14)
@@ -2432,7 +2817,12 @@ func _knuckles(v, e, u: float) -> void:
 	var f := _fade(u, .24)
 	var impact := _ease(u * 4.1)
 	var face: Vector3 = base + UP * (.82 - .71 * impact)
-	v.ribbon(face + UP * 1.57 - e.dir * .56, face, 1.07, BRASS, f * .78, 4, u)
+	var arm: Vector3 = face + UP * 1.57 - e.dir * .56
+	if u < .23:
+		var drop := smoothstep(.0, .23, u)
+		face = (e.hand + UP * .14).lerp(face, drop)
+		arm = (e.hand - e.dir * .26 + UP * .98).lerp(arm, drop)
+	v.ribbon(arm, face, .47 + .6 * impact, BRASS, f * .78, 4, u)
 	v.ribbon(face - e.side * .51 + UP * .29, face + e.side * 1.49 + UP * .51, .73, DUST, f * .68, 1, u)
 	v.glow(base, 1.18, BRASS, f, 1.14)
 	var back: Vector3 = e.origin - e.side * .96 + UP * 1.66
@@ -2476,7 +2866,9 @@ func _crescent(v, e, u: float) -> void:
 	var edge := _dir(e, a + 1.57)
 	var c: Vector3 = e.origin + UP * (2.24 - .79 * t)
 	var shaft := (d - UP * .11).normalized()
-	var tip := c + shaft * 3.16
+	# 先由马上持戟的手推送，出手之后戟影独立横开。三层锋线只铺过已经扫过的角度。
+	var extension := smoothstep(.0, .16, u)
+	var tip: Vector3 = (e.hand + shaft * 1.97).lerp(c + shaft * 3.16, extension)
 	_bladed(v, "halberd", tip - shaft * 1.86, shaft, edge, 3.72, STEEL, f * .77)
 	v.glow(tip, .59, SILVER, f, 1.43)
 	# 月牙刃低于戟尖，三层弧痕都往转身方向拖尾，马身中线留空。
@@ -2484,13 +2876,15 @@ func _crescent(v, e, u: float) -> void:
 		var r: float = e.r * (1. - .116 * j)
 		var neck := tip - shaft * (j * .37) - UP * (.18 * j)
 		var prev: Vector3 = neck
-		var steps := 19 - 3 * j
+		var spread := minf(2.54 - .32 * j, .12 + 3.97 * t)
+		var steps := clampi(ceili(spread * 7.48), 3, 19 - 3 * j)
 		for i in steps:
 			var x := (i + 1.) / steps
-			var b := _dir(e, a - x * (2.54 - .32 * j))
-			var flare := _ease(x * 3.66)
+			var b := _dir(e, a - x * spread)
+			var flare := _ease(x * 3.66) * extension
 			var reach := lerpf(3.14 - .37 * j, r, flare)
 			var q: Vector3 = c + b * reach + UP * (.81 * x - .21 * j - .34 * (1. - flare))
+			if extension < 1.: q = neck.lerp(q, extension)
 			v.ribbon(prev, q, (.51 - .084 * j) * (1. - .65 * x), SILVER if j == 0 else STEEL, (.86 - .59 * x) * f, 0 if j == 0 else 4, u)
 			prev = q
 	var tassel := tip - shaft * .86

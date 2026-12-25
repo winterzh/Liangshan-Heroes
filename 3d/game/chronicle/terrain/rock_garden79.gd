@@ -29,7 +29,7 @@ static func path_distance(p:Vector2)->float:
 	return sqrt(d)
 
 static func settle(region)->void:
-	if OS.has_feature("mobile") or region.field.level!="skirmish" or not region.field.defense:return
+	if DesktopHost.mobile or region.field.level!="skirmish" or not region.field.defense:return
 	var shore:=new()
 	shore.field=region.field
 	shore.geo=region.geo

@@ -25,6 +25,7 @@ var stage_lights:=0
 var region:Region
 var battle:SagaBattle
 var sites:Dictionary={}
+var stampede
 var gone:Array[Estate]=[]
 var tick:=0
 var known:Dictionary={}
@@ -263,6 +264,9 @@ func setup(view:Region,game:SagaBattle) -> void:
 	tide=region.field.level in ["level5","wind_exercise"]
 	footings=Footings.new()
 	footings.setup(region.field)
+	for leaves:ShaderMaterial in region.geo.canopy.meadow.shades.values():
+		leaves.set_shader_parameter("bases91",footings.texture)
+		leaves.set_shader_parameter("estates91",true)
 	preload("res://chronicle/terrain/litter81.gd").set_foundations(region.geo,footings.texture)
 	armed=true
 	battle.release_model.connect(_die)
@@ -309,6 +313,7 @@ func sync(t:float,delta:float,wind:float) -> void:
 		if not site:
 			site=Estate.new()
 			add_child(site)
+			site.stampede=stampede
 			site.setup(region,u)
 			_shore_site(site,u)
 			sites[id]=site
@@ -339,6 +344,8 @@ func sync(t:float,delta:float,wind:float) -> void:
 		elif region.draft and observed and u.is_building and u._muzzle_t>.0:
 			_signal(site,u)
 	footings.finish()
+	if region.climate and region.climate.visible and region.climate.shelter:
+		region.climate.shelter.buildings(footings,sites)
 	for id:int in known.keys():
 		if known[id]!=tick:
 			_remove(id,false)

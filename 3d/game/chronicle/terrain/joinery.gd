@@ -7,14 +7,22 @@ const LIMIT := {
 	"Tower":Vector2(11,18), "Wall":Vector2(9,16), "CityWall":Vector2(10,17),
 	"GaolGate":Vector2(10,18), "GaolWall":Vector2(9,16)
 }
+# 三路战局的起始镜头离指挥点 46 米。保留决定屋面明暗的实瓦和斗拱，
+# 镂花、铜件和瓦上积尘仍按原近景距离绘制，不让整片营寨都承担特写成本。
+const COMMAND_ROOF := {
+	"Hall":Vector2(64.,72.), "Barracks":Vector2(57.,66.),
+	"House":Vector2(54.,62.), "Tower":Vector2(50.,58.)
+}
 const Craft=preload("res://chronicle/terrain/craft80.gd")
 var craft:=Craft.new()
 var _meshes := {}
 var _mounted := {}
 var _level := 1
 var northern := false
+var command_roofs := false
 var _showroom := false
 var _altar:Mesh
+var _working_gate:=false
 
 func showroom(cache:Dictionary,level:int) -> void:
 	# 图鉴每次翻页都会新建展台，重用与主体同寿命的网格。镜头后退也保留细节。
@@ -37,6 +45,16 @@ func setup() -> void:
 	group.free()
 	assert(_meshes.size()==LIMIT.size(), "Incomplete village close-ups")
 
+func defense_gate(library:Dictionary)->void:
+	if _working_gate:return
+	setup()
+	# 只换本战场的门楼和云纹托木。正反门匾、静态灯光和转轴必须取同一份烘焙。
+	var group:Node=(load("res://models/gate84.glb") as PackedScene).instantiate()
+	library["Gate"]=(group.get_node("Gate") as MeshInstance3D).mesh
+	_meshes["Gate"]=(group.get_node("NearGate") as MeshInstance3D).mesh
+	group.free()
+	_working_gate=true
+
 func _apply(item:GeometryInstance3D,kind:String) -> void:
 	# 低档不参与剔除后的提交。主体遮挡恢复时会重置子节点 visible，不能靠 hide() 禁用。
 	var parent := item.get_parent() as GeometryInstance3D
@@ -45,6 +63,8 @@ func _apply(item:GeometryInstance3D,kind:String) -> void:
 	item.lod_bias = .91 if _level==2 else .52
 	var age:=kind.begins_with("Age")
 	var reach:Vector2 = Craft.reach(kind.trim_prefix("Age")) if age else LIMIT.get(kind,Vector2(10,17))
+	if command_roofs and _level>0 and kind in COMMAND_ROOF and item is MeshInstance3D and item.mesh==_meshes[kind]:
+		reach=COMMAND_ROOF[kind]
 	item.visibility_range_end = 0.0 if _showroom else (reach.y if _level==2 else reach.x)
 	item.visibility_range_end_margin = 0.0 if _showroom else 1.25
 	# 场景笔刷和墙段可以跨多格。引擎按整批中心剔除，用距离余量保护近侧，

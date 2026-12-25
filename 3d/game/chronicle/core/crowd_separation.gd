@@ -51,7 +51,9 @@ static func solve(units: Array, buckets: Dictionary, map: GameMap, cell_size: fl
 	var inv_cell := 1.0 / cell_size
 	var width := map.w * map_cell_f
 	var height := map.h * map_cell_f
-	var land_nav := map.astar
+	# 所有单位仍共用陆地碰撞分组。仅查询门洞、墙角时用各自导航层。
+	var boards: Array[GameMap] = []
+	boards.resize(count)
 	var water_nav := map.astar_water
 	ids.resize(count);positions.resize(count);radii.resize(count);profiles.resize(count);flags.resize(count)
 	nav_x0.resize(count);nav_y0.resize(count)
@@ -59,6 +61,7 @@ static func solve(units: Array, buckets: Dictionary, map: GameMap, cell_size: fl
 	var single_profile := true
 	for i in range(count):
 		var u := sources[i]
+		boards[i] = map.hero_route if map.hero_route and u.map == map.hero_route else map
 		ids[i] = u.entity_id
 		var p := u.position
 		positions[i] = p
@@ -80,7 +83,7 @@ static func solve(units: Array, buckets: Dictionary, map: GameMap, cell_size: fl
 		if (water_ready if is_water else land_ready) and p.x >= 0.0 and p.y >= 0.0 and p.x < width and p.y < height:
 			var cx_m := int(p.x * inv_map_cell)
 			var cy_m := int(p.y * inv_map_cell)
-			var nav := water_nav if is_water else land_nav
+			var nav := water_nav if is_water else boards[i].astar
 			if not nav.is_point_solid(Vector2i(cx_m, cy_m)):
 				fl |= NAV_OPEN
 				nav_x0[i] = float(cx_m) * map_cell_f
@@ -220,26 +223,26 @@ static func solve(units: Array, buckets: Dictionary, map: GameMap, cell_size: fl
 						var next_a := ap + direction * overlap * aw
 						var next_b := bp - direction * overlap * bw
 						if (a_fl & WALKING) != 0 and (b_fl & WALKING) != 0 and sources[ai].faction == sources[bi].faction:
-							var delta := SagaUnit.march_passing_step(sources[ai], ap, sources[bi], bp, direction, overlap, aw, map)
+							var delta := SagaUnit.march_passing_step(sources[ai], ap, sources[bi], bp, direction, overlap, aw, boards[ai] if boards[ai] == boards[bi] else map)
 							next_a += Vector2(delta.x,delta.y)
 							next_b += Vector2(delta.z,delta.w)
 						elif sources[ai].faction == sources[bi].faction and ((a_fl & WALKING) != 0 or sources[ai].closing_on_ally(direction)) and sources[bi].protects_position():
 							next_b = bp
-							next_a = SagaUnit.separation_yield_position(sources[ai], ap, sources[bi], bp, ap+direction*overlap, overlap, map, true)
+							next_a = SagaUnit.separation_yield_position(sources[ai], ap, sources[bi], bp, ap+direction*overlap, overlap, boards[ai], true)
 						elif sources[ai].faction == sources[bi].faction and ((b_fl & WALKING) != 0 or sources[bi].closing_on_ally(-direction)) and sources[ai].protects_position():
 							next_a = ap
-							next_b = SagaUnit.separation_yield_position(sources[bi], bp, sources[ai], ap, bp-direction*overlap, overlap, map, true)
+							next_b = SagaUnit.separation_yield_position(sources[bi], bp, sources[ai], ap, bp-direction*overlap, overlap, boards[bi], true)
 						elif (holding and not b_holding) or (b_marching and not moving):
-							next_b = SagaUnit.separation_yield_position(sources[bi], bp, sources[ai], ap, next_b, overlap, map)
-							next_a = SagaUnit.idle_door_position(sources[ai], ap, sources[bi], bp, next_a, map)
+							next_b = SagaUnit.separation_yield_position(sources[bi], bp, sources[ai], ap, next_b, overlap, boards[bi])
+							next_a = SagaUnit.idle_door_position(sources[ai], ap, sources[bi], bp, next_a, boards[ai])
 						elif (b_holding and not holding) or (marching and not b_moving):
-							next_a = SagaUnit.separation_yield_position(sources[ai], ap, sources[bi], bp, next_a, overlap, map)
-							next_b = SagaUnit.idle_door_position(sources[bi], bp, sources[ai], ap, next_b, map)
+							next_a = SagaUnit.separation_yield_position(sources[ai], ap, sources[bi], bp, next_a, overlap, boards[ai])
+							next_b = SagaUnit.idle_door_position(sources[bi], bp, sources[ai], ap, next_b, boards[bi])
 						# A segment contained in one open cell cannot cross a blocked edge.
 						# Bounds checks against finite cell edges reject NaN/INF destinations.
 						if a_open and next_a.x >= ax0 and next_a.y >= ay0 and next_a.x < ax1 and next_a.y < ay1:
 							ap = next_a
-						elif map._segment_open(ap, next_a, profile):
+						elif boards[ai]._segment_open(ap, next_a, profile):
 							ap = next_a
 							ax0 = float(int(ap.x * inv_map_cell)) * map_cell_f
 							ay0 = float(int(ap.y * inv_map_cell)) * map_cell_f
@@ -251,7 +254,7 @@ static func solve(units: Array, buckets: Dictionary, map: GameMap, cell_size: fl
 						var by0 := nav_y0[bi]
 						if (b_fl & NAV_OPEN) != 0 and next_b.x >= bx0 and next_b.y >= by0 and next_b.x < bx0 + map_cell_f and next_b.y < by0 + map_cell_f:
 							positions[bi] = next_b
-						elif map._segment_open(bp, next_b, profile):
+						elif boards[bi]._segment_open(bp, next_b, profile):
 							positions[bi] = next_b
 							nav_x0[bi] = float(int(next_b.x * inv_map_cell)) * map_cell_f
 							nav_y0[bi] = float(int(next_b.y * inv_map_cell)) * map_cell_f
@@ -322,24 +325,24 @@ static func solve(units: Array, buckets: Dictionary, map: GameMap, cell_size: fl
 						var next_a := ap + direction * overlap * aw
 						var next_b := bp - direction * overlap * bw
 						if (a_fl & WALKING) != 0 and (b_fl & WALKING) != 0 and sources[ai].faction == sources[bi].faction:
-							var delta := SagaUnit.march_passing_step(sources[ai], ap, sources[bi], bp, direction, overlap, aw, map)
+							var delta := SagaUnit.march_passing_step(sources[ai], ap, sources[bi], bp, direction, overlap, aw, boards[ai] if boards[ai] == boards[bi] else map)
 							next_a += Vector2(delta.x,delta.y)
 							next_b += Vector2(delta.z,delta.w)
 						elif sources[ai].faction == sources[bi].faction and ((a_fl & WALKING) != 0 or sources[ai].closing_on_ally(direction)) and sources[bi].protects_position():
 							next_b = bp
-							next_a = SagaUnit.separation_yield_position(sources[ai], ap, sources[bi], bp, ap+direction*overlap, overlap, map, true)
+							next_a = SagaUnit.separation_yield_position(sources[ai], ap, sources[bi], bp, ap+direction*overlap, overlap, boards[ai], true)
 						elif sources[ai].faction == sources[bi].faction and ((b_fl & WALKING) != 0 or sources[bi].closing_on_ally(-direction)) and sources[ai].protects_position():
 							next_a = ap
-							next_b = SagaUnit.separation_yield_position(sources[bi], bp, sources[ai], ap, bp-direction*overlap, overlap, map, true)
+							next_b = SagaUnit.separation_yield_position(sources[bi], bp, sources[ai], ap, bp-direction*overlap, overlap, boards[bi], true)
 						elif (holding and not b_holding) or (b_marching and not moving):
-							next_b = SagaUnit.separation_yield_position(sources[bi], bp, sources[ai], ap, next_b, overlap, map)
-							next_a = SagaUnit.idle_door_position(sources[ai], ap, sources[bi], bp, next_a, map)
+							next_b = SagaUnit.separation_yield_position(sources[bi], bp, sources[ai], ap, next_b, overlap, boards[bi])
+							next_a = SagaUnit.idle_door_position(sources[ai], ap, sources[bi], bp, next_a, boards[ai])
 						elif (b_holding and not holding) or (marching and not b_moving):
-							next_a = SagaUnit.separation_yield_position(sources[ai], ap, sources[bi], bp, next_a, overlap, map)
-							next_b = SagaUnit.idle_door_position(sources[bi], bp, sources[ai], ap, next_b, map)
+							next_a = SagaUnit.separation_yield_position(sources[ai], ap, sources[bi], bp, next_a, overlap, boards[ai])
+							next_b = SagaUnit.idle_door_position(sources[bi], bp, sources[ai], ap, next_b, boards[bi])
 						if a_open and next_a.x >= ax0 and next_a.y >= ay0 and next_a.x < ax1 and next_a.y < ay1:
 							ap = next_a
-						elif map._segment_open(ap, next_a, profile):
+						elif boards[ai]._segment_open(ap, next_a, profile):
 							ap = next_a
 							ax0 = float(int(ap.x * inv_map_cell)) * map_cell_f
 							ay0 = float(int(ap.y * inv_map_cell)) * map_cell_f
@@ -351,7 +354,7 @@ static func solve(units: Array, buckets: Dictionary, map: GameMap, cell_size: fl
 						var by0 := nav_y0[bi]
 						if (b_fl & NAV_OPEN) != 0 and next_b.x >= bx0 and next_b.y >= by0 and next_b.x < bx0 + map_cell_f and next_b.y < by0 + map_cell_f:
 							positions[bi] = next_b
-						elif map._segment_open(bp, next_b, profile):
+						elif boards[bi]._segment_open(bp, next_b, profile):
 							positions[bi] = next_b
 							nav_x0[bi] = float(int(next_b.x * inv_map_cell)) * map_cell_f
 							nav_y0[bi] = float(int(next_b.y * inv_map_cell)) * map_cell_f
@@ -363,5 +366,5 @@ static func solve(units: Array, buckets: Dictionary, map: GameMap, cell_size: fl
 		# The same-cell optimization above is for point navigation. An ally
 		# can push a shoulder into a wall without ever leaving the open cell.
 		if map.clearance and profiles[i]=="land":
-			pawn.position=map.separate_body(pawn.position,positions[i],profiles[i],radii[i])
+			pawn.position=boards[i].separate_body(pawn.position,positions[i],profiles[i],radii[i])
 		else:pawn.position=positions[i]

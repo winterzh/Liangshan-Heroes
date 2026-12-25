@@ -133,6 +133,16 @@ static func dress(region,chart)->void:
 	layer._woodland(region.geo)
 	layer.scatter.seed=field.salt+811107
 	layer._edges()
+	if field.defense and not field.verge84.is_empty():
+		layer.scatter.seed=field.salt+840109
+		layer._garrison()
+	# 岸渚附着与林中落叶各用独立的散布流。河面不铺一条连续的碎石边。
+	if field.humid and not field.editable and not DesktopHost.mobile:
+		layer.scatter.seed=field.salt+900193
+		layer._strand()
+	if field.level=="level7" and not field.editable:
+		layer.scatter.seed=field.salt+901954
+		layer._market()
 	if not layer.clusters.is_empty():layer._assemble(region.geo)
 
 
@@ -442,6 +452,12 @@ func _settled(host,geo:Landscape,chart)->void:
 	var keys:Dictionary={}
 	for name:String in geo.library:
 		if name in ROOFS or name in WORK:keys[geo.library[name]]=name
+	if land.defense and host.defense:
+		for prop:Node in host.defense.get_children():
+			if not prop is MeshInstance3D or not prop.has_meta(&"defense_camp"):continue
+			var bounds:AABB=prop.transform*prop.get_aabb()
+			var centre:=bounds.get_center()
+			_reserve(Vector2(centre.x,centre.z),Vector2(bounds.size.x,bounds.size.z)*.5)
 	for node:MeshInstance3D in host.blockers:
 		if not keys.has(node.mesh):continue
 		var box:=node.mesh.get_aabb()
@@ -592,6 +608,149 @@ func _edges()->void:
 		_run(BREACH,centre,side,.723,4,.947)
 
 
+func _garrison()->void:
+	# 借用原有地表碎件的落点过滤、坡面贴合、建筑淡出和分块容量。
+	# 营帐外的稻草，风积落叶和搬运路边碎砾分散成数段，不占路心。
+	var stride:=land.size.x
+	for z in range(1,land.size.y-1,2):
+		for x in range(1,land.size.x-1,2):
+			var i:=x+z*stride
+			var mix84:=land.verge84[i]
+			var p:=Vector2(x,z)
+			if mix84.y>.16 and scatter.randf()<.63:
+				var gradient:=Vector2(land.verge84[i+1].y-land.verge84[i-1].y,
+					land.verge84[i+stride].y-land.verge84[i-stride].y)
+				if gradient.length_squared()<.023:continue
+				var n:=gradient.normalized()
+				var edge:=p-n*scatter.randf_range(.42,1.13)
+				var kind:=STRAW if scatter.randf()<.57 else BREACH
+				_run(kind,edge,n.orthogonal(),.79,scatter.randi_range(3,5),1.09)
+			elif mix84.z>.47 and scatter.randf()<.428*mix84.z:
+				var wet:=land.coast[i]<3.8
+				var inward:=Vector2(land.coast[i+1]-land.coast[i-1],land.coast[i+stride]-land.coast[i-stride])
+				var axis:=inward.orthogonal() if wet else Vector2(.93,.31)
+				var kind:=REED if wet else (OAK if scatter.randf()<.69 else NEEDLE)
+				var q:=p+Vector2(scatter.randf_range(-.69,.69),scatter.randf_range(-.69,.69))
+				_run(kind,q,axis,.764,scatter.randi_range(3,5),1.125)
+				if scatter.randf()<.37:_drop(PEBBLE if wet else TWIG,q,axis.angle(),.974)
+
+
+func _strand()->void:
+	# Trace the actual water level across the triangulated bed, not the land
+	# tile types. A sheltered hollow accumulates several different sizes of
+	# rounded gravel, occasional split stems and last year's leaves.
+	var edge:=land.size-Vector2i.ONE
+	var beds:=land.bed
+	var limit:=maxi(8,roundi(density*.637))
+	var room:={}
+	var shingle:={}
+	var plane:=Vector2(land.size)-Vector2.ONE*2.
+	for z in range(2,edge.y-2):
+		var base:=z*land.size.x
+		for x in range(2,edge.x-2):
+			var y:=beds[base+x]
+			if y<-.372 or y>.38:continue
+			var dx:=beds[base+x+1]
+			var dz:=beds[base+x+land.size.x]
+			var cross_x:=(y>.0)!=(dx>.0)
+			var cross_z:=(y>.0)!=(dz>.0)
+			if not cross_x and not cross_z:continue
+			var scatter90:=sin(.826*x-.653*z)+.739*sin(.25*x+.216*z)
+			if scatter.randf()>.53+.287*scatter90:continue
+			var p:=Vector2(x,z)
+			if cross_x:p.x+=y/(y-dx)
+			else:p.y+=y/(y-dz)
+			var normal:=land.normal_at(p)
+			if normal.y<.916 or normal.y>.99997:continue
+			var n:=Vector2(normal.x,normal.z).normalized()
+			var along:=n.orthogonal()
+			var surge:=scatter.randf_range(.247,.84)
+			var spread:=scatter.randf_range(.83,1.618)
+			var pieces:=scatter.randi_range(4,9)
+			for i in pieces:
+				var position:=p+along*scatter.randf_range(-surge,surge)-n*scatter.randf_range(-.121,.392)
+				if position.x<1. or position.y<1. or position.x>plane.x or position.y>plane.y:continue
+				var height:=land.sample(beds,position)
+				if height<-.058 or height>.177:continue
+				var cell:=Vector2i((position*.5).floor())
+				if land.terrain(cell) in [-1,T.DOCK,T.TOWN,T.CLIFF,T.FIELD,T.ROAD] or land.walls.has(cell):continue
+				if shelter.has(cell) or land.sample(land.tracks,position)<.431:continue
+				var at:=Vector2i((position*6.).floor())
+				var block:=Vector2i((position/PATCH).floor())
+				if not clusters.has(block):clusters[block]=Group.new()
+				var group:Group=clusters[block]
+				if not room.has(block):room[block]=group.roots.size()+limit
+				if group.roots.size()>=int(room[block]) or shingle.has(at):continue
+				shingle[at]=true
+				var roll:=scatter.randf()
+				var kind:=KINDS.size()+scatter.randi_range(0,FORMS-1)
+				var scale:=spread*scatter.randf_range(.811,1.83)
+				var yaw:=along.angle()+scatter.randf_range(-.47,.47)
+				if height>.009 and roll<.241:
+					kind=REED if roll<.144 else (TWIG if roll<.18 else OAK)
+					scale=scatter.randf_range(.486,.994)
+				elif i==0 or roll>.873:
+					kind=PEBBLE
+					scale=spread*scatter.randf_range(.93,1.69)
+				else:
+					yaw+=scatter.randf_range(-2.,2.)
+				var pose:=Vector4(scale*scatter.randf_range(.847,1.29),scale*scatter.randf_range(.981,1.642),scale,yaw)
+				group.insert(Vector3(position.x,height,position.y),kind,pose,int(room[block]),choose)
+
+
+# 茶铺和兑坊朝向不同。以铺面的朝向散布短草秸，沿排水沟卷集
+# 少量枯叶。在门槛、灶台和习武的路心避让，不挪动原散布流。
+func _market() -> void:
+	var reserve:=settled.size()
+	var old_density:=density
+	density=mini(116,density+42)
+	var road:=preload("res://chronicle/terrain/wine_road90.gd")
+	for p:Vector2 in road.YARDS:
+		_reserve(p,Vector2(2.348,1.611))
+		for sign_x:float in [-1.,1.]:
+			var side:=p+Vector2(sign_x*2.541,2.381)
+			_run(STRAW if sign_x<.0 else OAK,side,Vector2.RIGHT,.68,7,.982)
+			_run(MAPLE,side+Vector2(sign_x*.461,-1.),Vector2.DOWN,.921,6,1.029)
+		if p.y>40.:
+			_run(GINKGO,p-Vector2(1.71,2.854),Vector2.RIGHT,1.215,9,1.032)
+	for shop:Vector3 in land.get_meta(&"booths90",[]):
+		var along:=Vector2(cos(shop.y),-sin(shop.y))
+		var front:=along.orthogonal()
+		var base:=Vector2(shop.x,shop.z)
+		_reserve(base,Vector2(1.234,.578))
+		for sign_x:float in [-1.,1.]:
+			var foot:=base+along*sign_x*1.57+front*.866
+			_run(STRAW,foot,front,.508,6,1.18)
+			_run(GINKGO if sign_x<0. else OAK,foot+front*.387,along,.633,5,1.065)
+	for edge in [
+		Vector2(95.314,36.608),Vector2(96.844,36.527),Vector2(100.99,36.723),
+		Vector2(103.18,36.638),Vector2(107.87,36.583),Vector2(110.03,36.487),
+		Vector2(94.32,41.27),Vector2(96.08,41.137),Vector2(102.291,41.296),
+		Vector2(106.638,41.229),Vector2(108.399,41.339),Vector2(112.26,41.858)
+	]:
+		var direction:=Vector2.RIGHT.rotated(scatter.randf_range(-.11,.182))
+		var bias:=scatter.randf_range(-.262,.262)
+		var kind:=MAPLE if scatter.randf()>.491 else GINKGO
+		_run(kind,edge,direction,.831,7,1.149)
+		_run(OAK,edge+Vector2(.527,bias),direction,.763,7,1.068)
+		_drop(TWIG,edge+direction*scatter.randf_range(-.623,.763),bias,1.07)
+		_drop(kind,edge+Vector2(.76+bias,.371 if edge.y<39. else -.557),bias+.68,.944)
+		if scatter.randf()<.586:
+			_run(kind,edge+Vector2(.073,.657 if edge.y>39. else -.735),direction.rotated(.572),.524,3,.936)
+	for j in 12:
+		var x:=scatter.randf_range(92.81,110.68)
+		var edge:=Vector2(x,39.+(1. if j%2 else -1.)*scatter.randf_range(1.227,1.853))
+		_drop(MAPLE if j%3 else GINKGO,edge,j*.74,1.027)
+	for i in 17:
+		var p:=Vector2(scatter.randf_range(115.13,118.88),21.222+i*1.929+scatter.randf_range(-.579,.673))
+		var d:=Vector2.DOWN.rotated(scatter.randf_range(-.77,.576))
+		_run(MAPLE if p.y<33. else OAK,p,d,.911,9,1.217)
+		_run(GINKGO,p-d*.421,d.rotated(.673),.477,5,1.067)
+		_drop(TWIG,p+d*.429,d.angle(),.986)
+	density=old_density
+	land.set_meta(&"swept90",settled.size()-reserve)
+
+
 func _assemble(geo:Landscape)->void:
 	var material:=ShaderMaterial.new()
 	material.shader=SURFACE
@@ -665,7 +824,20 @@ func _pack(group:Group)->MeshInstance3D:
 		normals.append_array(directed)
 		uv.append_array(relief*model.uv)
 		roots.append_array(centres)
-		colours.append_array(model.colours)
+		if land.level=="level7" and not land.editable and model.kind in [MAPLE,GINKGO,OAK] and group.roots[i].x>89.:
+			# 暮秋街边的旧叶沾尘，避开战斗中鲜红的伤害提示。
+			var tinted:=model.colours.duplicate()
+			var dry:=.46+.308*sin(group.roots[i].z*21.47+shift.x*19.165)
+			var dust:=Color(.178,.086,.022) if model.kind==MAPLE else Color(.214,.129,.045)
+			for j in tinted.size():
+				var c:=tinted[j]
+				var faded:=c.lerp(Color(dust,c.a),dry)
+				faded.r*=.73
+				faded.g*=1.028
+				tinted[j]=faded
+			colours.append_array(tinted)
+		else:
+			colours.append_array(model.colours)
 		for index:int in model.indices:
 			indices[cursor]=base+index
 			cursor+=1

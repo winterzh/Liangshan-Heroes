@@ -2,6 +2,7 @@ extends RefCounted
 ## Local scenic library for the two city acts. No tile, building, navigation,
 ## fog, mission, save data or visibility state in the chart is ever written.
 const Land=preload("res://chronicle/terrain/landform.gd")
+const Street=preload("res://chronicle/terrain/riverstreet93.gd")
 const Kit=preload("res://chronicle/terrain/atelier.gd")
 const T=Land.T
 const DOOR:=Vector2i(19,20)
@@ -200,7 +201,12 @@ func _annex(c:Vector2i,span:Vector2i) -> void:
 	var kind:="CourtHome" if whole else "StoreWing"
 	var k:=Vector3.ONE if whole else Vector3(maxi(span.x,span.y)/3.,1.,float(mini(span.x,span.y)))
 	if whole:orientation=town._face(c+Vector2i.ONE)
+	if not northern and span.x*span.y==3 and Street.TABLE.has(Vector2i(point)):
+		if not town.geo.library.has("SlatedYard"):town.geo.load_library("riverstreet93")
+		kind="SlatedYard"
+		orientation=Street.TABLE[Vector2i(point)]*PI*.5
 	var node:MeshInstance3D=town._part(kind,center,orientation,k,true)
+	if kind=="SlatedYard":Street.dress(node)
 	node.set_meta("landmark_module",kind)
 	for y in span.y:
 		for x in span.x:_claim(c+Vector2i(x,y))

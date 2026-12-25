@@ -34,10 +34,24 @@ func feather() -> void:
 	var h:=arm(-1.,at,34.,-9.+11.*follow,-12.+7.*fan)
 	var aim:=turn(21.+26.*fan-8.*rub,12.+6.*sway,-2.+7.*rub)
 	prop("Ritual",TOKEN,h,aim*orient(SCROLL,UP))
-	var chin:=anchor("Head",Vector3(.041-.013*stroke,1.534-.094*stroke,.15+.037*stroke))
+	var detailed:=key=="wu_yong"
+	var path:=Vector3(.041-.013*stroke,1.534-.094*stroke,.15+.037*stroke)
+	if detailed:
+		path=Vector3(.036-.002*stroke,1.515-.073*stroke,.142+.055*stroke)
+	var chin:=anchor("Head",path)
 	var low:=Vector3(.192+.046*sway,1.011+.027*response,.223+.038*soothed)
 	var hand:=low.lerp(chin,rub)+Vector3(.053,.0,.147)*sin(rub*PI)
-	arm(1.,hand,9.+20.*rub+6.*stroke,8.-27.*rub+6.*stroke,-8.-12.*rub,Vector3(.75,-1.46,-.32))
+	var palm_turn:=8.-27.*rub+6.*stroke
+	if detailed:palm_turn-=5.*rub+9.*stroke
+	arm(1.,hand,9.+20.*rub+6.*stroke,palm_turn,-8.-12.*rub,Vector3(.75,-1.46,-.32))
+	if detailed and rub>.0:
+		# 先绕腕内转，再让前臂和肘追到新的掌心方向。指骨不平移。
+		var place:=beat(.108,.221,.373,.526)
+		var local_head:Basis=pose.Head.basis
+		var attitude:=turn((12.8-4.8*stroke)*place,7.6*place,3.3*place)
+		var fixed:Basis=local_head*attitude*local_head.transposed()*pose["Hand.L"].basis
+		var matched:=hand+local_head*Vector3(.001,-.0078,-.0104+.011*stroke)*place
+		arm(1.,matched,9.+20.*rub+6.*stroke,palm_turn,-8.-12.*rub,Vector3(.75,-1.46,-.32),fixed)
 	pivot("Beard","Head",turn(-10.*stroke-1.3*response,2.*sway,5.*stroke-1.2*sway))
 
 func counsel() -> void:
@@ -50,7 +64,9 @@ func counsel() -> void:
 	for side:float in SIDES:shoulder(side,2.6*inhale-3.*ponder,-10.+2.*up)
 	var at:=anchor("Hips",Vector3(-.045,.947+.037*inhale,-.264-.013*up))
 	var hand:=arm(-1.,at,36.,-18.+4.*soothed,-6.,Vector3(-.55,-1.28,-.55))
-	arm(1.,hand+Vector3(.073,.079-.02*inhale,-.022),21.+13.*inhale,21.+8.*sway,1.,Vector3(.49,-1.29,-.55))
+	var cover:=Vector3(.073,.079-.02*inhale,-.022)
+	if key=="song_jiang":cover+=Vector3(.029,.023,-.037)
+	arm(1.,hand+cover,21.+13.*inhale,21.+8.*sway,1.,Vector3(.49,-1.29,-.55))
 	var axis:=Vector3(-.27-.18*up,-.866,-.26-.027*soothed)
 	prop("Ritual",TOKEN,hand,orient(SCROLL,axis))
 	var knot:=TOKEN-SCROLL.normalized()*.087

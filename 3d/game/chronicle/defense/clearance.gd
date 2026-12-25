@@ -38,13 +38,18 @@ func _corridors(rect:Rect2,add:bool)->void:
 				if corridors[cell].is_empty():corridors.erase(cell)
 
 func register(id:int,cell:Vector2i,half:int)->void:
-	if plots.has(id):remove(id)
 	var origin:=cell-Vector2i.ONE*half
-	var rect:=Rect2(Vector2(origin)*TILE,Vector2.ONE*float(2*half+1)*TILE)
+	register_cells(id,Rect2i(origin,Vector2i.ONE*(2*half+1)))
+
+## 英雄的寨门通道两侧各保留一道矩形门垛。近邻索引与长距离扫掠
+## 使用同一块实体，左右墙的净空、过角与其它建筑遵循同一套规则。
+func register_cells(id:int,cells:Rect2i)->void:
+	if plots.has(id):remove(id)
+	var rect:=Rect2(Vector2(cells.position)*TILE,Vector2(cells.size)*TILE)
 	plots[id]=rect
 	_corridors(rect,true)
-	for y in range(cell.y-half-1,cell.y+half+2):
-		for x in range(maxi(0,cell.x-half-1),mini(stride,cell.x+half+2)):
+	for y in range(cells.position.y-1,cells.end.y+1):
+		for x in range(maxi(0,cells.position.x-1),mini(stride,cells.end.x+1)):
 			var index:=y*stride+x
 			if not nearby.has(index):nearby[index]=[]
 			nearby[index].append(rect)
@@ -55,9 +60,9 @@ func remove(id:int)->void:
 	plots.erase(id)
 	_corridors(rect,false)
 	var cell:=Vector2i(rect.position/TILE)
-	var side:=roundi(rect.size.x/TILE)
-	for y in range(cell.y-1,cell.y+side+1):
-		for x in range(maxi(0,cell.x-1),mini(stride,cell.x+side+1)):
+	var end:=Vector2i(rect.end/TILE)
+	for y in range(cell.y-1,end.y+1):
+		for x in range(maxi(0,cell.x-1),mini(stride,end.x+1)):
 			var index:=y*stride+x
 			if not nearby.has(index):continue
 			nearby[index].erase(rect)

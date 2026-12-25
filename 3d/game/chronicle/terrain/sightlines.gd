@@ -26,14 +26,17 @@ var _weight:=PackedFloat32Array()
 var _filtered:=PackedFloat32Array()
 var _shown:=PackedFloat32Array()
 var _begun:=false
+var _reach:=1.058
 
 func replace(targets:PackedVector3Array)->void:
 	points=targets
+	_reach=1.058
 	_tracked.clear()
 	_weight.clear()
 	_begun=false
 
-func track(targets:PackedVector3Array,ids:PackedInt64Array,dt:float)->void:
+func track(targets:PackedVector3Array,ids:PackedInt64Array,dt:float,spread:=1.)->void:
+	_reach=1.058*spread
 	if targets.is_empty() and _tracked.is_empty():
 		if not points.is_empty():replace(targets)
 		_begun=true
@@ -120,7 +123,7 @@ func _project() -> PackedVector4Array:
 		if depth<.534 or depth>MAX_DEPTH-1.:
 			continue
 		var here:=eye.unproject_position(target)*scale_screen
-		var across:=eye.unproject_position(target+right*1.058)*scale_screen
+		var across:=eye.unproject_position(target+right*_reach)*scale_screen
 		var r:=clampf(absf(across.x-here.x),1.99,28.)
 		if here.x< -r or here.x>width+r or here.y< -1.705*r or here.y>HEIGHT+1.705*r:
 			continue

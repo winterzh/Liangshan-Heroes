@@ -338,37 +338,35 @@ func _pack(fx,uid:int,age:float)->void:
 	var dir:Vector2=fx.dir
 	var cross:=Vector2(-dir.y,dir.x)
 	var distance:float=age*fx.travel_speed
+	stage.stampede.front(self,fx,distance)
 	for i in count:
 		var spec:Dictionary=fx._pack[i]
-		var along:float=distance-spec.delay
+		var stride:Vector2=stage.stampede.gallop(fx,i,distance)
+		var along:=stride.x
 		var point:Vector2=fx.position+dir*along+cross*float(spec.side)*fx.width/120.
 		var model=models[i]
-		if along<=.0 or along>fx.length+28. or not host.seen(point) or not stage.eye.contains(point,43.):
+		if stride.y<.001 or not host.seen(point) or not stage.eye.contains(point,43.):
 			if is_instance_valid(model):model.hide()
 			continue
 		if not is_instance_valid(model):
 			model=Animal.new()
 			add_child(model)
-			model.setup(stage.beasts._model("tiger"),"tiger",0,0,false,.78,stage.beasts.materials)
+			model.summon_style("gong_slow",i)
+			model.setup(stage.beasts._model("tiger"),"tiger",0,0,false,.41,stage.beasts.materials)
 			models[i]=model
 		var u:Vector3=_at(point)
 		var ground_normal:Vector3=host.region.normal_at(Vector2(u.x,u.z))
 		var forward:=Vector3(dir.x,0.,dir.y).slide(ground_normal).normalized()
 		var side:=ground_normal.cross(forward).normalized()
-		var growth:=smoothstep(.0,27.,along)*(1.-smoothstep(fx.length-8.,fx.length+28.,along))
-		var scale_m:=float(spec.size)/70.*maxf(.015,growth)
+		var growth:=stride.y
+		var scale_m:=float(spec.size)/70.
 		model.transform=Transform3D(Basis(side,ground_normal,forward).scaled_local(Vector3.ONE*scale_m),u)
 		model.show()
 		var dist:float=stage.eye.global_position.distance_to(u)
 		model.detail(0 if dist<10. else (1 if dist<44. else 2))
+		model.gust((1.-growth)*(1. if along<fx.length*.5 else -1.))
 		model.sample("Run",age*1.83+i*.144)
-		# Wind separates to either side of the shoulders, leaving the
-		# silhouette and the individual paw prints below the tiger clear.
-		for flank:float in [-1.,1.]:
-			var shoulder:=u+ground_normal*(.46+.114*sin(27.*age+i))+side*.27*flank
-			var tail:=shoulder-forward*(.81+.16*cos(age*13.+i))-ground_normal*.18+side*.17*flank
-			if host.seen(Vector2(tail.x,tail.z)*16.):
-				_line(tail,shoulder,.032,Color("ffde93"),1.04,.56*growth)
+		stage.stampede.stream(self,model,ground_normal,forward,side,scale_m,growth,age,i)
 
 # The charge reads as two unfurling feather strokes from the shoulders.
 # At command distance a normal palm is only a few pixels wide. Widen the
@@ -666,7 +664,7 @@ func _draw_fx(key:String,fx,uid:int)->void:
 				axes.orbit(fx,age)
 				return
 			if company.ground.replaces_orbit(fx):return
-		"BeastStampedeFx":_pack(fx,uid,age);return
+		"BeastStampedeFx":_pack(fx,uid,age+ahead);return
 		"HuaSnipeMarkFx":_archer_mark(fx,key,age);return
 		"HuaTargetArrowFx":
 			if fx.snipe:_shot(fx,key,age)
@@ -947,9 +945,10 @@ func _buffs()->void:
 			for i in actor._drunk_god_stacks:
 				var a:float=TAU*i/5.+t*4.66
 				_orb(p+Vector3(cos(a),.61,sin(a)),GOLD,.145,1.19)
-		elif actor._drunk_t>.0:
+		elif actor._drunk_t>.0 and actor.key!="wu_song":
 			var hue:=Color("e98842") if actor._drunk_atk<1. else GOLD
 			var up:float=actor._drunk_move
 			_curve(p+Vector3.UP*.23,t*3.2*up,.84,hue,.132,.61,.36)
-		elif actor.key=="li_kui" and actor._temp_atk_add_t>.0:
+		# 暴走期间可能同时冲锋物免。酒意由武松自身的姿态和头像上方的图标表达。
+		if actor.key=="li_kui" and figure._fury and figure._fury.axes:
 			axes.fury(figure)

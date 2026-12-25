@@ -1,7 +1,7 @@
 shader_type spatial;
 #include "res://shaders/daylight.gdshaderinc"
 render_mode cull_disabled, diffuse_burley;
-#include "res://chronicle/terrain/landmark.gdshaderinc"
+#include "res://shaders/near_lens80.gdshaderinc"
 
 uniform sampler2D sight : filter_linear, repeat_disable;
 uniform sampler2D grade : filter_nearest, repeat_disable;
@@ -31,6 +31,7 @@ float bed_height(vec2 p){
 }
 
 void vertex(){
+	viewer80=lens_view80(INV_VIEW_MATRIX[3].xyz,MAIN_CAM_INV_VIEW_MATRIX[3].xyz,PROJECTION_MATRIX[3].w<.5);
 	kind=int(floor(UV.x));
 	local_pos=VERTEX;
 	wp=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -56,7 +57,7 @@ void vertex(){
 #include "res://shaders/sunlight79.gdshaderinc"
 
 void fragment(){
-	if(in_front_of_landmark(SCREEN_UV,CAMERA_POSITION_WORLD,-VERTEX.z,FRAGCOORD.xy)){discard;}
+	if(lens_cut80(viewer80,SCREEN_UV,-VERTEX.z,FRAGCOORD.xy)){discard;}
 	float known=texture(sight,wp.xz/extent).r;
 	vec3 c=COLOR.rgb;
 	float gloss=.21;

@@ -47,6 +47,10 @@ var info: Label
 var notice_time := 0.
 var _next_focus := ""
 var touch_surface: TouchSurface
+const FramePacing=preload("res://chronicle/core/battle_frame_pacing.gd")
+var _menu_pacing:FramePacing
+var _display_checked:=false
+var _watch_display:=false
 
 func setup(snapshot: Dictionary) -> void:
 	data = snapshot.duplicate(true)
@@ -149,6 +153,8 @@ func _ready() -> void:
 	get_window().size_changed.connect(_follow_window,CONNECT_DEFERRED)
 	var window_settings:=get_node_or_null("/root/Settings")
 	if window_settings and window_settings.has_signal("pc_window_changed"):
+		# A return from battle must not inherit the old menu's timing trial.
+		if exhibit and window_settings.has_method("observe_menu_display"):window_settings.observe_menu_display(true)
 		window_settings.connect("pc_window_changed",_follow_window)
 		window_settings.connect("pc_resolution_changed",_follow_window,CONNECT_DEFERRED)
 		window_settings.connect("settings_applied",_follow_window,CONNECT_DEFERRED)
@@ -159,7 +165,12 @@ func _follow_window() -> void:
 	if released or not is_inside_tree():return
 	var store:=get_node_or_null("/root/Settings")
 	if store==null:return
-	if exhibit and store.has_method("observe_menu_display"):store.observe_menu_display()
+	if exhibit and store.has_method("observe_menu_display"):
+		_watch_display=DesktopHost.supports_frame_pacing() and store.auto_frame_pacing
+		var sample=store.startup_display_sample
+		if not _watch_display or not sample or not sample.matches(get_window()):
+			release_display()
+		store.observe_menu_display()
 	if settings.fullscreen==store.fullscreen:return
 	settings.fullscreen=store.fullscreen
 	if page=="settings" and is_instance_valid(active):
@@ -335,7 +346,7 @@ func emit_action(which: String, options: Dictionary = {}) -> void:
 			origin=str(focused.name)
 		var defense_prefs:={}
 		for key in ["scale_on","enemy_mult","hero_mult","hero_mult_touched","defense_waves",
-				"defense_rand_waves","defense_random","defense_interval","ai_friendly","auto_camera","reveal_map","campaign_difficulty"]:
+				"defense_rand_waves","defense_random","defense_interval","ai_friendly","auto_camera","reveal_map","defense_rotation","campaign_difficulty"]:
 			if prefs.has(key):defense_prefs[key]=prefs[key]
 		for key in state:
 			if String(key).begins_with("codex_") or String(key).begins_with("skill_") \
@@ -355,9 +366,31 @@ func notice(message: String) -> void:
 
 func report_error(message: String) -> void:
 	busy = false
+	if exhibit and not _watch_display:_follow_window.call_deferred()
 	notice(message)
 
+func release_display(leave:=false)->void:
+	if leave:_watch_display=false
+	if _menu_pacing:
+		_menu_pacing.release()
+		_menu_pacing=null
+	_display_checked=false
+
+func _update_menu_display()->void:
+	if busy or released or not is_visible_in_tree():return
+	var window:=get_window()
+	if _menu_pacing:
+		_menu_pacing.update(window,true,true)
+		return
+	if _display_checked or not window.has_focus():return
+	var sample=Settings.startup_display_sample
+	if not sample or sample._measuring:return
+	_display_checked=true
+	var probe:=FramePacing.new()
+	if probe.prepare_menu(window,sample):_menu_pacing=probe
+
 func _process(delta: float) -> void:
+	if _watch_display:_update_menu_display()
 	if touch_surface:touch_surface.coast(delta)
 	if notice_time>0.:
 		notice_time -= delta
@@ -397,6 +430,7 @@ func release() -> void:
 	if released:
 		return
 	released = true
+	release_display()
 	if touch_surface:touch_surface.reset()
 	bed.stop()
 	click.stop()

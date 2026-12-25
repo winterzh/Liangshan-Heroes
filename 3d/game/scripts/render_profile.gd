@@ -24,6 +24,27 @@ const DEFAULTS:={"aa":0,"ev":0,"glow":100,"dof":0,"relief":0,"fog":0,"water":0,"
 const MINIMUM:={"ev":-10}
 const MAXIMUM:={"aa":8,"ev":10,"glow":200,"dof":2,"relief":2,"fog":2,"water":2,"mobile_scale":3}
 
+## The renderer always receives a base grade in 0..2. Custom is a UI state,
+## derived only from graphics overrides. Window size and the PC render ceiling
+## belong to the display and survive switching or recalling any grade.
+const CUSTOM:=3
+const NAMES:=["低画质","中画质","高画质","自定义"]
+
+static func preset(grade:int)->Dictionary:
+	var values:=DEFAULTS.duplicate()
+	if grade==0:values.glow=0
+	return values
+
+static func selected(grade:int,values:Dictionary)->int:
+	return grade if values==preset(grade) else CUSTOM
+
+static func automatic(key:String,grade:int)->bool:
+	match key:
+		"relief":return true
+		"fog":return grade>=2
+		"water","dof":return grade>0
+	return false
+
 static func clean(values:Dictionary)->Dictionary:
 	var safe:=DEFAULTS.duplicate()
 	for key in DEFAULTS:

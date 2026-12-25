@@ -7,6 +7,7 @@ const DefenseField=preload("res://chronicle/terrain/defense_field.gd")
 const SurfaceMotion=preload("res://chronicle/terrain/surface_motion.gd")
 const DefenseArt=preload("res://chronicle/terrain/defense_art.gd")
 const Kit=preload("res://chronicle/terrain/atelier.gd")
+const WineRoad=preload("res://chronicle/terrain/wine_road90.gd")
 const Sightlines=preload("res://chronicle/terrain/sightlines.gd")
 const SignalFire=preload("res://chronicle/terrain/signal_fire.gd")
 const Bystanders=preload("res://chronicle/terrain/bystanders.gd")
@@ -66,7 +67,7 @@ func _shape(kind:String) -> Mesh:
 			"Timber": geo.library[kind]=Works.new().woodpile()
 			"Foundation": geo.library[kind]=Works.new().foundation()
 			"Worksite": geo.library[kind]=Works.new().frame()
-			"Outcrop": geo.library[kind]=Works.new().gold()
+			"Lode","Outcrop": geo.library[kind]=geo.joinery.craft.body(kind)
 			"Standard": geo.library[kind]=Kit.new().standard()
 			"CityWall": geo.library[kind]=Kit.new().wall()
 			"Doorway": geo.library[kind]=Kit.new().clothes_post()
@@ -271,16 +272,21 @@ func _house(c:Vector2i,key:String,p:Vector3,raw:float) -> void:
 		if tall:
 			tower=house
 	elif kind=="Tavern":
+		var lift:=WineRoad.LINTEL if land.level=="level7" and not land.editable else .0
 		var title:="快 活 林" if land.level=="level7" else "客 舍"
-		_inscribe(house,title,Vector3(0.,2.729,2.342),.329)
-		_inscribe(house,"酒",Vector3(3.007,2.89,2.272),.51,Color("612f23"))
-		_lamp(house,Vector3(0.,1.965,2.41),3.12)
+		_inscribe(house,title,Vector3(0.,2.729+lift,2.342),.329)
+		_inscribe(house,"酒",Vector3(3.007,2.89+lift,2.272),.51,Color("612f23"))
+		_lamp(house,Vector3(0.,1.965+lift,2.41),3.12)
 	land.shadow(Vector2(p.x,p.z),3.96*scale_by,.499)
 	_reserve(c)
 
 func _story_sign(c:Vector2i,p:Vector3,title:String) -> void:
 	var node:=_part("Placard",p,_face(c))
-	_inscribe(node,title,Vector3(0,1.316,.183),minf(.341,1.65/maxi(1,title.length())))
+	var size_m:=minf(.341,1.65/maxi(1,title.length()))
+	_inscribe(node,title,Vector3(0,1.316,.183),size_m)
+	if not land.editable:
+		preload("res://chronicle/terrain/riverstreet93.gd").signboard(self,node)
+		_inscribe(node,title,Vector3(0,1.316,-.188),size_m,GOLD,PI)
 	_reserve(c,0)
 
 func _business(c:Vector2i,p:Vector3,id:String) -> void:
@@ -289,8 +295,13 @@ func _business(c:Vector2i,p:Vector3,id:String) -> void:
 	var point:=p
 	if land.level=="level7" and id=="money":
 		# Keep the stall beside the tall inn. Its authored cell touches the stair.
-		point.x-=2.944
-		point.z+=.271
+		if land.editable:
+			point.x-=2.944
+			point.z+=.271
+		else:
+			var seat:=preload("res://chronicle/core/mengzhou_street90.gd").EXCHANGE
+			point.x=seat.x
+			point.z=seat.y
 		point.y=land.ground(Vector2(point.x,point.z))
 		angle=.226
 	elif land.terrain(c)==T.ROAD:
@@ -298,6 +309,7 @@ func _business(c:Vector2i,p:Vector3,id:String) -> void:
 		angle=.0 if c.y<19 else PI
 		point.z+=-2.67 if c.y<19 else 2.67
 		point.y=land.ground(Vector2(point.x,point.z))
+	if land.level=="level7" and not land.editable and WineRoad.booth(self,c,point,angle,id):return
 	if townscape and townscape.northern and id=="lantern":
 		townscape.booth(c,point,angle)
 		return
@@ -420,6 +432,7 @@ func setup(field:Land,library:Landscape,chart,structure:ShaderMaterial,boats:Sha
 	elif not land.editable and land.level in ["level2","level8"] and ResourceLoader.exists("res://models/landmarks/shops.glb"):
 		townscape=Townscape.new()
 		townscape.prepare(self,chart)
+	if not land.editable and land.level=="level7":WineRoad.install(self)
 	if ScenarioDecor.requested(chart):scenery_plan=ScenarioDecor.new(land,chart.decor)
 	_walls(chart)
 	if not defense:_decks()
@@ -441,7 +454,7 @@ func setup(field:Land,library:Landscape,chart,structure:ShaderMaterial,boats:Sha
 		crowd.name="街坊"
 		add_child(crowd)
 		if not witnesses.is_empty():crowd.populate(witnesses,land,wood)
-		if not street_groups.is_empty():crowd.populate_groups(street_groups,land,wood)
+		if not street_groups.is_empty():crowd.populate_groups(street_groups,land,wood,geo)
 	var scenery=chart.get("sample_scenery")
 	if scenery and scenery.get("story") is Dictionary:
 		for key in scenery.story:

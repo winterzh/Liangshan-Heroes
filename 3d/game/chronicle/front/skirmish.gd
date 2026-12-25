@@ -11,7 +11,7 @@ const MODIFIERS := ["scale_on","enemy_mult","hero_mult","hero_mult_touched","ai_
 const DEFAULTS := {
 	"defense_waves":30,"defense_random":false,"defense_rand_waves":30,"defense_interval":25.,
 	"scale_on":false,"enemy_mult":2.,"hero_mult":2.,"hero_mult_touched":false,"ai_friendly":false,
-	"auto_camera":false,"reveal_map":false,"rts_training_intel":false
+	"auto_camera":false,"reveal_map":false,"defense_rotation":true,"rts_training_intel":false
 }
 var selected := 30
 var fixed := false
@@ -61,7 +61,13 @@ func _defense() -> void:
 		button("Defense_"+str(tag),rows[i][0],Rect2(92,213+i*78,508,67),_preset.bind(tag),"row",tag==selected,rows[i][1],null,22)
 	button("Custom","自定义据守",Rect2(95,640,235,66 if touch_ui else 57),_edit.bind(false))
 	button("LoadCustom","读取配置",Rect2(346,640,242,66 if touch_ui else 57),_edit.bind(true))
-	section("战局设置",666,161,483)
+	section("战局设置",666,161,286 if selected>0 else 483)
+	if selected>0:
+		var ordered := _toggle_button("defense_rotation","轮番来攻",
+				Rect2(975,138,252,61) if touch_ui else Rect2(1006,154,260,41))
+		ordered.tooltip_text = words("前三波每波只攻一关，之后分攻两关，每十波三路齐攻。关闭后恢复三路齐攻。")
+		var forecast := "首三波各攻一关，之后攻两关，每十波齐攻。" if prefs.defense_rotation else "每波三路齐攻。"
+		label(forecast,Rect2(100,591,495,42),18,JADE)
 	button("ManualSettings","手动托管设置",Rect2(1237,138,257,61) if touch_ui else Rect2(1282,154,212,41),_manual_settings,"flat",false,"",null,19)
 	var line:=Rect2(666,204,267,62) if touch_ui else Rect2(666,211,267,51)
 	var director:=_toggle_button("ai_friendly","自动指挥",line)
@@ -297,6 +303,8 @@ func _request() -> Dictionary:
 			"defense_waves":selected if selected else int(prefs.defense_rand_waves),
 			"defense_interval":float(prefs.defense_interval),"defense_rand_waves":int(prefs.defense_rand_waves),
 			"defense_hero_cap":6 if selected in [0,60] else 4})
+	if selected > 0:
+		request.defense_rotation = prefs.get("defense_rotation", true)
 	return request
 
 func _launch() -> void:

@@ -73,6 +73,9 @@ static func is_sigil(texture: Texture2D) -> bool:
 	return texture is AtlasTexture and texture.resource_path.begins_with("res://chronicle/cards/sigils78/")
 
 
+static var _medal90:=PackedVector2Array()
+
+
 static func disk(target: CanvasItem, texture: Texture2D, area: Rect2, tint := Color.WHITE) -> void:
 	if texture==null or not area.has_area():
 		return
@@ -84,7 +87,13 @@ static func disk(target: CanvasItem, texture: Texture2D, area: Rect2, tint := Co
 	var overlays := PackedColorArray()
 	var source := texture
 	var uv_coords := _circle_uv
-	if texture is AtlasTexture and texture.atlas:
+	# 小尺寸时用画心，不让原画中的铜框叠在冷却圈下方产生跳点。
+	# 保留大尺寸的完整纹样和其他图集的原始坐标。
+	if area.size.x<=84. and texture.resource_path.begins_with("res://chronicle/cards/arts/"):
+		if _medal90.is_empty():
+			for uv in _circle_uv:_medal90.append(Vector2(.5,.5)+(uv-Vector2(.5,.5))*.854)
+		uv_coords=_medal90
+	elif texture is AtlasTexture and texture.atlas:
 		source = texture.atlas
 		uv_coords = PackedVector2Array()
 		for uv in _circle_uv:

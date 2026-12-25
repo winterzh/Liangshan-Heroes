@@ -1,7 +1,7 @@
 extends RefCounted
 ## 驻守战出征参数。判定只读已选参数，不访问关卡的随机出兵表。
 const TRIALS = preload("res://chronicle/core/trial_challenges.gd")
-const PREFS := ["defense_waves","defense_random","defense_rand_waves","defense_interval",
+const PREFS := ["defense_waves","defense_random","defense_rand_waves","defense_interval","defense_rotation",
 	"scale_on","enemy_mult","hero_mult","hero_mult_touched","ai_friendly","auto_camera","reveal_map"]
 const MULTIPLIERS := ["scale_on","enemy_mult","hero_mult","hero_mult_touched"]
 

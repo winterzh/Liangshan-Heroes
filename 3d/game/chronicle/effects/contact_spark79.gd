@@ -2,6 +2,8 @@ extends RefCounted
 ## 普通近战实击。在人物已经摆好命中姿势的显示帧取一次交点，火星离开后不跟着角色走。
 ## 只读已显示的骨架，不按动画增删伤害，也不改变碰撞、技能、弹道或存档。
 const Brush = preload("res://chronicle/effects/strokes.gd")
+const AxeFrame = preload("res://chronicle/ensemble/grip84.gd")
+const Quenched = preload("res://chronicle/effects/quenched84.gd")
 const March = preload("res://chronicle/ensemble/motion74.gd")
 const Grip = preload("res://chronicle/ensemble/presence/grasp.gd")
 const Boxing = preload("res://chronicle/ensemble/boxing79.gd")
@@ -225,6 +227,18 @@ func _blade(rig: Skeleton3D, style: String, role: String, left := false) -> void
 	var bone := rig.find_bone(&"Hand.L" if left else &"Ritual")
 	if bone < 0: return
 	var pose := rig.global_transform * rig.get_bone_global_pose(bone) * rig.get_bone_global_rest(bone).affine_inverse()
+	if style == "axes" and role in ["li_kui", "li_kui_jiangzhou"]:
+		# 实际双斧有弧面。手腕、钢刃、火星和嗜血红边均以同一个绕柄变换取样。
+		var jiangzhou := role == "li_kui_jiangzhou"
+		var side := 1. if left else -1.
+		pose *= AxeFrame.roll(0 if left else 1)
+		var heel := pose * Quenched.edge_at(jiangzhou, 0, side, .0)
+		for step in range(1, 7):
+			var toe := pose * Quenched.edge_at(jiangzhou, 0, side, step / 6.)
+			_test(heel, toe, .085)
+			heel = toe
+		if not left: _blade(rig, style, role, true)
+		return
 	var frame: Array = Grip.HILT
 	var start := .35
 	var end := .92

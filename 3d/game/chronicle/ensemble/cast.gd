@@ -18,7 +18,13 @@ const ORIGINAL := {
 }
 const SUFFIXES := ["", "_field", "_far"]
 const COLOURS := [Color("25bcb2"), Color("e64b29"), Color("dbbb82")]
+# 快活林便装侧带为磨旧的染布。近景织物、战场两档均按同一队色取样。
+const STREET_DYES := [Color("498f89"), Color("bb5236"), Color("b5915e")]
+const STREET_COATS := ["wu_song_mengzhou","jiang_menshen_fists","shi_en_recovery"]
+const PORTRAIT_STUDIES:=["res://materials/lines90_wu.png","res://materials/lines90_jiang.png","res://materials/lines90_shi.png"]
 static var _materials := {}
+# 人物志连续翻页时不把看过的全部肤质图留在显存。场景内共享同一份材质。
+static var _studies91:Dictionary={}
 
 static func identity(key: String, skin: String = "") -> String:
 	return Catalogue.COSTUMES.get(key + "/" + skin, key)
@@ -26,6 +32,12 @@ static func identity(key: String, skin: String = "") -> String:
 static func has_role(key: String, skin: String = "") -> bool:
 	var id := identity(key, skin)
 	return id in ORIGINAL or id in Catalogue.MEMBERS
+
+## 40 个身体与道具骨骼各档共有。仅独立指骨随模型精度有差异。
+static func joint_count(model:String) -> int:
+	var id:=model.get_file()
+	if id.trim_suffix("_field").trim_suffix("_far") in ["gongsun","gongsun_sheng"]:return 70
+	return 70 if id in ["wu_yong","song_jiang","gao_qiu"] else 40
 
 static func model_id(key: String, skin: String, lod: int) -> String:
 	var id := identity(key, skin)
@@ -74,6 +86,9 @@ static func dress(actor: Node3D, key: String, skin: String, side: int, lod: int)
 	var info: Array = Catalogue.MEMBERS.get(id,[])
 	if member:avatar.scale = Vector3.ONE * float(info[0])
 	var team := clampi(side, 0, 2)
+	var street := id in STREET_COATS
+	var badge := team + (4 if street else 0)
+	var ink: Color = STREET_DYES[team] if street else COLOURS[team]
 	var field := lod > 0
 	for part: MeshInstance3D in avatar.find_children("*", "MeshInstance3D", true, false):
 		for i in part.mesh.get_surface_count():
@@ -82,11 +97,11 @@ static func dress(actor: Node3D, key: String, skin: String, side: int, lod: int)
 				var mesh := part.mesh as ArrayMesh
 				var lit := mesh!=null and (mesh.surface_get_format(i)&Mesh.ARRAY_FORMAT_TEX_UV2)!=0
 				if not member and not lit:continue
-				var handle := team + (8 if lit else 0)
+				var handle := badge + (8 if lit else 0)
 				if handle not in _materials:
 					var simplified := ShaderMaterial.new()
 					simplified.shader = Burnished if lit else Field
-					simplified.set_shader_parameter("livery", COLOURS[team])
+					simplified.set_shader_parameter("livery", ink)
 					if lit:
 						simplified.set_shader_parameter("linen_sheet",WEAVE.Flax)
 						simplified.set_shader_parameter("cloud_sheet",WEAVE.Clouds)
@@ -99,9 +114,14 @@ static func dress(actor: Node3D, key: String, skin: String, side: int, lod: int)
 				continue
 			var tag := source.resource_name
 			if tag == "Complexion":
-				if id not in _materials:
+				var held:ShaderMaterial=_studies91[id].get_ref() if id in _studies91 else null
+				if not held:
 					var face := ShaderMaterial.new()
 					face.shader = Pigments.FACE
+					if street:
+						var study:=STREET_COATS.find(id)
+						face.set_shader_parameter("study90",study+1)
+						face.set_shader_parameter("anatomy90",load(PORTRAIT_STUDIES[study]))
 					face.set_shader_parameter("relief", Pigments.SKIN)
 					face.set_shader_parameter("pores", Pigments.BODY)
 					face.set_shader_parameter("tones", Pigments.TONES)
@@ -113,8 +133,10 @@ static func dress(actor: Node3D, key: String, skin: String, side: int, lod: int)
 					var anchor: Vector4 = Pigments.FACES[info[1]][0]
 					anchor.w = float(info[4])
 					face.set_shader_parameter("anchor", anchor)
-					_materials[id] = face
-				part.set_surface_override_material(i, _materials[id])
+					if not street:Pigments.portrait_detail(face,id)
+					held=face
+					_studies91[id]=weakref(face)
+				part.set_surface_override_material(i,held)
 			elif tag == "Incense glow":
 				var tone := "glow_" + id
 				if tone not in _materials:
@@ -125,12 +147,12 @@ static func dress(actor: Node3D, key: String, skin: String, side: int, lod: int)
 					_materials[tone] = inlay
 				part.set_surface_override_material(i, _materials[tone])
 			elif tag == "Livery":
-				var mark := "sash_" + str(team)
+				var mark := "sash_" + str(badge)
 				if mark not in _materials:
 					var sash := ShaderMaterial.new()
 					sash.shader = Pigments.CLOTH
 					sash.set_shader_parameter("fabric", 4)
-					sash.set_shader_parameter("sash_colour", COLOURS[team])
+					sash.set_shader_parameter("sash_colour", ink)
 					sash.set_shader_parameter("detail", Pigments.TWILL)
 					sash.set_shader_parameter("repeat_uv", Vector2(.39, 1.67))
 					_materials[mark] = sash
@@ -150,11 +172,14 @@ static func dress(actor: Node3D, key: String, skin: String, side: int, lod: int)
 					_materials[tag] = cloth
 				part.set_surface_override_material(i, _materials[tag])
 			elif tag == "Dark eyes":
-				if tag not in _materials:
+				var eye_id:=String(tag)+("_"+id if street else "")
+				if eye_id not in _materials:
 					var eye := ShaderMaterial.new()
 					eye.shader = Pigments.EYE
-					_materials[tag] = eye
-				part.set_surface_override_material(i, _materials[tag])
+					if street:eye.set_shader_parameter("study90",STREET_COATS.find(id)+1)
+					_materials[eye_id] = eye
+				part.set_surface_override_material(i, _materials[eye_id])
+	if actor.get("eyelids"):actor.eyelids.refit91()
 
 static func seat_height(actor: Node3D) -> float:
 	return .851 * (actor.get("avatar") as Node3D).scale.y

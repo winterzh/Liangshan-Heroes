@@ -326,7 +326,7 @@ func _build() -> void:
 		quote_lbl.add_theme_font_size_override("font_size", 12 if Localize.is_wide_locale() else 13)
 		quote_lbl.add_theme_color_override("font_color", UITheme.PAPER if is_cleared else UITheme.PAPER_MUTED)
 		text_col.add_child(quote_lbl)
-		if is_cleared and OS.get_name()=="Windows":
+		if is_cleared and DesktopHost.supported:
 			var support:=preload("res://chronicle/core/campaign_support.gd")
 			var info_row:=Label.new()
 			info_row.name="Honors_"+lid
@@ -384,9 +384,9 @@ func _build() -> void:
 	back_btn.add_theme_font_size_override("font_size", 15 if Localize.is_wide_locale() else 16)
 	back_btn.pressed.connect(_close)
 	footer.add_child(back_btn)
-	if OS.get_name() == "Windows":
+	if DesktopHost.supported:
 		back_btn.gui_input.connect(_scroll_from_keyboard.bind(scroll, back_btn))
-	if OS.get_name()=="Windows" and Campaign.level_record("level5").get("cleared",false):
+	if DesktopHost.supported and Campaign.level_record("level5").get("cleared",false):
 		var replay:=Button.new()
 		replay.name="ReplayChronicle"
 		Localize.bind_text(replay,"重看尾声")

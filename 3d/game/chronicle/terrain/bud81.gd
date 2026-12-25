@@ -8,7 +8,7 @@ const MIN_FACES := 4096 # 同一块额外一次绘制至少节约这么多基础
 
 static func _fixed(geo:Node3D,layer:String) -> bool:
 	if layer not in ["Thicket79","Underwood80"] or Engine.get_main_loop().has_meta(FULL):return false
-	if OS.has_feature("mobile") or RenderingServer.get_current_rendering_method()!="forward_plus":return false
+	if DesktopHost.mobile or RenderingServer.get_current_rendering_method()!="forward_plus":return false
 	var node:Node=geo
 	for path:String in ["res://scripts/landscape.gd","res://chronicle/terrain/region.gd","res://chronicle/stage.gd"]:
 		if not node is Node3D or (node as Node3D).transform!=Transform3D.IDENTITY:return false

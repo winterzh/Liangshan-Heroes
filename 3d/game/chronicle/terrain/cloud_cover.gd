@@ -36,6 +36,7 @@ func setup(host)->void:
 	projection=ShaderMaterial.new()
 	projection.shader=Shadow
 	projection.set_shader_parameter("field_metres",size)
+	projection.set_shader_parameter("valley_air",host.field.defense)
 	var screen:=ColorRect.new()
 	screen.material=projection
 	screen.size=Vector2(field.size)

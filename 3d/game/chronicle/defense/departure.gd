@@ -149,7 +149,7 @@ func configure(request:Dictionary,restore:Dictionary)->void:
 			caption=str(data.get("subtitle","") if sights else data.get("title","")).strip_edges().left(96)
 			custom_title=not sights
 			if not restoring:_roster(data.get("deploy"),crew)
-		if sights and not OS.has_feature("mobile"):
+		if sights and not DesktopHost.mobile:
 			for library in ["court_maple79","crown80","meadow80","landmarks/daming","landmarks/river","landmarks/shops"]:
 				files.append("res://models/%s.glb"%library)
 	else:
@@ -159,7 +159,7 @@ func configure(request:Dictionary,restore:Dictionary)->void:
 			if id==level.id:
 				caption=level.title
 				break
-	if not OS.has_feature("mobile"):
+	if not DesktopHost.mobile:
 		for library in ["pines79","broadleaf79","thicket79","escarpment79"]:
 			files.append("res://models/%s.glb"%library)
 	if restoring:_roster(restore.get("world",{}).get("actors"),crew)
@@ -176,17 +176,14 @@ func _roster(rows:Variant,crew:Array[String])->void:
 func configure_exercise(model:String,resume:=false)->void:
 	exercise=true
 	restoring=resume
-	resident_stage=OS.has_feature("windows") and ResourceLoader.has_cached(STAGE)
+	resident_stage=DesktopHost.supported and ResourceLoader.has_cached(STAGE)
 	const Roster=preload("res://chronicle/exercise/roster.gd")
 	var guest:=Roster.guest(model)
 	caption=Roster.definition(guest).get("name","")
 	files=[STAGE,"res://models/village.glb","res://models/village_detail.glb",
 		"res://models/harbour.glb"]
-	if not OS.has_feature("mobile"):files.append("res://models/escarpment79.glb")
-	var crew:Array[String]=["gongsun_sheng","liu_tang","lou_luo","liang_dao"]
-	# When the player commands Liu Tang himself, no extra companion is spawned.
-	if guest=="gongsun_sheng":crew.append("lin_chong")
-	elif guest!="liu_tang":crew.append(guest)
+	if not DesktopHost.mobile:files.append("res://models/escarpment79.glb")
+	var crew:Array[String]=[guest,"gongsun_sheng","liu_tang","lou_luo","liang_dao"]
 	_add_models(crew)
 
 func _add_models(crew:Array[String])->void:
@@ -270,7 +267,7 @@ func _step()->void:
 			finished+=1
 		else:failure="读取战场资源失败，请检查安装包。"
 	var room:=2
-	if not OS.has_feature("mobile"):
+	if not DesktopHost.mobile:
 		# The three large village libraries can read alongside stage loading.
 		# Small animations share one short batch at the end.
 		if resident_stage or not cache.has(STAGE):room=4
@@ -296,7 +293,7 @@ func _step()->void:
 				continue
 		# Only one script may be in flight. We inspect the loaded resource on
 		# the main thread and always construct the actual stage there.
-		if path.ends_with(".gd") and OS.has_feature("windows"):
+		if path.ends_with(".gd") and DesktopHost.supported:
 			if ResourceLoader.load_threaded_request(path,"Script",false)==OK:
 				waiting[path]=true
 				continue
@@ -332,7 +329,7 @@ func prepare()->bool:
 		if exercise and Settings.auto_frame_pacing and Settings.startup_display_sample:
 			Settings.startup_display_sample.before_install(get_window())
 		_step()
-		if cache.has(STAGE) and not OS.has_feature("mobile") and not canceled and failure.is_empty():
+		if cache.has(STAGE) and not DesktopHost.mobile and not canceled and failure.is_empty():
 			_warm_materials()
 		if defense and cache.has(STAGE) and failure.is_empty() and not canceled:
 			if not preview:preview=load("res://chronicle/defense/opening74.gd").new()

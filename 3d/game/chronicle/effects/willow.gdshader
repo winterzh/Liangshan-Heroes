@@ -5,6 +5,11 @@ varying flat vec4 hue;
 void vertex(){
 	signs=INSTANCE_CUSTOM;
 	hue=COLOR;
+	// Unroll the seven facets for the stampede. The CPU fits each
+	// contiguous section to the terrain and keeps the UV seams shared.
+	if (signs.x < -5.5) {
+		VERTEX.xy=vec2(0.,UV.y-.5);
+	}
 }
 void fragment(){
 	float k=clamp(UV.x,.0,1.);
@@ -12,7 +17,64 @@ void fragment(){
 	float edge=1.-abs(dot(VIEW,NORMAL));
 	float coverage=.73;
 	vec3 c=hue.rgb;
-	if(signs.x>3.5){
+	if(signs.x < -5.5){
+		float x=signs.y+k;
+		float v=UV.y;
+		if(signs.x < -8.5){
+			// A travelling wave with two soft crests. Narrow at the shoulder,
+			// separated into thin wind streaks towards the loose trailing end.
+			float trail=1.-k;
+			float roll=sin(7.4*k+signs.y);
+			float curve=.48+.108*sin(4.94*k)+(.034+.085*trail)*roll;
+			float t=v-curve;
+			float aa=clamp(.61*fwidth(t),.007,.19);
+			float breadth=.041+.052*trail;
+			float crest=1.-smoothstep(.0,breadth+aa,abs(t));
+			float second=t+.077+.109*trail+.045*sin(k*8.13+signs.y+2.51);
+			float rim=1.-smoothstep(.0,.034+aa,abs(second));
+			float veil=1.-smoothstep(.0,.273,abs(t+.056));
+			float taper=smoothstep(.0,.62,k)*(1.-smoothstep(.73,1.,k));
+			float curl=.72+.28*sin(11.4*k+signs.y+3.*v);
+			float lift=breadth/(breadth+aa);
+			coverage=taper*(.136*veil+.484*lift*crest+.234*lift*rim*curl);
+			c=mix(c*.72,vec3(1.,.823,.501),.867*crest);
+		}else if(signs.x < -7.5){
+			// Broken capillary foam. The whole patch stays tied to a point on
+			// the water as the hull passes, with a darker trough behind it.
+			float seed=signs.y;
+			float crest=.49+.119*sin(4.53*k+seed)+.054*sin(13.1*k-1.3*seed);
+			float s=v-crest;
+			float billow=.59+.19*cos(18.*k+seed+3.*v)+.16*sin(27.*v+seed+9.*k)+.151*cos(52.*k-13.*v);
+			float flecks=.5+.22*cos(43.*v-47.*k)+.22*sin(61.*k+8.3*seed)+.12*sin(23.*k+21.*v);
+			float basin=1.-smoothstep(.055,.354,abs(s)*1.19);
+			float foam=smoothstep(.23,.56,billow*(.81+.49*flecks)-abs(s)*2.33);
+			float taper=smoothstep(.0,.31,k)*(1.-smoothstep(.748,1.,k));
+			c=mix(vec3(.055,.187,.212),c*(.736+.415*flecks),smoothstep(-.21,.0,s));
+			coverage=(.306*basin+.66*foam+.116*flecks*basin)*taper;
+		}else if(signs.x < -6.5){
+			// An individual heel scar. Break up the rear end; preserve a
+			// fine bright edge on the side ejecting the loose material.
+			float seed=signs.y;
+			float edge_v=.36+.057*sin(7.*k+seed)+.029*cos(24.*k+seed);
+			float width=.09+.24*(1.-k);
+			float r=abs(v-edge_v)/width;
+			float grit=.716+.225*sin(37.*v+seed+5.*k)+.108*cos(96.*k-4.*v);
+			coverage=(1.-smoothstep(.0,1.,r))*grit*smoothstep(.0,.55,k)*(1.-smoothstep(.86,1.,k));
+			c=mix(c*.131,c,smoothstep(-.05,.07,edge_v-v));
+		}else{
+			// One pressure bow: dyed leading threads and fading sediment.
+			float gust=.149+.056*sin(.911*x)+.029*sin(3.78*x);
+			float fibre=.581+.283*sin(1.81*x+2.2*v)+.135*cos(7.*x+v);
+			float aa=clamp(fwidth(v)*.58,.012,.14);
+			float wisp=1.-smoothstep(.018,.046+aa,abs(v-gust));
+			float sheath=1.-smoothstep(.0,.72,abs(v-.33));
+			float hair=1.-smoothstep(.008,.036+aa,abs(v-.48-.092*cos(1.75*x)));
+			float fade=smoothstep(.0,.111,v)*(1.-smoothstep(.38,1.,v));
+			coverage=(.49*wisp+.223*sheath+.26*hair)*fade*fibre;
+			c=mix(c*.63,vec3(.97,.845,.612),.774*wisp);
+		}
+		ALBEDO=c;
+	}else if(signs.x>3.5){
 		float v=UV.y+.025*sin(k*45.);
 		float fine=1.-smoothstep(.017,.099,abs(v-.183));
 		float point=pow(max(.0,sin(k*3.14159265)),.82);
@@ -40,6 +102,6 @@ void fragment(){
 	}else{
 		coverage=clamp(.4+.6*(1.-edge),.0,1.);
 	}
-	ALBEDO=c*(1.+max(.0,signs.y));
+	if(signs.x>=-5.5){ALBEDO=c*(1.+max(.0,signs.y));}
 	ALPHA=hue.a*coverage;
 }

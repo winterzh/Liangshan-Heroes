@@ -24,6 +24,7 @@ const GATE_B := Vector2i(32, 32)   # 鸭嘴滩：东港登陆，经东山关入�
 const GATE_C := Vector2i(18, 50)   # 金沙滩：主码头登陆，经山前关入寨
 const Roads=preload("res://chronicle/defense/three_roads.gd")
 var three_roads:=false
+var defense_rotation := false
 var GATES:Array=[GATE_A,GATE_B,GATE_C]
 const LANE_NAMES := ["山前大路", "鸭嘴滩", "金沙滩"]
 
@@ -113,7 +114,8 @@ const FINAL_CLEANUP_STEP := 2.0
 func id() -> String: return "skirmish"
 func title() -> String: return "驻守战"
 func subtitle() -> String: return "水泊三关 · 据守忠义堂"
-func expand_field()->void:
+func expand_field(rotation := false)->void:
+	defense_rotation = rotation
 	three_roads=true
 	GATES=Roads.CAMPS.duplicate()
 
@@ -136,15 +138,15 @@ func threat_gates() -> Array: return GATES   # 官军固定三门来路 → 托�
 func auto_start_after_intro() -> bool: return true
 
 func deploy_hint() -> String:
-	if three_roads:return "喽啰先在矿旁建仓并采金伐木。东、东南、南三路进攻，三座寨门均可修理。"
-	return "自由经营：剧情结束即进入 120 秒备战，可立即采金伐木、整军建寨；两座寨门可承伤和修理，官军破门后才会涌入。"
+	if three_roads:return "我方英雄靠近，守军开门。官军须破门，喽啰可修关。"
+	return "备战时可采金伐木、整军建寨。两座寨门均可修理，我方英雄靠近时自动开门，官军须破门才能入寨。"
 
 
 func intro_lines() -> Array:
 	if three_roads:
 		return [
-			{"who":"军令","key":"narrator","text":"忠义堂在西北。官军将从东面山前大路、东南鸭嘴滩、南面金沙滩三路进兵。"},
-			{"who":"军令","key":"narrator","text":"矿旁先起仓库，喽啰分头采金伐木。守住东山关、水寨关与山前关，护好忠义堂！"},
+			{"who":"军令","key":"narrator","text":"忠义堂在西北。东面是山前大路，东南是鸭嘴滩，南面是金沙滩。看准侦报，按来敌方向布防。"},
+			{"who":"军令","key":"narrator","text":"矿旁先起仓库，喽啰分头采金伐木。东山关、水寨关、山前关，英雄近前，守军自会开门放行！"},
 		]
 	return [
 		{"who": "旁白", "key": "narrator", "text": "梁山泊外芦苇烟水、港汊纵横；由金沙滩上岸，穿林过三关，便到忠义堂前。本模式把不同章回的敌将与游戏军种编成来袭波次。遣喽啰采办钱粮，招兵买马，凭水泊与关隘长久周旋。"},
@@ -152,7 +154,16 @@ func intro_lines() -> Array:
 	]
 
 
+func _stockade_layout() -> Array:
+	var gates := [["main", Layout.RTS_GATE, "山前关寨门"], ["east", Layout.RTS_EAST_GATE, "东山关寨门"]]
+	if three_roads: gates.append(["ford", Roads.FORD, "水寨关寨门"])
+	return gates
+
+
 func paint_map(map: GameMap) -> void:
+	map.stockade_sites.clear()
+	for spec in _stockade_layout():
+		map.stockade_sites[spec[1]] = spec[0]
 	if three_roads:
 		Roads.paint(map)
 		return
@@ -381,11 +392,8 @@ func deploy(b) -> void:
 		if b.spawn_at("tree", SagaUnit.FACTION_LIANG, c) == null:
 			b._gameplay_rng_stop("ENTITY_DEPLOY_TREE")
 			return
-	# 山前关、东山关都是有生命值的实体寨门。五格门洞被完整封住，官军必须先破门；
-	# 其视觉仍由 LiangshanEntrance 统一绘制，避免叠一座通用建筑。
-	var gates:=[["main",Layout.gate_for(b.map),"山前关寨门"],["east",Layout.east_gate_for(b.map),"东山关寨门"]]
-	if three_roads:gates.append(["ford",Roads.FORD,"水寨关寨门"])
-	for spec in gates:
+	# 寨门占满五格，官军必须先破门。我方陆上英雄可经中间三格出关或回防。
+	for spec in _stockade_layout():
 		var gate: SagaUnit = b.spawn_at("stockade_gate", SagaUnit.FACTION_LIANG, spec[1])
 		if gate == null:
 			b._gameplay_rng_stop("ENTITY_DEPLOY_GATE")
@@ -543,6 +551,20 @@ func _dispatch_group(b, key: String, count: int, gate: Vector2i, target: Vector2
 	return b.spawn_group(key, count, SagaUnit.FACTION_GUAN, gate, target)
 
 
+# Some old dispatches named a fixed number of fronts. Use neutral wording when
+# that number conflicts with the deployed lanes. Do not edit authored or random waves.
+func wave_message(wave: Dictionary, index: int) -> String:
+	var line:=String(wave.get("msg",""))
+	if not three_roads: return line
+	var rotating:=defense_rotation and (index+1)%10!=0
+	if rotating and line=="铁骑洪流，三面倾轧！": return "铁骑洪流，直扑关门！"
+	if not rotating:
+		match line:
+			"两路夹攻，弓马齐至！":return "弓马齐至，官军压境！"
+			"节度使徐京、王文德两路并进！":return "节度使徐京、王文德并进！"
+			"李从吉与段鹏举率铁骑两路压境！":return "李从吉与段鹏举率铁骑压境！"
+	return line
+
 func _spawn_wave(b, i: int) -> bool:
 	if not b.gameplay_rng_fault().is_empty(): return false
 	if not _rng_owner_matches(b):
@@ -553,7 +575,7 @@ func _spawn_wave(b, i: int) -> bool:
 	var wave: Dictionary = ws[i]
 	var required_ids: int = maxi(0, _cata_for(i))
 	var capacity_scale: float = b.enemy_count_mult()
-	var dispatch:=Roads.deploy_groups(self,wave["groups"],capacity_scale)
+	var dispatch:=Roads.deploy_groups(self,wave["groups"],capacity_scale,i)
 	for group in dispatch:
 		var group_count := maxi(0,int(group[1]))
 		if group_count > 9223372036854775807 - required_ids:
@@ -563,7 +585,7 @@ func _spawn_wave(b, i: int) -> bool:
 	if not b.entity_ids_available(required_ids):
 		b._gameplay_rng_stop("ENTITY_WAVE_CAPACITY")
 		return false
-	b.msg(Localize.format_text("【第 %d/%d 波】%s", [i + 1, ws.size(), wave.get("msg", "")]), 5.5)
+	b.msg(Localize.format_text("【第 %d/%d 波】%s", [i + 1, ws.size(), wave_message(wave,i)]), 5.5)
 	var hall_pos: Vector2 = b.map.cell_to_world(HALL)
 	# 敌方倍率 e（「改变倍率」开启时）：非英雄小兵 数量×e（向下取整，至少1）；小兵+大将 血/攻按倍率放大。
 	var ecnt:=capacity_scale
@@ -644,7 +666,7 @@ func _next_attack_lanes() -> String:
 	if _wave < 0 or _wave >= ws.size():
 		return Localize.text("三路")
 	var lanes: Array[String] = []
-	for group in Roads.deploy_groups(self,ws[_wave].get("groups", []),1.):
+	for group in Roads.deploy_groups(self,ws[_wave].get("groups", []),1.,_wave):
 		var lane := Localize.text(LANE_NAMES[clampi(int(group[2]), 0, GATES.size() - 1)])
 		if lane not in lanes:
 			lanes.append(lane)
@@ -667,7 +689,7 @@ func next_wave_forecast(scale: float) -> Array[Dictionary]:
 		return lanes
 	for lane in GATES.size():
 		lanes.append({"name": LANE_NAMES[lane], "cell": GATES[lane], "entrance":landing_origin(GATES[lane]),"groups": {}})
-	for group in Roads.deploy_groups(self,plan[_wave].groups,scale):
+	for group in Roads.deploy_groups(self,plan[_wave].groups,scale,_wave):
 		var lane := clampi(int(group[2]), 0, GATES.size() - 1)
 		var unit_key := String(group[0])
 		var count := int(group[1])

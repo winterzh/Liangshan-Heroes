@@ -14,6 +14,7 @@ var labels:Array[Rect2]=[]
 var pointer:=Vector2.ZERO
 var flags:Dictionary={}
 var forest_handle:=Rect2()
+var story:=preload("res://chronicle/interface/field_story.gd").new()
 const Mobile=preload("res://scripts/touch_shell.gd")
 var screens:Array[AABB]=[]
 var solids:Array=[]
@@ -31,6 +32,10 @@ var _group_boxes:Dictionary[SagaUnit,Rect2]={}
 var _group_request:Dictionary[SagaUnit,Vector4]={}
 var _group_watch:=false
 var _bar_lanes:Array[Array]=[]
+var _pending_names:Array=[]
+var _name_boxes:Dictionary={}
+var _last_boxes:Dictionary={}
+var _shifts:Dictionary={}
 const LANE_H:=32.
 # Signed pixel offsets follow the outside of the ring. The baseline never
 # crosses the foot, and the rightmost digit stays left of the unit.
@@ -86,22 +91,35 @@ func _draw() -> void:
 	labels.clear()
 	_group_boxes.clear()
 	_group_request.clear()
-	_group_watch=false
-	if Settings.show_healthbars:
-		for member in b.selection:
-			if is_instance_valid(member) and not member.group_nums.is_empty():
-				_group_watch=true
-				break
+	_group_watch=Settings.show_healthbars
+	var old:=_last_boxes
+	_last_boxes=_shifts
+	_shifts=old
+	_shifts.clear()
+	_name_boxes.clear()
+	_pending_names.clear()
 	if _group_watch:
 		for lane in _bar_lanes:lane.clear()
 		while _bar_lanes.size()<=ceili(bounds.end.y/LANE_H):_bar_lanes.append([])
 	flags.clear()
+	story.clear()
 	hover_bar=Rect2()
 	forest_handle=Rect2()
 	if b.phase in [SagaBattle.Phase.INTRO,SagaBattle.Phase.END]:
 		readout.reset()
+		if duel:duel.clear()
+		story.finish_sites()
 		return
 	readout.begin(bounds,b.time_played,Settings.show_damage and not stage.cues.labels.is_empty())
+	var exchange:bool=b.level.id()=="level7" and b.phase==SagaBattle.Phase.FIGHT and b.level.has_method("counter_window_state")
+	if exchange:
+		if not duel:
+			duel=DuelCues.new()
+			duel.setup(self)
+		duel.pair(self)
+	elif duel:
+		duel.paired=false
+		duel.clear()
 	pointer=b.overlay.pointer if b.overlay.pointer.is_finite() else get_viewport().get_mouse_position()
 	var on_field:=b._touch_mode or bounds.has_point(pointer)
 	var hovered=b.overlay.hover_unit if on_field else null
@@ -119,6 +137,11 @@ func _draw() -> void:
 		carts.begin(self)
 	_prepare_screens()
 	var fringe:=bounds.grow(108.)
+	# A distant column should read as troops, with a slight line of team
+	# colour. Use one width for the company, independent of a soldier's
+	# gait, terrain or current HP. A wound changes the fill, never its scale.
+	var ranks:=_rank_width(eye.radius,b._touch_mode)
+	var mass:=b.selection.size()>12
 	for u:SagaUnit in b.units:
 		if not is_instance_valid(u):continue
 		var important:bool=u.selected or u==hovered or b._inspect_unit==u
@@ -140,7 +163,11 @@ func _draw() -> void:
 		if eye.is_position_behind(base):continue
 		var head:Vector2=eye.unproject_position(base)
 		if u.is_hero:head.y-=3.
+		if exchange:
+			head=duel.anchor(u,head)
 		if head.y<15. or not bounds.has_point(head):continue
+		if b.mission and (u.is_hero or u.is_captive or important or u.key=="bai_sheng"):
+			story.reserve(head,foot)
 		# A floating health bar above the roof suggests a guard is on the tiles.
 		# Test ordinary visible labels only. Selected troops retain their cutaway.
 		if not screens.is_empty() and not important and not u.is_building and not u.is_hero and not u.is_captive:
@@ -155,16 +182,20 @@ func _draw() -> void:
 		if caravan:caption=important or u.entity_id==carts.hover_id or CartLabels.person(u) or CartLabels.needs_cart(b.level,b,u)
 		var bar:=important or u.is_hero or u.hp<u.max_hp-.1 or u.is_constructing
 		if Settings.show_healthbars and (u!=hovered or not hover_bar.has_area()) and (bar or not u.is_building) and u.story_outcome=="" and not u.is_resource:
-			var size:=Vector2(67. if u.is_building or u.is_hero else (28. if b.selection.size()>12 and not focused else 37.),6. if u.is_hero or focused else 3.)
+			var regular:=not (important or caption or u.is_building or u.is_hero or focused)
+			var quiet:=regular and not bar and u._shield<=.0 and u._cast_t<=.0 and u._channel_t<=.0 and u._charge_t<=.0
+			var span:=67. if u.is_building or u.is_hero else (28. if mass and not focused else 37.)
+			if regular:span=ranks
+			var size:=Vector2(span,6. if u.is_hero or focused else (2. if quiet else 3.))
 			var start:=(head-Vector2(size.x*.5,6)).round()
 			var hp_rect:=Rect2(start,size)
 			if _group_watch:
 				var frame:=hp_rect.grow(2.)
-				var lane:=floori(frame.position.y/LANE_H)
+				var lane:=maxi(0,floori(frame.position.y/LANE_H))
 				_bar_lanes[lane].append(frame)
 				var last:=floori(frame.end.y/LANE_H)
-				if lane!=last and last<_bar_lanes.size():_bar_lanes[last].append(frame)
-			_health(u,hp_rect,false)
+				if lane<last and last<_bar_lanes.size():_bar_lanes[last].append(frame)
+			_health(u,hp_rect,false,quiet)
 		var state:=""
 		if caption or important or u.is_building or u._cast_t>0. or u._charge_t>0.:
 			state=tactics.caption(u,head,important,focused)
@@ -181,24 +212,23 @@ func _draw() -> void:
 				var anchor:Vector2=eye.display_pixel(u,.44) if u.story_outcome!="" else head
 				var tint:=GOLD if u.key=="treasure_cart" else (col if important or not ally else IVORY)
 				carts.add(u,anchor,title,tint,important or u.entity_id==carts.hover_id)
-			else:_text(head-Vector2(0,15 if u==hovered else 11),title,col if important or not ally else IVORY,16 if important else 14,important)
+			else:
+				_pending_names.append([u.entity_id,head-Vector2(0,15 if u==hovered else 11),title,
+					col if important or not ally else IVORY,16 if important else 14,important,u.is_hero])
 		elif ally and not important and not u.is_building and not u.is_resource and not Settings.show_healthbars:
 			draw_circle(head-Vector2(0.,3.),2.4,ALLY,true,-1.,true)
 		if u._channel_t>0.:
 			draw_arc(foot,19.,-PI*.5,-PI*.5+TAU*(1.-u._channel_t/maxf(.01,u._channel_dur)),28,GOLD,2.8,true)
+	# A later unit may project its bar across a name drawn earlier. Assign
+	# the titles once, with visibility of all HP bars, before group numbers.
+	for item in _pending_names:_name(item)
 	_draw_groups()
+	if exchange:duel.draw()
 	_damage()
-	if b.level.id()=="level7" and b.phase==SagaBattle.Phase.FIGHT and b.level.has_method("counter_window_state"):
-		if not duel:
-			duel=DuelCues.new()
-			duel.setup(self)
-		duel.draw()
+	if exchange:labels.append_array(duel.flights)
 	_mission()
+	story.finish_sites()
 	if carts:carts.paint(self)
-	if b.level.id() in ["level3","level4"]:
-		preload("res://chronicle/passes.gd").paint(self,b,eye)
-	if b.level.id() in ["level8","level5"]:
-		preload("res://chronicle/waters.gd").paint(self,b,eye)
 	if on_field:_target()
 	if b._click_fx_t>0.:
 		_feedback()
@@ -253,6 +283,49 @@ func _clear_group(frame:Rect2)->bool:
 				if frame.intersects(bar):return false
 	return true
 
+func _name(item:Array)->void:
+	var id:int=item[0]
+	var where:Vector2=item[1]
+	var text:String=item[2]
+	var size:int=item[4]
+	var font:=UITheme.locale_font()
+	var width:=ceilf(font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x)
+	var box:=Rect2((where-Vector2(width*.5,size)).round(),Vector2(width,size+2))
+	var desired:=box.position
+	var offset:Vector2=_last_boxes.get(id,Vector2.ZERO)
+	var available:=_clear_group(box.grow(1.))
+	if not available:
+		var effort:=INF
+		var place:=Vector2.INF
+		# Prefer a short adjustment beside an adjacent bar over a whole
+		# row above another hero. Left and right use the same pixel budget.
+		var count:=4 if item[5] or item[6] else 2
+		for k in count:
+			for dx:float in [.0,-11.,11.,-23.,23.,-37.,37.]:
+				if k==0 and dx==.0:continue
+				var cost:=float(k)*(size+4)+absf(dx)*.91
+				if cost>effort:break
+				box.position=desired+Vector2(dx,-k*(size+4))
+				if not _clear_group(box.grow(1.)):continue
+				if offset!=Vector2.ZERO:cost+=minf(19.,box.position.distance_to(desired+offset)*.536)
+				if cost<effort:
+					place=box.position
+					effort=cost
+		if not place.is_finite():
+			if not item[5] and not item[6]:return
+			_text(where,text,item[3],size,true)
+			return
+		box.position=place
+	elif offset!=Vector2.ZERO:
+		var eased:=Rect2(desired+offset.move_toward(Vector2.ZERO,4.).round(),box.size)
+		if _clear_group(eased.grow(1.)):box=eased
+	labels.append(box)
+	_name_boxes[id]=box
+	if box.position!=desired:_shifts[id]=box.position-desired
+	var anchor:=box.position+Vector2(.0,size)
+	draw_string_outline(font,anchor,text,HORIZONTAL_ALIGNMENT_LEFT,-1,size,4,Color(INK,.9))
+	draw_string(font,anchor,text,HORIZONTAL_ALIGNMENT_LEFT,-1,size,item[3])
+
 func _draw_groups()->void:
 	if _group_request.is_empty():return
 	var font:=UITheme.locale_font()
@@ -284,19 +357,34 @@ func _hover_rect(u:SagaUnit)->Rect2:
 		return Rect2()
 	var head:Vector2=eye.display_pixel(u,stage.dimensions(u).y+.1)
 	if u.is_hero:head.y-=3.
+	if duel and duel.paired:head=duel.anchor(u,head)
 	if not bounds.has_point(head):return Rect2()
 	var span:=79. if u.is_hero or u.is_building else 54.
 	var corner:=(head-Vector2(span*.5,8.)).round()
 	return Rect2(corner.clamp(Vector2(5.,4.),bounds.end-Vector2(span+5.,13.)),Vector2(span,7.))
 
-func _health(u:SagaUnit,rect:Rect2,emphasis:bool)->void:
+static func _rank_width(distance:float,touch:bool)->float:
+	# Even widths keep the pixel centre stable. A larger mobile minimum
+	# avoids the appearance of dots on a phone at command zoom.
+	var far_width:=22. if touch else 18.
+	return 2.*roundf(lerpf(17.,far_width*.5,smoothstep(17.,50.,distance)))
+
+
+func _health(u:SagaUnit,rect:Rect2,emphasis:bool,quiet:=false)->void:
 	var start:=rect.position
 	var width:=rect.size.x
 	var hp:=maxf(1.,u.max_hp)
 	var hue:=ALLY if u.faction==SagaUnit.FACTION_LIANG else ENEMY
 	var ratio:=clampf(u.hp/hp,.0,1.)
 	var frame:=rect.grow(2. if emphasis else 1.)
+	if duel:duel.occupied.append(frame)
 	if readout.enabled and not emphasis:readout.reserve(frame.grow(1.))
+	if quiet:
+		# Only intact rank-and-file qualify. Selection, damage, shields,
+		# spell cues and hover all immediately recover their full contrast.
+		draw_rect(frame,Color(INK,.694))
+		draw_rect(Rect2(start,rect.size*Vector2(ratio,1.)),Color(hue.darkened(.19),.853))
+		return
 	draw_rect(frame,Color(INK,.97))
 	var marked:=u.is_hero or emphasis
 	if marked and not u.is_constructing:
@@ -433,29 +521,16 @@ func _orders(u:SagaUnit)->void:
 func _mission()->void:
 	var m=b.mission
 	if not m:return
-	for key in m.actions:
-		var a:Dictionary=m.actions[key]
-		var flag=a.marker
-		if a.done or not is_instance_valid(flag) or not flag.visible:continue
-		var p:Vector2=flag.position
-		var pos:Vector2=eye.pixel(p,.1)
-		if not bounds.has_point(pos):continue
-		var active:bool=m.active_action_id==key or flag._progress_step>0
-		var color:=ALLY if active else GOLD
-		var hot:Vector2=pos-eye.FLAG_RISE
-		var text:=Localize.text(a.label)
-		flags[key]={"pixel":hot,"point":p}
-		var bright:bool=active or hot.distance_to(pointer)<44. or flag._locator_highlight>.0
-		_ring(p,16.+flag._locator_highlight*8.,color,2.1 if bright else 1.35,24)
-		draw_line(pos,hot,Color(INK,.85),4.)
-		draw_line(pos,hot,color,1.4)
-		var diamond:=PackedVector2Array([hot+Vector2(0,-14),hot+Vector2(15,0),hot+Vector2(0,14),hot+Vector2(-15,0),hot+Vector2(0,-14)])
-		draw_colored_polygon(diamond,INK)
-		draw_polyline(diamond,color,1.7,true)
-		draw_string(UITheme.locale_font(),hot+Vector2(-13,5),str(flag.number),HORIZONTAL_ALIGNMENT_CENTER,26.,14,color)
-		if active and flag._progress_step>0:draw_arc(hot,19,-PI*.5,-PI*.5+TAU*flag._progress_step/32.,30,color,3.,true)
-		if bright or flag.show_caption or m.actions.size()<=3:_text(hot-Vector2(0,21),text,color,15,bright)
+	story.start(m)
+	# 范围线属于场地，不能盖在可操作的现场提示上。
+	if b.level.id() in ["level3","level4"]:
+		preload("res://chronicle/passes.gd").paint(self,b,eye)
+	if b.level.id() in ["level8","level5"]:
+		preload("res://chronicle/waters.gd").paint(self,b,eye)
+	for key:String in m.actions:
+		story.paint_flag(self,key,m.actions[key])
 	if b.level.id()=="level6":_forest()
+	story.finish(self)
 
 func forest_goal()->Vector2:
 	var l=b.level
@@ -527,9 +602,10 @@ func _forest()->void:
 			var px:=clampi(int(22.*tw/maxf(1.,measured)),14,22)
 			draw_string(font,center+Vector2(34.,px*.36),name,HORIZONTAL_ALIGNMENT_CENTER,tw,px,hue)
 			return
+		forest_handle=Rect2(tip-Vector2(18,18),Vector2(36,36))
 		draw_circle(tip,15,Color(INK,.87),true,-1.,true)
 		draw_colored_polygon(PackedVector2Array([tip+dir*10,tip-dir*5+axis*7,tip-dir*5-axis*7]),hue)
-		_text(tip-Vector2(0,21),name+"  Y",hue,16,true)
+		_text(tip-Vector2(0,21),name+("" if KEY_Y in Settings.keybinds.values() else "  Y"),hue,16,true)
 
 func touch_forest(at:Vector2)->bool:
 	if not forest_handle.has_point(at) or b.level.id()!="level6" or b.phase!=SagaBattle.Phase.FIGHT:return false
@@ -541,9 +617,14 @@ func touch_forest(at:Vector2)->bool:
 
 func _unhandled_key_input(event:InputEvent)->void:
 	if not event is InputEventKey or not event.pressed or event.echo:return
-	if event.keycode!=KEY_Y or b.phase!=SagaBattle.Phase.FIGHT or b.level.id()!="level6" or KEY_Y in Settings.keybinds.values():return
-	b.camera.hold_manual_view()
-	b.center_camera_cell(b.map.world_to_cell(forest_goal()))
+	if event.keycode!=KEY_Y or b.phase!=SagaBattle.Phase.FIGHT or not b.mission or KEY_Y in Settings.keybinds.values():return
+	if b.is_armed() or b.mission._expanded or b._dragging or event.ctrl_pressed or event.alt_pressed or event.meta_pressed or event.shift_pressed or get_tree().paused:return
+	if b.level.id()=="level4" and b.level._hook_line_mouse_button!=MOUSE_BUTTON_NONE:return
+	if b.level.id()=="level6":
+		b.camera.hold_manual_view()
+		b.center_camera_cell(b.map.world_to_cell(forest_goal()))
+	elif not story.goal.is_empty():story.focus(self)
+	else:return
 	get_viewport().set_input_as_handled()
 
 func _target()->void:
@@ -632,7 +713,8 @@ func _damage()->void:
 		var measure:=font.get_string_size(amount,HORIZONTAL_ALIGNMENT_LEFT,-1,size).ceil()
 		var baseline:=Vector2(2.,ceilf(font.get_ascent(size))+1.)
 		var anchor:=(point_px-Vector2(measure.x*.5,17.+t*(2.-t)*46.)-baseline).round()
-		var placed:=readout.place(fx.get_instance_id(),Rect2(anchor,measure+Vector2(4.,2.)),46.*(1.-t)*(1.-t))
+		var placed:=readout.place(fx.get_instance_id(),Rect2(anchor,measure+Vector2(4.,2.)),46.*(1.-t)*(1.-t),duel!=null and duel.cue_box.has_area())
+		if duel:duel.rising(fx,point,point_px,t,placed)
 		var pos:=placed.position+baseline
 		draw_string_outline(font,pos,amount,HORIZONTAL_ALIGNMENT_LEFT,-1,size,4,ink)
 		draw_string(font,pos,amount,HORIZONTAL_ALIGNMENT_LEFT,-1,size,tone)

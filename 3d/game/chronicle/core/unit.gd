@@ -66,7 +66,12 @@ var visual_scale := 1.0       # 只放大立绘、不改变碰撞；武松双虎
 var aggro_range := 200.0
 
 var battle = null           # SagaBattle（不加类型注解避免循环引用）
-var map: GameMap = null
+# 关口只对梁山陆路英雄开放。门建好、倒塌或读档后都从主地图实时取通道。
+var map: GameMap = null:
+	get:
+		if is_hero and faction == FACTION_LIANG and movement_profile == "land" and map and map.hero_route:
+			return map.hero_route
+		return map
 var _track_combat_stats := false   # 生成时缓存模式开关，受击热路径不做动态属性查询
 
 # 经济（遭遇战）：工人采集 / 资源点
@@ -145,16 +150,27 @@ var auto_micro := false      # 托管：自动放招 + 自动加点 + 走位/退
 var ai_tick_phase := 0  # Assigned by SagaBattle from successful mobile-unit spawn order.
 var _ai_dest := Vector2.INF  # 托管移动去抖：上次下发的移动落点（同向不重发，免得每次决策都重算路径、朝向抖）
 var _base_atk := 0.0
+var _campaign_atk_add := 0.0 # 战役额外拳力，重算英雄属性时仍独立有效
 var _base_hp := 0.0
 var _base_speed := 0.0
 var _base_defense := 0.0
 # 技能临时增益
 var temp_atk := 1.0
 var _temp_atk_t := 0.0
+var _temp_atk_source := ""
 var temp_atk_add := 0.0     # 临时「平攻加成」（李逵暴走 +30 攻击；与 temp_atk 乘区分开，可叠加）
 var _temp_atk_add_t := 0.0
+var _temp_atk_add_source := ""
 var temp_speed := 1.0
 var _temp_speed_t := 0.0
+var _temp_speed_source := ""
+# 同时存在两种持续时间时，减速占用原槽以供净化、控制判定和攻击特性读取。
+# 加速单独计时、相乘，减速结束才移回原槽。未重叠时沿用旧档字段。
+var _parallel_haste := 1.0
+var _parallel_haste_t := 0.0
+var _parallel_haste_source := ""
+# 只在施加或刷新时记录完整时长。不要在 HUD 选中单位时重新开始计时。
+var _status_spans: Dictionary = {}
 var _temp_move_boost := 1.0   # 独立于减速的限时移速增益（花荣 Q），两者相乘才不会互相覆盖
 var _temp_move_boost_t := 0.0
 var _stun_t := 0.0          # 眩晕（踩地板控制）剩余时长：>0 时本帧不移动/不攻击/不索敌
@@ -248,6 +264,7 @@ var on_hit_dmg := 0.0       # 攻击附带额外纯伤
 var _dmg_amp := 0.0
 var _dmg_amp_t := 0.0
 # 忠义旗等区域护阵：受到的一切伤害按比例减免；多个来源只取最高值，不叠乘。
+var _passive_reduction := 0.0   # 战役常驻减伤，与临时来源取最高值
 var _damage_reduction := 0.0
 var _damage_reduction_t := 0.0
 var _damage_reduction_sources: Dictionary = {}   # source_id → {amount,t}，高阶旗离开后可正确降到仍生效的低阶旗
@@ -629,6 +646,7 @@ func order_stop(player_stop := false) -> void:
 	_order_serial += 1
 	_cancel_hold_order()
 	cancel_cast_windup()
+	_break_channel()
 	_queue.clear()
 	_patrolling = false
 	_follow_target = null
@@ -998,10 +1016,18 @@ func _enqueue(o: Dictionary, queued: bool) -> void:
 		if _state == ST_IDLE and _target == null and not _action_queue_busy():
 			_done_order()
 		return
+	# 玩家方抬手锁定到生效帧。右键连点只留下最后一次，Shift 仍按原顺序续排。
+	# 先走近再施法的阶段没有抬手，仍可直接下达新的移动命令。
+	if is_hero and faction == FACTION_LIANG and (_cast_t > 0.0 or _channel_t > 0.0):
+		_queue.clear()
+		_queue.append(o)
+		_order_serial += 1
+		manual_order_active = true
+		return
 	var keep_route := _repeat_march(o)
 	clear_mission_order_intent()
 	_cancel_hold_order()
-	# 普通指令会打断尚未结算的施法抬手；不允许移动后技能仍从原地“幽灵施放”。
+	# 敌方 AI 与非英雄单位沿用各自的中止策略。
 	cancel_cast_windup()
 	_order_serial += 1
 	passive = false
@@ -1909,14 +1935,20 @@ func _phys_body(delta: float) -> void:
 		_temp_atk_t -= delta
 		if _temp_atk_t <= 0.0:
 			temp_atk = 1.0
+			_temp_atk_source = ""
 	if _temp_atk_add_t > 0.0:
 		_temp_atk_add_t -= delta
 		if _temp_atk_add_t <= 0.0:
 			temp_atk_add = 0.0
+			_temp_atk_add_source = ""
+	if _parallel_haste_t > 0.0:
+		_parallel_haste_t -= delta
+		if _parallel_haste_t <= 0.0:
+			_clear_parallel_haste()
 	if _temp_speed_t > 0.0:
 		_temp_speed_t -= delta
 		if _temp_speed_t <= 0.0:
-			temp_speed = 1.0
+			_finish_speed_slot()
 	if _temp_move_boost_t > 0.0:
 		_temp_move_boost_t -= delta
 		if _temp_move_boost_t <= 0.0:
@@ -2587,7 +2619,52 @@ func _can_retaliate_on_return() -> bool:
 			and not _patrolling and not is_worker and not is_noncombat and _uses_defense_rules()
 
 
+const GateThreat := preload("res://chronicle/defense/threat84.gd")
+
+func _guard_leash() -> float:
+	if stance == STANCE_DEFEND: return 150.0
+	if stance == STANCE_HOLD: return atk_range + radius + 18.0
+	return 320.0
+
+
+## 只在目标失效或放弃追击时额外查一次邻格。接战期间保留攻击冷却、原驻点、
+## A 移动和巡逻终点，不能把每次击杀的位置当作下一次警戒的起点。
+func _continue_engagement() -> bool:
+	if battle == null or passive or is_worker or is_noncombat or stance == STANCE_PASSIVE \
+			or _manual_stop_t > 0.0 or waiting_manual_mission_arrival() or _action_queue_busy():
+		return false
+	if _resume_amove:
+		_acquire(maxf(atk_range + radius + 56.0, 180.0), true)
+	else:
+		if _chase_intent != CHASE_AUTO or not _queue.is_empty():
+			return false
+		var leash := _guard_leash()
+		if _has_home and position.distance_squared_to(_home) > leash * leash:
+			return false
+		_acquire(-1.0, true, false, leash)
+	if _target == null:
+		return false
+	if not _resume_amove and not _has_home:
+		_home = position
+		_has_home = true
+	_chasing_path_blocker = false
+	_flank_id = 0
+	_repath = 0.0
+	_path = PackedVector2Array()
+	_path_i = 0
+	return true
+
+
 func _do_chase(delta: float) -> void:
+	# 攻关兵处理关外拦截。正常向寨门行进时不增加任何邻格扫描。
+	if faction == FACTION_GUAN and _resume_amove and _chase_intent == CHASE_AMOVE \
+			and _target != null and (_target.key != "stockade_gate" or (not is_ranged and _chase_t >= 0.65)) \
+			and _lunge <= 0.0 and not manual_order_active and has_meta("defense_lane") \
+			and not passive and stance != STANCE_PASSIVE and stance != STANCE_HOLD:
+		_acq_t -= delta
+		if _acq_t <= 0.0:
+			_acq_t = 0.35
+			GateThreat.review_contact(self)
 	if _target != null and _target.get_instance_id() != _chase_last_id:
 		_chase_last_id = _target.get_instance_id()   # 换了目标 → 追击计时重置
 		_chase_t = 0.0
@@ -2596,12 +2673,20 @@ func _do_chase(delta: float) -> void:
 		_chase_t = 0.0
 		# 玩家点名目标结束后直接完成该命令并接下一条队列，不绕回旧驻守点。
 		if _chase_intent == CHASE_EXPLICIT or _chase_intent == CHASE_FORCED:
+			if _chase_intent == CHASE_EXPLICIT and _queue.is_empty() and not _patrolling:
+				_home = position
+				_has_home = true
+				_acq_t = 0.0
 			_chase_intent = CHASE_AUTO
 			_done_order()
 			return
-		# 自动接敌目标没了：A 移动继续前进，普通警戒接敌回驻守点。
+		# 附近仍有合法目标时直接接战。整片敌群清空后才恢复行军或归位。
+		if _continue_engagement():
+			return
 		if _resume_amove:
 			_begin_amove(_amove_dest, true)
+		elif stance == STANCE_HOLD or not _queue.is_empty():
+			_done_order()
 		elif _chase_intent == CHASE_AUTO and _has_home and position.distance_to(_home) > 30.0:
 			var h := _home
 			_begin_move(h)
@@ -2614,16 +2699,11 @@ func _do_chase(delta: float) -> void:
 		return
 	var hua_locked := has_hua_locked_attack(_target)
 	# 牵引距离：进攻=320 远追；守备=150 短追；据守=只在攻击范围内（绝不挪）
-	var leash := 320.0
-	if stance == STANCE_DEFEND:
-		leash = 150.0
-	elif stance == STANCE_HOLD:
-		leash = atk_range + radius + 18.0
 	# 玩家单位（或任何非进攻姿态单位）追击过远则脱离、回防，防止被引离阵地
 	# 例外：托管(auto_micro)且进攻姿态的英雄不受牵引——主动压上交战、退守交给托管大脑
 	if not hua_locked and _chase_intent == CHASE_AUTO and _has_home and not _resume_amove and not (auto_micro and stance == STANCE_AGGRO) \
 			and (faction == FACTION_LIANG or stance != STANCE_AGGRO) \
-			and position.distance_to(_home) > leash:
+			and position.distance_to(_home) > _guard_leash():
 		_target = null
 		var h2 := _home
 		_begin_move(h2)
@@ -2665,13 +2745,12 @@ func _do_chase(delta: float) -> void:
 			_giveup_t = GIVEUP_COOLDOWN
 			_target = null
 			_chase_t = 0.0
-			if can_give_up and not passive and not is_worker and stance != STANCE_PASSIVE:
-				_acquire()   # 立刻改打就近威胁（_acquire 会跳过刚拉黑的目标）
-			if _target == null:
-				if _resume_amove:
-					_begin_amove(_amove_dest, true)
-				else:
-					_done_order()
+			if can_give_up and _continue_engagement():
+				return   # _acquire 会跳过刚拉黑的目标，同时清除旧的追击路线。
+			if _resume_amove:
+				_begin_amove(_amove_dest, true)
+			else:
+				_done_order()
 			return
 		_repath -= delta
 		if not is_ranged and reach < atk_range + radius + _target.radius and _step_into_reach(delta, d, reach):
@@ -3589,7 +3668,7 @@ func _weapon_kind() -> int:
 	return _weapon
 
 
-func _acquire(range_override := -1.0, closest_first := false, in_reach_only := false) -> void:
+func _acquire(range_override := -1.0, closest_first := false, in_reach_only := false, home_leash := INF) -> void:
 	if aggro_range <= 0.0:
 		return
 	if stance == STANCE_PASSIVE:
@@ -3608,6 +3687,9 @@ func _acquire(range_override := -1.0, closest_first := false, in_reach_only := f
 	var range_cap_sq := range_cap * range_cap
 	var fixed_post:=is_building and _uses_defense_rules()
 	var my_pos := position
+	if _state == ST_IDLE and not is_building and stance == STANCE_DEFEND:
+		home_leash = _guard_leash()
+	var guard_area := _has_home and home_leash < INF and stance != STANCE_HOLD
 	# 只在网格邻近格里找(按警戒/据守半径粗筛)——不再每帧全表扫描，是兵海索敌卡顿的主因之一。
 	var candidates: Array = battle.enemy_candidates_near(my_pos, range_cap, faction) if (real_battle or battle.has_method("enemy_candidates_near")) else battle.units_near(my_pos, range_cap)
 	for candidate in candidates:
@@ -3636,6 +3718,13 @@ func _acquire(range_override := -1.0, closest_first := false, in_reach_only := f
 			continue
 		if chase_blocked(u):
 			continue
+		# 只要求兵器触及目标，不要求目标中心也在驻点半径内。弓手能在边界射击，
+		# 步卒则不会反复去追一个即使走到牵引边界也打不到的敌人。
+		if guard_area:
+			var from_home := _home.distance_squared_to(u.position)
+			if from_home > home_leash * home_leash:
+				var edge := home_leash + strike_reach(u)
+				if from_home > edge * edge: continue
 		# 门内外隔离时近身单位先处理可接触的目标。远程和技能仍遵循各自射程。
 		if map!=null and map.roads and movement_profile=="land" and not is_ranged and not u.is_building:
 			if not map.roads.same(map,map.world_to_cell(my_pos),map.world_to_cell(u.position)):continue
@@ -3644,6 +3733,15 @@ func _acquire(range_override := -1.0, closest_first := false, in_reach_only := f
 		if bool(u.get_meta("campaign_no_auto_target", false)):
 			continue
 		if check_fog_vis and (not real_battle or u.faction == FACTION_GUAN) and not battle.target_visible_to(self, u):
+			continue
+		if real_battle and faction == FACTION_GUAN and u.key == "stockade_gate" and battle.outposts \
+				and has_meta("defense_lane") and u.has_meta("liangshan_gate_id") and not is_building \
+				and movement_profile == "land" and stance != STANCE_HOLD:
+			# 水寨关与山前关可能同时落在投石车的射程内。一路破门后该路
+			# 继续攻堂，不因邻关尚存而绕路，也不隔着外侧封锁去够门。
+			if GateThreat.lane_gate(self, range_cap, u) == u:
+				best = u
+				break
 			continue
 		var d := sqrt(d2)
 		var score := (-d + (24.0 if u == _target else 0.0)) if closest_first else _target_score(u, d)
@@ -3681,7 +3779,7 @@ func _target_score(u: SagaUnit, d: float) -> float:
 func current_move_speed(at := Vector2.INF) -> float:
 	var p: Vector2 = position if at == Vector2.INF else at
 	var terrain := map.speed_mult_at(p, faction, movement_profile) if map != null else 1.0
-	return base_speed * buff_speed * temp_speed * _temp_move_boost * _drunk_move * aura_slow * MOVE_SCALE * terrain
+	return base_speed * buff_speed * temp_speed * _parallel_haste * _temp_move_boost * _drunk_move * aura_slow * MOVE_SCALE * terrain
 
 
 ## 当前普攻闪避率：被动与限时身法相加，统一从这里读取，避免临时效果污染英雄永久属性重算。
@@ -4187,13 +4285,13 @@ func _slot_cd(i: int) -> float:
 	return base * hero_cd_mult_for_n(hero_boost_n())
 
 
-func slot_ready(i: int) -> bool:
+func slot_ready(i: int, allow_windup := false) -> bool:
 	if story_outcome != "" or is_captive: return false
 	if i < 0 or i >= ability_slots.size():
 		return false
 	var s: Dictionary = ability_slots[i]
 	if int(s["rank"]) <= 0 or float(s["cd_t"]) > 0.0 or hp <= 0.0 or _silence_t > 0.0 \
-			or _stun_t > 0.0 or _channel_t > 0.0 or _cast_t > 0.0 or _charge_t > 0.0 or _charge_dash > 0.0:
+			or _stun_t > 0.0 or _channel_t > 0.0 or (not allow_windup and _cast_t > 0.0) or _charge_t > 0.0 or _charge_dash > 0.0:
 		return false
 	if slot_max_charges(i) > 0 and slot_charges(i) <= 0:
 		return false
@@ -4222,8 +4320,16 @@ func slot_cd_frac(i: int) -> float:
 
 ## 该技能槽按当前等级的冷却总时长（cd_ranks 优先），供 UI 显示「CD 多少秒」。
 func slot_cd(i: int) -> float:
-	return _slot_cd(i)
+	return 0.0 if training_ready(i) else _slot_cd(i)
 
+
+func training_ready(i: int) -> bool:
+	if i < 0 or i >= ability_slots.size():
+		return false
+	if not is_hero or faction != FACTION_LIANG or not is_instance_valid(battle) or not battle is SagaBattle:
+		return false
+	return battle.level != null and battle.level.id() == "wind_exercise" and bool(battle.level.zero_cooldown) \
+			and (not bool(_slot_def(i).get("passive", false)) or slot_has_active(i))
 
 func slot_start_cd(i: int) -> void:
 	if i < 0 or i >= ability_slots.size():
@@ -4239,6 +4345,12 @@ func slot_start_cd(i: int) -> void:
 		ability_slots[i]["cast_seq"] = slot_cast_sequence(i) + 1
 	else:
 		ability_slots[i]["cd_t"] = _slot_cd(i)
+	# 演武保留真实出手次序和蓄能记号，只返还这次消耗的冷却或次数。
+	if training_ready(i):
+		ability_slots[i]["cd_t"] = 0.0
+		if maximum > 0:
+			ability_slots[i]["charges"] = maximum
+			ability_slots[i]["recharge_t"] = 0.0
 	_buff_glow = 0.6
 	_request_redraw()
 
@@ -4395,6 +4507,7 @@ func _recompute_hero_stats() -> void:
 		* (1.0 + float(item_pct.get("range", 0.0)))
 	bonus_vs_cav = float(setup_def.get("bonus_cav", 1.0)) + add_cav
 	defense = (_base_defense + float(item_flat.get("defense", 0.0))) * (1.0 + float(item_pct.get("defense", 0.0)))
+	atk += _campaign_atk_add
 	base_speed = (_base_speed + float(item_flat.get("speed", 0.0))) * (1.0 + passive_speed) * (1.0 + float(item_pct.get("speed", 0.0)))
 	atkspeed_mult *= 1.0 + float(item_pct.get("attack_speed", 0.0))
 	evasion = minf(0.8, evasion + float(item_pct.get("evasion", 0.0)))
@@ -4503,6 +4616,7 @@ func start_lin_guard(rank: int, dur: float, reduction: float) -> void:
 	if dur<=0. and _uses_defense_rules():return
 	_lin_guard_rank = clampi(rank, 1, 3)
 	_lin_guard_t = maxf(0.0, dur)
+	_status_spans["lin_sweep"] = _lin_guard_t
 	_lin_guard_used = false
 	apply_damage_reduction(reduction, dur, -500000 - int(get_instance_id()))
 	_buff_glow = 1.0
@@ -4521,6 +4635,7 @@ func _advance_lin_spear(t: SagaUnit) -> Dictionary:
 	var add := int(eff.get("cavalry_stacks", 2)) if t.is_cavalry else 1
 	_lin_spear_stacks += add
 	_lin_spear_t = float(eff.get("stack_dur", 4.0))
+	_status_spans["lin_predator"] = _lin_spear_t
 	var maximum := maxi(1, int(eff.get("max_stacks", 3)))
 	var proc := _lin_spear_stacks >= maximum
 	var out := {"proc": proc, "bonus": 0.0, "heal_frac": 0.0, "stacks": mini(_lin_spear_stacks, maximum)}
@@ -4537,19 +4652,30 @@ func _advance_lin_spear(t: SagaUnit) -> Dictionary:
 	return out
 
 
-func apply_temp_atk(mult: float, dur: float) -> void:
+# 只延长剩余时间的效果收到更短的同类技能时，保留原时长与环形进度。
+func _longer_status(id: String, remaining: float, dur: float) -> float:
+	if dur >= remaining:
+		_status_spans[id] = dur
+	return maxf(remaining, dur)
+
+
+func apply_temp_atk(mult: float, dur: float, source_id: String = "") -> void:
 	if dur<=0. and _uses_defense_rules():return
 	temp_atk = mult
 	_temp_atk_t = dur
+	_status_spans["atk_mult"] = dur
+	_temp_atk_source = source_id
 	_buff_glow = 0.6
 	_request_redraw()
 
 
 ## 临时「平攻加成」（+N 攻击，与乘区 temp_atk 叠加）：李逵暴走用。
-func apply_temp_atk_add(add: float, dur: float) -> void:
+func apply_temp_atk_add(add: float, dur: float, source_id: String = "") -> void:
 	if dur<=0. and _uses_defense_rules():return
 	temp_atk_add = add
 	_temp_atk_add_t = dur
+	_status_spans["atk_flat"] = dur
+	_temp_atk_add_source = source_id
 	_buff_glow = 0.6
 	_request_redraw()
 
@@ -4565,6 +4691,7 @@ func _begin_charge(dir: Vector2, dmg: float, windup: float, dist: float, width: 
 	_charge_ability_id = damage_ability_id
 	_charge_t = windup
 	_charge_dash = maxf(0.0 if _uses_defense_rules() else 0.18, dist / CHARGE_SPEED)   # 冲刺时长：约 560px/s
+	_status_spans["charge"] = _charge_t + _charge_dash
 	_charge_width = width
 	_charge_slow = slow
 	_charge_slow_dur = slow_dur
@@ -4611,10 +4738,12 @@ func _do_charge_step(delta: float) -> void:
 			var end_of_step := position if live_endpoint else dash_tip
 			var closest := Geometry2D.get_closest_point_to_segment(u.position, origin, end_of_step) if origin != end_of_step else end_of_step
 			if closest.distance_to(u.position) <= _charge_width * 0.5 + u.radius:
+				if _charge_ability_id == "mengzhou_menshen_rush" and map and not map._segment_open(closest,u.position,"land"):
+					continue
 				_charge_hit.append(u)
 				if _charge_stun>0. and not u.is_building:u.apply_stun(_charge_stun)
 				if _charge_slow > 0.0:
-					u.apply_slow(_charge_slow, _charge_slow_dur)
+					u.apply_slow(_charge_slow, _charge_slow_dur, _charge_ability_id)
 				u.take_damage(_charge_dmg, self, false, false, _charge_ability_id)
 				if not _gameplay_rng_fault().is_empty(): return
 				if battle.has_method("spawn_impact"):
@@ -4628,20 +4757,73 @@ func apply_lifesteal(frac: float, dur: float, source_id := "") -> void:
 	_lifesteal_source = source_id if frac > 0.0 and dur > 0.0 else ""
 	temp_lifesteal = frac
 	_temp_lifesteal_t = dur
+	_status_spans["lifesteal"] = dur
 	_buff_glow = 0.6
 
 
-func apply_slow(mult: float, dur: float) -> void:
-	if dur<=0. and _uses_defense_rules():return
+func _clear_parallel_haste() -> void:
+	_parallel_haste = 1.0
+	_parallel_haste_t = 0.0
+	_parallel_haste_source = ""
+
+
+func _finish_speed_slot() -> void:
+	temp_speed = _parallel_haste
+	_temp_speed_t = _parallel_haste_t
+	_temp_speed_source = _parallel_haste_source
+	_clear_parallel_haste()
+
+
+func extend_haste(mult: float, dur: float) -> void:
+	var slowed := temp_speed < 1.0
+	var active := _parallel_haste if slowed else temp_speed
+	var remaining := _parallel_haste_t if slowed else _temp_speed_t
+	var span := float(_status_spans.get("haste", remaining))
+	var source := _parallel_haste_source if slowed else _temp_speed_source
+	apply_slow(maxf(mult, active), maxf(dur, remaining), source if active >= mult else "")
+	if remaining > dur:
+		_status_spans["haste"] = span
+
+
+func clear_slow() -> void:
+	if temp_speed < 1.0:
+		_finish_speed_slot()
+
+
+func apply_slow(mult: float, dur: float, source_id: String = "") -> void:
+	if dur <= 0.0 and _uses_defense_rules():
+		return
+	if dur <= 0.0:
+		# 黄泥冈卸车使用 (1, 0) 解负重。先被净化时也要保留现有加速。
+		if mult > 1.0:
+			_clear_parallel_haste()
+			if temp_speed > 1.0:
+				_finish_speed_slot()
+		else:
+			clear_slow()
+		return
+	if is_equal_approx(mult, 1.0):
+		return
+	_status_spans["haste" if mult > 1.0 else "slow"] = dur
+	if mult > 1.0 and temp_speed < 1.0 and _temp_speed_t > 0.0:
+		_parallel_haste = mult
+		_parallel_haste_t = dur
+		_parallel_haste_source = source_id
+		return
+	if mult < 1.0 and temp_speed > 1.0 and _temp_speed_t > 0.0:
+		_parallel_haste = temp_speed
+		_parallel_haste_t = _temp_speed_t
+		_parallel_haste_source = _temp_speed_source
 	temp_speed = mult
 	_temp_speed_t = dur
+	_temp_speed_source = source_id
 
 
 ## 花荣 Q：移速强化与敌方减速分槽保存，落地后即使中减速也按「强化×减速」正确叠算。
 func apply_move_boost(mult: float, dur: float) -> void:
 	if dur<=0. and _uses_defense_rules():return
 	_temp_move_boost = maxf(_temp_move_boost, mult)
-	_temp_move_boost_t = maxf(_temp_move_boost_t, dur)
+	_temp_move_boost_t = _longer_status("move_boost", _temp_move_boost_t, dur)
 	_buff_glow = maxf(_buff_glow, 0.7)
 
 
@@ -4649,7 +4831,7 @@ func apply_move_boost(mult: float, dur: float) -> void:
 func apply_temp_evasion(chance: float, dur: float) -> void:
 	if dur<=0. and _uses_defense_rules():return
 	_temp_evasion = maxf(_temp_evasion, chance)
-	_temp_evasion_t = maxf(_temp_evasion_t, dur)
+	_temp_evasion_t = _longer_status("evasion", _temp_evasion_t, dur)
 	_buff_glow = maxf(_buff_glow, 0.7)
 
 
@@ -4698,6 +4880,7 @@ func start_drunk(lo: float, hi: float, dur: float) -> void:
 	_drunk_lo = lo
 	_drunk_hi = hi
 	_drunk_t = dur
+	_status_spans["wu_wine"] = dur
 	_drunk_reroll = 0.0   # 下帧立刻重掷
 	var drunk_move_roll: Dictionary = _gameplay_randf_range_checked(lo, hi)
 	if not drunk_move_roll.ok: return
@@ -4713,6 +4896,7 @@ func start_drunk(lo: float, hi: float, dur: float) -> void:
 func start_drunk_god(bonus: float, dur: float, max_stacks := 5) -> void:
 	if dur<=0. and _uses_defense_rules():return
 	_phys_immune_t = dur
+	_status_spans["wu_drunkgod"] = dur
 	_absorbed_phys = 0.0
 	_drunk_god_bonus_per_hit = bonus
 	_drunk_god_stacks = 0
@@ -4739,13 +4923,13 @@ func absorb_physical_damage(amount: float, from: SagaUnit = null) -> void:
 func apply_def_down(amount: float, dur: float) -> void:
 	if dur<=0. and _uses_defense_rules():return
 	_def_down = maxf(_def_down, amount)
-	_def_down_t = maxf(_def_down_t, dur)
+	_def_down_t = _longer_status("armor_down", _def_down_t, dur)
 
 
 ## 致盲（武松 E·双戒刀附带）：dur 秒内本单位攻击必失（_deal_hit 落空）。
 func apply_blind(dur: float) -> void:
 	if dur<=0. and _uses_defense_rules():return
-	_blind_t = maxf(_blind_t, dur)
+	_blind_t = _longer_status("blind", _blind_t, dur)
 	_buff_glow = 0.6
 
 
@@ -4753,7 +4937,7 @@ func apply_blind(dur: float) -> void:
 func apply_attack_miss_chance(chance: float, dur: float) -> void:
 	if dur<=0. and _uses_defense_rules():return
 	_attack_miss_chance = maxf(_attack_miss_chance, clampf(chance, 0.0, 1.0))
-	_attack_miss_t = maxf(_attack_miss_t, dur)
+	_attack_miss_t = _longer_status("miss", _attack_miss_t, dur)
 	_buff_glow = 0.35
 
 
@@ -4770,7 +4954,7 @@ func apply_stun(dur: float) -> void:
 	if dur<=0. and _uses_defense_rules():return
 	if dur > 0.0: _interrupt_strike()
 	var entering := _stun_t <= 0.0
-	_stun_t = maxf(_stun_t, dur)
+	_stun_t = _longer_status("stun", _stun_t, dur)
 	if entering:
 		_target = null
 		cancel_cast_windup()
@@ -4787,7 +4971,7 @@ func apply_shield(amount: float, dur: float, ability_id: String = "") -> void:
 		_shield_ability = ability_id
 		_shield_peak = amount
 	_shield = maxf(_shield, amount)
-	_shield_t = maxf(_shield_t, dur)
+	_shield_t = _longer_status("shield", _shield_t, dur)
 	if is_instance_valid(battle) and battle.has_signal("art_event") and battle.art_event.has_connections():
 		battle.art_event.emit("guard_set", position, {"unit":self})
 	_buff_glow = 1.0
@@ -4804,7 +4988,7 @@ func apply_damage_reduction(amount: float, dur: float, source_id: int = 0) -> vo
 		var prior: Dictionary = _damage_reduction_sources[0]
 		reduced = maxf(reduced, float(prior["amount"]))
 		dur = maxf(dur, float(prior["t"]))
-	_damage_reduction_sources[source_id] = {"amount": reduced, "t": dur}
+	_damage_reduction_sources[source_id] = {"amount": reduced, "t": dur, "span": dur}
 	_refresh_damage_reduction()
 	_buff_glow = maxf(_buff_glow, 0.55)
 
@@ -4817,13 +5001,13 @@ func apply_counted_damage_reduction(amount: float, dur: float, source_id: int = 
 
 func clear_damage_reduction() -> void:
 	_damage_reduction_sources.clear()
-	_damage_reduction = 0.0
+	_damage_reduction = _passive_reduction
 	_damage_reduction_t = 0.0
 	_stats_mitigation_t = 0.0
 
 
 func _refresh_damage_reduction() -> void:
-	_damage_reduction = 0.0
+	_damage_reduction = _passive_reduction
 	_damage_reduction_t = 0.0
 	for state_v in _damage_reduction_sources.values():
 		var state: Dictionary = state_v
@@ -4835,7 +5019,7 @@ func _refresh_damage_reduction() -> void:
 func apply_silence(dur: float) -> void:
 	if dur<=0. and _uses_defense_rules():return
 	var entering := _silence_t <= 0.0
-	_silence_t = maxf(_silence_t, dur)
+	_silence_t = _longer_status("silence", _silence_t, dur)
 	if entering:
 		cancel_cast_windup()
 		_break_channel()   # 沉默必断引导
@@ -4848,7 +5032,7 @@ func apply_silence(dur: float) -> void:
 func apply_root(dur: float) -> void:
 	if dur<=0. and _uses_defense_rules():return
 	var entering := _root_t <= 0.0
-	_root_t = maxf(_root_t, dur)
+	_root_t = _longer_status("root", _root_t, dur)
 	if entering:
 		_request_redraw()
 	else:
@@ -4860,7 +5044,7 @@ func apply_disarm(dur: float) -> void:
 	if dur<=0. and _uses_defense_rules():return
 	if dur > 0.0: _interrupt_strike()
 	var entering := _disarm_t <= 0.0
-	_disarm_t = maxf(_disarm_t, dur)
+	_disarm_t = _longer_status("disarm", _disarm_t, dur)
 	if entering:
 		_request_redraw()
 	else:
@@ -4886,7 +5070,7 @@ func _break_channel() -> void:
 ## 主动隐身：dur 秒内不可被索敌/指向（己方半透可见）；破隐首击带 strike_bonus 纯伤。
 func apply_invis(dur: float, strike_bonus: float) -> void:
 	if dur<=0. and _uses_defense_rules():return
-	_invis_t = maxf(_invis_t, dur)
+	_invis_t = _longer_status("invis", _invis_t, dur)
 	_invis_strike_bonus = strike_bonus
 	modulate.a = 0.35
 	_request_redraw()
@@ -4909,6 +5093,7 @@ func apply_form(form: Dictionary, dur: float) -> void:
 			"mod_r": modulate.r, "mod_g": modulate.g, "mod_b": modulate.b}
 	_form = form
 	_form_t = dur
+	_status_spans["form"] = dur
 	# 不经 recompute 的部分（攻速/移速/体型/染色）在此直接套用
 	if form.has("atk_cd_mult"):
 		atk_cd = float(_form_backup["atk_cd"]) * float(form["atk_cd_mult"])
@@ -4942,7 +5127,7 @@ func _end_form() -> void:
 ## 变形术(hex)：dur 秒内沉默+缴械+大幅减速（组合软控·可反击），并显示"小猪替身"视觉。
 func apply_hex(dur: float) -> void:
 	if dur<=0. and _uses_defense_rules():return
-	_hex_t = maxf(_hex_t, dur)
+	_hex_t = _longer_status("hex", _hex_t, dur)
 	apply_silence(dur)
 	apply_disarm(dur)
 	apply_slow(0.35, dur)   # 变形期间步履蹒跚
@@ -4955,7 +5140,9 @@ func dispel(hostile: bool) -> void:
 	if hostile:
 		# 清增益：临时攻/攻速/吸血/护盾/加速/隐身
 		temp_atk = 1.0; _temp_atk_t = 0.0
+		_temp_atk_source = ""
 		temp_atk_add = 0.0; _temp_atk_add_t = 0.0
+		_temp_atk_add_source = ""
 		_atkspeed_source = ""
 		_lifesteal_source = ""
 		temp_atkspeed = 1.0; _temp_atkspeed_t = 0.0
@@ -4965,8 +5152,9 @@ func dispel(hostile: bool) -> void:
 		_shield_ability = ""
 		_shield_peak = 0.0
 		clear_damage_reduction()
+		_clear_parallel_haste()
 		if temp_speed > 1.0:
-			temp_speed = 1.0; _temp_speed_t = 0.0   # 只清加速（减速归净化）
+			_finish_speed_slot()
 		if _invis_t > 0.0:
 			_break_invis()
 	else:
@@ -4980,8 +5168,7 @@ func dispel(hostile: bool) -> void:
 		_blind_t = 0.0
 		_attack_miss_chance = 0.0; _attack_miss_t = 0.0
 		_attack_speed_slow = 1.0; _attack_speed_slow_t = 0.0
-		if temp_speed < 1.0:
-			temp_speed = 1.0; _temp_speed_t = 0.0   # 只清减速（加速归驱散）
+		clear_slow()
 	_request_redraw()
 
 
@@ -4990,16 +5177,14 @@ func cleanse_command_control() -> void:
 	_stun_t = 0.0
 	_root_t = 0.0
 	_silence_t = 0.0
-	if temp_speed < 1.0:
-		temp_speed = 1.0
-		_temp_speed_t = 0.0
+	clear_slow()
 	_request_redraw()
 
 
 ## 嘲讽(taunt)：dur 秒内被迫攻击 src（无视原目标/玩家指令/AI 大脑）。优先级低于眩晕。
 func apply_taunt(src: SagaUnit, dur: float) -> void:
 	if dur<=0. and _uses_defense_rules():return
-	_taunt_t = maxf(_taunt_t, dur)
+	_taunt_t = _longer_status("taunt", _taunt_t, dur)
 	_taunt_src = src
 	if src != null and is_instance_valid(src):
 		order_attack(src)   # 立刻转火
@@ -5011,7 +5196,7 @@ func apply_taunt(src: SagaUnit, dur: float) -> void:
 func apply_dmg_amp(amp: float, dur: float) -> void:
 	if dur<=0. and _uses_defense_rules():return
 	_dmg_amp = maxf(_dmg_amp, amp)
-	_dmg_amp_t = maxf(_dmg_amp_t, dur)
+	_dmg_amp_t = _longer_status("vulnerable", _dmg_amp_t, dur)
 	_request_redraw()
 
 
@@ -5021,7 +5206,7 @@ func apply_atkspeed(mult: float, dur: float, source_id := "") -> void:
 	if mult >= temp_atkspeed:
 		_atkspeed_source = source_id if mult > 1.0 and dur > 0.0 else ""
 	temp_atkspeed = maxf(temp_atkspeed, mult)
-	_temp_atkspeed_t = maxf(_temp_atkspeed_t, dur)
+	_temp_atkspeed_t = _longer_status("attack_speed", _temp_atkspeed_t, dur)
 	_buff_glow = 0.6
 
 
@@ -5029,7 +5214,7 @@ func apply_atkspeed(mult: float, dur: float, source_id := "") -> void:
 func apply_attack_speed_slow(mult: float, dur: float) -> void:
 	if dur<=0. and _uses_defense_rules():return
 	_attack_speed_slow = minf(_attack_speed_slow, clampf(mult, 0.1, 1.0))
-	_attack_speed_slow_t = maxf(_attack_speed_slow_t, dur)
+	_attack_speed_slow_t = _longer_status("attack_slow", _attack_speed_slow_t, dur)
 	_buff_glow = maxf(_buff_glow, 0.35)
 
 
@@ -5039,7 +5224,7 @@ func apply_aura_atkspeed(mult: float, dur: float, source_id: int) -> void:
 	var boosted := maxf(1.0, mult)
 	if boosted <= 1.0 or dur <= 0.0:
 		return
-	_aura_atkspeed_sources[source_id] = {"mult": boosted, "t": dur}
+	_aura_atkspeed_sources[source_id] = {"mult": boosted, "t": dur, "span": dur}
 	_refresh_aura_atkspeed()
 	_buff_glow = maxf(_buff_glow, 0.45)
 

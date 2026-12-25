@@ -3,8 +3,15 @@ extends RefCounted
 ## 只接收既有的旋转、飞行和结算信号，不对任何单位造成伤害。
 const AXE=preload("res://models/effects/axes77.glb")
 const Shaft=preload("res://chronicle/effects/ordinary.gd")
+const Iron=preload("res://chronicle/effects/quenched84.gd")
 const CAP:=160
 const EDGE:=Vector3(.2321,.0483,.0)
+# Blender's spinning mesh has its centre of mass at the origin. The middle
+# of the leather wrap and the cutting edge are the two registration points.
+const WRAP:=Vector3(-.07382,-.6247,.0)
+const BITE_FROM_WRAP:=Vector2(.30592,.673)
+# 经过实体飞斧刃线的五个采样点（局部 X 朝刃、Y 沿柄）。
+const BITE:=[Vector3(.1813,-.1498,.0),Vector3(.2168,-.0635,.0),EDGE,Vector3(.2189,.16,.0),Vector3(.1933,.2464,.0)]
 const STEEL:=Color("fff1d6")
 const HEAT:=Color("ff903d")
 const GRIT:=Color("8e6444")
@@ -20,6 +27,9 @@ var impacts:Array=[]
 var lit:Dictionary={}
 var zoom:=.0
 var ahead:=.0
+var _frame:=0
+var _released:Dictionary={}
+var _armed:Dictionary={}
 
 func setup(owner_fx)->void:
 	art=owner_fx
@@ -47,6 +57,7 @@ func _batch(parent:Node,mesh:Mesh,n:int)->MultiMesh:
 	return group
 
 func warmup(room:SubViewport,focus:Vector3)->void:
+	Iron.warmup(room,focus)
 	var preview:=_batch(room,models.mesh,1)
 	preview.set_instance_transform(0,Transform3D(Basis.IDENTITY,focus))
 	preview.visible_instance_count=1
@@ -64,8 +75,10 @@ func track(fx,id:int)->void:
 
 func clear(id:int)->void:
 	casts.erase(id)
+	_armed.erase(id)
 
 func begin(substep:float)->void:
+	_frame+=1
 	ahead=substep
 	count=0
 	zoom=smoothstep(8.,40.,host.stage.eye.radius)
@@ -90,6 +103,41 @@ func _orbit_point(center:Vector2,hand:Vector3,angle:float,age:float,life:float,r
 	var p:Vector3=art._at(center+xz*(r*16.),1.21+.25*sin(angle+age*3.55))
 	return hand.lerp(p,f)+Vector3.UP*(.37*sin(PI*f))
 
+# 出手及接回与手中板斧同向，空中绕柄端的转动沿刃口切出。
+static func fit_grip(grasp:Transform3D,jiangzhou:bool)->Transform3D:
+	var bite:=Vector2(.220201 if jiangzhou else .22,.431)
+	var turn:=Basis(Vector3.BACK,BITE_FROM_WRAP.angle_to(bite))
+	var frame:=grasp.basis*turn*Basis.from_scale(Vector3.ONE*bite.length()/BITE_FROM_WRAP.length())
+	return Transform3D(frame,grasp.origin-frame*WRAP)
+
+func _turn(dir:Vector3,angle:float,bank:float,held:Basis,palm:float)->Basis:
+	var orient:=_pose(dir,-angle,bank)
+	if palm>.0001:return orient.slerp(held,palm)
+	return orient
+
+func _edge_heat(center:Vector3,frame:Basis,size:float,f:float)->void:
+	var prev:Vector3=center+frame*(BITE[0]*size)
+	for j in range(1,BITE.size()):
+		var at:Vector3=center+frame*(BITE[j]*size)
+		art._line(prev,at,(.028+.045*zoom)*size,RED,1.67,f*.91)
+		art._line(prev,at,(.009+.016*zoom)*size,HEAT,1.94,f)
+		prev=at
+
+func _hand_off(fx,figure,pair:Iron,t:float)->void:
+	var id:int=fx.get_instance_id()
+	var u:SagaUnit=figure.u
+	# 回旋期间照常允许近战。若开始另一套需要兵器的动作，先在起手时接斧，
+	# 剩余环绕打击由旋转的斧影完成，不能在下一次攻击间隙把手中兵器闪掉。
+	if u._lunge>.0 or u.dashing() or u._charge_t>.0 or (u._cast_t>.0 and figure.skill_key!="li_axes"):
+		_armed[id]=true
+	if t>.014 and t<fx.dur-.028 and u.hp>.0 and not _armed.has(id):
+		if pair.release(figure):_released[pair]=_frame
+	elif pair.airborne:
+		pair.retrieve(not _armed.has(id) and u.hp>.0)
+		_released.erase(pair)
+		for hand in PALMS:
+			art._orb(art._joint(u,hand),HEAT if pair.intensity>.0 else STEEL,.104,1.12,.67)
+
 func orbit(fx,age:float)->void:
 	var u:SagaUnit=fx.target
 	if not host.in_sight(u) or not host.stage.eye.contains(u.position,fx.rad+132.):return
@@ -100,33 +148,57 @@ func orbit(fx,age:float)->void:
 	if is_instance_valid(figure) and figure.u==u and figure.is_visible_in_tree():
 		var foot:Vector3=figure.global_position
 		center=Vector2(foot.x,foot.z)*16.
+	var pair:Iron
+	if is_instance_valid(figure) and figure.u==u and figure.is_visible_in_tree() and figure._fury:
+		pair=figure._fury.axes
+	var burning:bool=pair!=null and pair.intensity>.0
 	var t:=minf(age+ahead,fx.dur)
+	if pair:_hand_off(fx,figure,pair,t)
+	var end_time:=minf(t,fx.dur-t)
+	if pair and not pair.airborne and end_time<.028:return
+	var palm:float=1.-smoothstep(.03,.166,end_time) if pair and pair.airborne else .0
 	var r:=maxf(.45,fx.rad/16.)
 	var f:=smoothstep(.0,.114,t)*smoothstep(.0,.128,fx.dur-t)
 	for i in 2:
-		var hand:Vector3=art._joint(u,PALMS[i])
+		var hand:=Vector3.ZERO
+		var held:=Basis.IDENTITY
+		var size:=lerpf(1.32,1.92,zoom)*(.37+.63*f)
+		if pair and pair.airborne and end_time<.35:
+			var fitted:=fit_grip(pair.grasp(i),pair._jiangzhou)
+			held=fitted.basis.orthonormalized()
+			hand=fitted.origin
+			size=lerpf(size,fitted.basis.x.length(),palm)
+		else:
+			hand=art._joint(u,PALMS[i])
 		var a:float=fx._spin+PI*i+9.*ahead
 		var p:=_orbit_point(center,hand,a,t,fx.dur,r)
 		if not _visible(p):continue
 		var prev:=_orbit_point(center,hand,a-.04,t-.00444,fx.dur,r)
 		var dir:=prev.direction_to(p)
 		if dir.is_zero_approx():continue
-		var axis:=_pose(dir,t*16.3+i*2.71,.46+.24*sin(t*6.))
-		var size:=lerpf(1.32,1.92,zoom)*(.37+.63*f)
+		var bank:=.46+.24*sin(t*6.)
+		var axis:=_turn(dir,t*16.3+i*2.71,bank,held,palm)
 		_put(p,axis,size)
+		if burning:_edge_heat(p,axis,size,f)
 		# Short paired streaks follow the curvature. The axe edge leads the glint.
 		var edge:=p+axis*(EDGE*size)
-		art._orb(edge,STEEL,(.048+.079*zoom)*f,1.36,.85)
+		art._orb(edge,HEAT if burning else STEEL,(.048+.079*zoom)*f,1.36,.85)
 		var tail:=p
+		var prior_edge:=edge
+		# Trace the rolled edge separately from the path of the axe's centre.
 		for j in range(1,8):
 			var delta:=.0114*j
 			if delta>=t:break
 			var trail:=_orbit_point(center,hand,a-9.*delta,t-delta,fx.dur,r)
 			if not _visible(trail):break
 			var fall:=(1.-j/8.)*f
-			art._line(trail,tail,(.066+.044*zoom)*fall,HEAT,.72,fall*.59)
-			var offset:=Vector3.UP*.083
-			art._line(trail+offset,tail+offset,(.032+.033*zoom)*fall,STEEL,1.1,fall*.77)
+			art._line(trail,tail,(.066+.044*zoom)*fall,RED if burning else HEAT,.72,fall*.59)
+			var roll:float=(t-delta)*16.3+i*2.71
+			var was:float=1.-smoothstep(.03,.166,minf(t-delta,fx.dur-t+delta)) if pair and pair.airborne else .0
+			var old_axis:=_turn(Basis(Vector3.UP,9.*delta)*dir,roll,bank,held,was)
+			var cut:=trail+old_axis*(EDGE*size)
+			art._line(cut,prior_edge,(.032+.033*zoom)*fall,HEAT if burning else STEEL,1.1,fall*.77)
+			prior_edge=cut
 			tail=trail
 
 func _target(u:SagaUnit)->Vector3:
@@ -179,6 +251,11 @@ func _contact(u:SagaUnit,index:int,id:int)->void:
 	impacts.append([u,target,_pose(dir,.0,side*(.21+.23*sin(index*4.))),host.stage.clock])
 
 func finish()->void:
+	if not _released.is_empty():
+		for pair:Iron in _released.keys():
+			if _released[pair]!=_frame:
+				pair.retrieve()
+				_released.erase(pair)
 	for id in lit.keys():
 		if host.stage.clock-lit[id]>=.66:lit.erase(id)
 	for i in range(impacts.size()-1,-1,-1):
@@ -192,7 +269,11 @@ func finish()->void:
 		if not _visible(p) or (is_instance_valid(u) and not Shaft.contact_visible(host,u)):continue
 		var b:Basis=hit[2]
 		var size:=lerpf(1.13,1.68,zoom)*(1.-smoothstep(.2,.82,t))
-		_put(p-b*(EDGE*size)-b.x*.19*t,b,size)
+		# As the head bites into the marked chest, the shaft overshoots then
+		# settles back. Pivot at the edge to keep the contact point fixed.
+		var recoil:=.36*sin(t*9.7)*exp(-3.4*t)
+		var hinged:=b*Basis(Vector3.BACK,recoil)
+		_put(p-hinged*(EDGE*size)-b.x*.19*t,hinged,size)
 		for j in 7:
 			var a:=j*2.39996
 			var v:=b*Vector3(-.21-.34*absf(sin(a*5.)),cos(a)*.61,sin(a)*.61)
@@ -230,11 +311,11 @@ func charge(u:SagaUnit)->void:
 		if idx>=0:
 			var skin:=rig.global_transform*rig.get_bone_global_pose(idx)*rig.get_bone_global_rest(idx).affine_inverse()
 			var sweep:=.5+.26*sin(t*11.4+j*2.16)
-			tip=_rim(skin,signum,sweep,jiangzhou)
+			tip=skin*Iron.edge_at(jiangzhou,figure.lod,signum,sweep)
 			if not _visible(tip):continue
-			var last:=_rim(skin,signum,sweep-.23,jiangzhou)
+			var last:=skin*Iron.edge_at(jiangzhou,figure.lod,signum,sweep-.23)
 			for n in 4:
-				var q:=_rim(skin,signum,sweep-.115+.115*n,jiangzhou)
+				var q:=skin*Iron.edge_at(jiangzhou,figure.lod,signum,sweep-.115+.115*n)
 				art._line(last,q,(.037+.019*zoom)*(.56+.44*pressure),HEAT,.92,.58+.29*pressure)
 				last=q
 		else:tip=art._joint(u,PALMS[j])
@@ -265,56 +346,59 @@ func charge(u:SagaUnit)->void:
 func ignite(u:SagaUnit)->void:
 	lit[u.entity_id]=host.stage.clock
 
-# The held pair stays equipped for normal strikes during the three-second
-# orbit. Workshop.axe() in shape77_arms.py forged the new pair. Jiangzhou
-# still carries the earlier paired() profile from ensemble/props.py.
-func _rim(pose:Transform3D,side:float,v:float,jiangzhou:bool)->Vector3:
-	var axis:=Vector3(side*.11,-.48,.87).normalized()
-	var edge:=axis.cross(Vector3.RIGHT).normalized()
-	var q:=2.*v-1.
-	var along:=.431+(.1485 if jiangzhou else .1484)*q
-	var outward:=.161-.063*cos(v*TAU) if jiangzhou else .220-.040*q*q
-	return pose*(Vector3(.37*side,.85,.142)+axis*along+edge*outward)
+func _stroke(path:Array,point:Vector3,t:float,weight:float)->void:
+	# 只连实际运动过的刃尖。停顿、离开视野、传送、LOD 切换都不跨帧拉线。
+	if weight<=.015:
+		path.clear()
+		return
+	while not path.is_empty() and t-path[0].w>.104:path.pop_front()
+	var tail:=point
+	for i in range(path.size()-1,-1,-1):
+		var sample:Vector4=path[i]
+		var prev:=Vector3(sample.x,sample.y,sample.z)
+		if prev.distance_squared_to(tail)>1.36 or not _visible(prev):
+			path.clear()
+			break
+		var fade:=weight*(1.-smoothstep(.0,.104,t-sample.w))
+		art._line(prev,tail,(.012+.056*zoom)*fade,RED.lerp(HEAT,fade),.82,.62*fade)
+		tail=prev
+	if path.is_empty() or t-path[-1].w>=.013:path.append(Vector4(point.x,point.y,point.z,t))
 
 func fury(figure)->void:
-	var rig:Skeleton3D=figure.body.rig if figure.body else null
-	if not rig:return
-	# Follow the loaded GLB, including while an LOD or costume swap is queued.
-	var model:String=figure.body.key.get_file()
-	var jiangzhou:=model.begins_with("li_kui_jiangzhou")
-	var segments:=9 if jiangzhou else 10
-	if model.ends_with("_field"):segments=7 if jiangzhou else 6
-	elif model.ends_with("_far"):segments=4
-	var half_step:=.5/segments if segments%2==1 else .0
+	var pair:Iron=figure._fury.axes
+	if pair.airborne or pair.intensity<=.0:return
 	var t:float=host.stage.clock
 	var u:SagaUnit=figure.u
 	var flash:=1.-smoothstep(.09,.66,t-float(lit.get(u.entity_id,t-1.)))
-	var strength:=smoothstep(.0,.36,u._temp_atk_add_t)
-	var rhythm:=pow(maxf(.0,.5+.5*sin(t*9.4)),3.)
+	var strength:=pair.intensity
 	for j in 2:
-		var idx:=rig.find_bone(&"Hand.L" if j==0 else &"Ritual")
-		if idx<0:continue
-		var skin:=rig.global_transform*rig.get_bone_global_pose(idx)*rig.get_bone_global_rest(idx).affine_inverse()
 		var side:=1. if j==0 else -1.
-		var tip:=_rim(skin,side,.5-half_step,jiangzhou)
-		if half_step>.0:tip=tip.lerp(_rim(skin,side,.5+half_step,jiangzhou),.5)
-		if not _visible(tip):continue
-		var last:=_rim(skin,side,.0,jiangzhou)
-		var width:=(.043+zoom*.029)*strength
-		for m in range(1,segments+1):
-			var q:=_rim(skin,side,float(m)/segments,jiangzhou)
-			art._line(last,q,width*2.42,RED,1.23,.47)
-			art._line(last,q,width,HEAT,1.76+flash,.95)
-			last=q
-		art._orb(tip,RED,(.134+.13*rhythm+.26*flash)*strength,1.14,.69)
+		var tip:=pair.rim(j,.5)
+		if not _visible(tip):
+			pair.trails[j].clear()
+			continue
+		var heel:=pair.rim(j,.0)
+		var toe:=pair.rim(j,1.)
+		_stroke(pair.trails[j],toe,t,strength*pair.swing)
+		# 近景交给锻铁本身，远处留窄逆光标识，避免用发光球遮住斧刃。
+		if zoom>.02:
+			var width:=.058*zoom*strength
+			art._line(heel,tip,width,RED,1.83,.87)
+			art._line(tip,toe,width,RED,1.83,.87)
 		var foot:Vector3=figure.position
-		for i in (13 if flash>.0 else 5):
+		for i in (11 if flash>.0 else 3):
 			var k:=fposmod(t*1.79+i*.38196+j*.5,1.)
 			var a:=k*4.44+TAU*i/13.
 			var dir:=Vector3(cos(a),.0,sin(a))
-			if i<5:
-				var p:=tip+dir*(.041+.157*k)+Vector3.UP*k*.48
-				art._line(p-(dir*.42+Vector3.UP)*.092,p,.047,RED.lerp(HEAT,k),1.3,strength*sin(k*PI))
+			if i<3:
+				# 小铁星逐粒弹起，近景压成细丝，远景再放宽至可见像素。
+				if k>.76:continue
+				var start:=heel if i==0 else (toe if i==2 else tip)
+				var p:=start+dir*(.024+.093*k)+Vector3.UP*k*(.24+.13*pair.swing)
+				var trail:=(dir*.46+Vector3.UP)*(.024+.013*sin(i+side)+.009*zoom)
+				var fade:=strength*sin(k*PI/.76)
+				art._line(p-trail,p,.0036+.017*zoom,HEAT.lerp(RED,k),1.08,fade)
+				art._orb(p,HEAT,.013+.035*zoom,.76,.61*fade)
 			else:
 				# Sparks turn in from the feet toward the axe. Two samples
 				# define their travel, independent of frame rate and pause.
@@ -323,7 +407,7 @@ func fury(figure)->void:
 				var h:=maxf(.0,k-.142)
 				var p:=base.lerp(tip,k)+curl*sin(PI*k)
 				var prev:=base.lerp(tip,h)+curl*sin(PI*h)
-				if _visible(p):art._line(prev,p,.063,RED.lerp(HEAT,k),1.84,flash*sin(k*PI))
+				if _visible(p):art._line(prev,p,.009+.047*zoom,RED.lerp(HEAT,k),1.27,flash*sin(k*PI))
 
 # From the old BloodFx event keep the start, ground centre and lifetime.
 # Hot filings skim toward the black whirlwind, below his raised arms.

@@ -34,8 +34,8 @@ func build() -> void:
 	button("Music","音乐",Rect2(96,151,202,67) if touch_ui else Rect2(96,168,202,48),_tab.bind(0),"tab",tab==0)
 	button("Effects","音效",Rect2(311,151,202,67) if touch_ui else Rect2(311,168,202,48),_tab.bind(1),"tab",tab==1)
 	if not touch_ui:
-		at("Music").tooltip_text=words("梁山图鉴")+"  Ctrl + 1    "+words("音乐")+"  Ctrl + 2"
-		at("Effects").tooltip_text=words("梁山图鉴")+"  Ctrl + 1    "+words("音效")+"  Ctrl + 3"
+		at("Music").tooltip_text=DesktopHost.hint(words("梁山图鉴")+"  Ctrl + 1    "+words("音乐")+"  Ctrl + 2")
+		at("Effects").tooltip_text=DesktopHost.hint(words("梁山图鉴")+"  Ctrl + 1    "+words("音效")+"  Ctrl + 3")
 	var field := input("Search","",Rect2(96,225,417,65) if touch_ui else Rect2(96,236,417,49),"搜索音效" if tab else "搜索音乐")
 	field.text_changed.connect(_filter)
 	field.text_submitted.connect(_first)
@@ -268,7 +268,7 @@ func _process(_delta: float) -> void:
 		_position(player.get_playback_position())
 
 func handle_key(event: InputEventKey) -> bool:
-	if event.ctrl_pressed and event.keycode==KEY_F:
+	if DesktopHost.shortcut(event) and event.keycode==KEY_F:
 		at("Search").grab_focus()
 		at("Search").select_all()
 		return true
@@ -277,7 +277,7 @@ func handle_key(event: InputEventKey) -> bool:
 			at("Music" if tab==0 else "Effects").grab_focus()
 			return true
 		return false
-	if event.ctrl_pressed and not event.alt_pressed and not event.shift_pressed:
+	if DesktopHost.shortcut(event) and not event.alt_pressed and not event.shift_pressed:
 		if event.keycode==KEY_1:
 			home.revisit("codex")
 			return true

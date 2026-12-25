@@ -4,6 +4,7 @@ const Board=preload("res://maps/liangshan.gd")
 const Route=preload("res://scripts/logic/mission.gd")
 const Cast=preload("res://chronicle/exercise/roster.gd")
 const Coach=preload("res://chronicle/exercise/coaching.gd")
+const Sparring=preload("res://chronicle/exercise/sparring.gd")
 const Fleet=preload("res://chronicle/core/levels/level5_liangshan.gd")
 const Phase=Route.Stage
 const T=GameMap.T
@@ -13,8 +14,14 @@ const STAGES_SHORT:=Route.STAGES
 const ORDERS:=["登坛祭风","码头备火","火船出港","双船撤离","刘唐返港","功成","失守"]
 const WAVE_TIME:=[12.,55.,102.,151.]
 const WAVE_SIZE:=[9,14,17,20]
+const MAX_FOES:=Sparring.MAX_FOES
+const WAVE_TROOPS:=Sparring.WAVE_TROOPS
+const GUEST_CELL:=Vector2i(24,35)
 var guest_id:="lin_chong"
 var guest:SagaUnit
+var zero_cooldown:=false
+var hero_count:=2
+var rival_cursor:=0
 var master:SagaUnit
 var liu:SagaUnit
 var hall:SagaUnit
@@ -45,7 +52,7 @@ var training_enemy:SagaUnit
 func id()->String:return "wind_exercise"
 func title()->String:return "风火梁山泊"
 func subtitle()->String:return "英雄演武"
-func camera_start_cell()->Vector2i:return Vector2i(24,35)
+func camera_start_cell()->Vector2i:return GUEST_CELL
 func auto_start_after_intro()->bool:return true
 func economy_enabled()->bool:return true
 func start_gold()->int:return 360
@@ -97,7 +104,7 @@ func apply_overrides(defs:Dictionary,abilities:Dictionary)->void:
 	defs.barracks.produces=["liang_dao","liang_qiang","liang_gong"]
 	defs.liu_tang_fireboat.name="待装火具小船"
 	defs.liu_tang_fireboat.atk=0.
-	for key in ["ruan_brother","bai_sheng",guest_id]:
+	for key in Cast.candidates():
 		defs[key].hero=true
 	for key in ["liu_tang_fireboat","ruan_xiaoer_boat","ruan_xiaowu_boat","imperial_warship"]:
 		defs[key].pop=0
@@ -116,16 +123,10 @@ func _place(b,key:String,cell:Vector2i,team:=0)->SagaUnit:
 	return soldier
 
 func deploy(b)->void:
+	guest=_place(b,guest_id,GUEST_CELL)
 	master=_place(b,"gongsun_sheng",Vector2i(23,34))
-	var companion:=Vector2i(24,35)
-	liu=_place(b,"liu_tang",companion if guest_id=="liu_tang" else Vector2i(21,36))
-	if guest_id=="gongsun_sheng":
-		guest=master
-		_place(b,"lin_chong",companion)
-	elif guest_id=="liu_tang":
-		guest=liu
-	else:
-		guest=_place(b,guest_id,companion)
+	liu=_place(b,"liu_tang",Vector2i(21,36))
+	_fix_roster(b)
 	hall=_place(b,"hall",Board.HALL)
 	_place(b,"barracks",Board.ROOMS[1][0].get_center())
 	# 西寨良田旁留一座矿口，初始喽啰静候派遣，不改变开局金木。
@@ -155,6 +156,121 @@ func on_start(b)->void:
 
 func _alive(unit)->bool:
 	return is_instance_valid(unit) and unit.hp>.0 and unit.story_outcome==""
+
+func _fix_roster(b)->void:
+	b.options.model=guest_id
+	b._hero_roster_keys.assign([guest_id,"gongsun_sheng","liu_tang"])
+
+func after_restore(b)->void:
+	# 旧版从公孙胜进入时林冲已在场，从刘唐进入时仅有两人。
+	if guest_id in Cast.STORY_HEROES:
+		guest_id=Cast.guest(guest_id)
+		guest=null
+		for unit:SagaUnit in b.units:
+			if unit.key==guest_id and unit.faction==SagaUnit.FACTION_LIANG and _alive(unit):
+				guest=unit
+				break
+		if not guest and not b.hero_progress.has(guest_id):
+			guest=_join(b,guest_id,Coach.INITIAL)
+	if is_instance_valid(liu) and liu.story_outcome=="embarked":liu.hide()
+	_fix_roster(b)
+
+func _can_train(b)->bool:
+	return b.level==self and b.is_inside_tree() and b.phase==b.Phase.FIGHT and not b.get_tree().paused \
+		and not b.sealed and b.gameplay_rng_fault().is_empty() and step<Phase.WON
+
+func _join(b,key:String,rank:int)->SagaUnit:
+	if not b.entity_ids_available():return null
+	var point:=Board.at(GUEST_CELL)
+	if _alive(guest) and b.map.is_open_world(guest.position):
+		point=guest.position
+	else:
+		point=Sparring.guest_point(b,point)
+		if not point.is_finite():return null
+	var next:SagaUnit=b.spawn_unit(key,SagaUnit.FACTION_LIANG,point)
+	if next:
+		next.set_stance(SagaUnit.STANCE_DEFEND)
+		Coach.prepare(next,rank)
+	return next
+
+func _dismiss(b,unit:SagaUnit)->void:
+	# 沿用剧情退场清理锁定、追击、引导和瞄准。不发阵亡事件或发放击杀奖励。
+	if b._inspect_unit==unit:b._set_inspect(null)
+	unit.resolve_story("retreated")
+	b.units.erase(unit)
+	unit.hp=.0
+	unit.queue_free()
+
+func change_guest(b,model:String)->bool:
+	if not _can_train(b):return false
+	var key:=Cast.identity(model)
+	if key not in Cast.candidates():
+		b.msg("公孙胜、刘唐固定出战，请另选一位英雄。")
+		return false
+	var current:=_alive(guest)
+	if current and guest.garrisoned:
+		b.msg("请先让客将离开驻守建筑。")
+		return false
+	if current and key==guest_id:
+		b._set_selection([guest])
+		b._center_on([guest])
+		return true
+	if current and (guest._cast_t>.0 or guest._charge_t>.0 or guest._charge_dash>.0 or guest._channel_t>.0 or b.unit_action_queue_busy(guest)):
+		b.msg("待当前招式结束后再调整。")
+		return false
+	# 保留试招等级，按新人自己的技能组与门槛分配点数。先确认新人就位才让旧人退场。
+	var rank:int=guest.hero_level if current else int(b.hero_progress.get(guest_id,{}).get("level",Coach.INITIAL))
+	var next:=_join(b,key,clampi(rank,1,SagaUnit.HERO_MAX_LEVEL))
+	if not next:
+		b.msg("暂时无法换将，请稍后再试。")
+		return false
+	if current:
+		if guest.inventory:b.hero_item_progress[guest.key]=guest.inventory.snapshot()
+		for group:Array in b._groups.values():
+			var slot:=group.find(guest)
+			if slot>=0:group[slot]=next
+		_dismiss(b,guest)
+	b.hero_progress.erase(guest_id)
+	guest=next
+	guest_id=key
+	_fix_roster(b)
+	b._grid_build()
+	b._refresh_group_badges()
+	b._set_selection([guest])
+	b._center_on([guest])
+	b.msg(Localize.format_text("%s 已登场。",[Localize.text(guest.display_name)]))
+	return true
+
+func set_zero_cooldown(b,enabled:bool)->bool:
+	if not _can_train(b):return false
+	zero_cooldown=enabled
+	if enabled:
+		for unit:SagaUnit in b.units:
+			if not is_instance_valid(unit) or not unit.is_hero or unit.faction!=SagaUnit.FACTION_LIANG:continue
+			for i in unit.slot_count():
+				if not unit.training_ready(i):continue
+				var slot:Dictionary=unit.ability_slots[i]
+				slot.cd_t=.0
+				slot.charges=unit.slot_max_charges(i)
+				slot.recharge_t=.0
+	b.hud.refresh_command()
+	return true
+
+func set_hero_count(b,n:int)->bool:
+	if not _can_train(b) or n<1 or n>MAX_FOES:return false
+	hero_count=n
+	return true
+
+func summon_wave(b,troops:bool,heroes:int)->bool:
+	if not _can_train(b):return false
+	return Sparring.summon(b,troops,heroes)
+
+func withdraw_wave(b)->int:
+	if not _can_train(b):return 0
+	var number:=Sparring.withdraw(b)
+	if number>0:
+		b.hud.show_order_hint(Localize.format_text("已清退演武增援 %d 人",number),1.35)
+	return number
 
 func actors()->Array:
 	return [master,liu,boat,escort,escort]
@@ -307,10 +423,11 @@ func _loss()->String:
 	return ""
 
 func summon_teacher(b,h:SagaUnit)->bool:
-	if b.phase!=b.Phase.FIGHT or b.get_tree().paused:return false
+	if not _can_train(b):return false
 	if _alive(training_enemy):
-		training_enemy.resolve_story("retreated")
+		_dismiss(b,training_enemy)
 		training_enemy=null
+		b._grid_build()
 		return true
 	if not _alive(h) or h.garrisoned or h.faction!=0:return false
 	var base:Vector2i=b.map.world_to_cell(h.position)
@@ -324,17 +441,22 @@ func summon_teacher(b,h:SagaUnit)->bool:
 		training_enemy.passive=true
 		training_enemy.set_stance(SagaUnit.STANCE_PASSIVE)
 		training_enemy._hero_leveled=false
+		b._grid_build()
 		b.msg("试招教头只守不攻。选中英雄，按技能键试招。")
 		return true
 	b.msg("附近空地不足，请先移到开阔处。")
 	return false
 
 func _wave(b)->void:
-	var landing:=Vector2i(49,32)
-	for i in WAVE_SIZE[sent]:
-		var drift:=Vector2(floori(i/4.)*25.,(i%4-1.5)*26.)
-		var foe:SagaUnit=b.spawn_unit("guan_dao",1,Board.at(landing)+drift)
-		foe.order_amove(Board.at(Vector2i(18,33))+drift*.47)
+	var names:Array[String]=[]
+	names.resize(WAVE_SIZE[sent])
+	names.fill("guan_dao")
+	var spots:=Sparring.wave_positions(b,names)
+	for i in names.size():
+		# 剧情按时出兵，即使东岸挤满也不能吞掉既定波次。
+		var point:=spots[i] if i<spots.size() else Sparring.entry(i)
+		var foe:SagaUnit=b.spawn_unit(names[i],SagaUnit.FACTION_GUAN,point)
+		if foe:Sparring.advance(foe,i)
 	sent+=1
 	b.msg("第%d队官军已至东岸，请在寨门迎敌。"%sent)
 
