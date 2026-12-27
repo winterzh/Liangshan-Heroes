@@ -5,10 +5,15 @@ extends Node
 signal emphasis(amount_db: float, seconds: float)
 
 const AudioPresenter := preload("res://chronicle/core/battle_audio_presenter.gd")
+# 空谷三响复用本作铜钟录音。仍经场景声道、屏外衰减、静音和冷却。
+const TEMPLE_BELL:AudioStream = preload("res://audio/chime.wav")
 const NORMAL_POOL := 8
 const PRIORITY_POOL := 2
 const POOL := NORMAL_POOL + PRIORITY_POOL
 const SHUTDOWN_DRAIN_MSEC := 120
+# 木牌回令含三种 89 毫秒的落桌声。只合并过密的声音，绝不在输入层吞掉命令。
+const ORDER_GAP_MS := 99
+const ORDER_REPEAT_MS := 240
 const MOTION := ["foot", "hoof", "splash"]
 const SIGNATURES := {
 	"hua_rain": "sk_rain", "hua_blink": "sk_blink", "hua_shot": "sk_thrust",
@@ -169,16 +174,30 @@ func play_at(event: String, screen: Vector2, vol_db := 0.0, pitch_var := .05, mi
 	_dispatch(event, vol_db, pitch_var, min_gap_ms, screen, 1.0)
 
 
+func strike(voice: String, screen: Vector2, focus: bool, critical: bool, heavy: bool) -> void:
+	# 已经在离线混音中分层。百人交战时，主将的每次命中只占一个声道。
+	var tune := .92 if critical else (.97 if heavy else 1.)
+	var volume := (-2.5 if focus else -10.8) + (1.3 if critical else .0)
+	_dispatch(voice, volume, .058, 24 if focus else 102, screen, tune, 4 if focus else 2)
+
+
 func _audible() -> bool:
 	return enabled and not _shutting_down and not _muted and user_vol > .0001
 
 
-func _dispatch(event: String, vol_db: float, pitch_var: float, min_gap_ms: int, screen: Vector2, tune: float) -> void:
+func _dispatch(event: String, vol_db: float, pitch_var: float, min_gap_ms: int, screen: Vector2, tune: float, impact_weight := 0) -> void:
 	if not _audible() or _players.size() != POOL:
 		return
 	var key := AudioPresenter.canonical_sfx_slot(event)
 	var now := Time.get_ticks_msec()
-	if now - int(_last.get(key, -100000)) < min_gap_ms:
+	var gate := "hero_" + key if impact_weight == 4 else key
+	var elapsed := now - int(_last.get(gate, -100000))
+	if key == "order":
+		min_gap_ms = maxi(min_gap_ms, ORDER_GAP_MS)
+		pitch_var = minf(absf(pitch_var), .012)
+		if elapsed < ORDER_REPEAT_MS:
+			vol_db -= 3.5
+	if elapsed < min_gap_ms:
 		return
 	var priority := is_priority_event(key)
 	var motion := key in MOTION
@@ -188,6 +207,13 @@ func _dispatch(event: String, vol_db: float, pitch_var: float, min_gap_ms: int, 
 	if family != "" and now - int(_last.get(family, -100000)) < gap:
 		return
 	var weight := 1 if motion else 5 if skill else 3
+	if impact_weight:
+		weight = impact_weight
+		family = "hero_strike" if weight == 4 else "crowd_strike"
+		var gap_ms := 32 if weight == 4 else 78
+		if now - int(_last.get(family, -100000)) < gap_ms:return
+	elif key == "strike_wind":
+		weight = 2
 	if priority:
 		weight = 9 if key == "alert" else 8 if key in ["levelup", "complete"] else 6
 		if key.begins_with("fort_"):
@@ -209,7 +235,7 @@ func _dispatch(event: String, vol_db: float, pitch_var: float, min_gap_ms: int, 
 	var channel := _channel(priority, weight, now)
 	if channel < 0:
 		return
-	var stream := _presenter.pick_sfx_stream(key, _audio_rng)
+	var stream := TEMPLE_BELL if key == "sk_monastery" else _presenter.pick_sfx_stream(key, _audio_rng)
 	if stream == null:
 		# 部分资源失效时仍可听见同类键令，绝不在施法帧合成。
 		var substitute := "order" if priority else "cast" if skill else "hit"
@@ -218,7 +244,7 @@ func _dispatch(event: String, vol_db: float, pitch_var: float, min_gap_ms: int, 
 		stream = _presenter.pick_sfx_stream(substitute, _audio_rng)
 		if stream == null:
 			return
-	_last[key] = now
+	_last[gate] = now
 	if family != "":
 		_last[family] = now
 	if priority:

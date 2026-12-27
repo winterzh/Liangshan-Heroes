@@ -34,6 +34,7 @@ var formation_mode := "loose" # 群体行军：loose 保持相对站位 / box �
 var keybinds: Dictionary = DEFAULT_KEYBINDS.duplicate()
 # —— 镜头 ——
 var edge_scroll := true     # 屏幕边缘滚屏
+var camera_shake := true
 var cam_speed := 1.0        # 镜头平移速度倍率
 var quick_amove := false     # PC 攻移热键直接对鼠标所在处下令，面板按钮仍可预瞄。
 var hold_to_move := false     # PC 空地右键按住后，拖动可调整这一队的落点。
@@ -115,6 +116,7 @@ func _settings_config() -> ConfigFile:
 	for action in DEFAULT_KEYBINDS:
 		c.set_value("keys", action, int(keybinds.get(action, DEFAULT_KEYBINDS[action])))
 	c.set_value("cam", "edge", edge_scroll)
+	c.set_value("cam", "shake", camera_shake)
 	c.set_value("cam", "speed", cam_speed)
 	c.set_value("cam", "zoom", zoom_sens)
 	c.set_value("control", "cast_on_release", cast_on_release)
@@ -136,7 +138,7 @@ func _settings_config() -> ConfigFile:
 		c.set_value("render_custom","quality",custom_profile.quality)
 		for key in custom_profile.graphics:
 			c.set_value("render_custom",key,custom_profile.graphics[key])
-	c.set_value("render","fullscreen",fullscreen)
+	c.set_value("render","fullscreen",fullscreen or _fullscreen_fallback)
 	if DesktopHost.supported:
 		c.set_value("render","pc_height",pc_height)
 		if pc_window!=Vector2i.ZERO:c.set_value("render","pc_window",pc_window)
@@ -154,6 +156,7 @@ func _load() -> void:
 	if quality==0 and graphics.glow==100 and not c.has_section_key("render","preset_version"):
 		graphics.glow=0
 	fullscreen=bool(c.get_value("render","fullscreen",false))
+	_fullscreen_fallback=false
 	pc_height=RenderProfile.clean_height(c.get_value("render","pc_height",0))
 	if DesktopHost.supported:pc_window=DesktopWindow.clean(c.get_value("render","pc_window",Vector2i.ZERO))
 	custom_profile={}
@@ -191,6 +194,7 @@ func _load_config(c: ConfigFile) -> void:
 		formation_mode = "loose"
 	_load_keybinds(c)
 	edge_scroll = bool(c.get_value("cam", "edge", edge_scroll))
+	camera_shake = bool(c.get_value("cam", "shake", true))
 	cam_speed = float(c.get_value("cam", "speed", cam_speed))
 	zoom_sens = float(c.get_value("cam", "zoom", zoom_sens))
 	var release: Variant = c.get_value("control", "cast_on_release", false)
@@ -347,20 +351,29 @@ var quality:=1:
 const DesktopWindow=preload("res://chronicle/core/desktop_window.gd")
 var pc_window:=Vector2i.ZERO
 var _window_revision:=0
+var _fullscreen_fallback:=false
 signal pc_window_changed
 
-# A saved size applies to the normal launch only. Ignore an explicit engine
-# size or an unsuitable display. Never substitute a smaller saved option.
+# 先准备带标题栏的还原窗口。保留显式指定的非默认尺寸和手动定位。
 func restore_pc_window()->void:
-	if not DesktopHost.has_display() or (pc_window==Vector2i.ZERO and not DesktopHost.mac):return
+	if not DesktopHost.has_display():return
 	var win:=get_window()
-	if win.mode!=Window.MODE_WINDOWED:return
+	if win.mode!=Window.MODE_WINDOWED or win.borderless:return
 	var project_size:=Vector2i(ProjectSettings.get_setting("display/window/size/window_width_override",0),
 		ProjectSettings.get_setting("display/window/size/window_height_override",0))
+	if DesktopHost.windows:
+		var screen:=win.current_screen
+		var area:=DisplayServer.screen_get_usable_rect(screen)
+		if win.size==project_size:
+			DesktopWindow.framed(win,screen,pc_window,project_size)
+		elif not area.encloses(DesktopWindow.outer(win)):
+			DesktopWindow.framed(win,screen,Vector2i.ZERO,win.size)
+		if not fullscreen:_watch_window(screen,win.size,_window_revision,false)
+		return
 	if win.size!=project_size:return
 	if pc_window!=Vector2i.ZERO:
 		DesktopWindow.apply(win,pc_window)
-	elif not fullscreen:
+	elif DesktopHost.mac and not fullscreen:
 		var area:=DisplayServer.screen_get_usable_rect(win.current_screen)
 		var initial:=DesktopWindow.first_mac_size(area,DesktopWindow.border(win),
 			DisplayServer.screen_get_scale(win.current_screen),win.size)
@@ -400,6 +413,7 @@ func _commit_window(pixels:Vector2i)->bool:
 	if not DesktopWindow.apply(get_window(),pixels):return false
 	pc_window=pixels
 	fullscreen=false
+	_fullscreen_fallback=false
 	save()
 	pc_window_changed.emit()
 	return true
@@ -452,7 +466,7 @@ func set_graphics(values:Dictionary,height:int=pc_height,grade:int=-1)->void:
 	if resize or repaint:pc_resolution_changed.emit()
 
 var fullscreen:=false
-const OPTIONS:=["quality","fullscreen","bgm","sfx","muted","game_speed","atmosphere","auto_micro_level","formation_mode","keybinds","cast_on_release","hold_to_move","quick_amove","edge_scroll","cam_speed","zoom_sens","effects_quality","auto_frame_pacing","show_damage","show_healthbars","show_cooldown","show_command_queue","show_target_lines","show_range_rings","show_control_help"]
+const OPTIONS:=["quality","fullscreen","bgm","sfx","muted","game_speed","atmosphere","auto_micro_level","formation_mode","keybinds","cast_on_release","hold_to_move","quick_amove","edge_scroll","cam_speed","camera_shake","zoom_sens","effects_quality","auto_frame_pacing","show_damage","show_healthbars","show_cooldown","show_command_queue","show_target_lines","show_range_rings","show_control_help"]
 func options()->Dictionary:
 	var data:={}
 	for k in OPTIONS:data[k]=get(k)
@@ -484,11 +498,57 @@ func is_fullscreen()->bool:
 	return DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
 func set_fullscreen(on:bool)->void:
 	if DesktopHost.mobile:return
+	_fullscreen_fallback=false
 	fullscreen=on
 	if is_fullscreen()!=on:
 		_window_revision+=1
+		var win:=get_window()
+		var desktop:=DesktopHost.windows and DesktopHost.has_display() and not win.borderless
+		var screen:=win.current_screen if desktop else -1
+		var previous:=win.size
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+		if desktop and on:
+			_watch_window(screen,previous,_window_revision,true)
 		pc_window_changed.emit()
+
+# Windows 恢复旧位置会晚于全屏切换。只在切换后的短时间检查真实外框，
+# 避免把已经偏到屏外的无框窗口当成全屏。F11 或设置操作立即取消旧请求。
+func _watch_window(screen:int,previous:Vector2i,revision:int,full:bool)->void:
+	var win:=get_window()
+	var retried:=false
+	var start:=-1
+	for frame in 144:
+		await get_tree().process_frame
+		if revision!=_window_revision or fullscreen!=full or not is_instance_valid(win):return
+		var id:=win.get_window_id()
+		var mode:=DisplayServer.window_get_mode(id)
+		if mode==DisplayServer.WINDOW_MODE_MINIMIZED:return
+		if start<0:start=Time.get_ticks_msec()
+		if frame>=8 and Time.get_ticks_msec()-start>2400:return
+		if not full:
+			if mode!=DisplayServer.WINDOW_MODE_WINDOWED or win.borderless:return
+			# 只救回已无法拖动的窗口，允许玩家在启动过程中自行移动窗口。
+			var bounds:=DesktopWindow.outer(win)
+			var area:=DisplayServer.screen_get_usable_rect(win.current_screen)
+			var title_bottom:=DisplayServer.window_get_position(id).y
+			if area.has_area() and (title_bottom<=area.position.y or bounds.position.y>=area.end.y or bounds.intersection(area).size.x<96):
+				DesktopWindow.framed(win,screen,Vector2i.ZERO,previous)
+				return
+			continue
+		if DesktopWindow.covers_screen(win):continue
+		# 全屏状态下直接写入位置会被忽略。恢复窗框后再让系统进入全屏。
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED,id)
+		if win.borderless:win.borderless=false
+		var ready:=DesktopWindow.framed(win,screen,Vector2i.ZERO,previous)
+		if ready and not retried:
+			retried=true
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN,id)
+			continue
+		# 桌面连续改写位置时保留可拖动的安全窗口。本次降级不覆盖全屏偏好。
+		fullscreen=false
+		_fullscreen_fallback=true
+		pc_window_changed.emit()
+		return
 
 func toggle_fullscreen()->void:
 	set_fullscreen(not is_fullscreen())

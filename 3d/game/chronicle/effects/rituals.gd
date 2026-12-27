@@ -46,6 +46,8 @@ var farshot_origins:Dictionary={}
 var farshot_launches:Dictionary={}
 const ShotClock=preload("res://chronicle/ensemble/shot_clock.gd")
 const FarshotModel:=preload("res://models/effects/farshot.glb")
+const ArrowMesh=preload("res://chronicle/effects/ordinary.gd")
+var shaft_material:ShaderMaterial
 var farshot_models:Dictionary={}
 var farshot_visible:=0
 var lights:=0
@@ -118,6 +120,9 @@ func warmup(room:SubViewport,focus:Vector3,gate=null)->void:
 
 func track(fx,key:String)->void:
 	if fx.has_meta("_art_replaced"):return
+	if key=="FireLineFx" and fx.has_meta(&"ignition") and not battle.fog:
+		company.ignitions.append(fx)
+		return
 	if not fx.visible and (key in company.TEMPLATES or key in ["GroundFireFx", "FlameburstFx"]):return
 	if key=="IceWallFx" and company.ground.track_wall(company,fx):return
 	if key in ["ArmorCrackFx","WhirlFx"] and outrider.replaces(fx):return
@@ -379,15 +384,23 @@ func _plume(center:Vector3,angle:float,r:float,tint:Color,tilt:float,alpha:float
 
 # GLB coordinates are unit length, tail at zero, leading point at local +Z.
 # A distinct root per TimedFx keeps overlapping casts and load/re-entry separate.
-func _arrow_model(uid:int,start:Vector3,axis:Vector3,extent:float,roll:float)->void:
+func _arrow_model(uid:int,start:Vector3,axis:Vector3,extent:float,roll:float,quarrel:=false)->void:
 	if extent<.035 or axis.length_squared()<.98:return
 	var item:Node3D=farshot_models.get(uid)
 	if not item:
 		item=Node3D.new()
 		item.name="CloudFeather_"+str(uid)
-		var geometry:=FarshotModel.instantiate()
-		item.add_child(geometry)
-		for part in geometry.find_children("*","MeshInstance3D",true,false):
+		if quarrel:
+			var bolt:=MeshInstance3D.new()
+			bolt.mesh=host.flights.shafts.mesh
+			if not shaft_material:
+				shaft_material=ShaderMaterial.new()
+				shaft_material.shader=ArrowMesh.SHADE
+			bolt.material_override=shaft_material
+			item.add_child(bolt)
+		else:
+			item.add_child(FarshotModel.instantiate())
+		for part in item.find_children("*","MeshInstance3D",true,false):
 			part.layers=2
 			part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			part.gi_mode=GeometryInstance3D.GI_MODE_DISABLED
@@ -395,7 +408,8 @@ func _arrow_model(uid:int,start:Vector3,axis:Vector3,extent:float,roll:float)->v
 		farshot_models[uid]=item
 	var up:=Vector3.UP if absf(axis.y)<.98 else Vector3.RIGHT
 	var pose:=Basis.looking_at(axis,up,true)*Basis(Vector3.BACK,roll)
-	item.global_transform=Transform3D(pose.scaled(Vector3.ONE*extent),start)
+	var scale_m:=Vector3(3.2,3.2,extent/ArrowMesh.LENGTH) if quarrel else Vector3.ONE*extent
+	item.global_transform=Transform3D(pose.scaled_local(scale_m),start)
 	item.show()
 	farshot_visible+=1
 
@@ -534,6 +548,20 @@ func _shot(fx,key:String,age:float)->void:
 	if not host.seen(where) or not stage.eye.contains(where,83.):return
 	var start:=_at(initial,1.23)
 	var end:=_at(target,.97)
+	if key=="ArrowShotFx" and fx.has_meta(&"quarrel"):
+		# 弩机复用普攻箭实体。沿抛物线落入弩槽，尾羽在撞地时颤动，随后沉入地面。
+		var order:=float(fx.get_meta(&"quarrel"))
+		start.y+=2.6+.58*sin(order*1.78)
+		end.y-=.91
+		var sunk:=maxf(.0,age-travel)
+		var heading:=end-start+Vector3.UP*(1.-k*2.)*.71
+		heading.z+=.32*cos(order*1.37)+.53*sin(sunk*79.)*exp(-sunk*20.)
+		var tip:=start.lerp(end,k)+Vector3.UP*(.71*k*(1.-k)-1.5*smoothstep(.31,.58,sunk))
+		var extent:=1.52+.17*cos(order*1.59)
+		var nock:=tip-heading.normalized()*extent
+		_arrow_model(fx.get_instance_id(),nock,heading.normalized(),extent,order*2.48,true)
+		if k<1.:_line(nock-heading.normalized()*1.7,nock,.026,Color("ffc472"),1.2,.72)
+		return
 	var pos:=start.lerp(end,k)
 	var dir:=start.direction_to(end)
 	var c:Color=fx.col
@@ -644,6 +672,37 @@ func _fire_line(fx,done:float,f:float)->void:
 		prev=q
 		last=next
 
+# 有明确左右止点的挥砍沿预告扇面扫过。外刃、内侧的风痕与迸出的铜屑
+# 共用同一个弧段，不再向施法者背后画一整圈。
+func _sector(base:Vector3,extent:float,limits:Vector2,elapsed:float)->void:
+	# 扇形实际角度驱动共用刀光。刀锋向外展开，尾迹收拢后消散，不另画半径线。
+	var u:=1.-pow(1.-elapsed,2.12)
+	var wave:=maxf(.0,sin(elapsed*PI))
+	var reach:=extent*(.45+.55*smoothstep(.0,.65,elapsed))
+	var axis:=limits.x+limits.y*(2.*u-1.)
+	var high:=base+Vector3.UP*(.67+.94*wave)
+	var tail:=minf(u,.87)*(1.-.49*smoothstep(.71,1.,elapsed))
+	var sweep:=2.*limits.y*tail
+	if sweep>.006:
+		var basis:=Basis(Vector3.UP,-axis)*Basis.from_scale(Vector3.ONE*reach)
+		ribbons.put(high,basis,Color(Color("ff8732"),wave),6.+sweep,1.54)
+		basis=Basis(Vector3.UP,-axis+.089*sweep)*Basis.from_scale(Vector3.ONE*reach*.824)
+		ribbons.put(high-Vector3.UP*.24,basis,Color(Color("ffc063"),.65*wave),6.+.76*sweep,1.21)
+		var tip:=Vector3(cos(axis),.0,sin(axis))
+		_orb(high+tip*reach*.963-Vector3.UP*reach*.031,Color("ffdda1"),.39*wave,1.5)
+	for j in 23:
+		var m:=float(j)/23.
+		var d:=Vector2.from_angle(limits.x+limits.y*(2.*m-1.))
+		var t:=clampf((elapsed-.44*m)*1.76,.0,1.)
+		if t<=.0 or t>=1.:continue
+		var dir:=Vector3(d.x,.0,d.y)
+		var flank:=Vector3(-d.y,.0,d.x)
+		var drift:=(dir*.22+flank*.27)*extent
+		var point:=base+dir*extent*(.27+.36*m+.125*sin(j*17.3))+drift*t
+		point.y+=.21+t*(1.-t)*(3.2+1.98*cos(j*2.1))
+		_line(point-drift*(.088-.062*t),point,.046,Color("ffb143"),1.5,sin(t*PI))
+		if j%3==0:_orb(point,Color("fff099"),.104*sin(t*PI),1.18)
+
 func _draw_fx(key:String,fx,uid:int)->void:
 	# A few contact effects have no independent running clock.
 	match key:
@@ -736,6 +795,9 @@ func _draw_fx(key:String,fx,uid:int)->void:
 		"WhirlFx","SpearSweepFx","IronStaffSweepFx","AbilitySweepFx","SlashArcFx":
 			var both:bool=key in ["WhirlFx","SpearSweepFx"]
 			var radius:float=maxf(1.46,fx.rad/16.)
+			if fx.has_meta(&"strike_sector"):
+				_sector(base,radius,fx.get_meta(&"strike_sector"),clampf((age+ahead)/maxf(.028,fx.dur),.0,1.))
+				return
 			var facing:float=p.direction_to(fx.end_w).angle() if key=="AbilitySweepFx" else .0
 			var k:=1.-pow(1.-done,2.)
 			var reach:float=lerpf(.68,radius,smoothstep(.0,.59,k))

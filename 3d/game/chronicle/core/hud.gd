@@ -1582,6 +1582,11 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	# 对瞄准点附近的旧战报让位，移开鼠标即恢复。提示计时和历史记录保持原样。
+	if msg_box and msg_box.visible and battle and battle.overlay:
+		var aiming:bool=battle.is_armed() and not battle._touch_mode
+		var obscured:bool=aiming and msg_box.get_global_rect().grow(42.).has_point(battle.overlay.pointer)
+		msg_box.modulate.a=.08 if obscured else 1.
 	if _frame_pacing != null:
 		_frame_pacing.update(get_window(), Settings.get("auto_frame_pacing"),
 			battle != null and not get_tree().paused and battle.phase == battle.Phase.FIGHT)

@@ -66,7 +66,15 @@
     "sk_thunder",
     "sk_water",
     "splash",
-    "stop"
+    "stop",
+    "strike_cleave",
+    "strike_edge",
+    "strike_guard",
+    "strike_iron",
+    "strike_punch",
+    "strike_shaft",
+    "strike_thrust",
+    "strike_wind"
   ],
   "allowed_bgm_moods": [
     "calm",
@@ -1750,8 +1758,8 @@
       "slot": "order",
       "path": "assets/audio/sfx/order_01.wav",
       "import_path": "assets/audio/sfx/order_01.wav.import",
-      "bytes": 22110,
-      "sha256": "e3cbf8c0370bb076dce8be3bbd8e9334d0a1f9cf1316ad1116070f7cbd11321d",
+      "bytes": 7894,
+      "sha256": "584e5de4510134fd6765b5559676f0ecac63fe0d0365c48cfbc91abe86d70e31",
       "provenance": {
         "origin": "layered_foley",
         "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
@@ -1760,10 +1768,15 @@
         "repo_redistribution_ok": true,
         "non_generative_verified": true,
         "approval_status": "approved",
-        "reviewed_by": "Codex (recording licenses, hashes and source code)",
-        "reviewed_date": "2026-12-16"
+        "reviewed_by": "Codex (project foley hashes, tools/march_sound.py)",
+        "reviewed_date": "2026-12-26",
+        "inputs_sha256": {
+          "sfx_hoof_01": "2a7a636430e3bfe73927fb2eac858f1c8b8f88c2e180419addb43c90b8bf1f27",
+          "sfx_foot_01": "e7a5e3bef39ea200956d7c73a9517f284c8f3ed169e7606ba96086bab0fd239f",
+          "sfx_click_01": "c483a39a10eec3260af4497ed92fd3768b949cf5720b2abc3a9afe571aaf2031"
+        }
       },
-      "waveform": "040516141c295de9dfc0daf7fef8ecffdad8e1d99db3bbd0dab6bcc5b0aebabbd1cdbddef1f7df7dbcadc0aa958575b4bd9b82a3a59ca163839d898c8f777b78947d836f6c746b75616491805485888c7e556c64726c6c7074676a504a52463e4e51333f57673b443d3d4a4a413f474e362f45382e3432381d302923292020141b140e0e100e0b090a09080504040300"
+      "waveform": "feffc850948a9c884c4a4653817d6749181d2736292808161c1b2f24251e0d1a1b1a271f2e2e171708121a161d1f0e070308090e0e030201020a0c0b02050e0f0a08090706070508090801020303020202020303020102010202020001010101010202020203030201010102020201000001020201010101010000000000000000000000000000000000000000000000"
     },
     {
       "id": "sfx_order_02",
@@ -1771,8 +1784,8 @@
       "slot": "order",
       "path": "assets/audio/sfx/order_02.wav",
       "import_path": "assets/audio/sfx/order_02.wav.import",
-      "bytes": 22110,
-      "sha256": "145c5a50f76d75d325202f857b9cc74f98d258dc4d64e39a52559369926894c1",
+      "bytes": 7894,
+      "sha256": "cd9a4766e5fce34c3d0e36402593cff5632633ea67e06f75878604cf887c2914",
       "provenance": {
         "origin": "layered_foley",
         "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
@@ -1781,10 +1794,15 @@
         "repo_redistribution_ok": true,
         "non_generative_verified": true,
         "approval_status": "approved",
-        "reviewed_by": "Codex (recording licenses, hashes and source code)",
-        "reviewed_date": "2026-12-16"
+        "reviewed_by": "Codex (project foley hashes, tools/march_sound.py)",
+        "reviewed_date": "2026-12-26",
+        "inputs_sha256": {
+          "sfx_hoof_02": "256c792989af83ce0e59498b2c227a044ca99631a4c09e906372d647da14d153",
+          "sfx_foot_02": "cf608a96b118cd4bcea165aae539e62cf031e007742de881303ae11912d068be",
+          "sfx_click_02": "474a5e7ae89bba33c660e335f68efd25c63db8d135ce1896702b8b143423d7c2"
+        }
       },
-      "waveform": "04122a282a4482d4f8c0e6fcfcaca9e9d7bdcebfd186b1d1ddc1bc9fa1c492c6e0ffc0c4a0eed5e1ae6d73a1718c9c84827fbfa98e7bafb3696a8793a38688bb94928a78746982968d686768816665574e685b8384524f685e3d495e4a51423050433c52534c3946423346523b4f4835342b3d403635302d2125312a26252d231f212013130c130d0e07080805040400"
+      "waveform": "f2c76a8873e3b2ff8264346a679a674834293231352a29323c3a402226161e1c211a1a0b0c050b0c12120b080b0b0e1009090d100d16150b0b10100a0c0801070b0a0a0d0c050303050504010103030201010101010303030202010303020202010001010101010001010101010000000000000000010101010101000000010100000000000000000000000000000000"
     },
     {
       "id": "sfx_order_03",
@@ -1792,8 +1810,8 @@
       "slot": "order",
       "path": "assets/audio/sfx/order_03.wav",
       "import_path": "assets/audio/sfx/order_03.wav.import",
-      "bytes": 22110,
-      "sha256": "a8173847f52729ed3248c9ca5a1959bf72544b49d1636a0ad87357e14ec73f09",
+      "bytes": 7894,
+      "sha256": "e4a0ba395acf459ab67005f78b2bdf647c6da1557e36079d2cb5abd4ec84c253",
       "provenance": {
         "origin": "layered_foley",
         "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
@@ -1802,10 +1820,15 @@
         "repo_redistribution_ok": true,
         "non_generative_verified": true,
         "approval_status": "approved",
-        "reviewed_by": "Codex (recording licenses, hashes and source code)",
-        "reviewed_date": "2026-12-16"
+        "reviewed_by": "Codex (project foley hashes, tools/march_sound.py)",
+        "reviewed_date": "2026-12-26",
+        "inputs_sha256": {
+          "sfx_hoof_03": "68720831abfbcb810703388c9aa668ef1948796dca63ceb3b459cc426a51cd28",
+          "sfx_foot_03": "2c703e306d63f3ee93bde3ffb83de423449718f0090c8e984c7ac8a9819ce7b1",
+          "sfx_click_03": "18a4396f1549eb229db9cb088d3e87cc43dc9a48e0fba40a891b50b834636367"
+        }
       },
-      "waveform": "040415141d2a77e6dbcdd6f6e8effeded7dddeb5b0b7d6c7b7b7c5b0a098b6adffe3e1e5ecc1a7b29ba78aa487b7ceb5898fa77b8a8c856f6b865479867d7984797075724c4e726164719185a39b6e5869624f5d675e525e53505352554350454b5452614e435e51434f453839273125343d4531332f282a21271d251c1e151b1b161113131211110b0a080603030400"
+      "waveform": "e67ce132a3ffdca16d202f487865876172614246282821285848434a21222a282b1c1d21211d1d0f0b120f100d0706030504070a0a03030708060303020505030506060703030202010105050605020404050604040304020202010303020504010101010102010101010001010000010101020201000101000001010001000000000000000000000000000000000000"
     },
     {
       "id": "sfx_page_01",
@@ -3213,6 +3236,633 @@
         "reviewed_date": "2026-12-17"
       },
       "waveform": "e0dfd3d7d9d6fef5f4f2f6ecead8fff9f4edf0f3eaebdedbd5cfbeb4a7a5999290faffefe7d9dfebf7f6f1e3d1bcb2a9a6a49a959e9f9e8781828793a29688787c8489837c6c7483888a83777573717476797977696b6b6a6966605a5c5c58514f4d4a49464746433f3b3b3c3b3936312c251f1d1a1a191816151411100f0f0f10100f0f0c0a09070706040302010000"
+    },
+    {
+      "id": "sfx_strike_cleave_01",
+      "kind": "sfx",
+      "slot": "strike_cleave",
+      "path": "assets/audio/sfx/strike_cleave_01.wav",
+      "import_path": "assets/audio/sfx/strike_cleave_01.wav.import",
+      "bytes": 36206,
+      "sha256": "ad82b3588e95ee008552691682eadf271e7e04e26d55ff841ef2601f762d5c85",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_01": "226195227710f6c3b723ac1af9cdca029192cbf1a276abdabfd84f812db2842c",
+          "sfx_atk_axe_01": "0697c30d7e1e7a6de45ce65e0572ca65436ae836ab9502d869b7b14ba65bca80",
+          "sfx_hit_01": "c2921aaad34990edadc2926887c8332621532d56e6174a51a2d4a6d5470d3a7f",
+          "sfx_atk_sword_01": "0362154dbe52ae9cd6db542093e759228b0fbff6ea4986b3005046e6a8f9d126"
+        }
+      },
+      "waveform": "b4e56896ddfde8b0a8ae92abbcde6383aff9ffefac60b2cfb68d813a7e8d76652f4c5c376c6b8033433b55434d453f5d40363747452a28c94e40274335312b211b3a412b2e3c262e371f2c191a1e281b1c1917161514161c1a1b16190b0e1614100e160f0c12120e0a0b120c11080a090b080e0808060609090a06060709070907040505040404030302020201010000"
+    },
+    {
+      "id": "sfx_strike_cleave_02",
+      "kind": "sfx",
+      "slot": "strike_cleave",
+      "path": "assets/audio/sfx/strike_cleave_02.wav",
+      "import_path": "assets/audio/sfx/strike_cleave_02.wav.import",
+      "bytes": 36206,
+      "sha256": "cca2634462052812500a781dc6e57f149a1d25da386e7496c6181a750af70823",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_02": "a9a99d8170ab74ab656c7907d747a9ca410a808b02f8f6912edc076c9e0705bd",
+          "sfx_atk_axe_02": "783f3af83286484b30a260c1b37d1a8b83787818ca7477021cc348010492a0c9",
+          "sfx_hit_02": "ebb2a0430cc2c3b2c5e062cfe5f311400ff510d0cd55c4e344e9f6a9fb7e3d64",
+          "sfx_atk_sword_02": "48f015b8a38a0aae64fe067eba852e02da3489659650010b69798388cb193e41"
+        }
+      },
+      "waveform": "829c78f7d4718072857585787c9c6d53479674ffeaf1d3d1826e789ea1e29b648f746b62616067635463625139553a513c3b435f7c643d573435565d512e283e2f362f413426312f36232a1b2a161c141b1415111115110d1420201015121212131014100f111214090a0d0c0b0f0f0c060b070b0b0d0507080707060507080606080803040504040302020101010100"
+    },
+    {
+      "id": "sfx_strike_cleave_03",
+      "kind": "sfx",
+      "slot": "strike_cleave",
+      "path": "assets/audio/sfx/strike_cleave_03.wav",
+      "import_path": "assets/audio/sfx/strike_cleave_03.wav.import",
+      "bytes": 36206,
+      "sha256": "65d3ada8446779517f62fa3251f4661945eb5291e183d6cd69a9ea94271225ee",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_03": "e18e8d221946a1057d40f261658b6bbc919edfbf141e328da18bfecc195b89a7",
+          "sfx_atk_axe_03": "daf8c11055c0e3d1934f6f1dc446f691cd32be21b30fa78e34ec91c9618f9c57",
+          "sfx_hit_03": "b1fc72a42349a7d4c84b3e752a9dea242b8f7ee0e6cf0d4a7aa870c4c4d5fd44",
+          "sfx_atk_sword_03": "e79cb1842433541ce8da54a5348792a967c3be60183a928cc19ea6d29dffabb8"
+        }
+      },
+      "waveform": "487c7a7dbae8b5b4ceacc2c787889a628181cfa8bdafc0e19affdfa18fc6c68a90685a5d53594e39503442394548372d1b1c3a413a3529494a5e4f506b796460583c4d573d563a332f3c35273f333a1f2a2729352d382218142122171e181a151a1c1a1c1d141c11140c11161d0f10100f0d0b0f0b0d0a0c0d0b0c0a09080807060a0607060304030302020201010100"
+    },
+    {
+      "id": "sfx_strike_iron_01",
+      "kind": "sfx",
+      "slot": "strike_iron",
+      "path": "assets/audio/sfx/strike_iron_01.wav",
+      "import_path": "assets/audio/sfx/strike_iron_01.wav.import",
+      "bytes": 37970,
+      "sha256": "8d9d511dd072af8ba82beb2406eedd7dc93da949f43023b61225ebcdae3b6de9",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_01": "226195227710f6c3b723ac1af9cdca029192cbf1a276abdabfd84f812db2842c",
+          "sfx_atk_staff_01": "2c68de8c8c7c3b8bf5aa9ccaefb0056cae6a3f4038115ec9fde53ff77a21bfd3",
+          "sfx_hit_01": "c2921aaad34990edadc2926887c8332621532d56e6174a51a2d4a6d5470d3a7f",
+          "sfx_atk_sword_01": "0362154dbe52ae9cd6db542093e759228b0fbff6ea4986b3005046e6a8f9d126"
+        }
+      },
+      "waveform": "8e6ba3ffc374936bb379ccc4b4b2d65f92709693746b83859050584d6b38684d764d6b60436269445c3f504a4a4a3f454d3732435247433b5739423632363a1d4b3c303429253626281d19261f1e1a21171c24241a12131a130f121411140b0d0c0f120a10100f0d0c0d0a16160b0c0a0d0808080a0a090b0c0a06070806060807050605050403050302010101010000"
+    },
+    {
+      "id": "sfx_strike_iron_02",
+      "kind": "sfx",
+      "slot": "strike_iron",
+      "path": "assets/audio/sfx/strike_iron_02.wav",
+      "import_path": "assets/audio/sfx/strike_iron_02.wav.import",
+      "bytes": 37970,
+      "sha256": "9f24cc03e7c0b1e8e3acf867849d5ca26628ddfb3c9e33662c219a1eb9146017",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_02": "a9a99d8170ab74ab656c7907d747a9ca410a808b02f8f6912edc076c9e0705bd",
+          "sfx_atk_staff_02": "50c1c8e3ae5ec415fa9500b678eefda2c002d47dc4fc82d9f758ca47bc02a3d5",
+          "sfx_hit_02": "ebb2a0430cc2c3b2c5e062cfe5f311400ff510d0cd55c4e344e9f6a9fb7e3d64",
+          "sfx_atk_sword_02": "48f015b8a38a0aae64fe067eba852e02da3489659650010b69798388cb193e41"
+        }
+      },
+      "waveform": "8cffc27c5b6d4479845d6f50888bb66f8fa7a8b9c090b6ac888a7871736f5e648686664767766e578166676563454f554e4f473545413f4d403f4b3c373540303b2f274b3233262b352a3628242a1c1d1916151b211d28191f1c17131014190f121c11120e16110d10101810100b0c0e11090c070d0f0d090a090b0b0805070909050606020603030403020201010000"
+    },
+    {
+      "id": "sfx_strike_iron_03",
+      "kind": "sfx",
+      "slot": "strike_iron",
+      "path": "assets/audio/sfx/strike_iron_03.wav",
+      "import_path": "assets/audio/sfx/strike_iron_03.wav.import",
+      "bytes": 37970,
+      "sha256": "ea21839a6ad4ba3e4554f0fa886ccb0e5c5efb98d5bcd92d330520a28bbb2d4a",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_03": "e18e8d221946a1057d40f261658b6bbc919edfbf141e328da18bfecc195b89a7",
+          "sfx_atk_staff_03": "3c2f9196d5bb2c69924a8fb90787b40cd4ac62b8c1bc3fa5a7362ef54c8d8e63",
+          "sfx_hit_03": "b1fc72a42349a7d4c84b3e752a9dea242b8f7ee0e6cf0d4a7aa870c4c4d5fd44",
+          "sfx_atk_sword_03": "e79cb1842433541ce8da54a5348792a967c3be60183a928cc19ea6d29dffabb8"
+        }
+      },
+      "waveform": "95b4a2d19ddabbffcb8b82a5dcb0e1ecb9c9c7d5c77ab374907d68774a656e615f5b665b525f54514c424b635a4b4b61605b3b594168452f5832413f4237232a313b424e3e4b2e33282930221e2e421a292b353e2f1b182b20281c232223261c1725261f2127151e182023250f1617131616141011121318130d130a11100d0b060d0908070905040405020102020100"
+    },
+    {
+      "id": "sfx_strike_edge_01",
+      "kind": "sfx",
+      "slot": "strike_edge",
+      "path": "assets/audio/sfx/strike_edge_01.wav",
+      "import_path": "assets/audio/sfx/strike_edge_01.wav.import",
+      "bytes": 27386,
+      "sha256": "6b462741255e71946ec0cc00de2b0a2c446f171c3bc7e7ff90dbf9667ae43d78",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_01": "226195227710f6c3b723ac1af9cdca029192cbf1a276abdabfd84f812db2842c",
+          "sfx_atk_sword_01": "0362154dbe52ae9cd6db542093e759228b0fbff6ea4986b3005046e6a8f9d126",
+          "sfx_hit_01": "c2921aaad34990edadc2926887c8332621532d56e6174a51a2d4a6d5470d3a7f"
+        }
+      },
+      "waveform": "6fb3ffe0c68797ab86a2c5acc0dec7e0ddcf8f95826595936b7a665b8e71584c7a5667605558505a64476f51635b6a5c4a45826f645f595c604f594f4c4c424040534535425a5b494d5f4e4441483a39383b333541413d2a3535302c4630383931242c282d29341f2623331d181c1b1818111c1018111810130c0c100e0f0a0d0a07090a070506040504050302010100"
+    },
+    {
+      "id": "sfx_strike_edge_02",
+      "kind": "sfx",
+      "slot": "strike_edge",
+      "path": "assets/audio/sfx/strike_edge_02.wav",
+      "import_path": "assets/audio/sfx/strike_edge_02.wav.import",
+      "bytes": 27386,
+      "sha256": "f86f2f4c617b9add261809d658146a50ad988c1beaf0f5eb85dd9705b9c8d5a6",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_02": "a9a99d8170ab74ab656c7907d747a9ca410a808b02f8f6912edc076c9e0705bd",
+          "sfx_atk_sword_02": "48f015b8a38a0aae64fe067eba852e02da3489659650010b69798388cb193e41",
+          "sfx_hit_02": "ebb2a0430cc2c3b2c5e062cfe5f311400ff510d0cd55c4e344e9f6a9fb7e3d64"
+        }
+      },
+      "waveform": "edc786597666a37576a7a1cfab9fa795baffc8c3b79c9bb185aad1a886a69d9c81a3b56671727c9185826e867f6862566794a670946e73586b555d3d6b3c4a68383f553a36524c433e3328542e4b36272d2a372b36382a2c363531271e272b1d2426261d271624181c14211e191a2010141b13101612130d12130e0e0b0c0c0808090606050405050504030201010100"
+    },
+    {
+      "id": "sfx_strike_edge_03",
+      "kind": "sfx",
+      "slot": "strike_edge",
+      "path": "assets/audio/sfx/strike_edge_03.wav",
+      "import_path": "assets/audio/sfx/strike_edge_03.wav.import",
+      "bytes": 27386,
+      "sha256": "568574414ea64f70e8574f21cfe1b18e04cd7e2d4d5668da4de48d62581750f6",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_03": "e18e8d221946a1057d40f261658b6bbc919edfbf141e328da18bfecc195b89a7",
+          "sfx_atk_sword_03": "e79cb1842433541ce8da54a5348792a967c3be60183a928cc19ea6d29dffabb8",
+          "sfx_hit_03": "b1fc72a42349a7d4c84b3e752a9dea242b8f7ee0e6cf0d4a7aa870c4c4d5fd44"
+        }
+      },
+      "waveform": "7379969381bbffd8efefc0b3d5beedcdbad4c1bbe269a666c37aaca88184a06476725d8c4b4181567142554e614f52445130584442313549474f35332f273b354a282a424125281b21372d2b1e2a272624291f211e1d181918121817231525170d181514130f0e100d100b0b110a0e150a0b12090b0c0a090c070d0b070a090406050304040404020201020101010000"
+    },
+    {
+      "id": "sfx_strike_thrust_01",
+      "kind": "sfx",
+      "slot": "strike_thrust",
+      "path": "assets/audio/sfx/strike_thrust_01.wav",
+      "import_path": "assets/audio/sfx/strike_thrust_01.wav.import",
+      "bytes": 22976,
+      "sha256": "884a42459679e026db2658e4bcadd590ac93bd1f520dce304ada2ea1be529f96",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_01": "226195227710f6c3b723ac1af9cdca029192cbf1a276abdabfd84f812db2842c",
+          "sfx_atk_spear_01": "8bdbcfb1994b678e52722ce61ab8d20b7b4b97e8c0d9a6a429a4533813972d5f",
+          "sfx_hit_01": "c2921aaad34990edadc2926887c8332621532d56e6174a51a2d4a6d5470d3a7f"
+        }
+      },
+      "waveform": "ffcde6e491bd5b50565c43433d546f85e0e8fbddd8c2cf92eea4db91ac997664878273627e6e813c8176615f51587e4c38403b4777704951524150352b4847434f303127253733311b2022261c3331231f29322c2f2d1b141d2215191a19151c2415141113110b1715110b0f0f120c0a0f100c0d0d130c0d0c11070b0a06050504040304050302020202020101010000"
+    },
+    {
+      "id": "sfx_strike_thrust_02",
+      "kind": "sfx",
+      "slot": "strike_thrust",
+      "path": "assets/audio/sfx/strike_thrust_02.wav",
+      "import_path": "assets/audio/sfx/strike_thrust_02.wav.import",
+      "bytes": 22976,
+      "sha256": "18daa92965103c5dffc86815713434cbd2a874af9f343f0b584312a5d646eee4",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_02": "a9a99d8170ab74ab656c7907d747a9ca410a808b02f8f6912edc076c9e0705bd",
+          "sfx_atk_spear_02": "511af7adf1699d351a678e6e0c6630cfde8e9ec589ac6693ca4ae9aee3482194",
+          "sfx_hit_02": "ebb2a0430cc2c3b2c5e062cfe5f311400ff510d0cd55c4e344e9f6a9fb7e3d64"
+        }
+      },
+      "waveform": "9985323b4b2d473f56564e5e5375397e8792809e78b2979090e1ffe0aed5a4c6c4a498918898b08c697497768e9a597ca2578270715a916ab0b5646b6b7963545f6b5251633f47532c2334362931223a2e293d2848363f3f28391d3f252a212731211f262d2b162023161724151c221f120f13191e1d121a1c0f0c0b0e060a070a090906050505060604030301010100"
+    },
+    {
+      "id": "sfx_strike_thrust_03",
+      "kind": "sfx",
+      "slot": "strike_thrust",
+      "path": "assets/audio/sfx/strike_thrust_03.wav",
+      "import_path": "assets/audio/sfx/strike_thrust_03.wav.import",
+      "bytes": 22976,
+      "sha256": "64bd37010075985af9290941f430ee394de969ecacd6c6e558a14e2f1be102fd",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_03": "e18e8d221946a1057d40f261658b6bbc919edfbf141e328da18bfecc195b89a7",
+          "sfx_atk_spear_03": "a1a04fcc2d7d108f7c249f4f0da723fbb6edc0c1ea1814d30aca776dd68b9829",
+          "sfx_hit_03": "b1fc72a42349a7d4c84b3e752a9dea242b8f7ee0e6cf0d4a7aa870c4c4d5fd44"
+        }
+      },
+      "waveform": "d7b1cfbffbcea0ae8697687f62624c565c646c9fabe1ced4b6ada7a6ffd18da15fb2cdb444955a6a5692964348484b6328393647315052366342333b4152344e382d2c47322a2c291c27252930141c28271b1c15231a1b1b15151019161b0a141b130b0f0912110e0d0e07080907120b09080b0607060b070c0a0a070908070203040305020202020201010101010100"
+    },
+    {
+      "id": "sfx_strike_punch_01",
+      "kind": "sfx",
+      "slot": "strike_punch",
+      "path": "assets/audio/sfx/strike_punch_01.wav",
+      "import_path": "assets/audio/sfx/strike_punch_01.wav.import",
+      "bytes": 21212,
+      "sha256": "6af7249347391c14cf25fa66681df469b6a5e79f578405b7e9653566f1644e58",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_01": "226195227710f6c3b723ac1af9cdca029192cbf1a276abdabfd84f812db2842c",
+          "sfx_hit_01": "c2921aaad34990edadc2926887c8332621532d56e6174a51a2d4a6d5470d3a7f"
+        }
+      },
+      "waveform": "317aa4b4dfc39d86736e5a695f7a799effc5d8b2ac849b7243597e5d3d6e9f7e98777d907f909c539b52705b494046633b4e6c5f28291b2d322d53322a402c1c222921272b2828686b26313c241322182827293a37151d1223131114131a18111c261311101b0f14191116110a1d1b1e200d0f0e0f11110a0c06040a0705050805040303050303030302010101010000"
+    },
+    {
+      "id": "sfx_strike_punch_02",
+      "kind": "sfx",
+      "slot": "strike_punch",
+      "path": "assets/audio/sfx/strike_punch_02.wav",
+      "import_path": "assets/audio/sfx/strike_punch_02.wav.import",
+      "bytes": 21212,
+      "sha256": "f9ed0c13220573b3f48606dd0e4a494c6c311fb7df83935103b3788faa48b685",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_02": "a9a99d8170ab74ab656c7907d747a9ca410a808b02f8f6912edc076c9e0705bd",
+          "sfx_hit_02": "ebb2a0430cc2c3b2c5e062cfe5f311400ff510d0cd55c4e344e9f6a9fb7e3d64"
+        }
+      },
+      "waveform": "96fddcc87a772b41274959616084ff7b516a34a8b0d58eac576882e7f3917474b1d393909abbc3bea2a48f91a162b4b19056813720557928412c4e5c5d3b2e2b385eb0a5654745626b8f2b65503c495c475440414b38252c263333301c1b3c22283f161c2217132c2131171d24271514291b1111131a1915100a1211110d170e0a0c0909060405060606040202030100"
+    },
+    {
+      "id": "sfx_strike_punch_03",
+      "kind": "sfx",
+      "slot": "strike_punch",
+      "path": "assets/audio/sfx/strike_punch_03.wav",
+      "import_path": "assets/audio/sfx/strike_punch_03.wav.import",
+      "bytes": 21212,
+      "sha256": "e794867d19865ed88ec98837e0766af96b550053637879c977db013f0f27ad00",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_03": "e18e8d221946a1057d40f261658b6bbc919edfbf141e328da18bfecc195b89a7",
+          "sfx_hit_03": "b1fc72a42349a7d4c84b3e752a9dea242b8f7ee0e6cf0d4a7aa870c4c4d5fd44"
+        }
+      },
+      "waveform": "668b4ea5aa826297a3997ea646a474875a97c3513c7e8e84b9aa93ff76a27ea1d3ede6d58169aa7f6e82549361436072764b1b5662616a1c41252a314416333d1f4015182e2e261a1f1d3e4b311f1a271c13151115241511111a1c0e160e10180b18141915120e0d11161b0d0e0c0d0c10120f0f10060c0805030b080705040402030403030303030202020101000000"
+    },
+    {
+      "id": "sfx_strike_shaft_01",
+      "kind": "sfx",
+      "slot": "strike_shaft",
+      "path": "assets/audio/sfx/strike_shaft_01.wav",
+      "import_path": "assets/audio/sfx/strike_shaft_01.wav.import",
+      "bytes": 20330,
+      "sha256": "680de9ef2aafecfd44be0477c401407e66e60bf9744c2c6b3bb4492dc12b204f",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_01": "226195227710f6c3b723ac1af9cdca029192cbf1a276abdabfd84f812db2842c",
+          "sfx_atk_bow_01": "694c367c707b6dddb3d841306d2a65d2b9dde80a80146d120c376b175eceeba4",
+          "sfx_hit_01": "c2921aaad34990edadc2926887c8332621532d56e6174a51a2d4a6d5470d3a7f",
+          "sfx_atk_spear_01": "8bdbcfb1994b678e52722ce61ab8d20b7b4b97e8c0d9a6a429a4533813972d5f"
+        }
+      },
+      "waveform": "73d6cfb9ecd572abe1dcd0869fa6d9ffc5c3dc86878b776a98adb49a6c6d6775434e3b415032483d3226413a2624322433353539252c352e2820121f1d212e3a181e18131313241c1e0e1210100d0f0c1d1b181914131412170b0b0e120f130f070e100c0e0e0d100e0f0f0c080b08070603050405040404040502020203020202010101010101010000000000000000"
+    },
+    {
+      "id": "sfx_strike_shaft_02",
+      "kind": "sfx",
+      "slot": "strike_shaft",
+      "path": "assets/audio/sfx/strike_shaft_02.wav",
+      "import_path": "assets/audio/sfx/strike_shaft_02.wav.import",
+      "bytes": 20330,
+      "sha256": "e29e97a198b89080b39600d2b2388ca0ade67b40c14c60519d6665fdea7dff1d",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_02": "a9a99d8170ab74ab656c7907d747a9ca410a808b02f8f6912edc076c9e0705bd",
+          "sfx_atk_bow_02": "c19e1da18e1d99f854bd77643aa41099642550fc92977eeeb4d7c35d03bc52a3",
+          "sfx_hit_02": "ebb2a0430cc2c3b2c5e062cfe5f311400ff510d0cd55c4e344e9f6a9fb7e3d64",
+          "sfx_atk_spear_02": "511af7adf1699d351a678e6e0c6630cfde8e9ec589ac6693ca4ae9aee3482194"
+        }
+      },
+      "waveform": "536c5451574f8bcbab78a59fb2dea279b4efb3c989ddffdcb59f85844f74a0644d865966516147903c4f6b46553c31613f493b503744444f4135473b372e253222261f1b232b271b282919221717131719191a1816171a1517120c190c0d16180e0613090a0a1411110b080910080a080e0b0a0a07090905040804040403040302010202020201010101010100000000"
+    },
+    {
+      "id": "sfx_strike_shaft_03",
+      "kind": "sfx",
+      "slot": "strike_shaft",
+      "path": "assets/audio/sfx/strike_shaft_03.wav",
+      "import_path": "assets/audio/sfx/strike_shaft_03.wav.import",
+      "bytes": 20330,
+      "sha256": "5b2123facb5c32fbbd3a7befa61218404a9991eeeb58449725328829f5eb992e",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_03": "e18e8d221946a1057d40f261658b6bbc919edfbf141e328da18bfecc195b89a7",
+          "sfx_atk_bow_03": "6f536f317e1ef6ede7172731aab8c6e9b6e4b03352b1f87fd8c786230610cb22",
+          "sfx_hit_03": "b1fc72a42349a7d4c84b3e752a9dea242b8f7ee0e6cf0d4a7aa870c4c4d5fd44",
+          "sfx_atk_spear_03": "a1a04fcc2d7d108f7c249f4f0da723fbb6edc0c1ea1814d30aca776dd68b9829"
+        }
+      },
+      "waveform": "4d4c584d52977f9abb9fada4cee1edccffbdc09690a2b6ae8c7680cbcc90ae60776b4a613736404133262c2c31372e56322d202e4625323a2f2c271f342f281d1c0f12231718100f130f15120d100c121612171014110f0c0b100d0a0f0d0c10090907050608090809060704070806050305050306050403030204030202030301010101010101010100000000000000"
+    },
+    {
+      "id": "sfx_strike_guard_01",
+      "kind": "sfx",
+      "slot": "strike_guard",
+      "path": "assets/audio/sfx/strike_guard_01.wav",
+      "import_path": "assets/audio/sfx/strike_guard_01.wav.import",
+      "bytes": 37088,
+      "sha256": "d73088cf3a2937349bf78f22fd76c32851526a791d2db6eb61a00f4eaa465820",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_01": "226195227710f6c3b723ac1af9cdca029192cbf1a276abdabfd84f812db2842c",
+          "sfx_atk_mace_01": "14edfa0a4bf00bd381ba28185ec0f24a6641e0c55bc105fbf881207af6ebeae8",
+          "sfx_hit_01": "c2921aaad34990edadc2926887c8332621532d56e6174a51a2d4a6d5470d3a7f",
+          "sfx_atk_sword_01": "0362154dbe52ae9cd6db542093e759228b0fbff6ea4986b3005046e6a8f9d126"
+        }
+      },
+      "waveform": "8283e0ffcae1f6ecfed9b9bc9b9cacb285918387b574916678558e866173668e55644d68635b6c6351615a5d3d54534a6d43523d3f4d563f3238332a29284636281d1a20271e1a291d1d1f0e1c17111010121a1219121112130c0f0d101010080d090d060d100d09080a0d0a0b0708070608060706050606050505040505040303040303020302020202010101010000"
+    },
+    {
+      "id": "sfx_strike_guard_02",
+      "kind": "sfx",
+      "slot": "strike_guard",
+      "path": "assets/audio/sfx/strike_guard_02.wav",
+      "import_path": "assets/audio/sfx/strike_guard_02.wav.import",
+      "bytes": 37088,
+      "sha256": "f2d4626d6a15e03cfa2c4011af2e7d2ed8e1f60518783a37917333645f940484",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_02": "a9a99d8170ab74ab656c7907d747a9ca410a808b02f8f6912edc076c9e0705bd",
+          "sfx_atk_mace_02": "0fb9805f1fe423b23712f6f2ed4479353e47190cb142c03ee46393b8d15ae70a",
+          "sfx_hit_02": "ebb2a0430cc2c3b2c5e062cfe5f311400ff510d0cd55c4e344e9f6a9fb7e3d64",
+          "sfx_atk_sword_02": "48f015b8a38a0aae64fe067eba852e02da3489659650010b69798388cb193e41"
+        }
+      },
+      "waveform": "9995e58d88ded1efb1d1d0ffe2c5afafbba9b2be8399896d9c8e7da07f716a646b416244477a6265576057636e5a467a66564f3d3f313438342b4231303c1d333a292b2e22261f1f121b18131f241a1f1f101816140f130e100b140d120f1413120c0c0e0d09070c0b10060a080709090907070a07080505070505070606060304040204040404030202010101000000"
+    },
+    {
+      "id": "sfx_strike_guard_03",
+      "kind": "sfx",
+      "slot": "strike_guard",
+      "path": "assets/audio/sfx/strike_guard_03.wav",
+      "import_path": "assets/audio/sfx/strike_guard_03.wav.import",
+      "bytes": 37088,
+      "sha256": "164a2a163d6eaf96eb449380bfe002a5206b286e3b314eec00c48c453c74f540",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_atk_fist_03": "e18e8d221946a1057d40f261658b6bbc919edfbf141e328da18bfecc195b89a7",
+          "sfx_atk_mace_03": "a5de2ff1abbcd9b2f564df841d925e10171aeac2ab032a0d2b79da65608a72f4",
+          "sfx_hit_03": "b1fc72a42349a7d4c84b3e752a9dea242b8f7ee0e6cf0d4a7aa870c4c4d5fd44",
+          "sfx_atk_sword_03": "e79cb1842433541ce8da54a5348792a967c3be60183a928cc19ea6d29dffabb8"
+        }
+      },
+      "waveform": "99a77ee5e8ffe3fab4b0bec4d3b5d8a48454a96a7983788c6864594f59635d52713b5a5b54554d424d4c4e303b403f3f42314c3a16303b2c1f232922222b2120201b22191e1a16151718151011181315140f1f160d0e180d12160c0d090b0d090809090a0a07080a07070608090807060405050506060404060504050403040405040303030202020202010101000000"
+    },
+    {
+      "id": "sfx_strike_wind_01",
+      "kind": "sfx",
+      "slot": "strike_wind",
+      "path": "assets/audio/sfx/strike_wind_01.wav",
+      "import_path": "assets/audio/sfx/strike_wind_01.wav.import",
+      "bytes": 12040,
+      "sha256": "1df1e0e6fa3f0d17b57c236f2353a451c275ab818ad569c0800772037eb66d51",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_sk_sweep_01": "b71c3b44f38655aeb74b310def9dd635763937d531438cffabc705dda988c1fe"
+        }
+      },
+      "waveform": "0000000101020303060c080a060b0d0a150e0f141417122f28262942284032283237505a7d50673e4b5d6b6a5a5a82925b814c5d898d939b986864787cbb71887ab6c5dc469ec99cc494c587ccff877bbdb4ce74efc5b47fa886b37963dbbbab7749bf5b8aa19053582e93594f7d64332e5e29363d2d2b2b161f18141c14120c0e070705040402020101000000000000"
+    },
+    {
+      "id": "sfx_strike_wind_02",
+      "kind": "sfx",
+      "slot": "strike_wind",
+      "path": "assets/audio/sfx/strike_wind_02.wav",
+      "import_path": "assets/audio/sfx/strike_wind_02.wav.import",
+      "bytes": 12040,
+      "sha256": "81eb34924fdde7bc2483affb2f376d553cee8ccc1432991b40b2b4a223bc3a70",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_sk_sweep_02": "0cd1b58641f0e83c0da6bf55ca40692f27b39e92ccce270e649ca636fcc4033e"
+        }
+      },
+      "waveform": "0000010102020305040509070a080a17160f10180f211a221d2b282f37354735444f5042515c6f6d62673e504d837e747265899695508deac577db9b5ee2c5a2a3febda4dbffe675f1ffccdf819e9a6580a994dfc8c5c66d938c96b89da2a7a492bb799986a77a56955955826353304428242d3e214927262b2123111919120e080d0b05050402020201000000000000"
+    },
+    {
+      "id": "sfx_strike_wind_03",
+      "kind": "sfx",
+      "slot": "strike_wind",
+      "path": "assets/audio/sfx/strike_wind_03.wav",
+      "import_path": "assets/audio/sfx/strike_wind_03.wav.import",
+      "bytes": 12040,
+      "sha256": "d34298bdd4369d7344e4d8fcbfb5a60cdbbfc994791f9d0b998ae6c4c6df418f",
+      "provenance": {
+        "origin": "layered_foley",
+        "license": "CC0-1.0 inputs, original arrangement for Liangshan Heroes",
+        "commercial_game_ok": true,
+        "promo_trailer_ok": true,
+        "repo_redistribution_ok": true,
+        "non_generative_verified": true,
+        "approval_status": "approved",
+        "reviewed_by": "Codex (source manifest, local input hashes and tools/strike_sound.py)",
+        "reviewed_date": "2026-12-25",
+        "inputs_sha256": {
+          "sfx_sk_sweep_01": "b71c3b44f38655aeb74b310def9dd635763937d531438cffabc705dda988c1fe"
+        }
+      },
+      "waveform": "0000000101010205050505090808081010190b140c24252720142e3e4e582e3e38506f474f42595d5e448d82867f66578f915f4b727698724bb588bc9c5e46b15a877d89fff3cb98c9c3c0e3905da0b9a3ae7f88ee899fcbd0b48599a283ccab927c7dc782649060698a8142513c4e5e386230342e2a1a22281f2d2213080f1209080a05040403010201010000000000"
     }
   ]
 }

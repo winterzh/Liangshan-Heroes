@@ -9,6 +9,13 @@ void vertex(){
 	// contiguous section to the terrain and keeps the UV seams shared.
 	if (signs.x < -5.5) {
 		VERTEX.xy=vec2(0.,UV.y-.5);
+	} else if (signs.x > 5.5) {
+		// 将共用新月的三十段弯到本次刀口以内，锋尖带起一束金色刀风。
+		float k=UV.x;
+		float a=(k-1.)*(signs.x-6.);
+		float breadth=.033+.181*pow(max(.0,sin(PI*k)),.72)*(.61+.46*k);
+		float radius=.825+.175*k-breadth*UV.y;
+		VERTEX=vec3(cos(a)*radius,.024-.063*k+.031*sin(PI*k)+.38*UV.y*breadth,sin(a)*radius);
 	}
 }
 void fragment(){
@@ -74,6 +81,17 @@ void fragment(){
 			c=mix(c*.63,vec3(.97,.845,.612),.774*wisp);
 		}
 		ALBEDO=c;
+	}else if(signs.x>5.5){
+		float v=UV.y;
+		float aa=clamp(fwidth(v)*.62,.005,.23);
+		float ridge=1.-smoothstep(.012,.083+aa,abs(v-.125));
+		float vein=.39+.1*cos(k*4.9);
+		float hair=(1.-smoothstep(.0,.029+aa,abs(v-vein)))*(.56+.32*cos(k*21.));
+		float brush=.6+.25*sin(44.*v+1.15*sin(6.*k))+.15*sin(88.*v+9.*k);
+		float veil=1.-smoothstep(.04,.93,v);
+		float taper=smoothstep(.0,.59,k)*(1.-smoothstep(.88,1.,k));
+		c=mix(c*.84,vec3(1.,.884,.582),ridge+.28*hair);
+		coverage=taper*(.94*ridge+.54*hair+.565*brush*veil)*smoothstep(.0,.071,v);
 	}else if(signs.x>3.5){
 		float v=UV.y+.025*sin(k*45.);
 		float fine=1.-smoothstep(.017,.099,abs(v-.183));

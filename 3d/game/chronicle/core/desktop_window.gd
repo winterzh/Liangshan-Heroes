@@ -44,6 +44,47 @@ static func first_mac_size(area:Rect2i,frame:Vector2i,scale:float,initial:Vector
 static func centered(area:Rect2i,client:Vector2i,frame:Vector2i,offset:Vector2i)->Vector2i:
 	return area.position+(area.size-client-frame)/2+offset
 
+# Windows 启动和从全屏退回时，标题栏、任务栏都要留在工作区内。
+# 用实际像素量窗框，不用显示缩放系数再乘一次。临时缩小不更改存档。
+static func startup_size(saved:Vector2i,initial:Vector2i,area:Rect2i,frame:Vector2i)->Vector2i:
+	if fits(saved,area,frame):return saved
+	var available:=area.size-frame.max(Vector2i.ZERO)
+	if initial.x>0 and initial.y>0 and initial.x<=available.x and initial.y<=available.y:return initial
+	for pixels:Vector2i in SIZES:
+		if pixels.x<=initial.x and pixels.y<=initial.y and fits(pixels,area,frame):return pixels
+	# 低于最小档的工作区也要能抓住标题栏。
+	return initial.min(available).max(Vector2i.ONE)
+
+static func outer(win:Window)->Rect2i:
+	var id:=win.get_window_id()
+	return Rect2i(DisplayServer.window_get_position_with_decorations(id),
+		DisplayServer.window_get_size_with_decorations(id))
+
+static func covers_screen(win:Window)->bool:
+	var id:=win.get_window_id()
+	if DisplayServer.window_get_mode(id) not in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]:return false
+	var screen:=DisplayServer.window_get_current_screen(id)
+	var target:=Rect2i(DisplayServer.screen_get_position(screen),DisplayServer.screen_get_size(screen))
+	# Godot 在 Windows 非独占全屏时已扣除系统外沿的 2 像素。
+	return target.has_area() and outer(win)==target
+
+static func framed(win:Window,screen:int,saved:Vector2i,initial:Vector2i)->bool:
+	var id:=win.get_window_id()
+	if DisplayServer.window_get_mode(id)!=DisplayServer.WINDOW_MODE_WINDOWED:return false
+	if screen>=0 and screen<DisplayServer.get_screen_count() and win.current_screen!=screen:
+		win.current_screen=screen
+	var area:=DisplayServer.screen_get_usable_rect(win.current_screen)
+	if not area.has_area():return false
+	var size:=startup_size(saved,initial,area,border(win))
+	var minimum:=win.min_size.min(size)
+	if minimum!=win.min_size:win.min_size=minimum
+	if win.size!=size:win.size=size
+	var before:=outer(win)
+	var offset:=DisplayServer.window_get_position(id)-before.position
+	var where:=centered(area,win.size,before.size-win.size,offset)
+	if win.position!=where:win.position=where
+	return area.encloses(outer(win)) and not win.borderless and offset.y>0
+
 static func apply(win:Window,client:Vector2i)->bool:
 	var screen:=win.current_screen
 	var area:=DisplayServer.screen_get_usable_rect(screen)

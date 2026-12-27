@@ -143,8 +143,12 @@ void vertex(){
 		p=shoot*(u*length_m);
 		float elapsed=age*u/head;
 		p.y-=4.905*elapsed*elapsed;
-		p+=across*y*thick*(.024+.021*k-.009*metal)*scale_m;
+		// Keep the spark readable against the overlapping arm, even at tactical zoom.
+		float glint=smoothstep(1.05,1.52,heat);
+		p+=across*y*thick*(.024+.021*k-.009*metal+.016*glint)*scale_m;
+		p+=vector*.082*glint;
 		weight=step(band+.5,number)*(.62+.35*k)*(.58+.42*metal)*(1.-smoothstep(.21,.97,t));
+		weight*=1.+.43*glint;
 	}else{
 		// The held charge streams along the animated arm.
 		float a=angle+f*6.4+x*2.87;

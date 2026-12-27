@@ -14,12 +14,12 @@ const PAGES := {
 	"resume":"register","scenario":"register","achievements":"register","quit":"register",
 	"defense":"skirmish","duel":"skirmish","economy":"defense_manual","custom":"custom",
 	"defense_briefing":"defense_briefing","defense_records":"defense_records","defense_report":"defense_report",
-	"settings":"preferences","audio":"audio","codex":"codex",
+	"settings":"preferences","audio":"audio","codex":"codex","trials":"trials",
 	"history":"register","recollection":"campaign"
 }
 const SETTINGS := {
 	"quality":1,"fullscreen":false,"bgm":.68,"sfx":.8,"muted":false,"game_speed":1.,
-	"auto_micro_level":1,"formation_mode":"box","atmosphere":true,"edge_scroll":true,"cam_speed":1.,
+	"auto_micro_level":1,"formation_mode":"box","atmosphere":true,"edge_scroll":true,"cam_speed":1.,"camera_shake":true,
 	"zoom_sens":1.,"cast_on_release":false,"hold_to_move":false,"quick_amove":false,"auto_frame_pacing":true,"effects_quality":"standard","show_damage":true,
 	"show_healthbars":false,"show_cooldown":true,"show_command_queue":true,"show_target_lines":true,
 	"show_range_rings":true,"show_control_help":false,"ai_difficulty":"normal","victory_mode":"conquest","keybinds":{}

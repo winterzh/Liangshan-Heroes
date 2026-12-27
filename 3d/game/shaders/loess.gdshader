@@ -8,6 +8,7 @@ uniform sampler2D silt : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D thatch : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D shale : filter_linear_mipmap, repeat_enable;
 uniform sampler2D trails : filter_linear_mipmap_anisotropic, repeat_disable;
+#include "res://chronicle/terrain/ground126.gdshaderinc"
 #include "res://effects/climate/rain_contact84.gdshaderinc"
 uniform float rain = 0.;
 uniform float drop_time = 0.;
@@ -125,6 +126,14 @@ void fragment() {
 	ground=mix(ground,sand,bank);
 	ground=mix(ground,vec3(.089,.129,.123)*(.93+.81*clod),waterline*.648);
 	relief=mix(relief,(soil.rg-.5)*.841+(rock.rg-.5)*gravel,bank);
+	float hand126=tooth126(fwidth(p))*.82;
+	vec4 stems126=blade_bed126(p,patchwork);
+	vec4 clod126=river_loam126(p,swell);
+	vec4 chips126=split_stone126(p,swell.yx);
+	float path126=max(bank,track);
+	vec3 earth126=mix(culms126(stems126,hand126),gravel126(clod126,hand126),path126);
+	ground*=mix(earth126,schist126(chips126,hand126),stone);
+	relief+=mix(mix(.451*stems126.rg,.678*clod126.rg,path126),chips126.rg*.64,stone);
 	// Rain collects on the flat lane, in wheel ruts and at the edge of the lake.
 	float pool=smoothstep(.935,.999,up)*max(track,bank);
 	float basin=-.81*patchwork.g-.38*chips.r-.734*grain_height+.42*pressure+.21*swell.x;

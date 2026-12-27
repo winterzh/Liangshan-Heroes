@@ -17,6 +17,7 @@ var pitch := 43.
 var yaw := 16.
 var baseline := 42.0
 var target_radius := 38.
+var framing_height := .0
 var _running:=false
 var _dolly:=Shot.Glide.new()
 var _rejoin:=Shot.Glide.new()
@@ -27,13 +28,17 @@ var _watch_hero:SagaUnit
 var _watch_key:int=KEY_NONE
 var _wheel_unit:SagaUnit
 var _wheel_at:=Vector2.INF
-var _opening:=Vector2(42.,35.5)
+var _opening:=Vector2(Shot.WIDE,Shot.DEFAULT_YAW)
 var _return_t:=-1.
 var _return_from:=Vector2.ZERO
 const RETURN_SECONDS:=.235
 const Orbit=preload("res://chronicle/orbit79.gd")
 var _orbit:=Orbit.new()
 var _shake_at := 0.0
+var _trauma := .0
+var _recoil_axis := Vector2.RIGHT
+var _hit_age := 1.
+var _beat_peak := .0
 var _anchor := Vector2.INF
 var _top := 0.0
 var _frozen := true
@@ -57,7 +62,7 @@ func setup(host, options:Dictionary) -> void:
 		"level2":[45.,47.,35.],"level5":[52.,47.,-33.],"wind_exercise":[30.,41.,-36.],"level8":[46.,47.,-48.],
 		"skirmish_ai":[44.,50.,36.],"level4":[46.,49.,36.],"shuibo_baijing":[36.,35.,19.]
 	}
-	var pose:Array=opening.get(battle.level.id(),[42.,46.,35.5])
+	var pose:Array=opening.get(battle.level.id(),[Shot.WIDE,46.,Shot.DEFAULT_YAW])
 	if battle.map.has_meta("three_roads"):pose=[46.,45.,6.]
 	_opening=Vector2(pose[0],pose[2])
 	if battle.level.id()=="level7":center.x=35.
@@ -78,10 +83,43 @@ func setup(host, options:Dictionary) -> void:
 	_frozen=false
 	reframe(0.)
 
+func strike(origin:Vector2,aim:Vector2,strength:float)->void:
+	if _frozen or not Settings.camera_shake or not contains(aim) or radius>78.:return
+	# 同一刀的附伤和同时围攻只保留最强的一次。拉远指挥时渐隐。
+	var power:=strength*(1.-smoothstep(38.,78.,radius))
+	if _hit_age<.16 and power<=_beat_peak:return
+	_beat_peak=power
+	_trauma=power
+	_hit_age=.0
+	var line:=aim-origin
+	var right:=Vector3(line.x,.0,line.y)
+	_recoil_axis=Vector2(right.dot(global_basis.x),right.dot(global_basis.y)).normalized()
+	if _recoil_axis.is_zero_approx():_recoil_axis=Vector2.RIGHT
+
+func _impulse(dt:float)->void:
+	_shake_at+=dt
+	if not Settings.camera_shake:
+		_trauma=.0
+		h_offset=.0
+		v_offset=.0
+		return
+	var shake:float=battle.camera._shake*.00052*radius
+	h_offset=shake*sin(_shake_at*103.)
+	v_offset=shake*cos(_shake_at*77.)
+	if _hit_age>.23:return
+	# 沿受力方向短促回弹。振幅按剩余冲量的平方衰减，镜头中心和指令坐标不变。
+	var amp:=_trauma*_trauma*.0037*2.*radius*tan(deg_to_rad(fov)*.5)*Settings.decoration_density()
+	var kick:=_recoil_axis*cos(_hit_age*95.)+.31*_recoil_axis.orthogonal()*sin(_hit_age*123.)
+	h_offset+=amp*kick.x
+	v_offset+=amp*kick.y
+	var elapsed:=dt/maxf(.1,Engine.time_scale)
+	_hit_age+=elapsed
+	_trauma=maxf(.0,_trauma-7.9*elapsed)
+
 func reframe(delta:float) -> void:
 	if _frozen:return
 	center=center.clamp(Vector2.ZERO,limit)
-	var aim:=float(region.ground(center))+Shot.height(radius)
+	var aim:=float(region.ground(center))+Shot.height(radius)+framing_height
 	_top=aim if delta<=0. else lerpf(_top,aim,1.-exp(-15.*delta))
 	focus=Vector3(center.x,_top,center.y)
 	var v:=deg_to_rad(pitch)
@@ -97,10 +135,7 @@ func reframe(delta:float) -> void:
 			pos.y+=maxf(.0,region.ground(Vector2(probe.x,probe.z))+.24-probe.y)/f
 	global_position=pos
 	look_at(focus,Vector3.UP)
-	_shake_at+=delta
-	var shake:float=battle.camera._shake*.00052*radius
-	h_offset=shake*sin(_shake_at*103.)
-	v_offset=shake*cos(_shake_at*77.)
+	_impulse(delta)
 	_last_pan=battle.to_screen(center*SCALE)
 	_zoom_out=baseline/radius
 	battle.camera.position=_last_pan
@@ -365,7 +400,7 @@ func contains_actor(at:Vector3,u:SagaUnit,animal:=false)->bool:
 	var depth:=relative.dot(global_basis.z)
 	# 远景与背镜单位先按米制深度排除。投影只可能落在当前太阳阴影分区内。
 	var limit_m:=sun.directional_shadow_max_distance if sun and sun.shadow_enabled else .0
-	var large:=animal or u.is_cavalry
+	var large:=animal or u.is_cavalry or u.has_meta(&"trial_giant")
 	var allowance:=23. if large else 14.
 	if depth< -allowance or depth>maxf(36.,limit_m+allowance):return false
 	# 隐在画面两侧、远离太阳投影范围的整排单位不需要取地形或查询坐骑。

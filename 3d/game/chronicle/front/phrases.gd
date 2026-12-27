@@ -16,6 +16,8 @@ const ALIASES := {
 	"物品 1":"物品槽 1","物品 2":"物品槽 2","物品 3":"物品槽 3","物品 4":"物品槽 4","物品 5":"物品槽 5","物品 6":"物品槽 6"
 }
 const EXTRA := {
+	"水浒英雄闯关":["Heroes of the Marsh","水滸英雄の試練","수호영웅의 시련","Испытания героев","Heldenprüfung","Prueba de héroes"],
+	"十将任选　·　符文变招　·　五阵首领":["10 heroes · Skill runes · 5 bosses","十将・符文・五人の首領","영웅 10명 · 룬 · 우두머리 5명","10 героев · Руны · 5 боссов","10 Helden · Runen · 5 Bosse","10 héroes · Runas · 5 jefes"],
 	"单指旋转  ·  双指缩放":["Drag to rotate · Pinch to zoom","指で回転 · ピンチで拡大縮小","드래그로 회전 · 두 손가락으로 확대","Поворот пальцем · Масштаб щипком","Ziehen zum Drehen · Zwei Finger zum Zoomen","Arrastra para girar · Pellizca para ampliar"],
 	"重置视角":["Reset view","視点を戻す","시점 초기화","Сбросить вид","Ansicht zurücksetzen","Restablecer vista"],
 	"战场信息":["Battle HUD","戦場情報","전장 정보","Интерфейс","Kampfanzeige","Interfaz"],

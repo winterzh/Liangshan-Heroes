@@ -255,7 +255,7 @@ func _roll(joint:String,r:Basis)->void:
 
 # 接触瞬间不让受力面后退。随后胸椎、颈项、肩肘分拍吸收推力。
 # 只偏转已有 Hurt 的父子关节，不动人物坐标、下肢或兵器接触姿势。
-func recoil(rig:Skeleton3D,kind:String,incoming:Vector3,t:float,counter:bool)->void:
+func recoil(rig:Skeleton3D,kind:String,incoming:Vector3,t:float,counter:bool,force:=1.)->void:
 	if t<=0. or t>=.49:return
 	_use(rig)
 	_mix=1.
@@ -265,7 +265,7 @@ func recoil(rig:Skeleton3D,kind:String,incoming:Vector3,t:float,counter:bool)->v
 	var away:=from.normalized().cross(Y)
 	var kick:=kind=="mengzhou_kick"
 	var slam:=kind=="heavy"
-	var scale:=(1.18 if counter else 1.)*(1.06 if kick else .89 if slam else .84)
+	var scale:=force*(1.18 if counter else 1.)*(1.06 if kick else .89 if slam else .84)
 	var impulse:=smoothstep(.0,.097,t)*(1.-smoothstep(.102,.327,t))
 	var after:=smoothstep(.135,.278,t)*(1.-smoothstep(.28,.48,t))
 	var follow:=smoothstep(.016,.135,t)*(1.-smoothstep(.14,.36,t))

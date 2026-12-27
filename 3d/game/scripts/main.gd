@@ -70,7 +70,10 @@ func _ready() -> void:
 		args.fight="1"
 		meter.setup(self,args)
 		return
-	if args.has("chapter"):
+	if args.has("gauntlet"):
+		_gauntlet({"heroes":Array(str(args.gauntlet).split(",",false)),"seed":int(args.get("seed",0)),
+			"challenge":int(args.get("challenge",1))})
+	elif args.has("chapter"):
 		var key:=String(args.chapter)
 		var request:={"id":key}
 		for param in ["ai_difficulty","campaign_difficulty","victory_mode","choice","seed"]:
@@ -152,6 +155,16 @@ func studio(request:Dictionary)->void:
 	screen.action.connect(_on_action)
 	add_child(screen)
 	screen.setup(editor_args)
+
+func _gauntlet(request:Dictionary)->void:
+	_dismiss()
+	mode="gauntlet"
+	Art.set_runtime_alias({})
+	Music.set_enabled(not args.has("mute"))
+	screen=load("res://chronicle/trials/host.gd").new()
+	screen.action.connect(_on_action)
+	add_child(screen)
+	screen.setup(request,args.has("mute"))
 
 func _return_to_studio(warning:="")->void:
 	if not studio_session:return
@@ -408,6 +421,7 @@ func _load_drill(back:Dictionary={})->bool:
 func _navigate(which:String,request:Dictionary) -> void:
 	if stopping:return
 	match which:
+		"gauntlet":_gauntlet(request)
 		"studio":studio(request)
 		"test_scenario":await _test_scenario(request)
 		"classic":
@@ -534,6 +548,9 @@ func _mobile_back()->void:
 	Touch.back(get_window())
 
 func _mobile_sleep()->void:
+	if mode=="gauntlet" and is_instance_valid(screen):
+		screen.pause_run()
+		return
 	if stopping or switching or not is_instance_valid(screen) or mode not in ["campaign","exercise"]:return
 	var b=screen.battle
 	if not is_instance_valid(b):return

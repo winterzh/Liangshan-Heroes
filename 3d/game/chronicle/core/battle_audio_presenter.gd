@@ -8,6 +8,7 @@ const SFX_SLOTS := [
 	"click", "select", "order", "attack_order", "stop", "hold", "patrol", "queue", "follow", "cant", "page",
 	"build", "complete", "levelup", "alert", "foot", "hoof", "splash", "hit", "death", "cast",
 	"atk_sword", "atk_bow", "atk_spear", "atk_axe", "atk_staff", "atk_crossbow", "atk_mace", "atk_fist", "atk_catapult",
+	"strike_wind", "strike_thrust", "strike_iron", "strike_cleave", "strike_edge", "strike_punch", "strike_shaft", "strike_guard",
 	"sk_fire", "sk_ice", "sk_chrono", "sk_thunder", "sk_water", "sk_poison", "sk_shadow", "sk_holy", "sk_chain",
 	"sk_stone", "sk_smite", "sk_beast", "sk_rain", "sk_charge", "sk_fury", "sk_axes", "sk_thrust", "sk_sweep",
 	"sk_blink", "sk_rally", "sk_banner", "sk_haste", "sk_swap", "sk_debuff", "amb_pines", "amb_reeds", "amb_plain",

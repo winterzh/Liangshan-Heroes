@@ -12,6 +12,7 @@ class PathSample:
 	var past:Vector2
 	var current:Vector2
 	var spin:float
+	var last_spin:float
 	var phase:float
 	var last_phase:float
 	var start_height:float
@@ -47,6 +48,8 @@ func _batch(mesh:Mesh,shade:Shader)->MultiMesh:
 	group.multimesh=batch
 	var material:=ShaderMaterial.new()
 	material.shader=shade
+	# 火矢和弩箭沿用原材质。这个开关只属于普通箭的实例批次。
+	if shade==Arrow.SHADE:material.set_shader_parameter("ordinary_shot",true)
 	group.material_override=material
 	add_child(group)
 	return batch
@@ -54,14 +57,18 @@ func _batch(mesh:Mesh,shade:Shader)->MultiMesh:
 static func _taper()->ArrayMesh:
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const N:=8
-	for j in N:
-		for v in [Vector2(0,0),Vector2(1,0),Vector2(0,1),Vector2(0,1),Vector2(1,0),Vector2(1,1)]:
-			var uv:=Vector2((j+v.x)/float(N),v.y)
-			var dir:=Vector3(cos(uv.x*TAU),sin(uv.x*TAU),.0)
-			st.set_uv(uv)
-			st.set_normal(dir)
-			st.add_vertex(dir*(.08+.92*uv.y)+Vector3(0,0,uv.y-1.))
+	# 一次批次里分出主尾和一条短支流。普通箭和石弹只需要主尾。
+	for strip in 2:
+		var sides:=8 if strip==0 else 4
+		for row in 5:
+			for j in sides:
+				for v in [Vector2(0,0),Vector2(1,0),Vector2(0,1),Vector2(0,1),Vector2(1,0),Vector2(1,1)]:
+					var uv:=Vector2((j+v.x)/sides,(row+v.y)*.2)
+					var dir:=Vector3(cos(uv.x*TAU),sin(uv.x*TAU),.0)
+					st.set_uv(uv+Vector2(2.*strip,0.))
+					st.set_normal(dir)
+					st.add_vertex(dir*(.08+.92*uv.y)+Vector3(0,0,uv.y-1.))
+	st.index()
 	return st.commit()
 
 func setup(presenter)->void:
@@ -69,8 +76,8 @@ func setup(presenter)->void:
 	var body:=SphereMesh.new()
 	body.radius=1.
 	body.height=2.
-	body.radial_segments=8
-	body.rings=4
+	body.radial_segments=12
+	body.rings=7
 	heads=_batch(body,HEAD)
 	trails=_batch(_taper(),TAIL)
 	var source:=Arrow.MODEL.instantiate()
@@ -116,6 +123,7 @@ func _enter(rec:PathSample,p:SagaProjectile)->void:
 	rec.past=p.position
 	rec.last_phase=rec.phase
 	rec.spin=p._spin
+	rec.last_spin=p._spin
 	rec.start_height=host.region.world(p.launch_point).y+p.launch_height
 	if is_instance_valid(p.shooter) and p.shooter.is_building:
 		var key:=Appearance.of(p.shooter)
@@ -135,12 +143,30 @@ func _enter(rec:PathSample,p:SagaProjectile)->void:
 			rec.length=.39
 			rec.after=1.46
 			rec.brightness=.35
+		"bomb":
+			rec.style=4.
+			rec.radius=.236
+			rec.length=.238
+			rec.after=1.12
+			rec.brightness=.81
+		"magic":
+			rec.style=3.
+			rec.radius=.183
+			rec.length=.395
+			rec.after=2.12
+			rec.brightness=.97
+		"gong_gold":
+			rec.style=5.
+			rec.radius=.134
+			rec.length=.416
+			rec.after=2.18
+			rec.brightness=.84
 		_:
-			rec.style=2. if rec.kind in ["bomb","fireball"] else 3.
-			rec.radius=.205 if rec.style==2. else .154
-			rec.length=.27
-			rec.after=1.88 if rec.style==2. else 2.23
-			rec.brightness=.92
+			rec.style=2.
+			rec.radius=.196
+			rec.length=.289
+			rec.after=1.79
+			rec.brightness=.88
 
 func _physics_process(dt:float)->void:
 	for i in range(landings.size()-1,-1,-1):
@@ -154,6 +180,8 @@ func _physics_process(dt:float)->void:
 		trail.past=trail.current
 		trail.current=p.position
 		trail.last_phase=trail.phase
+		trail.last_spin=trail.spin
+		trail.spin=p._spin
 		trail.phase=clampf(1.-p.position.distance_to(p.target.position)/maxf(p._dist0,1.),0.,1.)
 		if not trail.seen:_enter(trail,p)
 		if trail.arrow:trail.arrow.advance=p.speed*dt
@@ -187,8 +215,9 @@ func tick()->void:
 		var zoom:=clampf(host.stage.eye.global_position.distance_to(at)/40.,.84,2.2)
 		var radius:=trail.radius*zoom
 		var size:=trail.length*sqrt(zoom)
-		var core:=axis.rotated(right,p._spin) if trail.kind=="boulder" else axis
-		var state:=Color(trail.style,fposmod(p._spin,TAU),trail.brightness,1.)
+		var spin:=lerpf(trail.last_spin,trail.spin,mix_time)
+		var core:=axis.rotated(right,spin) if trail.kind=="boulder" else axis
+		var state:=Color(trail.style,fposmod(spin,TAU),trail.brightness,1.)
 		heads.set_instance_transform(spheres,Transform3D(core*Basis.from_scale(Vector3(radius,radius,size)),at))
 		heads.set_instance_color(spheres,trail.tint)
 		heads.set_instance_custom_data(spheres,state)

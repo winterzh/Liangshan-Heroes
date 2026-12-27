@@ -61,6 +61,7 @@ float random(vec2 id){
 }
 #include "res://chronicle/terrain/soil80.gdshaderinc"
 #include "res://chronicle/terrain/track81.gdshaderinc"
+#include "res://chronicle/terrain/ground126.gdshaderinc"
 #if defined(BANK87) || defined(PROJECT87)
 // Map the entire non-uniform outer skirt to the edges of the same atlas.
 // Interpolate these coordinates over the original triangles in both passes.
@@ -701,6 +702,43 @@ void fragment(){
 	// earth a single consistent tone through changing sun and rain.
 	float path_value=mix(.353,.242,max(.87*track,town));
 	pigment*=1.+path_value*(far_view*.683+.317);
+float rough_grain126=.0;
+#ifndef PROJECT87
+	// Keep tracks, fallen leaves, demolition and fog in their original layers.
+	// Each material has a different physical scale. Use the same low frequency
+	// flow as its parent bed, including along the wet edge of a road.
+	float surface126=tooth126(span80)*(.74+.19*far_view);
+	vec4 hay126=blade_bed126(local80-slope,drift);
+	vec4 mud126=river_loam126(local80+slope,macro);
+	vec4 rock126=split_stone126(local80,drift.yx);
+	float stone126=clamp(max(town,.87*cliff),.0,1.);
+	float dust126=clamp(max(track,.77*arid)+.27*dry+.081*gravel,.0,1.);
+	float coarse126=smoothstep(.017,.39,p.y+.14*macro.y)*(1.-.41*field);
+	float cut126=clamp((.154+.84*stone126)*joint_depth,.0,.79);
+	vec3 fibres126=culms126(hay126,surface126);
+	vec3 grit126=gravel126(mud126,surface126);
+	vec3 slabs126=schist126(rock126,surface126);
+	// Exposed corners are paler, polished and intermittently chipped. The
+	// underlying slope already contains the slight rocking of individual slabs.
+	float rim126=smoothstep(.056,.189,length(relief))*town*(1.-cut126);
+	float lichen126=smoothstep(.096,.387,.51*rock126.a-.58*drift.y+.335*macro.y+.536*leaf.b+.151*damp);
+	float fracture126=smoothstep(.047,.21,-rock126.b+.13*drift.y+.14*clay.a);
+	float chalk126=smoothstep(.052,.321,rock126.b+.68*rock126.a-.16*grit_pair.y);
+	float tip126=smoothstep(.073,.243,hay126.a+.242*macro.x+.422*drift.g+.46*leaf.b);
+	float tuft126=smoothstep(-.073,.263,.481*drift.x-.41*macro.g-.127*damp+.44*hay126.b+.164*leaf.b);
+	fibres126*=mix(vec3(.755,.871,.811),vec3(1.153,1.124,.946),tuft126);
+	fibres126*=1.+vec3(.273,.084,-.143)*tip126;
+	grit126*=1.+.124*gravel-.128*rut-.109*smoothstep(.19,.62,-.77*drift.x-mud126.a);
+	slabs126*=1.+.183*rim126+.138*chalk126-.211*fracture126;
+	slabs126*=mix(vec3(1.),vec3(.626,.819,.533),lichen126*(cut126+.39*rim126));
+	vec3 tone126=mix(mix(fibres126,grit126,dust126),slabs126,stone126);
+	tone126*=1.-.296*cut126;
+	rough_grain126=mix(.081*hay126.a-.044*tip126,mix(-.134*mud126.a,
+		.092*fracture126-.059*chalk126-.091*rim126-.041*paving_wear,stone126),max(dust126,stone126));
+	pigment*=mix(vec3(1.),tone126,.52+.48*coarse126);
+	vec2 grains126=mix(mix(hay126.rg*.51,mud126.rg*.691,dust126),rock126.rg*.836,stone126);
+	relief+=grains126*(.72+.28*coarse126)*(1.-.47*cut126)*(1.-.77*film80);
+#endif
 	float snow_cover=.0;
 	if(!FORT_LANES && climate80.w>.0){
 		snow_cover=snow80(canopy79,p.y,nh.y,town,track,rut,wet,macro,drift,clay,mud,pigment,relief);
@@ -754,7 +792,7 @@ void fragment(){
 		ROUGHNESS=clamp(mix(ROUGHNESS+granular-gloss,.762+.136*clay.a,snow_cover),.184,.975);
 		AO*=(1.-(.256*joint_depth+.062*subsoil)*(1.-.64*snow_cover))*(1.-rooted79*aperture);
 	}
-	ROUGHNESS=clamp(ROUGHNESS+wear81.y*(1.-film80)*(1.-snow_cover)-.169*droplet84,.184,.975);
+	ROUGHNESS=clamp(ROUGHNESS+(wear81.y+rough_grain126)*(1.-film80)*(1.-snow_cover)-.169*droplet84,.184,.975);
 	// Wet clay has a broad broken highlight. Never form a second
 	// specular image of the sun on an irregular bank.
 	ROUGHNESS=mix(ROUGHNESS,max(ROUGHNESS,.398+.084*clay.a),waterline90);
@@ -786,9 +824,22 @@ void fragment(){
 		float vision87=mix(texture(sight,uv87).r,.32,smoothstep(.0,8.,edge87));
 		float shadow87=max(.45,shoulder.y*(1.-roots87.b));
 		vec3 color87=paint87.rgb*shadow87*(1.-pad87*vec3(.497,.459,.381));
+		// On the dry low-cost path the large relief is already in the atlas.
+		// The cached dry specular response distinguishes soil from vegetation.
+		// Preserve slate for worn paving even when the diffuse colour is warm.
+		vec4 crop126=blade_bed126(p.xz,vec2(0.));
+		vec4 fleck126=river_loam126(p.xz,vec2(0.));
+		vec4 shale126=split_stone126(p.xz,vec2(0.));
+		float crop_zone126=1.-smoothstep(.266,.367,slope87.a);
+		float canopy126=max(crop_zone126,smoothstep(.001,.041,paint87.g-paint87.r));
+		float cover126=(1.-crop_zone126)*(1.-smoothstep(.009,.039,paint87.r-paint87.b));
+		float fineness126=.75*tooth126(fwidth(p.xz));
+		vec3 dirt126=mix(gravel126(fleck126,fineness126*.745),culms126(crop126,fineness126),canopy126);
+		color87*=mix(dirt126,schist126(shale126,fineness126),cover126);
 		float grey87=dot(color87,vec3(.231,.635,.134));
 		vec3 hue87=vision87*max(vec3(.001),mix(vec3(.83,.97,1.102)*grey87,color87,vision87));
 		vec2 tilt87=(slope87.rg-.5)/.87;
+		tilt87+=mix(mix(fleck126.rg*.32,crop126.rg*.26,canopy126),shale126.rg*.33,cover126);
 		vec3 d87=(VIEW_MATRIX*vec4(tilt87.x,0.,tilt87.y,0.)).xyz;
 		vec3 n87=normalize(base87+d87-base87*dot(base87,d87));
 		NORMAL=normalize(mix(NORMAL,n87,layer87));

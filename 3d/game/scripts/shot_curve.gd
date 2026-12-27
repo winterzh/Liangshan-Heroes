@@ -4,6 +4,7 @@ extends RefCounted
 const NEAR:=3.4
 const WIDE:=42.
 const DOWN:=45.
+const DEFAULT_YAW:=35.5
 
 static func fraction(distance:float)->float:
 	return smoothstep(log(NEAR),log(WIDE),log(maxf(NEAR,distance)))

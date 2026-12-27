@@ -1,6 +1,6 @@
 extends "res://chronicle/front/page.gd"
 ## 左页用于发令。右页只承托一位实时人物，滚轮与鼠标拖动均在台上生效。
-const MAIN:=["Campaign","Continue","Defense","Duel","Wind","Baijing"]
+const MAIN:=["Campaign","Continue","Trials","Defense","Duel","Wind","Baijing"]
 var paper:=ColorRect.new()
 var dragging:=false
 var hint:Label
@@ -45,15 +45,16 @@ func build()->void:
 	var entries:=[
 		["Campaign","开始战役",catalog.chapter_name(catalog.recommended()),go.bind("campaign")],
 		["Continue","继续战局",previous if previous!="" else "尚无可继续的战局",go.bind("resume")],
+		["Trials","水浒英雄闯关","十将任选　·　符文变招　·　五阵首领",go.bind("trials")],
 		["Defense","驻守战",note,go.bind("defense")],
 		["Duel","1v1 对战","经营山寨，与官军争胜",go.bind("duel")],
 		["Wind","风火梁山泊","水战演示　·　祭风破连船",_wind],
 		["Baijing","水泊百景","与六位好汉同游灯市、山寨、船坞等九景",_baijing]
 	]
-	# 六项沿用左页原有高度，提示与下方两行工具的位置不随入口数量改变。
+	# 入口与下方两行工具共用一页，触屏保留整条菜单的点击区域。
 	for i in entries.size():
 		var row:Array=entries[i]
-		var area:=Rect2(89,180+i*68,395,64) if touch_ui else Rect2(118,243+i*55,342,49)
+		var area:=Rect2(89,176+i*59,395,57) if touch_ui else Rect2(118,237+i*49,342,46)
 		var btn:=button(row[0],row[1],area,row[3],"entry",false,row[2])
 		btn.tooltip_text=words(row[2])
 		if not touch_ui:

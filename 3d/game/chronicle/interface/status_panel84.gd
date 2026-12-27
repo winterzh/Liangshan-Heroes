@@ -66,13 +66,26 @@ func _input(event: InputEvent) -> void:
 			dismiss()
 
 
-func sync(actor: SagaUnit, delta := 0.) -> void:
+func _visible_actor(actor: SagaUnit) -> SagaUnit:
 	if actor == null and is_instance_valid(_hud.battle) and is_instance_valid(_hud.battle._inspect_unit):
 		actor = _hud.battle._inspect_unit
-	var key := actor.get_instance_id() if is_instance_valid(actor) and actor.hp > 0. else 0
-	if key != 0 and (_hud._bottom_collapsed or not _hud._bottom_panel.is_visible_in_tree()
+	if is_instance_valid(actor) and (_hud._bottom_collapsed or not _hud._bottom_panel.is_visible_in_tree()
 			or _hud._pause_root.visible or _hud._end_root.visible or _hud._intro_root.visible):
-		key = 0
+		return null
+	return actor
+
+
+func _read_rows(actor: SagaUnit) -> Array[Dictionary]:
+	return Readout.rows(actor)
+
+
+func _time_label(_row: Dictionary) -> String:
+	return ""
+
+
+func sync(actor: SagaUnit, delta := 0.) -> void:
+	actor = _visible_actor(actor)
+	var key := actor.get_instance_id() if is_instance_valid(actor) and actor.hp > 0. else 0
 	if _subject != key:
 		dismiss()
 		_subject = key
@@ -91,7 +104,7 @@ func sync(actor: SagaUnit, delta := 0.) -> void:
 	_sample_in -= delta
 	var sampled := _sample_in <= 0.
 	if sampled:
-		_rows = _keep_places(Readout.rows(actor))
+		_rows = _keep_places(_read_rows(actor))
 		_sample_in = 0.10
 		for row in _rows:
 			if row.seconds <= 0.0:
@@ -119,7 +132,7 @@ func sync(actor: SagaUnit, delta := 0.) -> void:
 		var stamp := [_first, _side, _rows.size(), _count]
 		for i in range(_first, _first + _count):
 			var row := _rows[i]
-			stamp.append_array([row.id, row.kind, row.positive, row.skill, row.stacks, roundi(_fraction(row) * ARC_STEPS)])
+			stamp.append_array([row.id, row.kind, row.positive, row.skill, row.stacks, roundi(_fraction(row) * ARC_STEPS), _time_label(row)])
 		if stamp != _paint_key:
 			_paint_key = stamp
 			queue_redraw()
@@ -194,6 +207,10 @@ func _place(actor: SagaUnit) -> void:
 			bottom = minf(bottom, rect.position.y - GAP)
 	# PC 和大部分平板横屏能容下十余个效果。只在真正放不下时留出翻页键。
 	# 用完整一行限制起点，最后一页可缩短点击区，翻页本身始终留在同一位置。
+	_arrange(x, left, right, bottom, safe.y + GAP, h)
+
+
+func _arrange(x: float, left: float, right: float, bottom: float, top: float, h: float) -> void:
 	var cap := clampi(floori((right - left - 2. * PAD) / _side), 2, 16)
 	var paged := _rows.size() > cap
 	_capacity = cap - 1 if paged else cap
@@ -203,7 +220,7 @@ func _place(actor: SagaUnit) -> void:
 	size = Vector2(_side*(_count+int(paged))+2.*PAD, h)
 	var anchor := x - _side * (.5+float(paged)) - PAD
 	var origin := clampf(anchor, left, maxf(left, right - width))
-	position = Vector2(origin, maxf(safe.y + GAP, bottom - h)).round()
+	position = Vector2(origin, maxf(top, bottom - h)).round()
 
 
 func _cell(slot: int) -> Rect2:

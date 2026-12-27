@@ -39,6 +39,7 @@ var spray_capacity:=0
 var breeze:ShaderMaterial
 var fire_slices:=0
 var fire_row:Dictionary
+var hazard:=false
 var falling_star:=false
 var hearth:Hearth
 var col:Color
@@ -60,10 +61,13 @@ func setup(art,fx,detail:bool,lamp:bool)->void:
 	var signature:=str(fx.get_meta("_art_signature",""))
 	match name_fx:
 		"GroundFireFx":
-			fire_row=Hearth.find_row(art,fx,signature)
+			# 机关由房间时钟结算，仅借用原有地火的燃料、烟尘和相邻火场拼缝。
+			hazard=fx.has_meta(&"hazard_fuel")
+			if hazard:fire_row={"ability_id":str(fx.get_meta(&"hazard_fuel")),"t":fx.t,"foe":0}
+			else:fire_row=Hearth.find_row(art,fx,signature)
 			var id:=str(fire_row.get("ability_id",""))
 			falling_star=id=="song_fire" or (id.is_empty() and signature=="song_fire")
-			if Hearth.BOOK.has(id) and art.company.handles(id) and fx.rad>.0:
+			if Hearth.BOOK.has(id) and (hazard or art.company.handles(id)) and fx.rad>.0:
 				hearth=Hearth.new()
 				hearth.bind(fx,id)
 				r=float(fx.rad)/16.
@@ -216,6 +220,7 @@ static func follower_visible(presenter,unit:SagaUnit)->bool:
 	return false
 
 func refresh()->void:
+	if hazard:fire_row.t=source.t
 	if style==4 or style==1:
 		start=source.position
 		position=host.region.world(start)

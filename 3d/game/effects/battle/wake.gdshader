@@ -8,6 +8,10 @@ uniform float clock;
 uniform float wind;
 uniform float air_time;
 uniform float night;
+// A berthed hull on the estuary follows the very same vertices as its water tile.
+// Other fleets use the original campaign waves and visibility textures.
+uniform float basin_scale=0.;
+#include "res://shaders/swell90.gdshaderinc"
 varying vec2 world;
 varying vec2 axis;
 varying vec2 d;
@@ -22,7 +26,12 @@ void vertex(){
 	axis=INSTANCE_CUSTOM.zw;
 	d=VERTEX.xz-INSTANCE_CUSTOM.xy;
 	info=COLOR;
-	VERTEX.y+=wave(world,air_time*1.07+wind*.39)*(.021+wind*.147)+.0075;
+	if(basin_scale>0.){
+		vec3 phase=basin_phase90(world/basin_scale,air_time*(.72+.95*wind));
+		VERTEX.y+=dot(sin(phase),basin_amplitude90(wind,0.))*basin_scale+.006;
+	}else{
+		VERTEX.y+=wave(world,air_time*1.07+wind*.39)*(.021+wind*.147)+.0075;
+	}
 }
 void fragment(){
 	float speed=info.r;
@@ -35,8 +44,8 @@ void fragment(){
 	float x=abs(p.x);
 	if(z < -3.1 && heat<.01 && sink<.01) discard;
 	if(r>5.9 && speed<.01) discard;
-	float wet=texture(depth_field,world/chart_extent).r;
-	float visible=texture(sight,world/chart_extent).r;
+	float wet=basin_scale>0.?1.:texture(depth_field,world/chart_extent).r;
+	float visible=basin_scale>0.?1.:texture(sight,world/chart_extent).r;
 	if(wet<.01 || visible<.5) discard;
 	float motion=mix(.23,1.72,speed);
 	vec3 stream=texture(eddies,vec3(p.x*1.88,z*1.43-clock*motion,clock*.47)/32.).rgb;
@@ -46,7 +55,7 @@ void fragment(){
 	float contact=(1.-smoothstep(.63,1.53,side))*(1.-smoothstep(.56,1.,sink));
 	float edge=abs(side-.86+.18*(mixin-.5));
 	float crests=smoothstep(.53,.79,mixin)*(1.-smoothstep(.01,.145+.123*speed,edge));
-	crests*=.33+.77*speed;
+	crests*=basin_scale>0.?.73:.33+.77*speed;
 	float flank=abs(x-(.717+.25*z)+.31*(stream.g-.5));
 	float span=smoothstep(-1.9,.2,z)*(1.-smoothstep(2.2,6.3,z));
 	float vortex=smoothstep(.26,.73,mixin)*span*(1.-smoothstep(.0,.31+.066*z,flank));

@@ -66,6 +66,8 @@ var visual_scale := 1.0       # 只放大立绘、不改变碰撞；武松双虎
 var aggro_range := 200.0
 
 var battle = null           # SagaBattle（不加类型注解避免循环引用）
+var encounter = null        # 可选的房间伤害规则，不接管出手、命中、护盾和死亡流程
+var uninterruptible := false  # 仅由明示不可打断的攻势开关。伤害、破甲、易伤仍然生效。
 # 关口只对梁山陆路英雄开放。门建好、倒塌或读档后都从主地图实时取通道。
 var map: GameMap = null:
 	get:
@@ -481,6 +483,12 @@ func setup(p_key: String, def: Dictionary, p_faction: int, p_battle, p_map: Game
 
 func has_target() -> bool:
 	return _target != null
+
+
+## 表现层使用。正在回刀或等待下一击时，不能因掉血而反复插入整身受击姿势。
+func in_attack_motion() -> bool:
+	return _lunge > 0.0 or (_state == ST_CHASE and is_instance_valid(_target)) \
+			or _cast_t > 0.0 or _channel_t > 0.0 or _charge_t > 0.0 or _charge_dash > 0.0
 
 
 ## 该目标当前是否被本单位「放弃冷却」拉黑（刚追不上放手，短时间内别再锁它）。
@@ -998,13 +1006,28 @@ func _same_clear_route(goal: Vector2) -> bool:
 
 
 func _repeat_march(o: Dictionary) -> bool:
-	if not manual_order_active or _patrolling or _move_retry != 0 or _target != null \
+	if not manual_order_active or _patrolling:
+		return false
+	# 攻击移动已经接敌时，反复 A 地面只改战后的目的地。重新索敌会取消近战
+	# 命中前的挥击，也会让射手在两次索敌之间向前挪一步。明确点人不走此分支。
+	if o.kind == "amove" and _state == ST_CHASE and _resume_amove and _chase_intent == CHASE_AMOVE \
+			and not _chasing_path_blocker and is_instance_valid(_target) and _target.hp > 0.0 \
+			and not _target.is_queued_for_deletion() and not _target.garrisoned and _target.story_outcome == "" and _target._invis_t <= 0.0:
+		return (not _pending_done and _pending_target == _target) or _at_attack_position()
+	if _move_retry != 0 or _target != null \
 			or (_march_id > 0) != (int(o.get("march_id", 0)) > 0):
 		return false
 	if (_state == ST_MOVE and o.kind == "move" and _has_home and o.pos == _home) \
 			or (_state == ST_AMOVE and o.kind == "amove" and o.pos == _amove_dest):
 		return _same_clear_route(o.pos)
 	return false
+
+
+## 抬手计时归零至技能结算之间仍有一个输入窗口。只有这两招会在生效时主动点名。
+func _pending_attack_cast() -> bool:
+	if battle == null or battle.get_script() != SagaBattle: return false
+	return (key == "hua_rong" and battle.is_cast_pending(self, -1 if hua_lock_active() else 2)) \
+			or (key == "lin_chong" and battle.is_cast_pending(self, 3))
 
 
 func _enqueue(o: Dictionary, queued: bool) -> void:
@@ -1018,8 +1041,9 @@ func _enqueue(o: Dictionary, queued: bool) -> void:
 		return
 	# 玩家方抬手锁定到生效帧。右键连点只留下最后一次，Shift 仍按原顺序续排。
 	# 先走近再施法的阶段没有抬手，仍可直接下达新的移动命令。
-	if is_hero and faction == FACTION_LIANG and (_cast_t > 0.0 or _channel_t > 0.0):
+	if is_hero and faction == FACTION_LIANG and (_cast_t > 0.0 or _channel_t > 0.0 or _pending_attack_cast()):
 		_queue.clear()
+		o["after_cast"] = true
 		_queue.append(o)
 		_order_serial += 1
 		manual_order_active = true
@@ -1032,7 +1056,6 @@ func _enqueue(o: Dictionary, queued: bool) -> void:
 	_order_serial += 1
 	passive = false
 	_patrolling = false   # 任何新明确指令都终止巡逻
-	_clear_hua_lock()   # 新的立即指令覆盖 E 的三箭锁定；Shift 排队不打断当前三箭
 	_queue.clear()
 	_begin_order(o, keep_route)
 
@@ -1155,8 +1178,12 @@ func _cancel_hold_order() -> void:
 func _begin_order(o: Dictionary, keep_route := false) -> void:
 	# 显式指令与真正开始执行的 Shift 队列都能立即接管。
 	_manual_stop_t = 0.0
-	if not _pending_done and (o.get("kind") != "attack" or o.get("target") != _pending_target):
+	var keep_contact := keep_route and _state == ST_CHASE
+	if not _pending_done and not keep_contact and (o.get("kind") != "attack" or o.get("target") != _pending_target):
 		_interrupt_strike()
+	# 重复点名同一个人不放弃五连珠。移动、换人等在命令实际执行时解除锁定。
+	if _hua_lock_target != null and (o.get("kind") != "attack" or not has_hua_locked_attack(o.get("target"))):
+		_clear_hua_lock()
 	var continuing_token := 0
 	if mission_order_active and o.get("continues_mission_order", false) and o.get("pos") == mission_order_target:
 		continuing_token = mission_order_token
@@ -1178,6 +1205,7 @@ func _begin_order(o: Dictionary, keep_route := false) -> void:
 		_group_cap = float(o.get("group_cap", 0.0))
 		_march_id = int(o.get("march_id", 0))
 		if keep_route:
+			if keep_contact: _amove_dest = o["pos"]
 			return
 	match kind:
 		"move":
@@ -1551,7 +1579,7 @@ func _fortification_hit_mult(from: SagaUnit, ignore_reduction: bool, damage_abil
 
 
 func take_damage(d: float, from: SagaUnit = null, crit := false, ignore_reduction := false,
-		damage_ability_id := "", siege_weapon_hit := false) -> void:
+		damage_ability_id := "", siege_weapon_hit := false, basic_hit := false, lingering := false) -> void:
 	if not _gameplay_rng_fault().is_empty(): return
 	if hp <= 0.0 or story_outcome != "":
 		return
@@ -1561,6 +1589,9 @@ func take_damage(d: float, from: SagaUnit = null, crit := false, ignore_reductio
 		return   # 工地虚影：尚未真正起建（工人未到），不可被攻击——「走过去再开始建造」后才挨打
 	if garrisoned:
 		return   # 驻军中：藏在建筑里受庇护，免疫伤害（飞行中的箭/范围技能也打不到；建筑被毁才弹出）
+	if encounter!=null:
+		d=encounter.incoming(self,from,d,damage_ability_id)
+		if d<=0.:return
 	if _track_combat_stats and damage_ability_id == "" and from != null and is_instance_valid(from) \
 			and from.stat_ability_id != "":
 		damage_ability_id = from.stat_ability_id
@@ -1595,6 +1626,8 @@ func take_damage(d: float, from: SagaUnit = null, crit := false, ignore_reductio
 	var hp_damage := minf(hp_before, maxf(0.0, d))
 	var effective_damage := shield_absorbed + hp_damage
 	hp -= d
+	if encounter!=null and hp_damage>0.:
+		encounter.dealt(self,from,hp_damage,damage_ability_id,basic_hit,lingering)
 	if hp <= 0.0 and defeat_outcome != "":
 		resolve_story(defeat_outcome)
 		return
@@ -1647,15 +1680,20 @@ func take_damage(d: float, from: SagaUnit = null, crit := false, ignore_reductio
 						break
 		_hit_recent_t = 3.0   # 被敌方命中：3 秒内算「最近挨打」（托管磁滞用）
 		if effective_damage > 0.0 and battle != null and battle.get_script() == SagaBattle:
-			battle.report_audio_contact(self, from, crit)
+			battle.report_audio_contact(self, from, crit, basic_hit)
+			if basic_hit:
+				battle.confirm_strike(from, self, hp_damage, shield_absorbed, crit)
 
 	# 飘字伤害（建筑也显示，资源点不显示）；暴击放大变色 + 轻屏震
 	if battle != null and not is_resource:
 		if battle is SagaBattle:
-			battle.spawn_damage(position, d, crit, faction == FACTION_LIANG, self)
+			var volley:=Vector3i(-1,0,0)
+			if encounter and faction==FACTION_GUAN and not basic_hit and not crit and not is_hero and not is_building:
+				volley=Vector3i(encounter._step,from.entity_id if is_instance_valid(from) else -1,hash(damage_ability_id)&0x7fffffff)
+			battle.spawn_damage(position,d,crit,faction==FACTION_LIANG,self,from if basic_hit else null,volley)
 		else:
 			battle.spawn_damage(position, d, crit, faction == FACTION_LIANG)
-		if crit:
+		if crit and not basic_hit:
 			battle.shake(3.0, position)
 	# 己方建筑遭袭 → 告警（小地图闪烁 + 音效，主控内部节流）。
 	# 资源点(金矿/林木 building+is_resource)排除：它们挂 LIANG 是中立可争夺，被技能扫到不算「寨子遭袭」。
@@ -1680,6 +1718,8 @@ func take_damage(d: float, from: SagaUnit = null, crit := false, ignore_reductio
 			and ((_state == ST_IDLE and _manual_stop_t <= 0.0) or _state == ST_AMOVE) and not waiting_manual_mission_arrival():
 		if _state == ST_AMOVE:
 			_resume_amove = true
+		_chase_intent = CHASE_AMOVE if _resume_amove else CHASE_AUTO
+		_acq_t = 0.0
 		_target = from
 		_repath = 0.0
 		_state = ST_CHASE
@@ -1719,6 +1759,10 @@ func take_damage(d: float, from: SagaUnit = null, crit := false, ignore_reductio
 				ddir = position - from.position
 			_death_lean = 1.0 if (ddir.x - ddir.y) >= 0.0 else -1.0
 			_request_redraw()
+	# 闯关的命中附伤等主击处理完再触发。闪电可以补掉本目标，不能在未决的
+	# 伤害中再次走一次死亡分支。纯扣盾也属于命中，反伤另按实际损血计算。
+	if encounter != null and basic_hit and not lingering and effective_damage > 0.0:
+		encounter.basic_landed(self, from)
 
 
 ## Pure forwarding helpers; SagaBattle owns the stream and its latched fault.
@@ -1911,7 +1955,9 @@ func _phys_body(delta: float) -> void:
 		regen += passive_regen
 		if regen > 0.0:
 			var hp_before_regen := hp
-			hp = minf(max_hp, hp + regen * delta)
+			var amount := regen * delta
+			if encounter != null:amount=encounter.recovery(self,amount,"regen")
+			hp = minf(max_hp, hp + amount)
 			# 只把英雄被动产生的份额计入治疗；通用脱战补给不算英雄战绩。
 			if _track_combat_stats and passive_regen > 0.0 and battle != null:
 				var effective_regen := hp - hp_before_regen
@@ -2127,7 +2173,7 @@ func _phys_body(delta: float) -> void:
 			or _hua_lock_target.garrisoned or not _hua_lock_target.story_outcome.is_empty() or _hua_lock_target._invis_t > 0.0):
 		_clear_hua_lock()
 	# 施放其他技能会暂时清掉普通攻击目标；技能结束后若 E 的连珠箭尚未打完，就继续优先射原目标。
-	if _target == null and _hua_lock_target != null and hua_lock_active():
+	if _target == null and _hua_lock_target != null and hua_lock_active() and not _action_queue_busy():
 		var lock_vis := true
 		if battle != null:
 			if real_battle:
@@ -2135,7 +2181,7 @@ func _phys_body(delta: float) -> void:
 			elif battle.has_method("target_visible_to"):
 				lock_vis = battle.target_visible_to(self, _hua_lock_target)
 		if lock_vis:
-			_begin_attack(_hua_lock_target, false)
+			attack_after_cast(_hua_lock_target)
 
 	# 引导施法（凌振轰天连炮等）：定身、不索敌/不移动/不普攻，逐 tick 结算由 battle._channel_pass 负责。
 	# 计时递减已在上面 timer 段完成；被眩晕/沉默/拖走时 _break_channel 会清零本状态。
@@ -2310,6 +2356,10 @@ func _phys_body(delta: float) -> void:
 					_lunge_dir = _lunge_dir.rotated(bearing)
 		var prev_l := _lunge
 		_lunge = maxf(0.0, _lunge - delta * _swing_speed)
+		if not _pending_done and not is_ranged and (selected or is_hero) and _lunge > _hit_at:
+			var gust := minf(.97, _hit_at + .092 * _swing_speed)
+			if prev_l > gust and _lunge <= gust:
+				_emit_action("strike_wind", -12.5 if selected else -17., .06, 92)
 		if not _pending_done and prev_l > _hit_at and _lunge <= _hit_at:
 			_deal_hit()
 			if real_battle:
@@ -2485,8 +2535,10 @@ static func press_gap(a: SagaUnit, b: SagaUnit, normal: float) -> float:
 
 
 ## 仅收窄正在交手的敌对步兵彼此的站位。未交手的行军、友军、房屋和寻路膨胀半径不变。
-static func engaged_gap(a: SagaUnit, b: SagaUnit, normal: float) -> float:
-	var left := a._target == b and a._state == ST_CHASE and not a.is_ranged
+## 探测续追时，可按要追的人计算接触距离，不能把正在清路的短兵相接当成已经让路。
+## 缺省仍用当前交手对象，查询不会临时改动任何一方的实际目标。
+static func engaged_gap(a: SagaUnit, b: SagaUnit, normal: float, pursuit: SagaUnit = null) -> float:
+	var left := (a._target if pursuit == null else pursuit) == b and a._state == ST_CHASE and not a.is_ranged
 	var right := b._target == a and b._state == ST_CHASE and not b.is_ranged
 	if a.faction == b.faction: return normal
 	# 快活林预警会主动清掉仇恨。出拳收脚和冲撞蓄力仍是同一次贴身交锋，
@@ -2499,13 +2551,31 @@ static func engaged_gap(a: SagaUnit, b: SagaUnit, normal: float) -> float:
 		return normal
 	var gap := normal
 	if a.is_cavalry or b.is_cavalry:
-		if left: gap = minf(gap, a.strike_reach(b) - 1.0)
-		if right: gap = minf(gap, b.strike_reach(a) - 1.0)
+		# 奔跑中的目标每步可能走过一整点。追尾时给跟进留出同样的余量，
+		# 否则移动碰撞会拒绝进入攻击距离的最后一步。对峙不改变站位。
+		if left or (right and a._pressing_in_melee(pursuit)):
+			gap = minf(gap, a.strike_reach(b) - (2.2 if left and b.motion_step.length_squared() > .09 else 1.0))
+		if right or (left and b._pressing_in_melee()):
+			gap = minf(gap, b.strike_reach(a) - (2.2 if right and a.motion_step.length_squared() > .09 else 1.0))
 	elif a._on_foot() and b._on_foot():
-		if left: gap = minf(gap, a._hand_reach() - 2.0)
-		if right: gap = minf(gap, b._hand_reach() - 2.0)
+		# 长兵合围短刀时，侧面几人的攻击站位也会挡住短刀迈向正敌的最后一步。
+		# 对正在还击的两方同时留出贴身余量。仍按原兵器距离验伤，不增射程。
+		if left or (right and a._pressing_in_melee(pursuit)): gap = minf(gap, a._hand_reach() - 2.0)
+		if right or (left and b._pressing_in_melee()): gap = minf(gap, b._hand_reach() - 2.0)
 	return gap
 
+
+func _pressing_in_melee(pursuit: SagaUnit = null) -> bool:
+	# 护盾和醉神可能让本次接触不扣血。看对战距离，不用掉血计时推断是否贴身。
+	var foe := _target if pursuit == null else pursuit
+	return _state == ST_CHASE and not is_ranged and is_instance_valid(foe) \
+			and not foe.is_building and not foe.is_resource \
+			and position.distance_squared_to(foe.position) < 45.0 * 45.0
+
+
+# 逻辑坐标存于单精度向量。两人刚好贴到半径之和时，回写位置最多差一个
+# 1024 处的浮点步长，不能让碰撞认为已到位、兵器却永远够不着。
+const CONTACT_TOLERANCE := 1.0 / 8192.0
 
 ## Melee attacks reach the actual occupied edge of a solid building. Its art
 ## radius is smaller than its navigation footprint (a house is 3x3 cells), so
@@ -2527,6 +2597,7 @@ func _melee_target_in_range(t: SagaUnit, extra := 0.0) -> bool:
 		var approach := contact - toward.normalized() * minf(0.25, toward.length())
 		return map._segment_open(position, approach, movement_profile)
 	var limit := strike_reach(t) + extra
+	if not t.is_building and not t.is_resource: limit += CONTACT_TOLERANCE
 	return position.distance_squared_to(t.position) <= limit * limit
 
 
@@ -2537,7 +2608,10 @@ func _step_into_reach(delta: float, d: float, reach: float) -> bool:
 	if _chase_intent == CHASE_EXPLICIT and (_repath <= 0.0 or _on_flank()): return false
 	if _chase_t >= .35 and (_repath <= 0.0 or _path_i < _path.size() - 1): return false
 	var toward := _target.position - position
-	var step := minf(current_move_speed(position) * delta, d - reach + .65)
+	# 追赶正在远离的单位时，最后一步要留出对方下一步的位移。
+	# 仍受自身步幅、地形和碰撞约束。起手和命中都按原武器距离复核。
+	var lead := clampf(toward.dot(_target.motion_step) / d, .0, 1.5 if is_cavalry or _target.is_cavalry else 1.3)
+	var step := minf(current_move_speed(position) * delta, d - reach + .65 + lead)
 	if step <= 0.0: return false
 	var next := position + toward * (step / d)
 	if not map.body_open(position, next, movement_profile, radius): return false
@@ -2655,6 +2729,36 @@ func _continue_engagement() -> bool:
 	return true
 
 
+## 后排箭矢先到时，自动还击可能被前排挡住。只在普攻就绪且现目标不可及时
+## 检查贴身敌人，沿用可见性、驻点、据守和合法目标规则。绝不截断出招或接管点名。
+func _retaliate_in_reach(delta: float) -> bool:
+	if (_hit_recent_t <= 0.0 and _chase_t < .24) or _cd > 0.0 or not _pending_done or is_ranged or is_worker \
+			or _chase_intent not in [CHASE_AUTO, CHASE_AMOVE] or _chasing_path_blocker \
+			or stance == STANCE_PASSIVE or passive or battle == null or _disarm_t > 0.0:
+		return false
+	_acq_t -= delta
+	if _acq_t > 0.0: return false
+	_acq_t = 0.12
+	var prior := _target
+	var progress := _chase_best_distance
+	var leash := _guard_leash() if _chase_intent == CHASE_AUTO else INF
+	_acquire(atk_range + radius + 20.0, true, true, leash)
+	# 短刀可能比外围战士的占位半径短。先贴近挡路的前排，不能穿到后面一层。
+	if _target == null and _on_foot() and stance != STANCE_HOLD:
+		var front := _hand_reach() + 7.0
+		if position.distance_squared_to(prior.position) > front * front:
+			_acquire(front, true, false, leash)
+	if _target == null:
+		_target = prior
+		_chase_best_distance = progress
+		return false
+	_chase_last_id = _target.get_instance_id()
+	_path = PackedVector2Array()
+	_path_i = 0
+	_repath = 0.0
+	return true
+
+
 func _do_chase(delta: float) -> void:
 	# 攻关兵处理关外拦截。正常向寨门行进时不增加任何邻格扫描。
 	if faction == FACTION_GUAN and _resume_amove and _chase_intent == CHASE_AMOVE \
@@ -2711,7 +2815,11 @@ func _do_chase(delta: float) -> void:
 		return
 	var d := position.distance_to(_target.position)
 	var reach := strike_reach(_target)
-	var within_reach := _melee_target_in_range(_target) if not is_ranged and _target.is_building else d <= reach
+	var within_reach := d <= reach if is_ranged else _melee_target_in_range(_target)
+	if not within_reach and not hua_locked and _retaliate_in_reach(delta):
+		d = position.distance_to(_target.position)
+		reach = strike_reach(_target)
+		within_reach = _melee_target_in_range(_target)
 	if within_reach or hua_locked:
 		if _flank_id != 0:
 			_flank_id = 0
@@ -2721,7 +2829,7 @@ func _do_chase(delta: float) -> void:
 		_face_dir(_target.position - position)
 		if _cd <= 0.0:
 			_attack()
-	elif stance == STANCE_HOLD and _chase_intent != CHASE_EXPLICIT and _chase_intent != CHASE_FORCED:
+	elif (stance == STANCE_HOLD or (_chase_intent==CHASE_AUTO and _keeping_cover())) and _chase_intent != CHASE_EXPLICIT and _chase_intent != CHASE_FORCED:
 		# 据守：目标跑出攻击范围就放手，原地不动，不追
 		_target = null
 		_done_order()
@@ -3206,20 +3314,14 @@ func _deal_hit() -> void:
 			return
 	# E 锁定的是「接下来五次普攻」而非五次命中：箭一旦撒放，即使被致盲/闪避也消耗一发。
 	_consume_hua_locked_attack(t)
-	# 致盲（武松 E·双戒刀）：本单位攻击必失——不结算伤害、不发射弹丸、不吸血，仅一记落空火花
+	# 挥空保留出手的破风。没有接触点就不播碰撞声或命中火花。
 	if _blind_t > 0.0:
-		if battle != null and battle.has_method("spawn_impact"):
-			battle.spawn_impact(t.position + Vector2(0, -4), false, t)
-		_emit_action(_attack_sfx_name(), -11.0, 0.2, 45)
 		return
 	# 黑雨障目：按当前概率令这次普攻落空；技能伤害不受影响。
 	if _attack_miss_t > 0.0:
 		var miss_roll: Dictionary = _gameplay_randf_checked()
 		if not miss_roll.ok: return
 		if float(miss_roll.value) < _attack_miss_chance:
-			if battle != null and battle.has_method("spawn_impact"):
-				battle.spawn_impact(t.position + Vector2(0, -4), false, t)
-			_emit_action(_attack_sfx_name(), -11.0, 0.2, 45)
 			return
 	# 闪避（被动）：目标有几率整下闪开普攻（建筑/资源不闪）
 	var target_evasion := t.current_evasion()
@@ -3227,9 +3329,6 @@ func _deal_hit() -> void:
 		var evasion_roll: Dictionary = _gameplay_randf_checked()
 		if not evasion_roll.ok: return
 		if float(evasion_roll.value) < target_evasion:
-			if battle != null and battle.has_method("spawn_impact"):
-				battle.spawn_impact(t.position + Vector2(0, -4), false, t)
-			_emit_action(_attack_sfx_name(), -10.0, 0.2, 55)
 			if t.is_hero:
 				t._show_evasion_trait(float(evasion_roll.value))
 			return
@@ -3297,10 +3396,10 @@ func _deal_hit() -> void:
 		t.absorb_physical_damage(dmg, self)
 		if battle.has_method("spawn_impact"):
 			battle.spawn_impact(t.position, false, t)
-		_emit_action(_attack_sfx_name(), -8.0, 0.14, 60)
+		_emit_action("strike_guard", -8.0, .055, 95)
 	else:
 		var lin_pool_before := maxf(0.0, t.hp) + maxf(0.0, t._shield)
-		t.take_damage(dmg, self, crit, false, stat_ability_id)
+		t.take_damage(dmg, self, crit, false, stat_ability_id, false, true)
 		if not _gameplay_rng_fault().is_empty(): return
 		var lin_actual := maxf(0.0, lin_pool_before - maxf(0.0, t.hp) - maxf(0.0, t._shield))
 		if lin_actual > 0.0 and inventory != null and battle != null:
@@ -3317,10 +3416,17 @@ func _deal_hit() -> void:
 			var side_hits: Array = battle.spawn_wu_cleave(self, t, wu_cleave)
 			if not _gameplay_rng_fault().is_empty(): return
 			if is_instance_valid(t) and t._trait_visible():
+				# 只给离主落刀点最近的可见旁敌补短刀光。密阵时网格顺序可能先遇到最远者。
+				var spark_target: SagaUnit
+				var spark_dist := INF
 				for other: SagaUnit in side_hits:
-					if is_instance_valid(other) and other._trait_visible():
-						_show_trait("wu_drunkgod", "cleave", other)
-						break
+					if not is_instance_valid(other): continue
+					var dist := t.position.distance_squared_to(other.position)
+					if dist < spark_dist and other._trait_visible():
+						spark_target = other
+						spark_dist = dist
+				if spark_target:
+					_show_trait("wu_drunkgod", "cleave", spark_target)
 		# 攻击携带（orb/被动）：额外纯伤 / 减速 / 几率眩晕
 		var dealt_bonus := false
 		var slowed := false
@@ -3349,14 +3455,16 @@ func _deal_hit() -> void:
 		if not ls_result.ok: return
 		var ls: float = ls_result.value
 		var restored := 0.0
+		# 闯关小兵的剩余生命常远低于这一斧的面板。只按实际扣掉的血与盾取血。
+		var drain_base := minf(dmg, lin_actual) if encounter != null else dmg
 		if ls > 0.0:
-			restored = heal(dmg * ls, self)
+			restored = heal(drain_base * ls, self)
 		# 林冲·猎骑被动：打骑兵 cav_ls_chance 几率额外吸血 cav_ls_frac×伤害
 		if cav_ls_chance > 0.0 and not t.is_building and not t.is_resource:
 			var cav_lifesteal_roll: Dictionary = _gameplay_randf_checked()
 			if not cav_lifesteal_roll.ok: return
 			if float(cav_lifesteal_roll.value) < cav_ls_chance:
-				heal(dmg * (cav_ls_frac if t.is_cavalry else cav_ls_frac * 0.5), self)   # 打骑兵满额、非骑兵半额
+				heal(drain_base * (cav_ls_frac if t.is_cavalry else cav_ls_frac * 0.5), self)   # 打骑兵满额、非骑兵半额
 				_buff_glow = 1.0
 		if is_hero and (lin_actual > 0.0 or dealt_bonus or slowed or bashed or restored > 0.0):
 			# 近战的附伤和控制独立结算。主伤为零时只提示确实生效的后续部分。
@@ -3364,9 +3472,8 @@ func _deal_hit() -> void:
 		var heavy: bool = _swing_kind in [WK.AXE, WK.IRON_STAFF] or crit
 		if lin_actual > 0.0 and battle is SagaBattle:
 			battle.spawn_impact(t.position, heavy, t, self)
-		elif battle.has_method("spawn_impact"):
+		elif lin_actual > 0.0 and battle.has_method("spawn_impact"):
 			battle.spawn_impact(t.position, heavy, t)
-		_emit_action(_attack_sfx_name(), -4.0, 0.14, 75)
 
 
 ## 以下只读结算结果。下划线元数据仅控制表现，不入档。
@@ -3668,11 +3775,17 @@ func _weapon_kind() -> int:
 	return _weapon
 
 
+func _keeping_cover() -> bool:
+	return encounter != null and is_hero and faction == FACTION_LIANG and encounter.waiting_out_strike(self)
+
+
 func _acquire(range_override := -1.0, closest_first := false, in_reach_only := false, home_leash := INF) -> void:
 	if aggro_range <= 0.0:
 		return
 	if stance == STANCE_PASSIVE:
 		return   # 避战姿态：完全不主动索敌（撤退/包抄时不被沿途敌人勾住）
+	if _state == ST_IDLE and _keeping_cover():
+		in_reach_only = true
 	# 据守姿态：只索取已进入攻击范围的敌人 → 原地开打、绝不挪窝
 	var range_cap := aggro_range
 	if stance == STANCE_HOLD:
@@ -4073,6 +4186,12 @@ func _follow_path(delta: float) -> bool:
 	else:
 		# 静态封格与动态身体分开处理：都先贴边滑；只有建筑/地形真封路才重算 AStar。
 		# 动态单位不在 AStar 里，反复重寻同一条静态路径只会制造 CPU 峰值，交给分离和卡死看门狗即可。
+		if next_map_open and encounter != null and is_hero and faction == FACTION_LIANG and _state == ST_MOVE and manual_order_active:
+			var around: Vector2 = encounter.passage_step(self, wp, step)
+			if around.is_finite():
+				position = around
+				_stepped = true
+				return false
 		var nx := Vector2(next.x, cur_pos.y)
 		var ny := Vector2(cur_pos.x, next.y)
 		var nx_map_open := absf(dir.x) > 0.5 and map.body_open(cur_pos, nx,movement_profile,radius)
@@ -4294,6 +4413,8 @@ func slot_ready(i: int, allow_windup := false) -> bool:
 			or _stun_t > 0.0 or _channel_t > 0.0 or (not allow_windup and _cast_t > 0.0) or _charge_t > 0.0 or _charge_dash > 0.0:
 		return false
 	if slot_max_charges(i) > 0 and slot_charges(i) <= 0:
+		return false
+	if encounter!=null and hp<=max_hp*float(_slot_def(i).get("hp_cost_ratio",0.)):
 		return false
 	# 普通主动：非被动即可施放；混合型被动（带 active_kind，如宋江 R）也可主动施放
 	return (not bool(s["passive"])) or slot_has_active(i)
@@ -4522,6 +4643,7 @@ func _recompute_hero_stats() -> void:
 		base_speed *= float(_form.get("speed_mult", 1.0))
 		if _form.has("range"):
 			atk_range = float(_form["range"])
+	if encounter!=null:encounter.stats(self)
 
 
 ## 已学被动提供的持续回血（如宋江·仁义）
@@ -4592,6 +4714,7 @@ func start_ability_cd() -> void:
 func heal(amount: float, healer: SagaUnit = null, source_id := "") -> float:
 	if hp <= 0.0 or amount <= 0.0:
 		return 0.0
+	if encounter != null: amount = encounter.recovery(self, amount, source_id)
 	var hp_before := hp
 	hp = minf(max_hp, hp + amount)
 	var effective := hp - hp_before
@@ -4835,6 +4958,22 @@ func apply_temp_evasion(chance: float, dur: float) -> void:
 	_buff_glow = maxf(_buff_glow, 0.7)
 
 
+## 点将、定身神箭的默认普攻在技能结算后接手。抬手中明确改令的优先级更高，
+## Shift 则在该目标打完后续排。这里不能重新下达覆盖令，否则会清掉两种后续命令。
+func attack_after_cast(t: SagaUnit, explicit := false) -> void:
+	if not _queue.is_empty() and _queue[0].get("after_cast", false) and _start_next_queued_order():
+		return
+	# 抬手已结束的同帧 S/H 不撤销已经生效的技能，也不能被默认追击覆盖。
+	if _manual_stop_t > 0.0 or (_hold_order_active and manual_order_active and _queue.is_empty()):
+		_clear_hua_lock()
+		return
+	if explicit:
+		_order_serial += 1
+		_begin_order({"kind": "attack", "target": t, "explicit": true})
+	else:
+		_begin_attack(t)
+
+
 ## 花荣 E：建立五箭单体锁定，并立刻把普通攻击目标切到被钉住者。
 func start_hua_lock(t: SagaUnit, shots := 5) -> void:
 	if t == null or not is_instance_valid(t) or t.hp <= 0.0 or t.is_building or t.is_resource:
@@ -4842,7 +4981,7 @@ func start_hua_lock(t: SagaUnit, shots := 5) -> void:
 	_hua_lock_target = t
 	_hua_lock_shots = maxi(0, shots)
 	if _hua_lock_shots > 0:
-		_begin_attack(t, false)
+		attack_after_cast(t)
 
 
 func hua_lock_active() -> bool:
@@ -4862,8 +5001,8 @@ func _consume_hua_locked_attack(t: SagaUnit) -> void:
 		return
 	var beyond_normal_range := position.distance_to(t.position) > atk_range + radius + t.radius
 	_clear_hua_lock()
-	# 最后一箭仍由 _deal_hit 的局部目标继续发出；若目标在常规射程外，发完即停止，不追半张地图。
-	if beyond_normal_range and _target == t:
+	# 最后一箭仍从 _deal_hit 的局部目标发出。射完续排 Shift，或停止追赶超距目标。
+	if (beyond_normal_range or not _queue.is_empty()) and _target == t:
 		_target = null
 		_state = ST_IDLE
 
@@ -4949,8 +5088,20 @@ func is_stunned() -> bool:
 	return _stun_t > 0.0
 
 
+func begin_uninterruptible() -> void:
+	uninterruptible = true
+	_stun_t = 0.0
+	_root_t = 0.0
+	_disarm_t = 0.0
+	_silence_t = 0.0
+	_hex_t = 0.0
+	_taunt_t = 0.0
+	_taunt_src = null
+
+
 ## 眩晕（踩地板控制）：取较长者，松开当前目标，呆立挨打。
 func apply_stun(dur: float) -> void:
+	if uninterruptible: return
 	if dur<=0. and _uses_defense_rules():return
 	if dur > 0.0: _interrupt_strike()
 	var entering := _stun_t <= 0.0
@@ -5017,6 +5168,7 @@ func _refresh_damage_reduction() -> void:
 
 ## 沉默：dur 秒内不可主动施法（被动不受影响）。
 func apply_silence(dur: float) -> void:
+	if uninterruptible: return
 	if dur<=0. and _uses_defense_rules():return
 	var entering := _silence_t <= 0.0
 	_silence_t = _longer_status("silence", _silence_t, dur)
@@ -5030,6 +5182,7 @@ func apply_silence(dur: float) -> void:
 
 ## 缠绕(root)：dur 秒内不能移动，但可以攻击/施法——与眩晕互补的软控。
 func apply_root(dur: float) -> void:
+	if uninterruptible: return
 	if dur<=0. and _uses_defense_rules():return
 	var entering := _root_t <= 0.0
 	_root_t = _longer_status("root", _root_t, dur)
@@ -5041,6 +5194,7 @@ func apply_root(dur: float) -> void:
 
 ## 缴械(disarm)：dur 秒内不能普攻，但可以移动/施法——克制物理核心的软控。
 func apply_disarm(dur: float) -> void:
+	if uninterruptible: return
 	if dur<=0. and _uses_defense_rules():return
 	if dur > 0.0: _interrupt_strike()
 	var entering := _disarm_t <= 0.0
@@ -5126,6 +5280,7 @@ func _end_form() -> void:
 
 ## 变形术(hex)：dur 秒内沉默+缴械+大幅减速（组合软控·可反击），并显示"小猪替身"视觉。
 func apply_hex(dur: float) -> void:
+	if uninterruptible: return
 	if dur<=0. and _uses_defense_rules():return
 	_hex_t = _longer_status("hex", _hex_t, dur)
 	apply_silence(dur)
@@ -5183,6 +5338,7 @@ func cleanse_command_control() -> void:
 
 ## 嘲讽(taunt)：dur 秒内被迫攻击 src（无视原目标/玩家指令/AI 大脑）。优先级低于眩晕。
 func apply_taunt(src: SagaUnit, dur: float) -> void:
+	if uninterruptible: return
 	if dur<=0. and _uses_defense_rules():return
 	_taunt_t = _longer_status("taunt", _taunt_t, dur)
 	_taunt_src = src

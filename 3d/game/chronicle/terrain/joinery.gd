@@ -58,7 +58,13 @@ func defense_gate(library:Dictionary)->void:
 func _apply(item:GeometryInstance3D,kind:String) -> void:
 	# 低档不参与剔除后的提交。主体遮挡恢复时会重置子节点 visible，不能靠 hide() 禁用。
 	var parent := item.get_parent() as GeometryInstance3D
-	item.layers = parent.layers if _level>0 else 0
+	var mask:=parent.layers if _level>0 else 0
+	if mask!=item.layers:
+		# 4.6.3 的灯光解除关联时仍按旧层匹配，先把可见构件从索引中取下。
+		var submit:=item.is_inside_tree() and item.is_visible_in_tree()
+		if submit:item.hide()
+		item.layers=mask
+		if submit:item.show()
 	item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	item.lod_bias = .91 if _level==2 else .52
 	var age:=kind.begins_with("Age")
@@ -90,6 +96,7 @@ func _remove(item:GeometryInstance3D) -> void:
 func _mount(parent:GeometryInstance3D,item:GeometryInstance3D,kind:String) -> void:
 	item.name = kind if kind.begins_with("Age") else "Near"+kind
 	item.material_override = parent.material_override
+	item.layers=parent.layers if _level>0 else 0
 	parent.add_child(item)
 	_apply(item,kind)
 	_mounted[item] = kind

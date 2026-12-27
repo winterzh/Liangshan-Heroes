@@ -72,6 +72,8 @@ func build() -> void:
 
 func _touch_preferences() -> void:
 	header("设置","返回时自动保存。语言切换立即生效。")
+	var battle := bool(data.get("battle_settings",false))
+	var gauntlet := battle and bool(data.get("gauntlet",false))
 	var sections := ["音频","游戏","画面","镜头","战场信息","语言  /  Language"]
 	var captions := []
 	for title in sections:captions.append(words(title))
@@ -80,9 +82,8 @@ func _touch_preferences() -> void:
 	for i in sections.size():
 		button("Tab"+str(i),sections[i],Rect2(x,145,widths[i],71),_switch.bind(i),"tab",tab==i)
 		x += widths[i]+8.
-	button("Tips","恢复情境提示",Rect2(93,755,342,72),_tips)
+	if not gauntlet:button("Tips","恢复情境提示",Rect2(93,755,342,72),_tips)
 	button("Apply","保存并返回",Rect2(1131,755,374,72),home.back,"red")
-	var battle := bool(data.get("battle_settings",false))
 	match tab:
 		0:
 			_touch_slider("bgm","背景音乐",263.,0.,1.,.01)
@@ -91,6 +92,15 @@ func _touch_preferences() -> void:
 			if not battle:button("Audio","音频馆",Rect2(1106,581,391,74),_audio)
 		1:
 			_touch_choices("game_speed","游戏速度",236.,Settings.SPEED_LABELS,Settings.SPEEDS)
+			if gauntlet:
+				label("闯关与正常模式共用速度倍率，移动、攻击、招式冷却和敌军增援都会随之变速。",Rect2(101,318,1394,60),24,QUIET)
+				section("闯关操作",96.,405.,280.)
+				rule(310.,424.,1195.,Color("80aaa449"))
+				_touch_notes(["轻点空地移动，点敌人锁定追击。靠近后会自动攻击。",
+					"长按招式查看说明。施放指向技时，先点招式，再点地面或目标。再点同一招可取消瞄准。",
+					"双将同行时，轻点左侧头像或「换将」切换好汉。",
+					"看见红色预警，及时点「闪避」躲开。「饮药」可为全队恢复气血。"])
+				return
 			var modes := [_switch_label(false),"弱托管","强托管"]
 			var levels := [0,1,2]
 			if battle and bool(data.get("friendly",false)):
@@ -112,17 +122,23 @@ func _touch_preferences() -> void:
 		3:
 			_touch_slider("cam_speed","镜头速度",242.,.3,2.5,.1)
 			_touch_slider("zoom_sens","缩放灵敏度",334.,.3,2.5,.1)
-			rule(96.,430.,1409.,Color("80aaa449"))
-			var gestures := ["单指拖动平移，双指捏合缩放。双指操作会取消当前单指手势。",
-				"轻点己方选取，双击选同类。按住片刻再拖动可框选。",
-				"轻点地面移动，点敌人攻击。长按可驻守的建筑进驻。",
-				"按住技能或指令，拖到目标位置松开。"]
-			for i in gestures.size():
-				label(gestures[i],Rect2(105,451+i*65,1384,56),24,QUIET)
+			_touch_toggle("camera_shake","镜头震动",104.,422.)
+			rule(96.,511.,1409.,Color("80aaa449"))
+			if gauntlet:
+				_touch_notes(["轻点左下角小地图，或在小地图上拖动，查看战场各处。",
+					"轻点左侧好汉头像，镜头会重新跟随这位好汉。",
+					"外接键盘或鼠标时，镜头速度控制方向键移镜，缩放灵敏度控制滚轮缩放。"])
+			else:
+				_touch_notes(["单指拖动平移，双指捏合缩放。双指操作会取消当前单指手势。",
+					"轻点己方选取，双击选同类。按住片刻再拖动可框选。",
+					"轻点地面移动，点敌人攻击。长按可驻守的建筑进驻。",
+					"按住技能或指令，拖到目标位置松开。"])
 		4:
 			var metrics := [
-				["show_damage","伤害飘字"],["show_healthbars","血条常显"],["show_cooldown","冷却倒计时"],
-				["show_command_queue","指令队列"],["show_target_lines","攻击目标线"],["show_range_rings","攻击范围圈"]]
+				["show_damage","伤害飘字"],["show_healthbars","血条常显"],["show_cooldown","冷却倒计时"]]
+			if not gauntlet:
+				metrics.append_array([["show_command_queue","指令队列"],["show_target_lines","攻击目标线"]])
+			metrics.append(["show_range_rings","攻击范围圈"])
 			for i in metrics.size():
 				_touch_toggle(metrics[i][0],metrics[i][1],104.+(i%2)*717.,267.+floorf(i/2.)*145.)
 		5:
@@ -132,6 +148,11 @@ func _touch_preferences() -> void:
 				var row: Dictionary = languages[i]
 				var box := Rect2(94.+(i%2)*716.,249.+floorf(i/2.)*stride,693.,stride-15.)
 				button("Lang_"+row.id,row.label,box,_language_selected.bind(row.id),"tab",row.id==(locale.locale if locale else "zh_CN"))
+
+func _touch_notes(lines: Array) -> void:
+	for i in lines.size():
+		var row:=Rect2(105,519+i*48,1384,46) if tab==3 else Rect2(105,451+i*65,1384,56)
+		label(lines[i],row,24,QUIET)
 
 func _touch_slider(key: String, title: String, y: float, low: float, high: float, step: float) -> void:
 	label(title,Rect2(101,y,310,78),26)
@@ -334,6 +355,7 @@ func _camera() -> void:
 	_switcher("edge_scroll","边缘滚屏",5,118,body.size.x-5.)
 	_range("cam_speed","镜头速度",168,.3,2.5,.1)
 	_range("zoom_sens","缩放灵敏度",218,.3,2.5,.1)
+	_switcher("camera_shake","镜头震动",5,268,body.size.x-5.,"关闭镜头震动，保留武器碰撞、受击动作和声音。")
 
 func _keys() -> void:
 	label("选中指令后按下新键，重复键将对调。按 Esc 取消。",Rect2(4,76,body.size.x-178,25),14,QUIET)

@@ -7,6 +7,8 @@ const TITLES := {
 	"amb_plain":"原野","amb_reeds":"苇丛","atk_axe":"斧击","atk_bow":"弓弦","atk_catapult":"投石机",
 	"atk_crossbow":"弩机","atk_fist":"拳脚","atk_mace":"锤击","atk_spear":"枪刺","atk_staff":"棍击",
 	"atk_sword":"刀剑","attack_order":"进攻号令","build":"营建","cant":"无法执行","cast":"施放技能",
+	"strike_wind":"挥刃破风","strike_thrust":"枪尖刺入","strike_iron":"禅杖重击","strike_cleave":"斧刃劈落",
+	"strike_edge":"刀锋交击","strike_punch":"拳脚着身","strike_shaft":"箭镞命中","strike_guard":"盾面格挡",
 	"click":"点选","complete":"建造完成","death":"倒地","follow":"跟随","foot":"步履","hit":"命中",
 	"hold":"据守","hoof":"蹄声","levelup":"晋级","order":"军令","page":"翻页","patrol":"巡逻",
 	"queue":"队列","select":"选择","sk_axes":"双斧","sk_banner":"旌旗","sk_beast":"猛兽",

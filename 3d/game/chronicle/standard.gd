@@ -11,6 +11,12 @@ var b:SagaBattle
 var eye
 var bounds:Rect2
 var labels:Array[Rect2]=[]
+# 闯关的密集伏兵会遮住两名可操作英雄；普通战役保持原有血条规则。
+var protect_party:=false
+var trial_hud
+var protected_bodies:Array[Rect2]=[]
+var _captain_plates:Array[Rect2]=[]
+var _plate_lift:Dictionary={}
 var pointer:=Vector2.ZERO
 var flags:Dictionary={}
 var forest_handle:=Rect2()
@@ -24,6 +30,9 @@ var _previous:Dictionary={}
 var _directions:Dictionary={}
 var _camera_revision:=0
 var hover_bar:=Rect2()
+var _aim_footprint:=Rect2()
+var _aim_id:=-1
+var _locked_id:=-1
 var readout:=preload("res://chronicle/interface/combat_readout.gd").new()
 const Insignia=preload("res://chronicle/defense/insignia.gd")
 const GROUP_PX:=13
@@ -84,6 +93,57 @@ func _behind_roof(head:Vector3)->bool:
 			if hit!=null and not stage.region.sightlines.hides(hit):return true
 	return false
 
+func _protect_heroes()->void:
+	protected_bodies.clear()
+	_captain_plates.clear()
+	if not protect_party:return
+	var heads:Array[Vector2]=[]
+	var foes:Dictionary={}
+	for u:SagaUnit in b.units:
+		if not is_instance_valid(u) or not u.is_hero or u.hp<=0.:continue
+		var foot:Vector3=eye.display_anchor(u)
+		if eye.is_position_behind(foot):continue
+		var base:Vector2=eye.unproject_position(foot)
+		var top:Vector2=eye.unproject_position(foot+Vector3.UP*(stage.dimensions(u).y+.1))
+		if u.faction!=SagaUnit.FACTION_LIANG:
+			# 让盾阵中的普通兵血条给先锋头顶留一行，避免名字被推到后排。
+			if u.faction==SagaUnit.FACTION_GUAN and bounds.has_point(top) and stage.in_sight(u,true):
+				foes[u.entity_id]=top
+			continue
+		if bounds.has_point(top):heads.append(top)
+		var height:=maxf(16.,base.distance_to(top))
+		var half:=clampf(.35*height,10.,46.)
+		protected_bodies.append(Rect2(top-Vector2(half,17.),Vector2(2.*half,height+21.)))
+
+	# 闯关里先固定两位己将，再给近身先锋的名字和血条共同让出一行。
+	# 横向进出采用缓坡，纵向越过己将时留出余量，避免两人的步态造成来回换行。
+	var next:Dictionary={}
+	for id in foes:
+		var at:Vector2=foes[id]
+		var previous:float=_plate_lift.get(id,0.)
+		var lift:=.0
+		for head in heads:
+			var dy:=at.y-head.y
+			if dy>=(43. if previous>0. else 35.) or dy<=-37.:continue
+			var weight:=1.-smoothstep(88.,114.,absf(at.x-head.x))
+			lift=maxf(lift,weight*(37.+dy))
+		lift=minf(roundf(lift),maxf(0.,at.y-38.))
+		if lift>0.:next[id]=lift
+		_captain_plates.append(Rect2(at-Vector2(35.,31.+lift),Vector2(70.,33.)))
+	_plate_lift=next
+
+func _bar_visibility(rect:Rect2)->float:
+	var alpha:=1.
+	for plate in _captain_plates:
+		var center:=rect.get_center()
+		var gap:=center.distance_to(center.clamp(plate.position,plate.end))
+		alpha=minf(alpha,lerpf(.065,1.,smoothstep(rect.size.x*.47,rect.size.x*.58+6.,gap)))
+	for body in protected_bodies:
+		var point:=rect.get_center()
+		var distance:=point.distance_to(point.clamp(body.position,body.end))
+		alpha=minf(alpha,smoothstep(.0,rect.size.x*.55+5.,distance))
+	return alpha
+
 func _draw() -> void:
 	if not is_instance_valid(b) or not is_instance_valid(eye) or stage.released:return
 	bounds=get_viewport().get_visible_rect()
@@ -104,9 +164,16 @@ func _draw() -> void:
 	flags.clear()
 	story.clear()
 	hover_bar=Rect2()
+	_aim_footprint=Rect2()
+	_aim_id=-1
+	_locked_id=-1
+	if protect_party and stage.expedition and stage.expedition.focus:
+		var target=stage.expedition.focus.unit
+		if is_instance_valid(target) and target.hp>0.:_locked_id=target.entity_id
 	forest_handle=Rect2()
 	if b.phase in [SagaBattle.Phase.INTRO,SagaBattle.Phase.END]:
 		readout.reset()
+		if tactics.surface:tactics.surface.clear()
 		if duel:duel.clear()
 		story.finish_sites()
 		return
@@ -120,12 +187,19 @@ func _draw() -> void:
 	elif duel:
 		duel.paired=false
 		duel.clear()
+	_protect_heroes()
 	pointer=b.overlay.pointer if b.overlay.pointer.is_finite() else get_viewport().get_mouse_position()
-	var on_field:=b._touch_mode or bounds.has_point(pointer)
+	var on_field:bool=stage.aim_sample.get("valid",false) if tactics.trial else b._touch_mode or bounds.has_point(pointer)
 	var hovered=b.overlay.hover_unit if on_field else null
 	if not b._touch_mode and is_instance_valid(hovered):
 		hover_bar=_hover_rect(hovered)
 		if hover_bar.has_area():labels.append(hover_bar.grow(2.))
+		if protect_party and hover_bar.has_area() and hovered.faction==SagaUnit.FACTION_GUAN:
+			# 给真实悬停者和名牌预留空间。只遮住与其重叠的邻兵标记，追击目标移走便复原。
+			_aim_id=hovered.entity_id
+			_aim_footprint=hover_bar.grow_individual(4.,26.,4.,6.)
+			_aim_footprint=_aim_footprint.expand(eye.display_pixel(hovered,.0)+Vector2.DOWN*3.)
+			labels.append(_aim_footprint)
 	var stale:=_previous
 	_previous=_rings
 	_rings=stale
@@ -162,7 +236,7 @@ func _draw() -> void:
 		base.y+=attr.y+.1
 		if eye.is_position_behind(base):continue
 		var head:Vector2=eye.unproject_position(base)
-		if u.is_hero:head.y-=3.
+		if u.is_hero:head.y-=3.+float(_plate_lift.get(u.entity_id,0.))
 		if exchange:
 			head=duel.anchor(u,head)
 		if head.y<15. or not bounds.has_point(head):continue
@@ -182,20 +256,36 @@ func _draw() -> void:
 		if caravan:caption=important or u.entity_id==carts.hover_id or CartLabels.person(u) or CartLabels.needs_cart(b.level,b,u)
 		var bar:=important or u.is_hero or u.hp<u.max_hp-.1 or u.is_constructing
 		if Settings.show_healthbars and (u!=hovered or not hover_bar.has_area()) and (bar or not u.is_building) and u.story_outcome=="" and not u.is_resource:
-			var regular:=not (important or caption or u.is_building or u.is_hero or focused)
+			var tracking:=_locked_id>=0 and _locked_id==u.entity_id
+			var regular:=not (important or caption or u.is_building or u.is_hero or focused or tracking)
 			var quiet:=regular and not bar and u._shield<=.0 and u._cast_t<=.0 and u._channel_t<=.0 and u._charge_t<=.0
 			var span:=67. if u.is_building or u.is_hero else (28. if mass and not focused else 37.)
 			if regular:span=ranks
 			var size:=Vector2(span,6. if u.is_hero or focused else (2. if quiet else 3.))
+			if tracking and not u.is_hero:size=Vector2(44.,4.)
 			var start:=(head-Vector2(size.x*.5,6)).round()
 			var hp_rect:=Rect2(start,size)
-			if _group_watch:
+			var weight:=_bar_visibility(hp_rect) if regular and not ally and protect_party else 1.
+			if protect_party and not ally and quiet:
+				# 被点名的对手保留完整血条，大阵近处的满血小兵让出主将与脚下预警。
+				if is_instance_valid(b._active) and b._active._target==u:weight=1.
+				else:
+					var density:=smoothstep(12.,38.,float(b.units.size()))
+					var distance:=INF
+					for rect in protected_bodies:
+						distance=minf(distance,rect.get_center().distance_to(head)/maxf(36.,rect.size.y))
+					weight*=1.-density*lerpf(.91,.44,smoothstep(1.52,4.32,distance))
+			if _aim_id>=0 and not ally and u!=hovered and not tracking:
+				var q:=hp_rect.get_center()
+				var distance:=q.distance_to(q.clamp(_aim_footprint.position,_aim_footprint.end))
+				weight*=lerpf(.34 if u.is_hero else .045,1.,smoothstep(.0,15.+hp_rect.size.x*.5,distance))
+			if _group_watch and weight>.38:
 				var frame:=hp_rect.grow(2.)
 				var lane:=maxi(0,floori(frame.position.y/LANE_H))
 				_bar_lanes[lane].append(frame)
 				var last:=floori(frame.end.y/LANE_H)
 				if lane<last and last<_bar_lanes.size():_bar_lanes[last].append(frame)
-			_health(u,hp_rect,false,quiet)
+			if weight>.019:_health(u,hp_rect,false,quiet,weight)
 		var state:=""
 		if caption or important or u.is_building or u._cast_t>0. or u._charge_t>0.:
 			state=tactics.caption(u,head,important,focused)
@@ -214,7 +304,7 @@ func _draw() -> void:
 				carts.add(u,anchor,title,tint,important or u.entity_id==carts.hover_id)
 			else:
 				_pending_names.append([u.entity_id,head-Vector2(0,15 if u==hovered else 11),title,
-					col if important or not ally else IVORY,16 if important else 14,important,u.is_hero])
+					col if important or not ally else IVORY,16 if important else 14,important,u.is_hero,ally])
 		elif ally and not important and not u.is_building and not u.is_resource and not Settings.show_healthbars:
 			draw_circle(head-Vector2(0.,3.),2.4,ALLY,true,-1.,true)
 		if u._channel_t>0.:
@@ -230,8 +320,9 @@ func _draw() -> void:
 	story.finish_sites()
 	if carts:carts.paint(self)
 	if on_field:_target()
-	if b._click_fx_t>0.:
+	if b._click_fx_t>0. and not tactics.receipt():
 		_feedback()
+	tactics.finish()
 	# The pointed-at unit takes precedence over the formation's bars, route and
 	# damage numbers. "Always show" governs all other bars and stays optional.
 	if hover_bar.has_area():_health(hovered,hover_bar,true)
@@ -291,6 +382,17 @@ func _name(item:Array)->void:
 	var font:=UITheme.locale_font()
 	var width:=ceilf(font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x)
 	var box:=Rect2((where-Vector2(width*.5,size)).round(),Vector2(width,size+2))
+	if _aim_id>=0 and id==_aim_id:
+		# 敌军密集时悬停名与血条保持在同一条竖线上，不在两列士兵之间左右跳动。
+		box.position.x=clampf(box.position.x,4.,bounds.end.x-box.size.x-4.)
+		box.position.y=maxf(4.,hover_bar.position.y-size-6.)
+		labels.append(box)
+		_name_boxes[id]=box
+		var anchor:=box.position+Vector2(0.,size)
+		draw_string_outline(font,anchor,text,HORIZONTAL_ALIGNMENT_LEFT,-1,size,6,Color(INK,.95))
+		draw_string(font,anchor,text,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color("ffeaaf"))
+		return
+	if _aim_id>=0 and item.size()>7 and not item[7] and not item[5] and box.intersects(_aim_footprint):return
 	var desired:=box.position
 	var offset:Vector2=_last_boxes.get(id,Vector2.ZERO)
 	var available:=_clear_group(box.grow(1.))
@@ -356,12 +458,16 @@ func _hover_rect(u:SagaUnit)->Rect2:
 	if u.hp<=0. or u.is_resource or not u.story_outcome.is_empty() or not stage.in_sight(u,true):
 		return Rect2()
 	var head:Vector2=eye.display_pixel(u,stage.dimensions(u).y+.1)
-	if u.is_hero:head.y-=3.
+	if u.is_hero:head.y-=3.+float(_plate_lift.get(u.entity_id,0.))
 	if duel and duel.paired:head=duel.anchor(u,head)
 	if not bounds.has_point(head):return Rect2()
 	var span:=79. if u.is_hero or u.is_building else 54.
+	var height:=7.
+	if _locked_id>=0 and u.entity_id!=_locked_id and u.faction==SagaUnit.FACTION_GUAN and b._ability_armed.is_empty() and b._item_armed.is_empty():
+		height=4.
+		if not u.is_hero:span=42.
 	var corner:=(head-Vector2(span*.5,8.)).round()
-	return Rect2(corner.clamp(Vector2(5.,4.),bounds.end-Vector2(span+5.,13.)),Vector2(span,7.))
+	return Rect2(corner.clamp(Vector2(5.,4.),bounds.end-Vector2(span+5.,13.)),Vector2(span,height))
 
 static func _rank_width(distance:float,touch:bool)->float:
 	# Even widths keep the pixel centre stable. A larger mobile minimum
@@ -370,7 +476,7 @@ static func _rank_width(distance:float,touch:bool)->float:
 	return 2.*roundf(lerpf(17.,far_width*.5,smoothstep(17.,50.,distance)))
 
 
-func _health(u:SagaUnit,rect:Rect2,emphasis:bool,quiet:=false)->void:
+func _health(u:SagaUnit,rect:Rect2,emphasis:bool,quiet:=false,weight:=1.)->void:
 	var start:=rect.position
 	var width:=rect.size.x
 	var hp:=maxf(1.,u.max_hp)
@@ -378,35 +484,54 @@ func _health(u:SagaUnit,rect:Rect2,emphasis:bool,quiet:=false)->void:
 	var ratio:=clampf(u.hp/hp,.0,1.)
 	var frame:=rect.grow(2. if emphasis else 1.)
 	if duel:duel.occupied.append(frame)
-	if readout.enabled and not emphasis:readout.reserve(frame.grow(1.))
+	if readout.enabled and not emphasis and weight>.38:readout.reserve(frame.grow(1.))
 	if quiet:
 		# Only intact rank-and-file qualify. Selection, damage, shields,
 		# spell cues and hover all immediately recover their full contrast.
-		draw_rect(frame,Color(INK,.694))
-		draw_rect(Rect2(start,rect.size*Vector2(ratio,1.)),Color(hue.darkened(.19),.853))
+		draw_rect(frame,Color(INK,.694*weight))
+		draw_rect(Rect2(start,rect.size*Vector2(ratio,1.)),Color(hue.darkened(.19),.853*weight))
 		return
-	draw_rect(frame,Color(INK,.97))
-	var marked:=u.is_hero or emphasis
+	draw_rect(frame,Color(INK,.97*weight))
+	var marked:=u.is_hero or emphasis or (_locked_id>=0 and _locked_id==u.entity_id)
 	if marked and not u.is_constructing:
 		var remaining:=readout.trail(u.get_instance_id(),u.hp,hp)
 		var end:=width*remaining
 		if end>width*ratio+.25:
-			draw_rect(Rect2(start+Vector2(width*ratio,.0),Vector2(end-width*ratio,rect.size.y)),Color("ffbc7a"))
-	draw_rect(Rect2(start,rect.size*Vector2(ratio,1.)),hue if emphasis else hue.darkened(.14))
+			draw_rect(Rect2(start+Vector2(width*ratio,.0),Vector2(end-width*ratio,rect.size.y)),Color("ffbc7a",weight))
+	draw_rect(Rect2(start,rect.size*Vector2(ratio,1.)),hue if emphasis else Color(hue.darkened(.14),hue.a*weight))
 	if marked and not u.is_constructing:
 		# One clear edge and fractional divisions. The centre line remains
 		# continuous, and the bar uses the same footprint at command zoom.
-		if ratio>.0:draw_rect(Rect2(start,Vector2(ratio*width,1.)),Color(IVORY,.33))
+		if ratio>.0:draw_rect(Rect2(start,Vector2(ratio*width,1.)),Color(IVORY,.33*weight))
 		if u.is_hero:
 			for part in range(1,4):
 				var notch:=Vector2(roundf(start.x+width*.25*part),rect.end.y-3.)
-				draw_rect(Rect2(notch,Vector2(1.,3.)),Color(INK,.86))
-	if u._shield>0.:draw_line(start,start+Vector2(width*minf(1.,u._shield/hp),0),COOL,2.)
+				draw_rect(Rect2(notch,Vector2(1.,3.)),Color(INK,.86*weight))
+	if u._shield>0.:draw_line(start,start+Vector2(width*minf(1.,u._shield/hp),0),Color(COOL,weight),2.)
+	if protect_party and u.faction==SagaUnit.FACTION_GUAN and stage.expedition:
+		var sim=stage.expedition
+		if _locked_id>=0 and _locked_id==u.entity_id:
+			var side:=frame.position+Vector2(-3.,frame.size.y*.5)
+			var points:=PackedVector2Array([side+Vector2(-4.,-3.),side,side+Vector2(-4.,3.)])
+			draw_polyline(points,INK,4.,true)
+			draw_polyline(points,Color("ff9553"),1.9,true)
+		if u==stage.giant and sim.boss and sim.boss._exposed>0 and sim.boss._bonus()>=40:
+			var boss=sim.boss
+			var steps:int=boss.DRUM_OPENING if boss.reward else maxi(boss._reply_total,boss._exposed)
+			var a:=Vector2(start.x,frame.end.y+2.)
+			var tip:=a+Vector2(width*boss._exposed/steps,.0)
+			draw_line(a-Vector2.RIGHT,a+Vector2(width+1.,.0),INK,4.)
+			draw_line(a,tip,Color("ffcf58"),2.4,true)
+			draw_circle(tip,2.2,Color("fff8c6"),true,-1.,true)
 	if u.is_constructing:
 		var progress:=minf(1.,u.build_progress/maxf(.02,u.build_time))
 		var a:=start+Vector2(0,rect.size.y+1.)
 		draw_line(a,a+Vector2(width*progress,0),GOLD,2.)
 	if emphasis:
+		if u.entity_id==_aim_id and rect.size.y>4.:
+			var tip:=Vector2(frame.get_center().x,frame.end.y)
+			draw_colored_polygon(PackedVector2Array([tip+Vector2(-5,-1),tip+Vector2(0,6),tip+Vector2(5,-1)]),INK)
+			draw_colored_polygon(PackedVector2Array([tip+Vector2(-3,-1),tip+Vector2(0,3),tip+Vector2(3,-1)]),Color("ffeaaf"))
 		# Light caps distinguish a focus bar even when nearly empty.
 		for x in [start.x-2.,rect.end.x+2.]:
 			draw_line(Vector2(x,start.y-1.),Vector2(x,rect.end.y+1.),IVORY,1.5,true)
@@ -422,40 +547,7 @@ func _receipt_anchor()->Vector2:
 func _feedback()->void:
 	var col:=b.order_feedback_color()
 	col.a=minf(1.,b._click_fx_t*4.)
-	var kind:String=b.overlay.order_kind
-	if b._touch_mode or kind not in ["move","attack","amove"]:
-		_ring(b.to_logic(b._click_fx_pos),6.+b._click_fx_t*41.,col,2.4,26)
-		return
-	# Fixed canvas sizes keep even the farthest orders legible. The signal
-	# shares the existing half-second clock, not a persistent target marker.
-	var center:=_receipt_anchor()
-	if not bounds.has_point(center):return
-	var travel:=smoothstep(.13,.50,b._click_fx_t)
-	var outline:=Color(INK,.9*col.a)
-	var radius:=9.+travel*13.
-	if kind=="attack":
-		var actor=b.overlay.order_actor
-		var apparent:float=eye.meters_to_pixels(stage.dimensions(actor).x,eye.display_anchor(actor))
-		radius=clampf(apparent+5.,13.,38.)+travel*8.
-	if kind=="amove":
-		for i in 4:
-			var begin:=PI*.5*i+.25
-			var end:=PI*.5*(i+1)-.25
-			draw_arc(center,radius,begin,end,12,outline,4.,true)
-			draw_arc(center,radius,begin,end,12,col,2.,true)
-	for i in 4:
-		var dir:=Vector2.from_angle(i*PI*.5)
-		var aside:=dir.orthogonal()
-		var tip:=center+dir*radius
-		var line:=PackedVector2Array()
-		match kind:
-			"move":line=PackedVector2Array([tip+dir*7.-aside*5.,tip,tip+dir*7.+aside*5.])
-			"amove":line=PackedVector2Array([tip-dir*5.,tip+dir*5.])
-			"attack":
-				var corner:=tip+aside*radius
-				line=PackedVector2Array([corner-dir*8.,corner,corner-aside*8.])
-		draw_polyline(line,outline,4.6,true)
-		draw_polyline(line,col,2.25,true)
+	_ring(b.to_logic(b._click_fx_pos),6.+b._click_fx_t*41.,col,1.65,26)
 
 func _text(center:Vector2,text:String,col:Color,size:int,required:=false)->void:
 	var font:Font=UITheme.locale_font()
@@ -630,86 +722,75 @@ func _unhandled_key_input(event:InputEvent)->void:
 func _target()->void:
 	tactics.target()
 
-func _sector_hint(origin:Vector2,sector:Dictionary,hue:Color)->void:
-	var reach:float=sector.reach
-	if reach<=0. or not is_finite(reach):return
-	var angle:float=clampf(sector.half_angle,0.,PI)
-	var dir:Vector2=sector.dir
-	var start:Vector2=eye.pixel(origin,.105)
-	if start.x< -50000.:return
-	var count:=clampi(ceili(angle*24.),10,72)
-	var rim:=PackedVector2Array([start])
-	for i in count+1:
-		var at:Vector2=eye.pixel(origin+dir.rotated(lerpf(-angle,angle,float(i)/count))*reach,.105)
-		if at.x< -50000.:return
-		if i>0 and absf((rim[-1]-start).cross(at-start))>.02:
-			draw_colored_polygon(PackedVector2Array([start,rim[-1],at]),Color(hue,.135))
-		rim.append(at)
-	rim.append(start)
-	draw_polyline(rim,Color(INK,.61),3.5,true)
-	draw_polyline(rim,hue,1.7,true)
+var folded_hits:=0
+var folded_groups:=0
 
-func _path_hint(origin:Vector2,target:Vector2,length:float,half:float,hue:Color,square:=false,arrows:=true)->void:
-	var heading:=origin.direction_to(target)
-	if heading.is_zero_approx():
-		heading=Vector2.LEFT if is_instance_valid(b._ability_caster) and b._ability_caster.face_left else Vector2.RIGHT
-	# SagaBattle._in_capsule extends the strip by half a width on *both*
-	# ends. Projectile sweeps instead measure distance to the nearest point.
-	if square:
-		origin-=heading*half
-		length+=2.*half
-	var side:=heading.orthogonal()*half
-	var left:=PackedVector2Array()
-	var right:=PackedVector2Array()
-	for i in 25:
-		var p:=origin+heading*length*i/24.
-		var a:Vector2=eye.pixel(p-side,.105)
-		var z:Vector2=eye.pixel(p+side,.105)
-		if minf(a.x,z.x)< -50000.:break
-		if not left.is_empty():
-			var corners:=PackedVector2Array([left[-1],right[-1],z,a])
-			if Geometry2D.triangulate_polygon(corners).size()==6:
-				draw_colored_polygon(corners,Color(hue,.121))
-		left.append(a)
-		right.append(z)
-		if arrows and i%6==3:
-			var mid:Vector2=eye.pixel(p+heading*minf(half*.68,length*.09),.15)
-			if mid.x> -50000.:draw_polyline(PackedVector2Array([a.lerp(z,.18),mid,a.lerp(z,.82)]),Color(hue,.91),2.,true)
-	if left.size()<2:return
-	for rail in [left,right]:
-		draw_polyline(rail,Color(INK,.6),3.4,true)
-		draw_polyline(rail,hue,1.5,true)
-	for tip in [0,1]:
-		if tip==1 and left.size()!=25:continue
-		var edge:=PackedVector2Array()
-		if square:
-			var end:=0 if tip==0 else -1
-			edge=PackedVector2Array([left[end],right[end]])
+func _volley_groups()->Dictionary:
+	folded_hits=0
+	folded_groups=0
+	# 同一步、同人、同一招、同数值且在同一小群里的普通敌兵，才合成一条“单次伤害 × 人次”。
+	# 按命中时的世界落点分组，转镜、缩放或移过鼠标时不会忽合忽分。
+	var cases:={}
+	for fx in stage.cues.labels.values():
+		if not is_instance_valid(fx) or not fx.has_meta(&"volley"):continue
+		var key:Vector4i=fx.get_meta(&"volley")
+		var point:Vector2=fx.position
+		if not cases.has(key):cases[key]=[]
+		var clusters:Array=cases[key]
+		var match_at:=-1
+		for i in clusters.size():
+			if point.distance_squared_to(clusters[i].base)<112.*112.:
+				match_at=i
+				break
+		if match_at<0:clusters.append({"base":point,"sum":point,"ids":[fx.get_instance_id()]})
 		else:
-			for i in 15:
-				var angle:=i*PI/14.*(-1. if tip==0 else 1.)
-				var end:Vector2=eye.pixel(origin+heading*length*float(tip)+side.rotated(angle),.105)
-				if end.x< -50000.:return
-				edge.append(end)
-		draw_polyline(edge,Color(INK,.6),3.4,true)
-		draw_polyline(edge,hue,1.5,true)
+			clusters[match_at].sum+=point
+			clusters[match_at].ids.append(fx.get_instance_id())
+	var grouped:={}
+	for clusters in cases.values():
+		for row in clusters:
+			var n:int=row.ids.size()
+			if n<3:continue
+			folded_groups+=1
+			folded_hits+=n
+			grouped[row.ids[0]]=Vector3(row.sum.x/n,row.sum.y/n,n)
+			for i in range(1,n):grouped[row.ids[i]]=Vector3.ZERO
+	return grouped
 
 func _damage()->void:
+	folded_hits=0
+	folded_groups=0
 	if not readout.enabled:return
 	for rect in labels:readout.reserve(rect.grow(2.))
+	if is_instance_valid(trial_hud):
+		var matrix:Transform2D=trial_hud.get_global_transform_with_canvas()
+		for area in trial_hud._blocked_labels():readout.reserve(matrix*area)
 	readout.seal()
 	var font:Font=UITheme.locale_font()
+	var groups:=_volley_groups() if protect_party and stage.cues.labels.size()>=3 else {}
 	for fx in stage.cues.labels.values():
 		if not is_instance_valid(fx):continue
 		var point:Vector2=fx.position+Vector2(0,b.radius_hint())
+		var folded:Vector3=groups.get(fx.get_instance_id(),Vector3(.0,.0,1.))
+		if folded.z==.0:continue
+		if folded.z>1.:point=Vector2(folded.x,folded.y+b.radius_hint())
 		if not stage.cues.seen(point):continue
 		var t:=clampf(fx.t/(fx.CDUR if fx.crit else fx.DUR),0.,1.)
-		var point_px:Vector2=eye.pixel(point,2.05)
+		var direct:bool=fx.has_meta(&"direct_hit")
+		var point_px:Vector2=eye.pixel(point,float(fx.get_meta(&"target_height",2.05)))
 		if not bounds.has_point(point_px):continue
 		var ink:=Color(INK,1.-smoothstep(.68,1.,t))
 		var tone:=Color(GOLD if fx.crit else (ENEMY if fx.on_player else IVORY),ink.a)
 		var size:=22 if fx.crit else 16
+		if direct:
+			# 主将直击的数字从命中点跳起，附伤、范围伤害沿用普通排版。
+			size+=2+roundi((5. if fx.crit else 3.)*(1.-smoothstep(.0,.155,t)))
+			point_px.y-=8.*sin(PI*smoothstep(.0,.24,t))
+			tone=Color("ffbe53" if fx.crit else "fff3c3",ink.a)
 		var amount:=str(fx.amount)
+		if folded.z>1.:
+			amount+="×"+str(int(folded.z))
+			tone=Color("ffe0ab",ink.a)
 		var measure:=font.get_string_size(amount,HORIZONTAL_ALIGNMENT_LEFT,-1,size).ceil()
 		var baseline:=Vector2(2.,ceilf(font.get_ascent(size))+1.)
 		var anchor:=(point_px-Vector2(measure.x*.5,17.+t*(2.-t)*46.)-baseline).round()

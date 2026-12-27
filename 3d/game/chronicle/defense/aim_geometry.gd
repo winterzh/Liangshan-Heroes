@@ -20,7 +20,10 @@ static func blink_limit(origin:Vector2, point:Vector2, eff:Dictionary)->Vector2:
 static func blink(field:GameMap, origin:Vector2, point:Vector2, eff:Dictionary, profile:String)->Vector2:
 	# 就地闪现保留格内原坐标。强行对齐格心会造成原地小跳。
 	if (point-origin).length()<=1.:return origin
-	return open_center(field,blink_limit(origin,point,eff),profile)
+	var end:=blink_limit(origin,point,eff)
+	# 闯关闪避已按整段通路逐步检查。落脚再吸到格心可能将已经躲开的玩家送回红区。
+	if eff.get("clear_path",false) and field.is_open_world(end,profile):return end
+	return open_center(field,end,profile)
 
 static func blink_shot(field:GameMap, origin:Vector2, point:Vector2, eff:Dictionary, radius:float,
 		face_left:bool, profile:String)->Dictionary:

@@ -148,6 +148,7 @@ func _material(shader:Shader,fog:Texture2D) -> ShaderMaterial:
 		mat.set_shader_parameter("grain",preload("res://materials/hill_grain.png"))
 		mat.set_shader_parameter("rock_data",preload("res://materials/granite.png"))
 		mat.set_shader_parameter("wood_data",preload("res://materials/heartwood.png"))
+		mat.set_shader_parameter("planking",preload("res://materials/ground126_pine.png"))
 		if not DesktopHost.mobile:
 			_relief_surfaces.append(mat)
 			if active:

@@ -193,10 +193,34 @@ func setup(host,gate=null)->void:
 	add_child(rituals)
 	await rituals.setup(self,gate)
 	battle.play_effect.connect(_effect)
+	battle.strike_landed.connect(_landed)
 	battle.fx_root.child_entered_tree.connect(_arrive)
 	for fx in battle.fx_root.get_children():_arrive(fx)
 	if gate:await gate.checkpoint(93,"预热技能特效")
 	if DisplayServer.get_name()!="headless":await _prime(gate)
+
+func _landed(attacker:SagaUnit,victim:SagaUnit,force:float,focused:bool,guarded:bool)->void:
+	if stage.released or not stage.eye.contains(victim.position,26.):return
+	var actor=stage.people.get(attacker.entity_id)
+	var target=stage.people.get(victim.entity_id)
+	if not attacker.is_ranged and actor and actor.visible and attacker._pending_target==victim:
+		actor.lands(force,focused)
+	if target and target.visible:
+		target.struck(attacker.position-victim.position,force,focused,guarded)
+		if focused and attacker.is_ranged and get_child_count()<40:
+			# 箭矢飞行途中没有火星，命中才在箭尖落点飞出几粒短屑。
+			var to_bow:=victim.position.direction_to(attacker.position)
+			var dir:=Vector3(to_bow.x,.0,to_bow.y)
+			var at:Vector3=preload("res://chronicle/effects/ordinary.gd").chest(self,victim.entity_id,
+				region.world(victim.position)+Vector3.UP*(1.67 if victim.is_cavalry else 1.16))
+			if not dir.is_zero_approx() and seen(Vector2(at.x,at.z)*16.):
+				var glints:=Brush.new()
+				add_child(glints)
+				var span:=lerpf(.32,.64,smoothstep(6.,44.,stage.eye.radius))
+				glints.start(self,Brush.CONTACT,at+dir*.16,Color("a5ebff") if guarded else Color("ffdb96"),
+					.127,span,null,dir,1.14,6)
+	if focused:
+		stage.eye.strike(attacker.position,victim.position,force)
 
 func _prime(gate=null)->void:
 	staging=SubViewport.new()
@@ -278,7 +302,18 @@ func _effect(key:String,p:Vector2,data:Dictionary)->void:
 		if id=="lin_chrono":tint=TALLY
 		paint(Brush.PREPARE,p,tint,float(data.duration)+.06,1.15 if id=="lu_zhishen_r" else 1.,u)
 		return
-	if key=="ability" and body:body.impact(id)
+	if key=="ability" and body and not data.get("repeat",false):body.impact(id)
+	if key=="ability" and data.get("kind")=="fissure":
+		# 同一击的裂隙已进 pending。只标记本次同源的几路，单道地裂和回音沿用原尘量。
+		var rays:=int(data.effect.get("rays",1))
+		if rays>1:
+			var left:=rays
+			for i in range(pending.size()-1,-1,-1):
+				var fx=pending[i]
+				if not is_instance_valid(fx) or fx.effect_name()!="EarthCrackFx" or fx.position!=p:continue
+				fx.set_meta("_art_fissure_rays",rays)
+				left-=1
+				if left==0:break
 	var drawn:=false
 	if key in ["ability","volley"]:
 		if key=="ability" and u.faction==SagaUnit.FACTION_GUAN and data.get("kind") in ["blink","blink_shot"]:
@@ -456,7 +491,8 @@ func _install(fx)->void:
 		"FloatLabel":
 			labels[id]=fx
 		"HitSpark":
-			if get_child_count()>=roundi(28.*Settings.decoration_density()):return
+			var priority:bool=fx.has_meta("_art_melee") and fx.get_meta("_art_melee").get("focused",false)
+			if get_child_count()>=roundi(28.*Settings.decoration_density())+(10 if priority else 0):return
 			if fx.has_meta("_art_melee"):
 				ContactSpark.new().show(self,fx)
 			elif stage.eye.contains(fx.position,38.):

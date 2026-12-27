@@ -8,6 +8,7 @@ const DesktopInk := preload("res://chronicle/interface/desktop_skin.gd")
 const GraphicsOptions := preload("res://chronicle/interface/graphics_options.gd")
 const Phrases := preload("res://chronicle/front/phrases.gd")
 
+var gauntlet := false
 var _pc := false
 
 var _scroll:ScrollContainer
@@ -35,6 +36,7 @@ func _ready() -> void:
 	if preload("res://scripts/touch_shell.gd").enabled():
 		var mobile = load("res://chronicle/front/touch_battle_settings.gd").new()
 		mobile.name = "TouchSettings"
+		mobile.data.gauntlet = gauntlet
 		add_child(mobile)
 		return
 	_build()
@@ -148,19 +150,23 @@ func _build() -> void:
 		Settings.game_speed = v
 		if not get_tree().paused:
 			Engine.time_scale = v))
-	# 第四档「全托管」+ 自动镜头仅在驻守战「AI友好模式」下可用；未开则只给前三档（无/弱/强）。
-	var micro_opts: Array = [["无", 0], ["弱", 1], ["强", 2]]
-	var micro_cur: int = int(Settings.auto_micro_level)
-	if Campaign.ai_friendly:
-		micro_opts.append(["全托管", 3])
-	elif micro_cur >= 3:
-		micro_cur = 2   # 关掉AI友好模式后，原「全托管」档在面板上回落显示为「强托管」
-	_row(p, "本局英雄托管", _seg(micro_opts, micro_cur, func(v) -> void: Settings.auto_micro_level = int(v)))
-	if Campaign.ai_friendly:
-		_row(p, "", _note("全托管接手经营、建造、招募和作战。可单独开关战场上的「自动镜头」。"))
+	if gauntlet:
+		_row(p, "", _note("与正常模式共用游戏速度。移动、攻击、招式冷却和敌军增援会一起变速。"))
+		_row(p, "", _note("在「核心键位」里可调整施招、闪避、饮药与换将按键。"))
 	else:
-		_row(p, "", _note("本局调整只对当前战局生效。下次手动驻守的托管档位可在选局时设置。"))
-	_row(p, "行军阵型", _seg([["松散", "loose"], ["方阵", "box"], ["横列", "line"]], Settings.formation_mode, func(v) -> void: Settings.formation_mode = String(v)))
+		# 第四档「全托管」+ 自动镜头仅在驻守战「AI友好模式」下可用；未开则只给前三档（无/弱/强）。
+		var micro_opts: Array = [["无", 0], ["弱", 1], ["强", 2]]
+		var micro_cur: int = int(Settings.auto_micro_level)
+		if Campaign.ai_friendly:
+			micro_opts.append(["全托管", 3])
+		elif micro_cur >= 3:
+			micro_cur = 2   # 关掉AI友好模式后，原「全托管」档在面板上回落显示为「强托管」
+		_row(p, "本局英雄托管", _seg(micro_opts, micro_cur, func(v) -> void: Settings.auto_micro_level = int(v)))
+		if Campaign.ai_friendly:
+			_row(p, "", _note("全托管接手经营、建造、招募和作战。可单独开关战场上的「自动镜头」。"))
+		else:
+			_row(p, "", _note("本局调整只对当前战局生效。下次手动驻守的托管档位可在选局时设置。"))
+		_row(p, "行军阵型", _seg([["松散", "loose"], ["方阵", "box"], ["横列", "line"]], Settings.formation_mode, func(v) -> void: Settings.formation_mode = String(v)))
 	var atmosphere := _check(Settings.atmosphere, func(on: bool) -> void:
 		Settings.atmosphere = on
 		Settings.settings_applied.emit())
@@ -176,6 +182,9 @@ func _build() -> void:
 
 	_head(p, "镜头")
 	_row(p, "边缘滚屏", _check(Settings.edge_scroll, func(on: bool) -> void: Settings.edge_scroll = on))
+	var impulse := _check(Settings.camera_shake, func(on: bool) -> void: Settings.camera_shake = on)
+	impulse.name = "camera_shake"
+	_row(p, "镜头震动", impulse)
 	_row(p, "镜头速度", _slider(Settings.cam_speed, 0.3, 2.5, func(v: float) -> void: Settings.cam_speed = v))
 	_row(p, "缩放灵敏度", _slider(Settings.zoom_sens, 0.3, 2.5, func(v: float) -> void: Settings.zoom_sens = v))
 
@@ -208,24 +217,26 @@ func _build() -> void:
 	_row(p, "伤害飘字", _check(Settings.show_damage, func(on: bool) -> void: Settings.show_damage = on))
 	_row(p, "血条常显", _check(Settings.show_healthbars, func(on: bool) -> void: Settings.show_healthbars = on))
 	_row(p, "技能冷却数字", _check(Settings.show_cooldown, func(on: bool) -> void: Settings.show_cooldown = on))
-	_row(p, "命令队列线", _check(Settings.show_command_queue, func(on: bool) -> void: Settings.show_command_queue = on))
-	_row(p, "攻击目标线", _check(Settings.show_target_lines, func(on: bool) -> void: Settings.show_target_lines = on))
+	if not gauntlet:
+		_row(p, "命令队列线", _check(Settings.show_command_queue, func(on: bool) -> void: Settings.show_command_queue = on))
+		_row(p, "攻击目标线", _check(Settings.show_target_lines, func(on: bool) -> void: Settings.show_target_lines = on))
 	_row(p, "攻击范围圈", _check(Settings.show_range_rings, func(on: bool) -> void: Settings.show_range_rings = on))
-	_row(p, "战场快捷键提示", _check(Settings.show_control_help,func(on: bool): Settings.show_control_help = on))
-	var hint_policy := load("res://chronicle/core/battle_hint_policy.gd")
-	var restore_hints := Button.new()
-	restore_hints.name = "RestoreContextualHintsBtn"
-	UITheme.action_style(restore_hints)
-	if _pc:DesktopInk.action(restore_hints)
-	Localize.bind_text(restore_hints, "恢复情境提示")
-	Localize.bind_text(restore_hints,"重新显示双兵营和战役任务旗的操作提醒。",&"tooltip_text")
-	restore_hints.custom_minimum_size = Vector2(160, 34)
-	restore_hints.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	restore_hints.pressed.connect(func() -> void:
-		if hint_policy != null:
-			hint_policy.reset_all()
-		Localize.bind_text(restore_hints, "已恢复情境提示"))
-	_row(p, "兵营与任务旗", restore_hints)
+	if not gauntlet:
+		_row(p, "战场快捷键提示", _check(Settings.show_control_help,func(on: bool): Settings.show_control_help = on))
+		var hint_policy := load("res://chronicle/core/battle_hint_policy.gd")
+		var restore_hints := Button.new()
+		restore_hints.name = "RestoreContextualHintsBtn"
+		UITheme.action_style(restore_hints)
+		if _pc:DesktopInk.action(restore_hints)
+		Localize.bind_text(restore_hints, "恢复情境提示")
+		Localize.bind_text(restore_hints,"重新显示双兵营和战役任务旗的操作提醒。",&"tooltip_text")
+		restore_hints.custom_minimum_size = Vector2(160, 34)
+		restore_hints.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		restore_hints.pressed.connect(func() -> void:
+			if hint_policy != null:
+				hint_policy.reset_all()
+			Localize.bind_text(restore_hints, "已恢复情境提示"))
+		_row(p, "兵营与任务旗", restore_hints)
 	if _pc:
 		var advanced := Button.new()
 		advanced.name = "Advanced"
@@ -235,11 +246,15 @@ func _build() -> void:
 		advanced.add_theme_font_size_override("font_size", 14)
 		advanced.size_flags_vertical = SIZE_SHRINK_CENTER
 		advanced.pressed.connect(GraphicsOptions.open.bind(self, advanced))
-		p.get_child(-1).add_child(advanced)
+		if gauntlet:
+			_row(p, "画面细节", advanced)
+		else:
+			p.get_child(-1).add_child(advanced)
 
-	_head(p, "默认对战（1v1）")
-	_row(p, "难度", _seg([["简单", "easy"], ["普通", "normal"], ["困难", "hard"]], Campaign.ai_difficulty, func(v) -> void: Campaign.ai_difficulty = v))
-	_row(p, "胜利条件", _seg([["征服", "conquest"], ["斩首", "regicide"]], "regicide" if Campaign.victory_mode == "regicide" else "conquest", func(v) -> void: Campaign.victory_mode = v))
+	if not gauntlet:
+		_head(p, "默认对战（1v1）")
+		_row(p, "难度", _seg([["简单", "easy"], ["普通", "normal"], ["困难", "hard"]], Campaign.ai_difficulty, func(v) -> void: Campaign.ai_difficulty = v))
+		_row(p, "胜利条件", _seg([["征服", "conquest"], ["斩首", "regicide"]], "regicide" if Campaign.victory_mode == "regicide" else "conquest", func(v) -> void: Campaign.victory_mode = v))
 
 	_head(p, "核心键位")
 	p.add_child(_keybind_grid())
@@ -276,7 +291,7 @@ func _build() -> void:
 			Localize.bind_render(control,func()->String:return Phrases.localized(Localize,Phrases.WEATHER_HELP),&"tooltip_text")
 		Localize.bind_render(_nav.get_child(3),func()->String:return Phrases.localized(Localize,"画面"))
 		PCOptions.resize_nav(_nav)
-		_show_page(0)
+		_show_page(1 if gauntlet else 0)
 		Localize.language_changed.connect(_refresh_layout)
 	else:
 		_scroll.get_v_scroll_bar().value_changed.connect(_sync_sections)
@@ -564,6 +579,15 @@ func _keybind_grid() -> Control:
 		["切换成员", "subgroup"], ["闲置工人", "idle_worker"],
 		["拆除", "demolish"], ["选中基地", "base"],
 	]
+	if gauntlet:
+		specs = [
+			["移动", "move"], ["攻击移动", "amove"],
+			["停止", "stop"], ["原地据守", "hold"],
+			["招式 1", "command_0"], ["招式 2", "command_1"],
+			["招式 3", "command_2"], ["招式 4 · 绝招", "command_3"],
+			["闪避", "alert"], ["饮药", "item_0"],
+			["换将", "subgroup"], ["查阅招式", "item_4"],
+		]
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 12)
@@ -624,6 +648,9 @@ func _refresh_key_buttons() -> void:
 
 
 func _keybind_text() -> String:
+	if gauntlet:
+		return (Localize.text("F1 / F2 跟随好汉　方向键移镜　滚轮缩放　Esc 暂停或取消瞄准")
+			+ "\n" + Localize.text("键位与正常模式共用，改键时冲突的按键会自动交换。"))
 	var command_keys := Settings.command_key_labels()
 	var item_keys := _item_key_labels_compat()
 	var lines := [

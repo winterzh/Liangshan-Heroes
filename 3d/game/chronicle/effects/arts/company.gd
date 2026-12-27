@@ -2,9 +2,11 @@ extends RefCounted
 ## Character-specific real-time artwork. This object is attached to ONE stage,
 ## never saved on units. Geometry comes exclusively from accepted orders,
 ## active battle records and confirmed contacts, including passive triggers.
+signal add_fittings(brushes)
 const Moment = preload("res://chronicle/effects/arts/moment.gd")
 const Directors = preload("res://chronicle/effects/arts/directors.gd")
 const Brushes = preload("res://chronicle/effects/arts/brushes.gd")
+const Contact=preload("res://chronicle/effects/arts/impact84.gd")
 const Flights = preload("res://chronicle/effects/arts/ballistics.gd")
 const Ground = preload("res://chronicle/effects/arts/lasting.gd")
 const Lighting = preload("res://chronicle/effects/arts/lanterns.gd")
@@ -25,6 +27,7 @@ const OLD_NODES := {
 	"li_whirl":"WhirlFx", "li_rage":"BloodFx",
 }
 var impacts := {}
+var ignitions:=[]
 var art
 var host
 var battle: SagaBattle
@@ -464,7 +467,7 @@ func build(id: String, phase: String, actor, origin: Vector2, target: Vector2, r
 		e.aim_height = clampf(stage.dimensions(mark).y * .67, .8, 1.61)
 	if params.has("contacts"):
 		contacts(e, params.contacts)
-		if e.kind == "swap" and not e.sight_points.is_empty() and is_instance_valid(actor):
+		if e.kind == "swap" and not e.sight_points.is_empty() and is_instance_valid(actor) and not params.contacts[0].get("anchored",false):
 			e.trigger = "exchanged"
 			e.target = art._at(actor.position)
 			e.aim = actor.position
@@ -512,7 +515,7 @@ func notice(key: String, actor: SagaUnit, p: Vector2, data: Dictionary) -> bool:
 		"trait": phase = "passive"
 		"volley": phase = "volley"
 		_: return false
-	if phase == "release":
+	if phase == "release" and not data.get("repeat", false):
 		casting.erase(actor.entity_id)
 	var slot := int(data.get("slot", -1))
 	var rank := int(data.get("rank", 1))
@@ -520,7 +523,7 @@ func notice(key: String, actor: SagaUnit, p: Vector2, data: Dictionary) -> bool:
 		rank = int(actor.ability_slots[slot].get("rank", 1))
 	var target: Vector2 = data.get("target", p)
 	var origin: Vector2 = data.get("origin", p)
-	if phase == "release" and id in Directors.Chapter.KINDS and impacts.has(actor.entity_id):
+	if phase == "release" and not data.get("repeat", false) and id in Directors.Chapter.KINDS and impacts.has(actor.entity_id):
 		var mark: Dictionary = impacts[actor.entity_id]
 		impacts.erase(actor.entity_id)
 		if actor._cast_serial == mark.serial:
@@ -547,6 +550,13 @@ func notice(key: String, actor: SagaUnit, p: Vector2, data: Dictionary) -> bool:
 	if phase == "passive":
 		if e.hidden_at_start or (not visible_mark(e.mark, target) and target != p):
 			return true
+		if e.id=="wu_drunkgod" and e.trigger=="cleave":
+			# 分裂落在旁敌身上，时长按一记短击，不能像主动技一样拖过下一次起手。
+			e.duration=.32
+			if host.get_child_count()<40 and stage.eye.contains(target,38.):
+				var to_blade:=target.direction_to(origin)
+				host.paint(host.Brush.CONTACT,target,Color("ffcb70"),.154,.56,null,e.aim_height,
+					Vector3(to_blade.x,.0,to_blade.y),1.17,6)
 	elif phase == "volley":
 		e.duration = .48
 		for channel in pending:
@@ -811,6 +821,53 @@ func _play(e: Moment, ahead: float) -> bool:
 	paint(e)
 	return true
 
+func _ignition(ahead:float)->void:
+	# 落箭、刀锋和炮火都是整条同时命中。余焰立在实际接触处，禁止随帧横向滑动。
+	var keep:=0
+	v.new_stroke(false)
+	var previous:float=v.mix
+	v.set_mix(.0)
+	for fx in ignitions:
+		if not is_instance_valid(fx) or fx.is_queued_for_deletion():continue
+		ignitions[keep]=fx
+		keep+=1
+		var age:=clampf((fx.dur-fx.t+ahead)/fx.dur,.0,1.)
+		var n:=clampi(ceili(fx.length/(13. if host.quality else 18.)),4,64)
+		var axis:Vector2=fx.dir
+		var dir:=Vector3(axis.x,.0,axis.y)
+		var side:=Vector3(-axis.y,.0,axis.x)
+		var width:=float(fx.get_meta(&"ignition"))
+		var seed:float=fposmod(fx.position.x*.084+fx.position.y*.073,TAU)
+		# 离地一线的焦烟沿弹道卷起，明暗与火舌错开。窄长火线中间保留断口。
+		var length:float=art._at(fx.position+axis*fx.length).distance_to(art._at(fx.position))
+		var stride:=length/n
+		for i in n:
+			var j:=seed+float(i)*2.396
+			var q:Vector2=fx.position+axis*((i+.41+.29*sin(j))*fx.length/n)
+			if not stage.eye.contains(q,68.):continue
+			var at:Vector3=art._at(q,.125)+side*(width*.295*sin(j*1.34))
+			var lift:=.5+.5*sin(j*3.61)
+			var wind:=dir*(.57+.87*lift)+side*(.51*cos(j))
+			var t:=clampf(age*(1.09+.21*sin(j*4.3))+.045*sin(j),.0,1.)
+			var hot:=1.-smoothstep(.16,.89,t)
+			var reach:=dir*stride*(1.15+.42*lift)
+			var line_root:Vector3=art._at(q,.26)+side*(.12*width*cos(j))
+			var braid:Vector3=line_root+wind*(.17+.58*t)
+			var trail:=1.-smoothstep(.52,1.,t)
+			var haze:Vector3=braid+Vector3.UP*t*.37
+			if lift>.19:
+				v.ribbon(haze-reach,haze+reach,.97+lift*.93,Color("331d1b"),trail*.83,1,.21*lift+.54*t)
+			v.ribbon(line_root-reach,braid+reach*.8,.71+.81*lift,Color("e7400c"),.89*hot,3,.12*lift+.59*t)
+			Contact.ember(v,at,wind,t,Color("ffddb1"),Color("ff7823"),Color("624634"))
+			if i%2==0:
+				var crown:=at+wind*(.25+.78*t)+Vector3.UP*(.45+(1.1+lift)*t)
+				v.ribbon(at.lerp(crown,t*.82),crown,.795+.29*lift,Color("ff631b"),.91*hot,3,t+.11*lift)
+				v.glow(at+Vector3.UP*.23,.86+lift,Color("ff7e31"),.32*hot,1.27)
+			var spark:=at+wind*t+Vector3.UP*(.14+t*(1.-t)*(.91+6.9*lift))
+			v.line(spark,spark+(wind+Vector3.UP)*.174,.038,Color("ffe187"),sin(PI*t),1.44)
+	ignitions.resize(keep)
+	v.set_mix(previous)
+
 func tick(ahead: float) -> void:
 	v.begin()
 	overlap.begin()
@@ -841,5 +898,8 @@ func tick(ahead: float) -> void:
 	conditions.tick(self, ahead)
 	siphon.tick(self, ahead)
 	tempered.tick(self, ahead)
+	if not ignitions.is_empty():_ignition(ahead)
+	# 扩展招式最后使用剩余实例，避免大批符文挤掉正常招式的真身。
+	add_fittings.emit(v)
 	v.commit()
 	lamps.commit(art)

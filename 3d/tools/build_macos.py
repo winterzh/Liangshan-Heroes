@@ -5,12 +5,14 @@ import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import struct
 import subprocess
 import sys
 import tempfile
 import zipfile
+import zlib
 
 from build_common import GAME, LOG, checked, content_stamp, versions
 from get_godot import MACOS_SHA256, ROOT, desktop_editor, install_mac_editor, macos_template, sha
@@ -31,6 +33,39 @@ ICON = GAME / "ui/launcher/hall.icns"
 def require(ok, reason):
     if not ok:
         raise ValueError(reason)
+
+
+def hand_bindings():
+    """Follow the importer's atlas, including the maps outside res://."""
+    atlas = checked(GAME / "chronicle/ensemble/hands92.gd").read_text("utf-8")
+    pairs = re.findall(r'\[\s*"(R[0-9a-f]{12}\.bind92)"\s*,\s*"(L[0-9a-f]{12}\.bind92)"'
+                       r'\s*,\s*(true|false)\s*\]', atlas)
+    require(pairs and len(pairs) * 2 == atlas.count(".bind92"), "Unrecognized hands92.gd atlas")
+    folder = checked(ROOT / "blender/characters/hands92")
+    charts = {}
+    for right, left, moving in pairs:
+        for side, name in enumerate((right, left)):
+            path = checked(folder / name)
+            spec = side, int(moving == "true")
+            require(charts.setdefault(path, spec) == spec, f"Conflicting hand binding {name}")
+    missing = sorted(p.name for p in charts if not p.is_file())
+    require(not missing, f"Missing {len(missing)} hand bindings in {folder}\n"
+            + "\n".join(missing) + "\nUpdate the complete 3d/ directory, including blender/characters/hands92/.")
+    for path, (side, moving) in charts.items():
+        data = path.read_bytes()
+        error = f"Damaged or mismatched hand binding {path}"
+        require(len(data) > 20 and data[:4] == b"P092", error)
+        n, size, hand, joints = struct.unpack_from("<4I", data, 4)
+        start = 180 * moving
+        require((hand, joints) == (side, moving) and n in (9112, 9815)
+                and size == n * (60 if moving else 48) + start, error)
+        try:
+            decoded = zlib.decompress(data[20:])
+        except zlib.error as exc:
+            raise ValueError(error) from exc
+        geometry = hashlib.sha256(decoded[start:start + n * 12]).hexdigest()
+        require(len(decoded) == size and geometry[:12] == path.stem[1:], error)
+    return sorted(charts)
 
 
 def run(tag, *arguments):
@@ -60,7 +95,7 @@ def run(tag, *arguments):
 def source_stamp(shared):
     digest = hashlib.sha256(bytes.fromhex(shared) + bytes.fromhex(MACOS_SHA256))
     for path in (Path(__file__).resolve(), ROOT / "tools/get_godot.py",
-                 ROOT / "tools/check_mipmaps.gd", GUIDE):
+                 ROOT / "tools/check_mipmaps.gd", GUIDE, *hand_bindings()):
         digest.update(bytes.fromhex(sha(checked(path))))
     return digest.hexdigest()
 
@@ -186,6 +221,10 @@ def publish(stage, shared, stamp, apk, apk_hash):
 
 def build(args):
     require(Path.cwd() == ROOT, "Run in the 3D workspace root")
+    bindings = hand_bindings()
+    print(f"Verified {len(bindings)} hand bindings for build {versions()[1]}", flush=True)
+    if args.check_inputs:
+        return
     editor = checked(desktop_editor(sys.platform))
     if sys.platform == "darwin" and not args.verify:
         install_mac_editor()
@@ -225,6 +264,8 @@ def build(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--check-inputs", action="store_true",
+                        help="Check version and hand bindings without downloading or running Godot")
     parser.add_argument("--skip-import", action="store_true", help="After a successful common import")
     parser.add_argument("--reuse", action="store_true", help="Reuse identical verified output for another entry")
     parser.add_argument("--with-apk", action="store_true", help="Require source, version and shared asset parity")

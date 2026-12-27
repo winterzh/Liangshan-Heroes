@@ -3,6 +3,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 uniform float age=0.;
 uniform vec3 dye : source_color=vec3(.123,.314,.548);
 uniform bool loyal=true;
+uniform bool hostile=false;
 varying flat float section;
 
 // The hoist stays in the bindings. A long travelling billow pulls the free
@@ -48,6 +49,14 @@ float stroke(vec2 p,vec3 a,vec3 b){
 
 float inscription(vec2 p){
 	float d=1.;
+	if(hostile){
+		// 军中三矢纹。避开友军的“忠”“义”字样及旗色。
+		float x=abs(p.x-.5);
+		d=stroke(vec2(x,p.y),vec3(.0,.07,.071),vec3(.313,.416,.036));
+		d=min(d,stroke(vec2(x,p.y),vec3(.0,.36,.063),vec3(.326,.649,.028)));
+		d=min(d,stroke(vec2(x,p.y),vec3(.0,.649,.06),vec3(.25,.834,.018)));
+		return d;
+	}
 	if(loyal){
 		// 忠
 		d=min(d,stroke(p,vec3(.145,.132,.021),vec3(.206,.415,.041)));
@@ -141,6 +150,7 @@ void fragment(){
 		float glyph=1.-smoothstep(-radius,radius,ink);
 		float weave=1.+(.023*cos(p.x*785.)+.026*sin(p.y*641.+p.x*.76))*(1.-smoothstep(.0013,.0045,px));
 		vec3 border=loyal?vec3(.012,.039,.092):vec3(.284,.042,.009);
+		if(hostile){border=vec3(.078,.011,.004);}
 		vec3 silk=mix(dye*1.18,border,selvage);
 		silk=mix(silk,dye*(loyal?.51:1.17),disk);
 		silk=mix(silk,gold,clamp(trim,0.,1.));

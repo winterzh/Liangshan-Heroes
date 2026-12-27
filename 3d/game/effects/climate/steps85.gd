@@ -141,6 +141,9 @@ func begin(s, dt: float) -> void:
 	_shower_level = smoothstep(.42,.94,s.rain)
 	_surface.set_shader_parameter("air", air)
 	_surface.set_shader_parameter("liquid", liquid)
+	_advance_traces()
+
+func _advance_traces() -> void:
 	_surface.set_shader_parameter("step_time", _time)
 	if _live > 0 and _time - _last > .64:
 		_sheet.visible_instance_count = 0
@@ -212,6 +215,9 @@ func _stamp(p: Vector3, heading: float, speed: float, horse: bool, salt: int) ->
 		T.HALL, T.TOWN, T.PLAZA, T.DOCK: substrate = 1
 		T.SHORE, T.MARSH, T.WATER, T.REEDS: substrate = 2
 		T.GRASS, T.FOREST, T.FIELD: substrate = 3
+	_place_trace(p, heading, speed, horse, salt, substrate, wet)
+
+func _place_trace(p: Vector3, heading: float, speed: float, horse: bool, salt: int, substrate: int, wet: float) -> void:
 	var power := clampf(.53 + speed * .005, .54, 1.18) + (.39 if horse else .0)
 	_sheet.set_instance_transform(_index, Transform3D(Basis(Vector3.UP,heading),p))
 	_sheet.set_instance_custom_data(_index, Color(_time, float(substrate)+wet*.25, power, float(salt)/97.))

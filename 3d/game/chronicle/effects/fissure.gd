@@ -53,7 +53,7 @@ var _echo_shards:=0
 const MAX_SIDES:=9
 const VERTICES_PER_SIDE:=15
 
-static func spray(host,owner:Node3D,origin:Vector3,dir:Vector2,range_m:float,width_m:float,travel:float,ring:bool,shards:bool,power:=1.) -> GPUParticles3D:
+static func spray(host,owner:Node3D,origin:Vector3,dir:Vector2,range_m:float,width_m:float,travel:float,ring:bool,shards:bool,power:=1.,dust_scale:=1.) -> GPUParticles3D:
 	var process_mat:=ShaderMaterial.new()
 	process_mat.shader=Plough
 	process_mat.set_shader_parameter("heading",Vector3(dir.x,0.,dir.y))
@@ -86,7 +86,7 @@ static func spray(host,owner:Node3D,origin:Vector3,dir:Vector2,range_m:float,wid
 		var mat:=ShaderMaterial.new()
 		mat.shader=Breath
 		mat.render_priority=1
-		mat.set_shader_parameter("size",minf(3.6,1.26+width_m*.69))
+		mat.set_shader_parameter("size",minf(3.6,1.26+width_m*.69)*dust_scale)
 		var quad:=QuadMesh.new()
 		quad.material=mat
 		gp.draw_pass_1=quad
@@ -184,6 +184,8 @@ func install_geometry(host,driver) -> void:
 	if echo:fissures.set_shader_parameter("amplitude",.76)
 	# 李俊的回音从石缝泛起泡沫。几何可提前计算，水色以本次实际命中的来源为准。
 	var flooded:bool=echo and str(driver.get_meta("_art_signature",""))=="li_jun_r"
+	var deck:bool=is_instance_valid(host.stage) and "expedition" in host.stage and host.stage.expedition!=null and host.stage.expedition.floor_no>=10
+	if deck:stones.set_shader_parameter("earth",Color("ab7649"))
 	if flooded:
 		fissures.set_shader_parameter("undertow",true)
 		stones.set_shader_parameter("undertow",true)
@@ -191,12 +193,29 @@ func install_geometry(host,driver) -> void:
 	if fragment_count>0:_install(rock,stones,true)
 	if (not echo or span>5.) and duration-driver.t<.136:
 		var p:=_point(start,.1)
-		dust=spray(host,self,p,heading,span,breadth,sweep,echo,false)
+		# 八路从脚下同时迸发。分摊尘粒数和直径，使叠在身前的总投影面积接近单裂。
+		# 飞石仍沿各自裂隙抛出，不缩短主裂或侧裂的表现范围。
+		var paths:=maxf(1.,float(driver.get_meta("_art_fissure_rays",1)))
+		dust=spray(host,self,p,heading,span,breadth,sweep,echo,false,1./sqrt(paths),pow(paths,-.21))
 		if flooded:
 			var mist:=dust.draw_pass_1.surface_get_material(0) as ShaderMaterial
 			mist.set_shader_parameter("umber",Color("496e7b"))
 			mist.set_shader_parameter("light_tone",Color("cef6f7"))
-		debris=spray(host,self,p,heading,span,breadth,sweep,echo,true)
+		# 八方交汇处只留光和裂纹。碎屑从脚圈外翻起，保持外缘落点与生效范围。
+		var clear:=minf(1.68,span*.32) if paths>1. else .0
+		var front:=p+Vector3(heading.x,0.,heading.y)*clear
+		debris=spray(host,self,front,heading,span-clear,breadth,sweep,echo,true,pow(paths,-.46))
+		if deck:
+			# 木甲板抛出细长的木屑，沿用原地裂的翻转、抛物和受光。
+			if not host.has_meta(&"deck_splinter"):
+				var splinter:=BoxMesh.new()
+				splinter.size=Vector3(.46,.36,1.46)
+				var pine:=host.chip_material.duplicate() as ShaderMaterial
+				pine.set_shader_parameter("color_soil",Color("bc844b"))
+				splinter.material=pine
+				host.set_meta(&"deck_splinter",splinter)
+			debris.draw_pass_1=host.get_meta(&"deck_splinter")
+			debris.material_override=null
 		if quality>0:
 			leading=OmniLight3D.new()
 			leading.omni_range=5.4

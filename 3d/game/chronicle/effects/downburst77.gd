@@ -369,13 +369,45 @@ func _shower(art,area,uid:int,count:int)->void:
 # Called from Rituals._draw_fx in place of the opaque shared crystal pass.
 # Unrelated ice users and saves lacking the blocked cells use that pass.
 func draw_wall(uid:int,fx)->bool:
-	if _effects.get(uid,"")!="gong_icewall" or fx.cells.is_empty():return false
+	if _effects.get(uid,"")!="gong_icewall":return false
 	if _ice.count+fx.cells.size()*11>_ice.maximum:return false
 	var art=_owner.get_ref()
 	if not art:return false
 	_ice.eye_axis=art.stage.eye.global_basis.z
-	_wall(art,fx)
+	if not fx.cells.is_empty():_wall(art,fx)
+	var age:float=fx.dur-fx.t
+	if age<.66 and art.host.seen(fx.position) and art.stage.eye.contains(fx.position,234.):
+		_rime(art,fx,age)
+	# 已收到本次施法事件时，空数组表示整段未封格。旧存档没有事件，仍走上面的兼容路径。
 	return true
+
+# 伤害和减速扫过整段，仍有活兵的采样点可能留下通路。碎霜随霜锋贴地绽开，
+# 半秒内从中间消融。只有 _wall 按真实封格竖起长时冰柱。
+func _rime(art,fx,age:float)->void:
+	var side:Vector2=fx.dir
+	var across:=side.orthogonal()
+	var span:float=fx.half_len
+	var n:=clampi(roundi(span/13.),3,9)
+	var yaw:=-side.angle()
+	for i in range(-n,n+1):
+		if _ice.count+2>_ice.maximum:return
+		var seed:=Drop.sample(float(i+13)*2.97)
+		var along:=(i+(seed-.5)*.24)*span/(n+.42)
+		var t:=age-.126*absf(along)/span
+		if t<=.0 or t>=.53:continue
+		var site:Vector2=fx.position+side*along+across*(seed-.5)*6.
+		if art.battle.map.world_to_cell(site) in fx.cells or not art.host.seen(site):continue
+		var fade:=smoothstep(.0,.056,t)*(1.-smoothstep(.19+.11*seed,.53,t))
+		if fade<.025:continue
+		var scale:=sqrt(fade)
+		var skew:=Basis(Vector3.UP,yaw+(seed-.5)*1.17)
+		var size:=Vector3((.26+.17*seed)*scale,(.064+.043*seed)*fade,(.22-.065*seed)*scale)
+		_ice.put(art._at(site,.018),skew.scaled_local(size),FOAM,seed*6.,1.25*fade)
+		var splinter:=site+across*(5.7 if i%2 else -5.7)+side*(seed-.5)*6.4
+		if not art.host.seen(splinter):continue
+		skew=Basis(Vector3.UP,yaw+.89-seed*.32)
+		size=Vector3(.178*scale,(.184-.073*seed)*fade,.094*scale)
+		_ice.put(art._at(splinter,.009),skew.scaled_local(size),FOAM,seed*3.,fade)
 
 # 只记录已经显示的角色。脚底和胸口投到同一深度，供迎向镜头的冰晶透出站位。
 # 按真实模型插值后的位置计算，切换镜头、读档或重新入雾均不沿用上一帧位置。
@@ -470,6 +502,35 @@ func _wall(art,fx)->void:
 			var spin:=Basis(dir,seed+i+t*9.7)*Basis(Vector3.UP,t*12.1)
 			# 飞离墙体的碎片不参与站位透视。
 			_ice.put(pos,spin.scaled_local(Vector3(size,size*2.71,size*.71)),Color(FOAM,.0),h*6.,.72)
+	if fx.cells.size()>1:_seams(art,fx,age)
+
+# 仅在同一面墙内、两侧均可见的共边处长出低矮晶脊。相隔一格或只碰到角的柱子不能连。
+func _seams(art,fx,age:float)->void:
+	var chart=art.battle.map
+	for tile:Vector2i in fx.cells:
+		var a:Vector2=chart.cell_to_world(tile)
+		if not art.host.seen(a):continue
+		for step:Vector2i in [Vector2i.RIGHT,Vector2i.DOWN]:
+			if not fx.cells.has(tile+step):continue
+			if _ice.count+2>_ice.maximum:return
+			var b:Vector2=chart.cell_to_world(tile+step)
+			if not art.host.seen(b):continue
+			var reach:=maxf(absf((a-fx.position).dot(fx.dir)),absf((b-fx.position).dot(fx.dir)))
+			var local:=age-.126*reach/maxf(12.,fx.half_len)
+			var rise:float=smoothstep(.0,.18,local)*smoothstep(.0,.37,fx.t)
+			if rise<.015:continue
+			var edge:=(a+b)*.5
+			var seed:=Drop.sample(edge.x*.43+edge.y*1.37)
+			var glare:=1.-smoothstep(.0,.49,local)+.6*(1.-smoothstep(.0,.41,fx.t))
+			var scale:=sqrt(rise)
+			var yaw:=-Vector2(step).angle()
+			var size:=Vector3(.64*scale,(.4+.22*seed)*rise,.48*scale)
+			var skew:=Basis(Vector3.UP,yaw+.39*(seed-.5))
+			_ice.put(art._at(edge),skew.scaled_local(size),COLD,seed*6.,glare)
+			var lip:=edge+Vector2(step).orthogonal()*(6.2 if seed<.5 else -6.2)
+			skew=Basis(Vector3.UP,yaw+.67)*Basis(Vector3.BACK,.49*(seed-.5))
+			size=Vector3(.235*scale,(.81-.27*seed)*rise,.21*scale)
+			_ice.put(art._at(lip),skew.scaled_local(size),FOAM,seed*3.,glare)
 
 func _pack(art,fx,uid:int)->void:
 	var models:Array=art.herd.get(uid,[])

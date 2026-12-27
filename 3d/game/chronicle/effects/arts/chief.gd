@@ -2403,7 +2403,7 @@ func _wine_crest(e,s:float,t:float,soil:float=.0)->Vector3:
 
 func _drunken_god(v,e,u:float)->void:
 	if e.phase=="passive":
-		# 事件只报告首个可见的分裂受击者。短刃光沿真实侧击方向展开，不补画其他目标。
+		# 事件只报告离主落刀点最近的可见分裂受击者，短刃光沿真实侧击方向展开。
 		if e.trigger=="cleave" and not e.studio:
 			var hit:Vector3=e.target+UP*e.aim_height
 			var incoming:Vector3=(e.target-e.origin).slide(UP).normalized()

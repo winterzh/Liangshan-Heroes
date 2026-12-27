@@ -27,6 +27,9 @@ var _contact_shown:=false
 var _approach_seen:=false
 var _recovery_lag:=.0
 var _impact_release:Actor.BladeReturn
+const Response=preload("res://chronicle/ensemble/strike_response.gd")
+var response:Response
+var _contact_stop:=.0
 const Soles=preload("res://chronicle/ensemble/footing77.gd")
 var _feet:Soles
 var _bow_draw:=false
@@ -95,6 +98,8 @@ var rest_phase:=.0
 var elapsed:=.0
 var delay:=.0
 var fallen:=-1.
+var _fall_start:=.0
+var _fall_twist:=.0
 var label:=""
 var skin:=""
 var _bound_key:=""
@@ -156,6 +161,8 @@ func setup(actor:SagaUnit,host) -> void:
 			if u._state in [SagaUnit.ST_MOVE,SagaUnit.ST_AMOVE,SagaUnit.ST_FOLLOW] and facing.length_squared()>1.:
 				speed=minf(185.,u.current_move_speed())
 				if u._group_cap>.0:speed=minf(speed,u._group_cap)
+		elif u.encounter and stage.has_method("deployment_direction"):
+			facing=stage.deployment_direction(u)
 		if facing.length_squared()>.01:
 			heading=atan2(facing.x,facing.y)
 			desired=heading
@@ -435,7 +442,11 @@ func _physics_process(dt:float) -> void:
 	elif (not glide or close) and is_instance_valid(u._target):
 		var aim:Vector2=u._target.position-u.position
 		if aim.length_squared()>1.:desired=atan2(aim.x,aim.y)
-	if hp>u.hp+.05:hurt=.24
+	# 接战时保留完整的起手、命中和收势。普通掉血只给闪光、火星与飘字，
+	# 不把攻击间隙剪成反复后仰。硬控和剧情击飞仍走自己的动作。
+	if u.in_attack_motion():
+		hurt=.0
+	elif hp>u.hp+.05 and hurt<=.0:hurt=.24
 	hp=u.hp
 	if u._cast_serial!=last_cast:
 		last_cast=u._cast_serial
@@ -465,6 +476,11 @@ func wanted_lod(distance:float) -> int:
 	var quality:int=stage.quality
 	var high:float=(HERO_HIGH if u.is_hero else SOLDIER_HIGH)[quality]
 	var mid:float=(HERO_MID if u.is_hero else SOLDIER_MID)[quality]
+	# 闯关至多两名主将和一名守将。近景保留武器、面部和手部细节。
+	if u.has_meta(&"trial_giant"):
+		high=maxf(high,24.)
+	elif u.encounter!=null and u.faction==0 and u.is_hero and quality>0:
+		high=maxf(high,34.)
 	if u.selected:high+=1.9;mid+=5.
 	if lod==0:high*=1.12
 	if lod==1:mid*=1.12
@@ -551,6 +567,7 @@ func _foot_contact(distance:float)->void:
 		if _feet.active!=near:_feet.active=near
 
 func fall() -> void:
+	if response:response.restore()
 	if _brace:_brace.restore()
 	if _slide:_slide.dead=true
 	if _duel:_duel.restore()
@@ -566,16 +583,26 @@ func fall() -> void:
 	if body:
 		body.play("Fall",true)
 		body.tempo=.97
+		# 连片倒阵保留击杀首帧和回收时刻。由脚下位置与编号固定侧倒方向，
+		# 不消耗战斗随机数，也不转动坐骑、剧情对象和首领的表演。
+		if u.encounter and not mounted and not aboard and not u.is_hero and not u.is_building:
+			var seed_value:=hash(Vector3i(u.entity_id,roundi(newest.x),roundi(newest.y)))
+			_fall_start=body.rotation.y
+			_fall_twist=lerpf(-.47,.47,float(seed_value&1023)/1023.)
+			body.tempo=lerpf(.82,1.17,float((seed_value>>10)&1023)/1023.)
 
 func settle(dt:float) -> bool:
 	fallen+=dt
 	if not body or not visible or fallen>4.:return true
+	if response:response.update(self,dt,true)
 	if _slide:
 		if stage.stampede.tracks.get(_slide.id)!=_slide:_slide=null
 		else:
 			if stage.battle.fog and not stage.battle.is_visible_world(_slide.spot):return true
 			position=stage.region.world(_slide.spot,aboard)
 	body.advance(dt)
+	if _fall_twist!=.0:
+		body.rotation.y=_fall_start+_fall_twist*smoothstep(.045,.44,body.elapsed)
 	body.position.y=-smoothstep(2.48,4.,fallen)*.93
 	return false
 
@@ -717,7 +744,7 @@ func _contact_phase()->float:
 	match _costume:
 		"wu_song":return .48
 		"jiao_ting":return .48
-		"shi_qian","shi_xiu","gu_dasao","yan_qing","sun_erniang":return .705
+		"shi_qian","shi_xiu","gu_dasao","yan_qing","sun_erniang","ma_lin":return .705
 		"shi_jin","shi_yong","tao_zongwang","xue_yong","zou_run":return .56
 		"zhang_heng","ruan_xiaoqi","tong_meng":return .585
 		"liang_dao","yu_hou","zhu_keke":return .493
@@ -728,15 +755,29 @@ func _contact_phase()->float:
 	return 1.-u._hit_at
 
 
+func lands(force:float,focused:bool)->void:
+	# 只卡住出手者的兵器。按本次挥动的剩余时间限幅，快攻不会丢掉收势。
+	var seconds:=(.018+.046*force) if focused else (.013+.019*force)
+	_contact_stop=minf(.39*u._hit_at,seconds*u._swing_speed)
+
+func struck(direction:Vector2,force:float,focused:bool,guarded:bool)->void:
+	if not response:response=Response.new()
+	response.contact(direction,force,focused,guarded,u.is_hero and u.faction==SagaUnit.FACTION_LIANG)
+
 func _strike_phase(alpha:float,contact:float)->float:
 	var step:=maxf(.00001,Engine.time_scale*u._swing_speed/Engine.physics_ticks_per_second)
 	var crossing:=minf(1.,maxf(step,ceilf((1.-u._hit_at)/step-.00001)*step))
 	var time:=1.-u._lunge
 	if not u._pending_done:
+		_contact_stop=.0
 		_contact_shown=false
 		_approach_seen=true
 		_recovery_lag=.0
-		return contact*clampf((time+alpha*step)/crossing,.0,.994)
+		var prep:=clampf((time+alpha*step)/crossing,.0,.994)
+		if _costume=="wu_song" and skin.is_empty():
+			# 双刀的右刃在原片中很早就伸到盾边。先蓄肩再加速落刃，保持接触步与收刀时长。
+			prep*=.46+.54*prep*prep
+		return contact*prep
 	# 从画外或存档中途进入已经收势的挥击，绝不倒放到接触点。
 	if not _contact_shown:
 		_contact_shown=true
@@ -745,7 +786,7 @@ func _strike_phase(alpha:float,contact:float)->float:
 		if time<=crossing+maxf(.0001,step*.5) or (_approach_seen and time-crossing<.12*u._swing_speed):
 			# 一帧越过伤害点时，把越过的那段时间均摊到剩余收招里。
 			# 原样追加到下一帧会使手臂在一帧内走过两帧的弧长。
-			_recovery_lag=clampf(time-crossing+alpha*step,.0,maxf(.0,(1.-crossing)*.46))
+			_recovery_lag=clampf(time-crossing+alpha*step+_contact_stop,.0,maxf(.0,(1.-crossing)*.54))
 			return contact
 	return lerpf(contact,1.,clampf((time-crossing+alpha*step-_recovery_lag)/maxf(.0001,1.-crossing-_recovery_lag),.0,1.))
 
@@ -814,6 +855,7 @@ const Outskirts=preload("res://chronicle/defense/outskirts93.gd")
 
 
 func step(dt:float,alpha:float,budget:bool,limits:Outskirts=null) -> bool:
+	if response:response.restore()
 	if _brace:_brace.restore()
 	if _duel:_duel.restore()
 	if _fury:_fury.restore()
@@ -862,7 +904,13 @@ func step(dt:float,alpha:float,budget:bool,limits:Outskirts=null) -> bool:
 			p=_slide.sample(p)
 	if special!="":
 		pose_time+=dt*pose_rate
-		if (_quick_shot or special=="FarShot") and not released:
+		if u.uninterruptible and not released and special!="Cast":
+			# 守将沿用原骨骼手势。长读条里先提兵器、沉肩蓄力，再加速到第十帧，
+			# 避免一秒多前就摆完动作、僵在半空等待落点。
+			var remaining:=u._cast_t-alpha*get_physics_process_delta_time()
+			var f:=clampf(1.-remaining/maxf(u._cast_dur,.001),.0,1.)
+			pose_time=CONTACT*(.46*(1.-pow(1.-f,3.))+.24*f+.30*pow(f,5.))
+		elif (_quick_shot or special=="FarShot") and not released:
 			var step_s:=get_physics_process_delta_time()
 			var progress:=ShotClock.bow(u._cast_t,u._cast_dur,step_s,alpha*step_s,_quick_shot)
 			var recover:=ShotClock.QUICK_RECOVERY if _quick_shot else ShotClock.RECOVERY
@@ -896,6 +944,8 @@ func step(dt:float,alpha:float,budget:bool,limits:Outskirts=null) -> bool:
 		if seen:
 			seen=stage.eye.contains_actor(point,u) if stage.eye is Camera3D else stage.eye.contains(p,126.)
 	if not seen:
+		_contact_stop=.0
+		if response:response.extinguish()
 		# The next visible strike must not inherit an offscreen spawn angle.
 		_approach_seen=false
 		_impact_release=null
@@ -914,7 +964,8 @@ func step(dt:float,alpha:float,budget:bool,limits:Outskirts=null) -> bool:
 	if position!=point:position=point
 	if aboard and is_instance_valid(vessel):heading=vessel.global_rotation.y
 	var distance:float=stage.eye.global_position.distance_to(position)
-	var detail:=wanted_lod(distance)
+	# 以画面上的相对大小选模型。
+	var detail:=wanted_lod(distance/maxf(1.,float(u.get_meta(&"trial_giant",1.))))
 	skin=u.visual_art_variant()
 	if u.is_summon and u.summon_kind in ["eidolon","treant","skeleton"]:skin=u.summon_kind
 	var changed:=lod<0 or (budget and (detail!=lod or _bound_key!=u.key or _bound_skin!=skin))
@@ -983,7 +1034,7 @@ func step(dt:float,alpha:float,budget:bool,limits:Outskirts=null) -> bool:
 			rate=.115
 		# A new gesture must advance on its first visible frame. An elapsed time
 		# from idle or from the previous gesture says nothing about this wind-up.
-		elif (_quick_shot or special=="FarShot") and not released and body.clip==special and not need_strike:
+		elif (_quick_shot or special=="FarShot" or u.uninterruptible and special!="Cast") and not released and body.clip==special and not need_strike:
 			# 与飞行批次使用同一物理时钟。回到镜头或读档时从当前弓弦位置接起。
 			var shown:=minf(.14,elapsed)
 			if pose_time-body.elapsed>maxf(.08,shown*2.28):
@@ -1100,4 +1151,8 @@ func step(dt:float,alpha:float,budget:bool,limits:Outskirts=null) -> bool:
 	if _slide:
 		if not _brace:_brace=Brace.new()
 		_brace.apply(self,_slide)
+	if follow and not u._pending_done and (u.selected or u.is_hero) and body.duration>.0:
+		if not response:response=Response.new()
+		response.load_shoulder(self,body.elapsed/(body.duration*contact))
+	if response:response.update(self,dt)
 	return changed

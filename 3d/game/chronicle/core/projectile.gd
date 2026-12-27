@@ -140,6 +140,36 @@ func _restored_orbs(source: SagaUnit) -> Vector2i:
 	return shared if shared.x >= 0 else Vector2i.ZERO
 
 
+## 开阔段沿用原来的缓转。贴近或目标闪过弹头时，固定权重会让箭绕着目标转到超时。
+## 修正只取当前弹道与步长，旧存档里的半途箭也能从保存的方向继续。
+func _flight_direction(want: Vector2, gap: float, step: float, contact: float, delta: float) -> Vector2:
+	var gentle := _dir.lerp(want, 0.14)
+	if gentle.length_squared() < 0.0001:
+		gentle = want
+	gentle = gentle.normalized()
+	var forward := _dir.dot(want)
+	if gap <= contact or step <= 0.0 or forward >= 0.9999 or (gap >= speed * 0.25 and forward >= 0.65):
+		return gentle
+
+	# 最后四分之一秒内随剩余距离逐渐收紧。横穿弹道或闪到背后时，也要有能力回转。
+	var close := 1.0 - smoothstep(speed * 0.13, speed * 0.25, gap)
+	var crossed := 1.0 - smoothstep(-0.35, 0.65, forward)
+	var gain := minf(1.0, maxf(2.0 * step / gap, 6.0 * delta * crossed))
+	var error := _dir.angle_to(want)
+	if forward < 0.0 and absf(_dir.cross(want)) < 0.000001:
+		error = PI  # 恰好反向时固定转向，避免正负零决定绕行侧。
+	# 极近处被穿身，直接打满舵会把仍在跑动的人套在转弯圆心。先给箭尾留出回转空间。
+	var blend := maxf(close, crossed)
+	if forward < -0.5:
+		var tight := 1.0 - smoothstep(1.8 * contact, 3.5 * contact, gap)
+		blend *= 1.0 - tight * smoothstep(0.5, 1.0, -forward)
+	# 转弯半径略小于接触圆，给横移留出余量。每步至多 60°。
+	var limit := minf(PI / 3.0, 1.125 * step / contact)
+	var turn := _dir.rotated(clampf(error * gain, -limit, limit))
+	if turn.dot(want) <= gentle.dot(want):return gentle
+	return gentle.lerp(turn, blend).normalized()
+
+
 func _physics_process(delta: float) -> void:
 	if not _gameplay_rng_fault().is_empty(): return
 	if is_queued_for_deletion(): return
@@ -151,24 +181,23 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	var tp := target.position
-	# 弹道箭矢：只「轻微」地朝目标修正（而非每帧完全锁头），看起来像直射的箭而非跟踪导弹；
-	# 接近目标即结算命中（仍必中，不改数值平衡）。
-	var want := (tp - position).normalized()
-	_dir = _dir.lerp(want, 0.14)
-	if _dir.length() < 0.01:
-		_dir = want
-	_dir = _dir.normalized()
 	var step := speed * delta
+	var gap := position.distance_to(tp)
+	var contact := maxf(step, target.radius + 6.0)
+	_dir = _flight_direction((tp - position).normalized(), gap, step, contact, delta)
 	_spin += delta * 7.0
-	if position.distance_to(tp) <= maxf(step, target.radius + 6.0):
+	if gap <= contact:
 		var s := shooter if (shooter != null and is_instance_valid(shooter)) else null
 		if target.is_phys_immune():   # 武松醉神 / 李逵冲锋：远程普攻同样被物免挡下
 			target.absorb_physical_damage(dmg, s)
+			if is_instance_valid(s) and s.battle is SagaBattle:
+				s.battle.unit_sound(target, "strike_guard", -8., .055, 95)
 		else:
 			var before_pool := maxf(0.0, target.hp) + maxf(0.0, target._shield)
 			# kind is already serialized. A stone fired before its catapult died
 			# keeps its ordinary siege damage without adding save-state fields.
-			target.take_damage(dmg, s, crit, false, damage_ability_id, kind == "boulder" and damage_ability_id.is_empty())
+			var direct := is_instance_valid(s) and (damage_ability_id.is_empty() or damage_ability_id == s.stat_ability_id)
+			target.take_damage(dmg, s, crit, false, damage_ability_id, kind == "boulder" and damage_ability_id.is_empty(), direct)
 			if not _gameplay_rng_fault().is_empty():
 				queue_free()
 				return
@@ -202,7 +231,8 @@ func _physics_process(delta: float) -> void:
 				var ls: float = ls_result.value
 				var restored := 0.0
 				if ls > 0.0:
-					restored = s.heal(dmg * ls, s)
+					var drain_base := minf(dmg, actual) if s.encounter != null else dmg
+					restored = s.heal(drain_base * ls, s)
 				if actual > 0.0 and s.is_hero:
 					# 只对真实直击发一次。读档后仍按箭上保存的附伤、减速及命中时实际吸血提示。
 					var launch_mask := maxi(0, trait_slots_at_launch)

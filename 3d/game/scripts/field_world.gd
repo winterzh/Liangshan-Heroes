@@ -113,6 +113,7 @@ func surface_material(shader:Shader) -> ShaderMaterial:
 	mat.set_shader_parameter("sight",fog_mask)
 	if shader==FORT:
 		mat.set_shader_parameter("wood_data",preload("res://materials/heartwood.png"))
+		mat.set_shader_parameter("planking",preload("res://materials/ground126_pine.png"))
 		mat.set_shader_parameter("rock_data",preload("res://materials/granite.png"))
 	return mat
 
@@ -224,6 +225,7 @@ func _terrain() -> void:
 	var mesh:=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	loess=surface_material(GROUND)
+	preload("res://chronicle/terrain/ground126.gd").apply(loess)
 	loess.set_shader_parameter("silt",preload("res://materials/earth/silt.png"))
 	loess.set_shader_parameter("thatch",preload("res://materials/earth/thatch.png"))
 	loess.set_shader_parameter("shale",preload("res://materials/earth/shale.png"))

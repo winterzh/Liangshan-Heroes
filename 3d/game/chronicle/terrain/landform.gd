@@ -639,6 +639,7 @@ func mesh(fog:Texture2D) -> MeshInstance3D:
 	material.set_shader_parameter("silt",preload("res://materials/earth/silt.png"))
 	material.set_shader_parameter("thatch",preload("res://materials/earth/thatch.png"))
 	material.set_shader_parameter("shale",preload("res://materials/earth/shale.png"))
+	preload("res://chronicle/terrain/ground126.gd").apply(material)
 	material.set_shader_parameter("grain",preload("res://materials/hill_grain.png"))
 	material.set_shader_parameter("arid",1. if level=="level1" else (.31 if level=="level4" else 0.))
 	material.set_shader_parameter("wooded",1. if level=="level6" else 0.)

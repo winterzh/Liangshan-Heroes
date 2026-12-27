@@ -150,12 +150,14 @@ func put(host,tip:Vector3,distance:float,shots:MultiMesh,i:int,trails:MultiMesh,
 	var zoom:=smoothstep(6.,44.,metres)
 	var free:=smoothstep(.0,24.,distance)
 	var girth:=lerpf(shaft/LENGTH,1.+clampf(metres-4.,.0,65.)*.065,free)
+	# 离弦后才加强杆身的可读性。弓弦接手位置与箭尖落点不动。
+	girth*=1.+(.09+.08*zoom)*free
 	var size:=shaft*(1.+.51*zoom*free)
 	var body:=Transform3D(basis.scaled_local(Vector3(girth,girth,size/LENGTH)),tip-heading*size)
 	shots.set_instance_transform(i,body)
-	shots.set_instance_custom_data(i,Color(zoom,1. if hit else .0,.0,1.))
+	shots.set_instance_custom_data(i,Color(zoom,1. if hit else .0,free,1.))
 	var length:=(.85+zoom*1.54)*free
-	var width:=.023+.038*zoom
+	var width:=.025+.041*zoom
 	var tail:=Transform3D(basis.scaled_local(Vector3(width,width,maxf(.01,length))),tip-heading*size*.4)
 	trails.set_instance_transform(j,tail)
 	trails.set_instance_color(j,tint)

@@ -6,6 +6,7 @@ render_mode cull_disabled, diffuse_burley;
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform sampler2D rock_data : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wood_data : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D planking : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D sight : filter_linear, repeat_disable;
 uniform vec2 chart_extent=vec2(120.);
 instance uniform float scorch=0.;
@@ -364,6 +365,15 @@ void fragment(){
 		c=mix(c,c*.79+vec3(.043,.037,.024),.537*abrasion);
 		rough=.59+.156*abrasion;
 		strength=.452;
+		if(top && !hall && !hull && n.y>.67 && (material_key==10 || legacy)){
+			// Landing and bridge treads keep the existing tool marks under a
+			// longer cut of pine, with worn knots and wet grain in the shade.
+			vec2 uv_scale=vec2(.5225,.857);
+			vec4 cut=textureGrad(planking,aligned*uv_scale,dx*uv_scale,dy*uv_scale)-vec4(.5,.5,.503,.468);
+			c*=clamp(1.+.949*cut.b+vec3(.111,.139,.276)*cut.a,vec3(.471),vec3(1.53));
+			rough-=.191*cut.a;
+			data.rg+=(across?cut.gr:cut.rg)*1.691;
+		}
 		if(legacy && hull && c.r>.28 && c.g>.173){
 			rough=.81;
 			strength=.181;

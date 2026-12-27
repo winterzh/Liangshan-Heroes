@@ -292,7 +292,9 @@ func _pose(entry:Entry,dt:float,force:bool,distance:float) -> void:
 	var rate:=1.
 	var restart:bool=u._lunge>entry.lunge+.061
 	var broken:bool=u.key=="lian_huan_ma" and u.get_meta("formation_broken",false)
-	if u.hp<entry.hp-.02 or (broken and not entry.broken):
+	if u.in_attack_motion() and not broken:
+		entry.hurt=.0
+	elif u.hp<entry.hp-.02 or (broken and not entry.broken):
 		if entry.hurt<=.0:entry.hurt=.397
 	if broken and not entry.broken and u._stun_t>.1:
 		entry.stumble=u._stun_t

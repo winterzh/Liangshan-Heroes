@@ -426,6 +426,10 @@ func show(host, fx) -> void:
 	# 木棍与拳脚带出短促的灰屑。钢刃受力的火星沿接触法向散出，不另开点光源。
 	var life := .128 if soft else (.178 if fx.heavy else .153)
 	var size := .21 if soft else (.49 if fx.heavy else .365)
+	var focus := bool(info.get("focused",false))
+	if focus:
+		size *= 1.52 if soft else 1.39
+		life += .023
 	size *= 1. + .62 * smoothstep(9., 37., host.stage.eye.global_position.distance_to(point))
 	var tint := Color("d3b58f") if soft else Color("ffc375")
 	var ink := Brush.new()
@@ -433,4 +437,5 @@ func show(host, fx) -> void:
 	host.add_child(ink)
 	ink.t = clampf(fx.dur - fx.t, 0., life * .64)
 	ink.start(host, Brush.CONTACT, point, tint, life, size, null, normal,
-		.18 if soft else (1.28 if fx.heavy else 1.), 5 if soft else (10 if fx.heavy else 8))
+		(.18 if soft else (1.28 if fx.heavy else 1.))*(1.29 if focus else 1.),
+		(8 if soft else 11) if focus else (5 if soft else (10 if fx.heavy else 8)))

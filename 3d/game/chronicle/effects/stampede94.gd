@@ -7,6 +7,7 @@ const SETTLE:=.154
 const TAIL:=.277
 var stage
 var tracks:Dictionary={}
+var _trials:=false
 
 
 class Slide:
@@ -57,6 +58,7 @@ class Slide:
 
 func bind(host)->void:
 	stage=host
+	_trials=host.has_method("ford")
 	stage.battle.stampede_contact.connect(_hit)
 
 
@@ -133,6 +135,11 @@ func draw(art,brush)->void:
 		_trail(art,brush,slide)
 
 
+# 闯关场地以贴图给水深，干地和甲板也可能是零高程。
+func _water(p:Vector3,limit:float)->bool:
+	if _trials:return stage.wading and stage.wet_steps.depth(Vector2(p.x,p.z))>.096
+	return p.y<=limit
+
 func _trail(art,brush,s:Slide)->void:
 	var d:=Vector3(s.dir.x,.0,s.dir.y)
 	var axis:=Vector3.UP.cross(d)
@@ -140,7 +147,7 @@ func _trail(art,brush,s:Slide)->void:
 	var home:Vector3=stage.region.world(s.spot,s.wet)
 	var hit:=1.-smoothstep(.013,.142,s.age)
 	var fading:=1.-smoothstep(.71,1.,s.amount)
-	var wet:=s.wet or home.y<=.021
+	var wet:=s.wet or _water(home,.021)
 	var ochre:=Color("ffdb8c") if not wet else Color("a2ebff")
 	if hit>.0:
 		# At contact three short ribs open away from the breastplate.
@@ -184,7 +191,7 @@ func _trail(art,brush,s:Slide)->void:
 		if not art.host.seen(point):continue
 		var floor_pos:Vector3=stage.region.world(point,s.wet)
 		var slip:=smoothstep(.0,.077,u)*(1.-smoothstep(.19,1.,u))
-		if s.wet or floor_pos.y<=.021:
+		if s.wet or _water(floor_pos,.021):
 			brush._ring(floor_pos,.092+u*.467,brush.FOAM,.76*slip,seed+i)
 			continue
 		var p:=floor_pos+Vector3.UP*(.099+.254*u)
@@ -245,7 +252,7 @@ func front(art,fx,travel:float)->void:
 			ready=false
 			continue
 		var foot:Vector3=stage.region.world(point)
-		var water:=foot.y<=.024
+		var water:=_water(foot,.024)
 		var up:=.152+.1*cos(a)+.039*sin(a*3.+travel*.041)
 		var at:=foot+Vector3.UP*up+draft*.5
 		if ready:

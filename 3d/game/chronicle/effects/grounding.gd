@@ -55,7 +55,7 @@ func place(model:Figure)->void:
 		_paint(p,frame,.85,1.47,.43)
 		return
 	var close:float=1.-smoothstep(8.,15.,eye_position.distance_to(p))
-	var width:=.7 if model.u.is_hero else .59
+	var width:=(.7 if model.u.is_hero else .59)*model.scale.x
 	_paint(p,frame,width,width*.93,.46-.12*close)
 	if close<=.0 or not model.body.rig:return
 	var rig:=model.body.rig

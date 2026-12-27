@@ -4,9 +4,9 @@ extends Control
 const Preferences = preload("res://chronicle/front/preferences.gd")
 const Surface = preload("res://chronicle/front/touch_surface.gd")
 const BattleHints = preload("res://chronicle/core/battle_hint_policy.gd")
-const EDITABLE := ["bgm","sfx","muted","game_speed","atmosphere","formation_mode","auto_micro_level",
-	"quality","effects_quality","cam_speed","zoom_sens","show_damage","show_healthbars","show_cooldown",
-	"show_command_queue","show_target_lines","show_range_rings"]
+const EDITABLE := ["bgm","sfx","muted","game_speed","atmosphere","quality","effects_quality",
+	"cam_speed","zoom_sens","camera_shake","show_damage","show_healthbars","show_cooldown","show_range_rings"]
+const STRATEGY_ONLY := ["formation_mode","auto_micro_level","show_command_queue","show_target_lines"]
 var surface := Surface.new()
 var page := "settings"
 var data := {"battle_settings":true}
@@ -21,12 +21,15 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	data.friendly = Campaign.ai_friendly
 	settings = Settings.options()
-	# In a battle we edit the current controller, not the saved manual preset.
-	settings.auto_micro_level = clampi(Settings.auto_micro_level,0,3 if data.friendly else 2)
-	prefs = {"ai_difficulty":Campaign.ai_difficulty,"victory_mode":Campaign.victory_mode}
-	settings.merge(prefs,true)
+	if data.get("gauntlet",false):
+		state.preference_tab = 1
+	else:
+		data.friendly = Campaign.ai_friendly
+		# In a battle we edit the current controller, not the saved manual preset.
+		settings.auto_micro_level = clampi(Settings.auto_micro_level,0,3 if data.friendly else 2)
+		prefs = {"ai_difficulty":Campaign.ai_difficulty,"victory_mode":Campaign.victory_mode}
+		settings.merge(prefs,true)
 	refresh()
 
 func refresh(_key := "") -> void:
@@ -52,11 +55,13 @@ func tap() -> void:
 func apply_settings(reset_hints := false) -> void:
 	var graphics_changed: bool = settings.quality!=Settings.quality or settings.atmosphere!=Settings.atmosphere
 	for key in EDITABLE:Settings.set(key,settings[key])
-	Campaign.ai_difficulty = prefs.ai_difficulty
-	Campaign.victory_mode = prefs.victory_mode
+	if not data.get("gauntlet",false):
+		for key in STRATEGY_ONLY:Settings.set(key,settings[key])
+		Campaign.ai_difficulty = prefs.ai_difficulty
+		Campaign.victory_mode = prefs.victory_mode
 	_sync_audio()
 	if graphics_changed:Settings.settings_applied.emit()
-	if reset_hints:BattleHints.reset_all()
+	if reset_hints and not data.get("gauntlet",false):BattleHints.reset_all()
 
 func notice(_message: String) -> void:
 	if active.at("Tips"):

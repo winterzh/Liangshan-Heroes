@@ -19,11 +19,40 @@ var flags:Dictionary={}
 var income:Dictionary={}
 var rehearsal:=false
 var focus_reach:=.0
+const Surface=preload("res://chronicle/defense/aim_surface.gd")
+var surface:Surface
+var trial:=false
+var label_tile:StyleBoxFlat
+
+func _hidden()->void:
+	if surface and not paper.is_visible_in_tree():surface.clear()
+
+func finish()->void:
+	if surface:surface.finish()
+
+func receipt()->bool:
+	if not surface or b.overlay.order_kind not in ["move","attack","amove"]:return false
+	var point:=b.to_logic(b._click_fx_pos)
+	var size:=13.5
+	if b.overlay.order_kind=="attack":
+		var actor=b.overlay.order_actor
+		if not _can_mark(actor) or not actor.story_outcome.is_empty():return true
+		point=actor.position
+		size=clampf(paper.stage.dimensions(actor).x*24.,16.,76.)
+	surface.receipt(point,size,b.overlay.order_kind,b._click_fx_t)
+	return true
+
 
 func setup(layer)->void:
 	paper=layer
 	b=layer.b
 	eye=layer.eye
+	trial=b.level.id()=="gauntlet"
+	if is_instance_valid(layer.stage) and is_instance_valid(layer.stage.cues):
+		surface=Surface.new()
+		layer.add_child(surface)
+		surface.bind(layer.stage)
+		layer.visibility_changed.connect(_hidden)
 	if b.hud and b.hud.minimap:b.hud.minimap.field_guide = self
 	rehearsal=b.level.has_method("defense_report")
 	if rehearsal:b.defense_event.connect(_event)
@@ -40,7 +69,9 @@ func _event(key:String,p:Vector2,data:Dictionary)->void:
 
 func begin()->void:
 	flags.clear()
+	if surface:surface.begin()
 	focus_reach=b.hud.card_reach() if is_instance_valid(b.hud) else .0
+	if trial:focus_reach=paper.stage.aim_sample.get("hover",.0)
 	if not rehearsal:return
 	var elapsed:=b.effect_clock
 	for id in income.keys():
@@ -180,7 +211,7 @@ func approach(u:SagaUnit)->Dictionary:
 				var slot:=int(wc.get("slot",-1))
 				if slot<0 or slot>=u.slot_count():continue
 				reach=b.ability_cast_range(u,b.ability_def(u.ability_slots[slot].id))
-			return {"goal":point,"reach":reach,"kind":"item" if item else "ability"}
+			return {"goal":point,"reach":reach,"kind":"item" if item else "ability","slot":int(wc.get("slot",-1)),"actor":target}
 	return {}
 
 func queued_point(cmd:Dictionary)->Vector2:
@@ -236,18 +267,62 @@ func _marker_room(point:Vector2,kind:String,reserved:Array[Rect2])->Vector2:
 			return point+Vector2(x,0.)
 	return Vector2.INF
 
+func _travelling(u:SagaUnit,cast:Dictionary,source:Vector2)->void:
+	var slot:int=cast.slot
+	var id:String=u.ability_slots[slot].id
+	var spec:=b._scaled_ability(b.ability_def(id),b._hero_rb(u),b._hero_db(u))
+	var point:Vector2=cast.goal
+	var prev:=surface.intensity
+	surface.intensity=.54
+	surface.reticle(source,10.,Surface.HONEY,false)
+	if is_instance_valid(cast.actor):
+		surface.beam(source,point,Surface.HONEY)
+		surface.reticle(point,maxf(14.,cast.actor.radius+5.),Surface.HONEY)
+	else:
+		var form:=guide(u,spec,u.ability_slots[slot].rank,source,point)
+		_paint_guide(u,form,point,spec.get("effect",{}),Surface.HONEY,id)
+	surface.intensity=prev
+
 func orders(u:SagaUnit)->void:
+	var walking:=not b._walk_casts.is_empty() or not b._walk_item_casts.is_empty()
+	var cast:=approach(u) if walking else {}
+	var forecast:bool=surface!=null and u==b._active and u.is_hero and b.selection.size()<=2 and cast.get("kind","")=="ability"
 	if focus_reach>0.:
 		if u==b._active:
 			# Use the same caster position and range calculation as _aim().
-			paper._ring(u.position,focus_reach,Color(WATER,.73),1.55,72)
-	elif Settings.show_range_rings and b.selection.size()<=2 and u.atk_range>48. and b._ability_armed=="" and b._item_armed=="":
-		var foot:Vector3=eye.display_anchor(u)
-		paper._ring(Vector2(foot.x,foot.z)*16.,u.atk_range,Color(IVORY,.49),1.4,64)
+			if surface:surface.radius(u.position,focus_reach)
+			else:paper._ring(u.position,focus_reach,Color(WATER,.73),1.55,72)
+	elif cast.is_empty() and Settings.show_range_rings and b.selection.size()<=2 and u.atk_range>48. and b._ability_armed=="" and b._item_armed=="":
+		var hover:SagaUnit=b.overlay.hover_unit if is_instance_valid(b.overlay.hover_unit) else null
+		var reach:=u.atk_range+u.radius
+		if _can_mark(hover) and b._projected_enemy(hover):reach=u.strike_reach(hover)
+		if surface:surface.radius(u.position,reach,Surface.IVORY,Vector2.INF,true)
+		else:paper._ring(u.position,reach,Color(IVORY,.49),1.4,64)
 	var origin:Vector2=eye.display_pixel(u,.1)
 	var mask:=_footprint(u)
+	# 追击时一条线足够。直路只见红线，有转弯才沿寻路节点折过去。
+	var pursuit:=false
+	var turns:=false
+	var pinpoint:=false
 	if Settings.show_target_lines and _can_mark(u._target):
-		_dash(origin,eye.display_pixel(u._target,.35),Color(RED,.89),1.7,7.,mask)
+		if surface and u.is_hero and b.selection.size()<=2:
+			pursuit=u._state==SagaUnit.ST_CHASE and not u._patrolling
+			turns=pursuit and Settings.show_command_queue and u._path.size()-maxi(0,u._path_i)>1 and b._walk_casts.is_empty() and b._walk_item_casts.is_empty()
+			if not turns and b._ability_armed.is_empty() and b._item_armed.is_empty():
+				surface.beam(u.position,u._target.position,Surface.DENY,false,.71)
+		else:_dash(origin,eye.display_pixel(u._target,.35),Color(RED,.89),1.7,7.,mask)
+	if trial and surface and u==b._active and paper.stage.expedition:
+		var sim=paper.stage.expedition
+		if sim.focus and _can_mark(sim.focus.unit) and (b._ability_armed.is_empty() or sim.focus.unit!=b.overlay.hover_unit):
+			var flagged:SagaUnit=sim.focus.unit
+			var pulse:bool=b.overlay.order_kind=="attack" and b.overlay.order_actor==flagged
+			var reveal:=1.-smoothstep(.0,.17,b._click_fx_t) if pulse else 1.
+			if reveal>0.:surface.put(Surface.FOCUS,flagged.position,flagged.position,clampf(paper.stage.dimensions(flagged).x*23.,16.,72.),Surface.DENY,.9*reveal)
+		if sim.point.is_finite():
+			pinpoint=true
+			if b._click_fx_t<=.0:
+				var end:Vector2=sim.Board.logic(sim.point)
+				surface.reticle(end,10.,Surface.JADE,false,.82)
 	if not Settings.show_command_queue:return
 	if u.has_rally and u.is_building:
 		var col:=TEAL if u.rally_kind=="wood" else GOLD
@@ -285,10 +360,9 @@ func orders(u:SagaUnit)->void:
 			icon="随"
 			current=WATER
 	var detail:=u==b._active or b.selection.size()<=1 or (b._touch_mode and b.selection.size()<=2)
-	var walking:=not b._walk_casts.is_empty() or not b._walk_item_casts.is_empty()
-	var cast:=approach(u) if walking else {}
 	var veiled:=not _route_known(u,cast)
 	var junction:=false
+	var handoff:=Vector2.INF
 	var from:=u.position
 	var click_only:=_preview_ground_click(u,cast)
 	var first:=maxi(0,u._path_i)
@@ -298,9 +372,19 @@ func orders(u:SagaUnit)->void:
 		var dest:Vector2=u.mission_order_target if click_only else u._path[i]
 		var entry:=Geometry.entry(from,dest,cast.goal,cast.reach) if not cast.is_empty() else Vector2.INF
 		var finish:Vector2=eye.pixel(entry if entry.is_finite() else dest,.11)
-		_dash(start,finish,Color(current,.78),1.45,6.,mask)
+		if forecast:
+			if not b.is_armed():surface.beam(from,entry if entry.is_finite() else dest,Surface.HONEY,true,.79)
+		elif pursuit and cast.is_empty():
+			if turns and b._ability_armed.is_empty() and b._item_armed.is_empty():
+				var last:=i==limit-1
+				var stop:Vector2=u._target.position if last else dest
+				surface.beam(from,stop,Surface.DENY,not last,.71 if last else .58)
+		elif pinpoint and cast.is_empty() and u._state in [SagaUnit.ST_MOVE,SagaUnit.ST_AMOVE]:
+			surface.beam(from,dest,Surface.JADE if u._state==SagaUnit.ST_MOVE else Surface.HONEY,true,.78)
+		else:_dash(start,finish,Color(current,.78),1.45,6.,mask)
 		start=finish
 		if entry.is_finite():
+			handoff=entry
 			junction=detail and not b._touch_mode and _visible(start)
 			break
 		from=dest
@@ -309,7 +393,7 @@ func orders(u:SagaUnit)->void:
 		_dash(start,end,Color(current,.68),1.4,5.,mask)
 		start=end
 		if u==b._active:_badge(end,icon,current)
-	elif start!=origin and not junction and _visible(start):
+	elif not forecast and start!=origin and not junction and _visible(start) and (not cast.is_empty() or not (pursuit or pinpoint)):
 		paper.draw_circle(start,4.2,INK,true,-1.,true)
 		paper.draw_circle(start,3.1,current,true,-1.,true)
 	if u._patrolling:
@@ -319,7 +403,10 @@ func orders(u:SagaUnit)->void:
 		_badge(a,"巡",WATER)
 		_badge(z,"巡",WATER)
 	if not detail:return
-	if not cast.is_empty() and not veiled:
+	if forecast and not veiled:
+		if not handoff.is_finite():handoff=cast.goal.move_toward(u.position,cast.reach)
+		if not b.is_armed():_travelling(u,cast,handoff)
+	elif not cast.is_empty() and not veiled:
 		var aim:Vector2=eye.pixel(cast.goal,.32)
 		_dash(start,aim,WATER,1.6,7.,mask)
 		if junction:
@@ -374,20 +461,78 @@ func _tile(c:Vector2i,tint:Color,fade:float)->void:
 	poly.append(poly[0])
 	paper.draw_polyline(poly,Color(tint,.55),1.,true)
 
-func _bubble(pointer:Vector2,upper:String,lower:String,hue:Color)->void:
+# 以投影后的一串截面估算招式本体。长墙沿法线让位，圆形落点会把贴边的提示推到一旁。
+func _reserve_aim(form:Dictionary)->Array[Rect2]:
+	var gaps:Array[Rect2]=[]
+	if form.is_empty():return gaps
+	var dots:=[Vector2.ZERO]
+	var span:=.0
+	match form.shape:
+		"strip":
+			dots.clear()
+			span=form.half
+			for n in 9:dots.append(form.start+form.dir*(form.length*n/8.))
+		"ward","area":
+			dots[0]=form.at
+			span=form.radius
+		"jump":
+			dots[0]=form.landing
+			span=form.radius
+		_:return gaps
+	for p:Vector2 in dots:
+		var at:Vector2=eye.pixel(p,.15)
+		if not at.is_finite() or not paper.bounds.grow(128.).has_point(at):continue
+		var edge:=Rect2(at,Vector2.ZERO)
+		for i in 8:edge=edge.expand(eye.pixel(p+Vector2.from_angle(i*TAU/8.)*span,.15))
+		gaps.append(edge.grow(5.))
+	return gaps
+
+func _bubble(pointer:Vector2,upper:String,lower:String,hue:Color,form:Dictionary={})->void:
 	var f:Font=UITheme.locale_font()
 	var w1:=f.get_string_size(upper,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x
 	var w2:=f.get_string_size(lower,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
 	var box:=Vector2(ceili(maxf(w1,w2))+28,53 if not lower.is_empty() else 34)
 	var edge:Vector2=paper.bounds.end
-	var position:=pointer+Vector2(22,21)
-	if position.x+box.x>edge.x-10:position.x=pointer.x-box.x-24.
-	if position.y+box.y>edge.y-10:position.y=pointer.y-box.y-22.
-	position=position.clamp(Vector2(8,8),edge-box-Vector2(8,8)).round()
+	var offset:=Vector2(23,24)
+	var low:=Vector2(8,8)
+	var high:=edge-box-low
+	var position:Vector2=(pointer+offset).clamp(low,high)
+	var busy:Array[Rect2]=[]
+	if trial:
+		var hud=paper.stage.get_parent().hud
+		for area in hud._blocked_labels():
+			busy.append(hud.get_global_transform_with_canvas()*area)
+	elif is_instance_valid(b.hud) and is_instance_valid(b.hud.msg_box) and b.hud.msg_box.is_visible_in_tree():
+		busy.append(b.hud.msg_box.get_global_rect())
+	if paper.hover_bar.has_area():busy.append(paper.hover_bar.grow_individual(6.,25.,6.,15.))
+	var gaps:=_reserve_aim(form)
+	if not gaps.is_empty():gaps.append(Rect2(pointer-Vector2.ONE*33.,Vector2.ONE*66.))
+	var best:=INF
+	for shift in ([.0,28.,62.,93.] if not gaps.is_empty() else [.0]):
+		if best<=shift*4.:break
+		for turn in [Vector2(1,1),Vector2(-1,1),Vector2(1,-1),Vector2(-1,-1)]:
+			var v:Vector2=pointer+(offset+Vector2.ONE*shift)*turn+box*(turn-Vector2.ONE)*.5
+			var candidate:=Rect2(v.clamp(low,high),box)
+			var cost:float=candidate.position.distance_to(v)*4.+shift*4.
+			if candidate.grow(10.).has_point(pointer):cost+=24000.
+			for zone in busy:cost+=candidate.grow(5.).intersection(zone).get_area()*2.
+			for gap in gaps:cost+=candidate.intersection(gap).get_area()*.66
+			if cost<best:
+				position=candidate.position
+				best=cost
+			if cost==.0:break
+	position=position.round()
 	var rect:=Rect2(position,box)
-	paper.draw_rect(rect,Color(INK,.94))
-	paper.draw_rect(rect,Color(hue,.55),false,1.)
-	paper.draw_rect(Rect2(position,Vector2(3,box.y)),hue)
+	if not label_tile:
+		label_tile=StyleBoxFlat.new()
+		label_tile.bg_color=Color("0b2223eb")
+		label_tile.set_border_width_all(1)
+		label_tile.set_corner_radius_all(6)
+		label_tile.shadow_size=3
+		label_tile.shadow_color=Color("100f0991")
+	label_tile.border_color=Color(hue,.63)
+	paper.draw_style_box(label_tile,rect)
+	paper.draw_line(position+Vector2(3,8),position+Vector2(3,box.y-8),hue,2.,true)
 	paper.draw_string(f,position+Vector2(14,22),upper,HORIZONTAL_ALIGNMENT_LEFT,-1,16,hue)
 	if not lower.is_empty():paper.draw_string(f,position+Vector2(14,42),lower,HORIZONTAL_ALIGNMENT_LEFT,-1,14,IVORY)
 
@@ -540,35 +685,131 @@ func guide(caster:SagaUnit,spec:Dictionary,rank:int,origin:Vector2,point:Vector2
 			"square":kind in ["line_nuke","beast_stampede","fissure","pull"]}
 	return {"shape":"area","at":point,"radius":area}
 
-func _dot(point:Vector2,tone:Color)->void:
-	var at:Vector2=eye.pixel(point,.12)
-	if not paper.bounds.has_point(at):return
-	paper.draw_circle(at,4.1,INK,true,-1.,true)
-	paper.draw_circle(at,2.5,tone,true,-1.,true)
+func _rune(caster:SagaUnit,slot:int)->bool:
+	if not trial or not paper.stage.expedition:return false
+	return slot in paper.stage.expedition.arts._runes.get(caster.key,[])
 
-func _paint_guide(form:Dictionary,tone:Color)->void:
+func _potential()->Array:
+	# 只枚举已显形者。严禁让雾里的近邻或伏兵通过指示器泄露位置。
+	var visible:=[]
+	for actor in b.units:
+		if b._projected_enemy(actor) and _can_mark(actor):visible.append(actor)
+	return visible
+
+func _chain(point:Vector2,effect:Dictionary,ink:int)->void:
+	var pool:=_potential()
+	var visited:={}
+	var from:=point
+	var reach:=INF
+	var jumps:=mini(12,int(effect.get("jumps",4)))
+	surface.reticle(point,10.,ink,false,.83)
+	for i in jumps:
+		var foe:=b._nearest_foe_to(from,SagaUnit.FACTION_GUAN,visited,reach,pool)
+		if not is_instance_valid(foe):break
+		visited[foe.get_instance_id()]=true
+		var r:=maxf(13.,foe.radius+4.)
+		var strength:=1.-.46*float(i)/maxi(1,jumps-1)
+		var hue:=ink if i==0 else Surface.IRIS
+		surface.put(Surface.LINK,from,foe.position,4.,hue,strength)
+		if i==0:surface.reticle(foe.position,r,hue)
+		else:surface.put(Surface.SHARD,foe.position,foe.position,r*.83,hue,.7*strength)
+		from=foe.position
+		reach=float(effect.get("jump",150.))
+
+func _struck(form:Dictionary,p:Vector2,r:float,branches:int,flank:float)->bool:
+	for i in branches:
+		var turn:=TAU*i/branches if branches>1 else .0
+		if branches==3:turn=[.0,-.37,.37][i]
+		var direction:Vector2=form.dir.rotated(turn)
+		var extent:float=form.length*(1. if i==0 else flank)
+		if form.square:
+			if b._in_capsule(form.start,direction,extent,form.half+r,p):return true
+		else:
+			var near:=Geometry2D.get_closest_point_to_segment(p,form.start,form.start+direction*extent)
+			if near.distance_to(p)<=form.half+r:return true
+	return false
+
+func _strips(caster:SagaUnit,form:Dictionary,point:Vector2,effect:Dictionary,hue:int,travelling:String)->String:
+	var ability:=b._ability_armed if travelling.is_empty() else travelling
+	var branches:=int(effect.get("rays",1))
+	var flank:=float(effect.get("flank_length",1.))
+	match ability:
+		"lin_thrust":
+			if _rune(caster,1):branches=4
+		"wu_yong_q":
+			if _rune(caster,0):branches=3
+		"gong_slow":
+			if _rune(caster,1):
+				var row:Dictionary=paper.stage.expedition._by_id.get(caster.entity_id,{})
+				var cloud:Dictionary=row.get("state",{}).get("rain",{})
+				var core:Vector2=cloud.dot.pos if not cloud.is_empty() and cloud.dot.t>.0 else point
+				# 原招向前扫过，四支附加兽潮从外往里走。中心圆只表示半秒后牵引。
+				surface.put(Surface.CONVERGE,core,core+Vector2.RIGHT*210.,float(effect.get("width",120.))*.5,Surface.IRIS,.92)
+				surface.put(Surface.AREA,core,core,192.,Surface.IRIS,.49)
+	if ability=="wu_yong_q" and branches==3:surface.put(Surface.AREA,point,point,120.,Surface.IRIS,.47)
+	if ability=="gong_icewall" and trial and not b.fog:
+		var origin:Vector2=form.start+form.dir*form.length*.5
+		var cells:=b.ice_cells(origin,form.dir,form.length*.5)
+		surface.line(form,hue,.58)
+		for cell in cells:
+			var at:=b.map.cell_to_world(cell)
+			surface.put(Surface.ICE,at,at,GameMap.CELL*.455,Surface.IRIS,.955)
+		return ""
+	surface.line(form,hue,1.,branches,flank)
+	if not travelling.is_empty() or not form.get("arrows",true):return ""
+	# 方向点可以超出实际锋线。按真实判定只画一枚准星，未及目标时让琥珀双弧保持开口。
+	if effect.get("kind","") in ["line_nuke","fissure","pull","beast_stampede"]:
+		var victim=b.overlay.pointer_actor if trial else eye.pick_actor(paper.pointer)
+		if _can_mark(victim) and b._projected_enemy(victim):
+			var r:float=maxf(victim.radius+5.,12.)
+			if not _struck(form,victim.position,victim.radius,branches,flank):
+				surface.put(Surface.SHARD,victim.position,victim.position,r,Surface.HONEY,.83)
+				return "只定方向，目标在招式之外"
+			surface.reticle(victim.position,r,Surface.ALLY)
+			return ""
+	if not form.has("landing"):surface.reticle(point,9.6,hue,false,1.)
+	return ""
+
+func _unit_mark(caster:SagaUnit,target:SagaUnit,origin:Vector2,point:Vector2,area:float,hue:int)->void:
+	var r:=maxf(14.,target.radius+5.) if is_instance_valid(target) else 14.
+	if is_instance_valid(target):r=maxf(r,minf(70.,paper.stage.dimensions(target).x*22.))
+	if hue!=Surface.DENY:surface.beam(origin,point,hue)
+	surface.reticle(point,r,hue)
+	if not is_instance_valid(target) or hue==Surface.DENY:return
+	if area>r+10.:surface.put(Surface.AREA,point,point,area,hue,.57)
+	if b._ability_armed=="hu_sanniang_w" and _rune(caster,0):
+		var foes:=_potential()
+		foes.erase(target)
+		foes.sort_custom(func(a,c):return point.distance_squared_to(a.position)<point.distance_squared_to(c.position))
+		for foe in foes.slice(0,4):
+			if foe.position.distance_to(point)>192.:break
+			surface.put(Surface.LINK,point,foe.position,4.,Surface.IRIS,.75)
+			surface.put(Surface.SHARD,foe.position,foe.position,maxf(10.,foe.radius+2.),Surface.IRIS,.58)
+
+func _paint_guide(caster:SagaUnit,form:Dictionary,point:Vector2,effect:Dictionary,hue:int,travelling:="")->String:
+	var tip:=""
 	match form.shape:
-		"sector":paper._sector_hint(form.start,form.arc,tone)
+		"sector":
+			surface.put(Surface.SECTOR,form.start,form.start+form.arc.dir*16.,form.arc.reach,hue,1.,form.arc.half_angle/PI)
 		"strip":
-			if form.length>.01 and form.half>0.:
-				paper._path_hint(form.start,form.start+form.dir*form.length,form.length,form.half,tone,form.square,form.get("arrows",true))
-			else:
-				paper._ring(form.start,12.,RED,2.,24)
+			tip=_strips(caster,form,point,effect,hue,travelling)
 		"jump":
-			_dash(eye.pixel(form.start,.12),eye.pixel(form.landing,.12),Color(tone,.8),1.5,8.)
-			if form.radius>0.:paper._ring(form.landing,form.radius,tone,2.,48)
+			surface.beam(form.start,form.landing,hue)
+			if form.radius>0.:surface.put(Surface.AREA,form.landing,form.landing,form.radius,hue)
 		"ward","area":
-			paper._ring(form.at,maxf(form.radius,14.),tone,2.,62)
-			if form.shape=="ward":paper._ring(form.at,11.,GOLD,1.55,24)
-			_dot(form.at,tone)
-	if form.has("landing"):
-		paper._ring(form.landing,14.,GOLD,2.,24)
-		_dot(form.landing,GOLD)
+			if effect.get("kind","")=="chain_nuke":
+				_chain(point,effect,hue)
+			elif form.radius>12.:
+				surface.put(Surface.AREA,form.at,form.at,form.radius,hue)
+				if form.shape=="ward":surface.reticle(form.at,12.,Surface.HONEY)
+			else:surface.reticle(form.at,13.,hue,false)
+	if form.has("landing"):surface.reticle(form.landing,14.,hue)
+	return tip
 
 func _aim(point:Vector2,order:Vector2)->void:
 	var item:=not b._item_armed.is_empty()
 	var caster:=b._item_caster if item else b._ability_caster
-	if not is_instance_valid(caster):return
+	if not is_instance_valid(caster) or not surface:return
 	var def:=b.item_def(b._item_armed) if item else b.ability_def(b._ability_armed)
 	var raw:Dictionary=def.get("active",{}) if item else def
 	var reach:=b.item_cast_range(raw) if item else b.ability_cast_range(caster,raw)
@@ -578,58 +819,69 @@ func _aim(point:Vector2,order:Vector2)->void:
 	var rank:=1
 	if not item and b._ability_slot<caster.slot_count():rank=int(caster.ability_slots[b._ability_slot].rank)
 	var target:SagaUnit
+	var sketch:Dictionary={}
 	var hint:=""
 	var legal:=true
 	var unit_spell:bool=spec.get("target","point")=="unit"
 	if unit_spell:
 		var team:=str(spec.get("unit_team","enemy"))
 		var hit=b.overlay.pointer_actor
-		target=b._armed_unit_at(order,team) if b._touch_mode else b._armed_unit_at(order,team,true,hit if is_instance_valid(hit) else null)
+		target=b._armed_unit_at(order,team) if b._touch_mode and not trial else b._armed_unit_at(order,team,true,hit if is_instance_valid(hit) else null)
 		if not is_instance_valid(target):
 			legal=false
-			hint="请选择敌将" if spec.get("hero_only",false) else ("请选择友军" if spec.get("unit_team")=="ally" else "请选择目标")
+			hint="请选择敌将" if spec.get("hero_only",false) else ("请选择友军" if team=="ally" else "请选择目标")
 		else:
 			point=target.position
-			if spec.get("hero_only",false) and not target.is_hero:
-				legal=false
-				hint="只能选择敌将"
-			elif spec.get("combat_only",false) and (target.is_building or target.is_resource or target.is_captive):
-				legal=false
-				hint="只能选择作战单位"
-	elif not b.valid_cast_ground(paper.pointer,point):
+			hint=b.cast_target_error(caster,target,spec)
+			legal=hint.is_empty()
+	elif not trial and not b.valid_cast_ground(paper.pointer,point):
 		legal=false
 		hint=Localize.text("没有有效目标")
 	var source:=caster.position
 	var dist:=source.distance_to(point)
 	var beyond:=is_finite(reach) and dist>reach and legal
-	var tone:=RED if not legal else (GOLD if beyond else WATER)
+	var hue:=Surface.DENY if not legal else (Surface.HONEY if beyond else Surface.JADE)
+	var tone:=RED if not legal else (GOLD if beyond else TEAL)
 	var origin:=point.move_toward(source,reach) if beyond else source
 	if is_finite(reach) and reach>0. and Settings.show_range_rings:
-		paper._ring(source,reach,Color(WATER,.7),1.55,72)
+		surface.radius(source,reach,Surface.HONEY if beyond else Surface.JADE,point)
 	if beyond:
 		hint="超出范围，接近后施放"
-		_dash(eye.pixel(source,.28),eye.pixel(origin,.28),GOLD,1.65,6.,_footprint(caster))
-		paper._ring(origin,10.,GOLD,1.7,22)
+		surface.beam(source,origin,Surface.HONEY,true)
+		surface.reticle(origin,11.,Surface.HONEY,false)
 	var area:=maxf(0.,float(spec.get("radius",effect.get("radius",0.))))
 	if unit_spell:
-		_dash(eye.pixel(origin,.35),eye.pixel(point,.35),tone,1.85,6.,_footprint(caster))
-		var r:=target.radius+5. if is_instance_valid(target) else 14.
-		paper._ring(point,maxf(r,14.),tone,2.,26)
-		if is_instance_valid(target):
-			if hint=="" and b._touch_mode:hint=Localize.text(target.display_name)
-			if area>r+10.:paper._ring(point,area,Color(tone,.61),1.75,56)
+		_unit_mark(caster,target,origin,point,area,hue)
+		if is_instance_valid(target) and hint.is_empty() and b._touch_mode:hint=Localize.text(target.display_name)
 	elif legal:
 		var form:=guide(caster,spec,rank,origin,point)
-		_paint_guide(form,tone)
-		if kind=="ice_wall" and hint.is_empty():hint="横向阻路  %.1f 秒"%float(form.duration)
+		sketch=form
+		var detail:=_paint_guide(caster,form,point,effect,hue)
+		if not detail.is_empty():
+			hint="走近后仍够不到目标" if beyond else detail
+			tone=GOLD
+		if kind=="ice_wall" and hint.is_empty():
+			hint=("蓝格预计封路 %.1f 秒" if trial and not b.fog else "空地结冰 %.1f 秒")%float(form.duration)
 		if kind=="charge" and hint.is_empty():hint="蓄势 %.1f 秒"%float(effect.get("windup",1.))
-	# A target, a short-lived command card state and a redundant floating
-	# name compete for the same space. Keep the prompt for actionable states.
+	elif point.is_finite():surface.reticle(point,13.,Surface.DENY,false)
 	if b._touch_mode or not hint.is_empty():
-		_bubble(paper.pointer,Localize.text(str(def.get("name",""))),hint,tone)
+		_bubble(paper.pointer,Localize.text(str(def.get("name",""))),hint,tone,sketch)
 
 func target()->void:
-	if not b.is_armed() or not paper.bounds.has_point(paper.pointer) or b.get_tree().paused:return
+	if b.get_tree().paused:return
+	if trial:
+		var sample:Dictionary=paper.stage.aim_sample
+		if not sample.get("valid",false) or not surface:return
+		var p:Vector2=sample.point
+		if not b._ability_armed.is_empty():
+			_aim(p,b.to_screen(p))
+		elif sample.attack or sample.move:
+			var picked:SagaUnit=b.overlay.hover_unit
+			if sample.attack and is_instance_valid(picked) and b._projected_enemy(picked):
+				surface.reticle(picked.position,picked.radius+5.,Surface.DENY)
+			else:surface.reticle(p,14.,Surface.DENY if sample.attack else Surface.JADE,false)
+		return
+	if not b.is_armed() or not paper.bounds.has_point(paper.pointer):return
 	if not b._touch_mode and b.get_viewport().gui_get_hovered_control()!=null:return
 	if b._build_armed!="" or b._trap_armed!="":
 		_building()
@@ -671,7 +923,10 @@ func target()->void:
 		text="跟随友军"
 		hue=WATER if b._touch_mode or is_instance_valid(actor) else RED
 	elif b._field_order_armed=="move":text="移动"
-	paper._ring(pos,17.,hue,2.,28)
+	if surface:
+		var tone:=Surface.DENY if hue==RED else (Surface.IRIS if hue==WATER else Surface.JADE)
+		surface.reticle(pos,14.,tone,is_instance_valid(actor) and not b._touch_mode)
+	else:paper._ring(pos,17.,hue,2.,28)
 	if not text.is_empty():_bubble(paper.pointer,text,"",hue)
 
 func _brief(u:SagaUnit)->String:
