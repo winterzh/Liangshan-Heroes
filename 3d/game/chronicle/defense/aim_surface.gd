@@ -4,7 +4,7 @@ extends Node3D
 const Ink=preload("res://chronicle/defense/aim_surface.gdshader")
 const Surface=preload("res://chronicle/effects/board_ground.gd")
 const SCALE:=float(GameMap.CELL)/2.
-enum { REACH, AREA, SQUARE, CAPSULE, SECTOR, BIND, WALK, PIN, POINTER, CONFIRM, WALL, LOCK, SHARD, LINK, FAN, FORK, FOCUS, STRIKE, CONVERGE, ICE }
+enum { REACH, AREA, SQUARE, CAPSULE, SECTOR, BIND, WALK, PIN, POINTER, CONFIRM, WALL, LOCK, SHARD, LINK, FAN, FORK, FOCUS, STRIKE, CONVERGE, ICE, FROST_CROSS, SMOKE_LANES }
 enum { JADE, HONEY, DENY, IVORY, IRIS, ALLY }
 enum { RINGS, GROUND, LINES, STUDS }
 var stage
@@ -95,7 +95,7 @@ func put(style:int,a:Vector2,z:Vector2,rad:float,ink:int,gain:=1.,param:=.0)->vo
 	if n>=mm.instance_count:return
 	var h:=a.direction_to(z) if extent>.00001 else Vector2.RIGHT
 	var mid:=a.lerp(z,.5)/SCALE
-	if style in [SECTOR,FAN,FORK,REACH,STRIKE,CONVERGE]:mid=a/SCALE
+	if style in [SECTOR,FAN,FORK,REACH,STRIKE,CONVERGE,SMOKE_LANES]:mid=a/SCALE
 	var frame:=Basis(Vector3(h.x,.0,h.y),Vector3.UP,Vector3(-h.y,.0,h.x))
 	mm.set_instance_transform(n,Transform3D(frame,Vector3(mid.x,.0,mid.y)))
 	mm.set_instance_custom_data(n,Color(extent,size,style+clampf(param,.0,1.)*.5,ink+clampf(gain*intensity,.0,1.)*.5))

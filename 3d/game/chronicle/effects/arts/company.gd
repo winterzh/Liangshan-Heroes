@@ -442,6 +442,8 @@ func build(id: String, phase: String, actor, origin: Vector2, target: Vector2, r
 			e.orient(actor._charge_dir)
 	e.r = maxf(.0, float(params.get("radius", ad.get("radius", .0)))) / 16.
 	e.trigger = str(params.get("trigger", ""))
+	if e.id=="guan_sheng_w" and e.trigger!="learn":
+		e.r = float(e.fx.get("tide_reach",.0)) / 16.
 	if e.kind == "chrono" and e.fx.has("radius_ranks"):
 		e.r = float(battle._pick(e.fx.radius_ranks, e.rank)) / 16.
 	e.span = float(battle._pick(e.fx.get("dur_ranks", e.fx.get("dur", e.fx.get("ward_dur", e.fx.get("dot_dur", e.duration)))), e.rank))

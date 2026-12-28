@@ -8,8 +8,7 @@ enum { MORTAR, LINE, BASTION, RING }
 const TITLES:=["落炮","火矢","铁壁","震地"]
 const TELLS:=["离开红圈","横移避箭","斩先锋破盾","进内圈或撤出"]
 const SALVOS:=["连珠炮","交叉火","","回马阵"]
-## 30 步一秒。普通档的落炮、火矢、震地分别为 2.5、2、3 秒。
-## 铁壁只施护盾。保留先锋和旗官各档之间原有的时间差。
+## 30 步一秒。这里保留原始步数，落炮和震地按场地圆圈速率换算，直线火矢不变。
 const WINDUP:=[75,60,0,90]
 const WINDUP_BONUS:=[3,0,-6]
 const SALVO_WINDUP:=[69,66,61]
@@ -136,9 +135,13 @@ func _place(run,p:Vector2,b:Vector2,r:float,hole:=.0)->void:
 	zone.setup(run.arena,p,b,r,Vector2.RIGHT,0.,hole)
 	zones.append(zone)
 
+static func windup_steps(order:int,tier:int,triple:bool)->int:
+	var steps:int=SALVO_WINDUP[tier] if triple else WINDUP[order]+WINDUP_BONUS[tier]
+	return Defs.circle_steps(steps) if order in [MORTAR,RING] else steps
+
 func _salvo(run,at:Vector2)->void:
 	# 每轮单独锁定。交叉火保持最初的纵横轴，回马阵第二击留出上一击的落点。
-	span=SALVO_WINDUP[run.challenge]
+	span=windup_steps(kind,run.challenge,true)
 	left=span
 	if launches==1:
 		_center=at
@@ -184,7 +187,7 @@ func _order(run)->void:
 		wall=72 if _protected else 0
 		ready=149
 		return
-	span=WINDUP[kind]+WINDUP_BONUS[run.challenge]
+	span=windup_steps(kind,run.challenge,false)
 	left=span
 	_bait=run.leader
 	match kind:

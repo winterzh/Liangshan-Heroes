@@ -2,9 +2,15 @@ extends "res://chronicle/front/page.gd"
 ## 选将只传本局阵容，战役、驻守与演武各自的出征配置保持不变。
 const Book=preload("res://chronicle/trials/roster.gd")
 const Arts=preload("res://chronicle/trials/arts.gd")
+const Talents=preload("res://chronicle/trials/talents.gd")
+const GearIcons=preload("res://chronicle/trials/gear_icons.gd")
 const Vignette=preload("res://chronicle/trials/vignette.gd")
 const FIELD:=Color("0c2526")
 const DETAIL_WIDTH:=419.
+const PER_PAGE:=18
+const LEAVES:=["天罡  ·  一","天罡  ·  二","地煞  ·  一","地煞  ·  二"]
+var leaf:=0
+var order:=Book.ROSTER.keys()
 var party:Array
 var preview:String
 var sheet:Dictionary
@@ -19,11 +25,17 @@ func build()->void:
 	party=Book.party(request)
 	challenge=Book.challenge(request)
 	preview=party[0]
-	var order:=Book.ROSTER.keys()
+	leaf=order.find(preview)/PER_PAGE
+	for i in LEAVES.size():
+		var tab:=button("Roster"+str(i),"",Rect2(95.+i*214.,201,205,49),_turn.bind(i),"entry")
+		tab.accessibility_name=LEAVES[i]
 	for i in order.size():
 		var id:String=order[i]
-		var area:=Rect2(95+171*(i%5),204+230*(i/5),158,217)
+		var n:=i%PER_PAGE
+		var area:=Rect2(95+143*(n%6),260+135*(n/6),132,126)
 		var card:=button(id,"",area,_pick.bind(id),"entry")
+		card.visible=i/PER_PAGE==leaf
+		card.accessibility_name=Book.ROSTER[id][0]+" "+Book.ROSTER[id][1]
 		if not touch_ui:
 			card.mouse_entered.connect(_read.bind(id))
 			card.focus_entered.connect(_read.bind(id))
@@ -42,9 +54,26 @@ func build()->void:
 	_read(preview)
 	_sync()
 
+func _turn(index:int)->void:
+	if index==leaf:return
+	leaf=posmod(index,LEAVES.size())
+	for i in order.size():at(order[i]).visible=i/PER_PAGE==leaf
+	var selected:String=party[slot] if slot<party.size() else party[0]
+	focus_key=selected if at(selected).visible else order[leaf*PER_PAGE]
+	_read(focus_key)
+	_sync()
+
+func handle_key(event:InputEventKey)->bool:
+	if event.keycode not in [KEY_PAGEUP,KEY_PAGEDOWN]:return false
+	_turn(leaf+(1 if event.keycode==KEY_PAGEDOWN else -1))
+	at(focus_key).grab_focus()
+	return true
+
 func _slot(index:int)->void:
 	slot=index
-	if party.size()>slot:_read(party[slot])
+	if party.size()>slot:
+		_turn(order.find(party[slot])/PER_PAGE)
+		_read(party[slot])
 	_sync()
 
 func _pick(id:String)->void:
@@ -61,6 +90,7 @@ func _pick(id:String)->void:
 func _solo()->void:
 	party.resize(1)
 	slot=0
+	_turn(order.find(party[0])/PER_PAGE)
 	_read(party[0])
 	_sync()
 
@@ -70,6 +100,7 @@ func _difficulty(tier:int)->void:
 
 func _sync()->void:
 	home.state.gauntlet={"heroes":party.duplicate(),"challenge":challenge}
+	detail.queue_redraw()
 	for btn in nodes.values():btn.queue_redraw()
 	body.queue_redraw()
 
@@ -92,11 +123,12 @@ func _base()->void:
 	body.draw_texture_rect(SEAL,Rect2(94,64,29,29),false)
 	Ink.type_in(body,heading,Rect2(133,61,304,35),fit(heading,300,22,1),GOLD,1,HORIZONTAL_ALIGNMENT_LEFT)
 	Ink.type_in(body,"巨菇之乱",Rect2(91,92,340,58),50,PAPER,1,HORIZONTAL_ALIGNMENT_LEFT)
-	Ink.type_in(body,"五将误食巨菇。杀敌升级，破阵夺符！",Rect2(95,150,432,34),22,QUIET,2,HORIZONTAL_ALIGNMENT_LEFT)
+	Ink.type_in(body,"七十二将   /   三十六天罡   ·   三十六地煞",Rect2(95,150,465,34),21,QUIET,2,HORIZONTAL_ALIGNMENT_LEFT)
 	_route()
 	Ink.rule(body,Vector2(95,190),1410.,Color("cfb17c87"))
 	Ink.rule(body,Vector2(95,670),1410.,Color("cfb17c87"))
-	var tip:="选头像更换主将，点「同伴」可多带一人。" if slot==0 else "选头像指定同伴。闯关时可随时切换，另一人自动协战。"
+	var tip:="当前选择   ·   "+("主将" if slot==0 else "同伴")
+	if not touch_ui:tip+="          PgUp / PgDn   翻页"
 	Ink.type_in(body,tip,Rect2(96,776,845,31),20,QUIET,2,HORIZONTAL_ALIGNMENT_LEFT)
 	Ink.type_in(body,"每人从八枚专属符文中选一枚起手。过关再抽符文、配装备。",Rect2(96,806,845,29),18,GOLD,2,HORIZONTAL_ALIGNMENT_LEFT)
 	Ink.type_in(body,Book.RULES[challenge],Rect2(969,787,536,46),19,QUIET)
@@ -130,22 +162,32 @@ func _route()->void:
 func _draw_entry(btn:Button,r:Rect2,over:bool,focused:bool,held:bool)->void:
 	var key:=str(btn.name)
 	var hover:=over or focused or held
+	if key.begins_with("Roster"):
+		var page:=int(key.trim_prefix("Roster"))
+		var here:=page==leaf
+		var start:int=Book.ROSTER[order[page*PER_PAGE]][2]
+		var end:int=Book.ROSTER[order[page*PER_PAGE+PER_PAGE-1]][2]
+		var shade:=Color("f5e5ba") if here else Color("275451") if hover else Color("143435")
+		Ink.frame(btn,r,shade, GOLD if here or hover else Color("608178"))
+		Ink.type_in(btn,LEAVES[page],Rect2(2,0,120,49),21,INK if here else PAPER,0)
+		Ink.type_in(btn,"%d–%d"%[start,end],Rect2(116,0,77,49),17,RED if here else QUIET)
+		return
 	if Book.ROSTER.has(key):
 		var chosen:=party.find(key)
-		var rim:=GOLD if chosen>=0 else (JADE if hover else Color("618379"))
-		var tint:=Color("2d5d54") if hover else FIELD
+		var rim:=GOLD if chosen>=0 else (JADE if hover else Color("537473"))
+		var tint:=Color("1e514c") if hover else FIELD
 		btn.draw_rect(r,tint)
-		btn.draw_texture_rect(Art.ui_portrait_texture(key),Rect2(2,2,154,154),false)
-		btn.draw_polygon(PackedVector2Array([Vector2(2,119),Vector2(156,119),Vector2(156,156),Vector2(2,156)]),
+		btn.draw_texture_rect(Art.ui_portrait_texture(key),Rect2(2,1,128,124),false)
+		btn.draw_polygon(PackedVector2Array([Vector2(2,68),Vector2(130,68),Vector2(130,105),Vector2(2,105)]),
 			PackedColorArray([Color(tint,0.),Color(tint,0.),tint,tint]))
+		btn.draw_rect(Rect2(2,105,128,20),tint)
 		btn.draw_rect(r.grow(-1.),rim,false,2.5 if hover or chosen>=0 else 1.35)
 		if chosen>=0:
 			var ribbon:=RED if chosen==0 else Color("155e54")
-			btn.draw_colored_polygon(PackedVector2Array([Vector2(10,1),Vector2(41,1),Vector2(41,68),Vector2(25,60),Vector2(10,68)]),ribbon)
+			btn.draw_colored_polygon(PackedVector2Array([Vector2(6,2),Vector2(32,2),Vector2(32,56),Vector2(19,50),Vector2(6,56)]),ribbon)
 			for j in 2:
-				Ink.type_in(btn,["主将","同伴"][chosen][j],Rect2(10,6+j*24,31,26),20,PAPER,0)
-		Ink.type_in(btn,Book.ROSTER[key][0],Rect2(0,148,158,39),28,GOLD if chosen>=0 else PAPER,1)
-		Ink.type_in(btn,Book.ROSTER[key][1],Rect2(0,184,158,27),18,QUIET)
+				Ink.type_in(btn,["主将","同伴"][chosen][j],Rect2(6,4+j*21,26,22),17,PAPER,0)
+		Ink.type_in(btn,Book.ROSTER[key][0],Rect2(0,89,132,37),24,GOLD if chosen>=0 else PAPER,1)
 		return
 	var launch:=key=="Deploy"
 	var i:=1 if key=="Slot1" else 0
@@ -182,18 +224,20 @@ func _describe()->void:
 	Ink.rule(c,Vector2(24,55),488.,Color("83643595"))
 	for i in 4:
 		var skill:Dictionary=sheet.skills[i]
-		var kind:="大招" if skill.ult else ("被动" if skill.passive else "主动")
+		var kind:="被动" if skill.passive else ("大招" if skill.ult else "主动")
 		# 被动也保留原有槽位，第四招始终跟随普通模式的第四个命令键。
 		var caption:=kind if touch_ui else Settings.keycap_label("command_%d"%i)+"  "+kind
+		if skill.rank==0:caption+="  ·  %d 级解锁"%skill.next
 		var tint:=RED if skill.ult else (Color("746141") if skill.passive else Color("23584e"))
 		_skill_row(skill,61.+i*70.,caption,tint)
 	Ink.rule(c,Vector2(24,343),488.,Color("83643595"))
-	_skill_row(sheet.runes[0],354.,"符文示例",Color("875223"))
+	_skill_row({"icon":"gift","title":Talents.GIFTS[preview][0],"detail":Talents.text_for(preview,challenge)},354.,"天生被动",Color("875223"))
 
 func _skill_row(a:Dictionary,y:float,caption:String,tint:Color)->void:
-	var tex:Texture2D=Art.lookup("skills",a.icon)
+	var tex:Texture2D=GearIcons.medallion("gift") if a.icon=="gift" else Art.lookup("skills",a.icon)
 	if tex:UITheme.disk(detail,tex,Rect2(25,y+5,54,54))
-	var lines:=_skill_lines(Book.PREVIEW.get(a.get("id",""),a.detail))
+	if a.icon=="gift":detail.draw_arc(Vector2(52.,y+32.),26.5,.0,TAU,48,Color("965e2a"),1.5,true)
+	var lines:=_skill_lines(str(Book.PREVIEW.get(a.get("id",""),a.detail)).replace("\n","").trim_prefix("游戏被动："))
 	if lines.size()==1:y+=9.
 	var badge:=maxf(90.,Ink.face(2).get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x+18.)
 	Ink.swash(detail,Rect2(92,y,badge,27),tint)

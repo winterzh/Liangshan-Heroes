@@ -29,6 +29,7 @@ class Leap:
 	var serpent:Serpent
 	var stars:=false
 	var hammer:=false
+	var gear:=false
 	var in_view:=false
 	var sky:Vector3
 
@@ -135,6 +136,7 @@ func strike(kind:String,point:Vector2,data:Dictionary)->void:
 	var shot:=Leap.new()
 	shot.source=_host.region.world(point)
 	shot.hammer=data.get("hammer",false)
+	shot.gear=data.get("gear",false)
 	var visible:=false
 	var prev:=shot.source
 	for hit in data.get("contacts",[]):
@@ -194,7 +196,9 @@ func _discharge(shot:Leap)->void:
 	var source:=shot.muzzle
 	for i in shot.stops.size():
 		var p:=shot.stops[i]
-		var t:=elapsed-i*(.019 if shot.hammer else .026)
+		var t:=elapsed-i*(.046 if shot.gear else (.019 if shot.hammer else .026))
+		# 引雷锤按本次接触点依次走亮，每跳间隔约一到两帧。结算与命中坐标仍取原攻击帧。
+		if shot.gear and t<.0:break
 		# 首帧所有触点都迸出细雷，行雷的亮峰稍后依次通过。
 		var heat:=1.-smoothstep(.117,.349,t)
 		var surge:=.39+.61*smoothstep(-.028,.023,t)
@@ -204,11 +208,18 @@ func _discharge(shot:Leap)->void:
 		if lead.distance_squared_to(p)<.000001:lead=p+UP*1.55
 		var phase:=fposmod(shot.seed+floor(elapsed*21.)*.127+i*.37,1.)
 		var gauge:=(.233-.029*i)*(.51+.49*heat)*(1.+.31*shot.zoom)
+		if shot.gear:
+			var pulse:=1.-smoothstep(.028,.153,t)
+			amplitude=(.74+.47*pulse)*(1.-smoothstep(.084,.232,t))
+			gauge=(.264-.023*i)*(.82+.34*pulse)*(1.+.31*shot.zoom)
+			phase=fposmod(shot.seed+i*.37+.14*t,1.)
 		_stroke(veins,lead,p,amplitude,gauge,phase,dye)
 		source=p
-		if i==0 or (not _low and i==shot.stops.size()-1):_flash(p,amplitude,glow)
+		if shot.gear:
+			if t<.078:_flash(p,amplitude,glow)
+		elif i==0 or (not _low and i==shot.stops.size()-1):_flash(p,amplitude,glow)
 		# 反跳分叉接回目标周围的地面，雨汽只在实际受击处升起。
-		var remaining:=1.-smoothstep(.09,.31,elapsed)
+		var remaining:=1.-smoothstep(.055,.208,t) if shot.gear else 1.-smoothstep(.09,.31,elapsed)
 		var count:=2 if _low else 3
 		for j in count:
 			var d:=Vector3.RIGHT.rotated(UP,TAU*(float(j)/count+shot.seed)+i)

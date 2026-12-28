@@ -19,6 +19,13 @@ func map_w()->int:return 35
 func map_h()->int:return 19
 func camera_start_cell()->Vector2i:return Vector2i(17,9)
 
+func apply_overrides(defs:Dictionary,_abilities:Dictionary)->void:
+	# 战役里的阮氏好汉是剧情单位。和驻守招募相同，只在本场副本启用英雄成长。
+	var second:Dictionary=defs["ruan_brother"]
+	second.hero=true
+	second.name="阮小二"
+	second.art_variant="ruan_xiaoer"
+
 func paint_map(chart:GameMap)->void:
 	for y in chart.h:
 		for x in chart.w:

@@ -25,6 +25,9 @@ static func rows(unit) -> Array[Dictionary]:
 	if b != null and not u.garrisoned:
 		_zones(result, u, b)
 	_ambient(result, u, b)
+	if b is SagaBattle and b.field_talents and u.is_hero:
+		var talent:Dictionary=b.field_talents.status(u)
+		if not talent.is_empty():result.append(talent)
 	return result
 
 

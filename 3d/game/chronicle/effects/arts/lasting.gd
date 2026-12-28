@@ -254,7 +254,7 @@ func tick(show, ahead: float) -> void:
 			# dies. It may start following the owner again on resurrection.
 			here = e.link.pos
 		elif e.follows:
-			here = e.actor.position
+			here = e.actor.position + e.link.get("shift",Vector2.ZERO)
 		if not show.host.seen(here):
 			continue
 		# 和地面圈共用显形条件。跟随型黑雨失去施法者后仍留在最后一次判定处。
@@ -262,7 +262,8 @@ func tick(show, ahead: float) -> void:
 			continue
 		var base: Vector3 = show.art._at(here) if e.follows else e.target
 		var top := base
-		var reach := e.r
+		var reach := float(e.link.r)/16. if e.kind=="orbit_axes" else e.r
+		if e.kind=="orbit_axes":e.r=reach
 		# 两类火雨的烟尾在落点上方偏向来路，镜头外的地面仍可能向画面中落箭。
 		if e.id == "meng_kang_r":
 			top += (Vector3.UP - e.dir * .39) * 12.5

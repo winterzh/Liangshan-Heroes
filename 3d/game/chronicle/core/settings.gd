@@ -5,6 +5,7 @@ extends Node
 const PATH := "user://chronicle_preferences.cfg"
 signal keybinds_changed
 signal settings_applied
+signal fps_visibility_changed(enabled: bool)
 const DEFAULT_KEYBINDS := {
 	"amove": KEY_A, "stop": KEY_S, "hold": KEY_H, "patrol": KEY_P,
 	"stance": KEY_G, "auto": KEY_T,
@@ -44,6 +45,11 @@ var zoom_sens := 1.0        # 缩放灵敏度
 var effects_quality := "standard" # 装饰细节：standard / reduced；不改变技能与战斗逻辑
 var auto_frame_pacing := true
 var startup_display_sample: RefCounted
+var show_fps := true:
+	set(value):
+		if show_fps == value:return
+		show_fps = value
+		fps_visibility_changed.emit(value)
 var show_damage := true      # 伤害飘字
 var show_healthbars := true  # 血条常显
 var show_cooldown := true    # 技能冷却倒计时数字
@@ -124,6 +130,7 @@ func _settings_config() -> ConfigFile:
 	c.set_value("control", "quick_amove", quick_amove)
 	c.set_value("show", "effects_quality", effects_quality)
 	c.set_value("show", "auto_frame_pacing", auto_frame_pacing)
+	c.set_value("show", "fps", show_fps)
 	c.set_value("show", "damage", show_damage)
 	c.set_value("show", "hpbar", show_healthbars)
 	c.set_value("show", "cooldown", show_cooldown)
@@ -205,6 +212,7 @@ func _load_config(c: ConfigFile) -> void:
 	quick_amove = fast is bool and fast
 	var saved_effects: Variant = c.get_value("show", "effects_quality", "standard")
 	auto_frame_pacing = bool(c.get_value("show", "auto_frame_pacing", true))
+	show_fps = bool(c.get_value("show", "fps", true))
 	effects_quality = saved_effects if saved_effects is String and saved_effects in ["standard", "reduced"] else "standard"
 	show_damage = bool(c.get_value("show", "damage", show_damage))
 	show_healthbars = bool(c.get_value("show", "hpbar", show_healthbars))
@@ -466,7 +474,7 @@ func set_graphics(values:Dictionary,height:int=pc_height,grade:int=-1)->void:
 	if resize or repaint:pc_resolution_changed.emit()
 
 var fullscreen:=false
-const OPTIONS:=["quality","fullscreen","bgm","sfx","muted","game_speed","atmosphere","auto_micro_level","formation_mode","keybinds","cast_on_release","hold_to_move","quick_amove","edge_scroll","cam_speed","camera_shake","zoom_sens","effects_quality","auto_frame_pacing","show_damage","show_healthbars","show_cooldown","show_command_queue","show_target_lines","show_range_rings","show_control_help"]
+const OPTIONS:=["quality","fullscreen","bgm","sfx","muted","game_speed","atmosphere","auto_micro_level","formation_mode","keybinds","cast_on_release","hold_to_move","quick_amove","edge_scroll","cam_speed","camera_shake","zoom_sens","effects_quality","auto_frame_pacing","show_fps","show_damage","show_healthbars","show_cooldown","show_command_queue","show_target_lines","show_range_rings","show_control_help"]
 func options()->Dictionary:
 	var data:={}
 	for k in OPTIONS:data[k]=get(k)

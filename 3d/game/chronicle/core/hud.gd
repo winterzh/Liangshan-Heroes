@@ -5940,6 +5940,8 @@ class HeroSlotButton extends SkillBadge:
 			foot = Localize.text("未学习 · 点图标右下「＋」学习（消耗技能点）")
 		elif passive and not has_active:
 			foot = Localize.text("常驻被动 · 无需施放")
+			if s.id == "guan_sheng_w":
+				foot = Localize.text("被动") + " · " + Localize.text("冷却") + " " + cd + " s"
 		elif max_charges > 0:
 			var variants: Array = ad.get("effect", {}).get("banner_variants", [])
 			var next_kind := String(variants[hero.slot_cast_sequence(slot) % variants.size()]) if not variants.is_empty() else ""
@@ -6002,7 +6004,7 @@ class HeroSlotButton extends SkillBadge:
 		var state_name := String(command_state.get("state","ready"))
 		var state_label := Localize.text(String(command_state.get("label","")))
 		var charge_empty := max_charges>0 and charges<=0
-		var cooling := castable and learned and (pending or cd_left>0. or charge_empty)
+		var cooling := (castable or ability_id=="guan_sheng_w") and learned and (pending or cd_left>0. or charge_empty)
 		var selected := state_name in ["aiming","approaching","casting"]
 		var hover := get_viewport().gui_get_hovered_control()==self
 		var tone := UITheme.JADE if learned else Color("86a49b")

@@ -12,6 +12,9 @@ uniform float fade=1.;
 uniform int style=0;
 uniform int mark=0;
 uniform int orbit_trim=0;
+uniform float quiet_center=0.;
+uniform float ice_cross=0.;
+uniform vec2 broadside=vec2(.0);
 uniform bool starfall=false;
 varying vec2 point;
 varying vec2 soil;
@@ -452,6 +455,24 @@ void fragment(){
 			layer=vec4(ink,.55*rim);
 		}
 		layer.a*=1.-smoothstep(1.-1.13*w,1.,r);
+	}
+	if(ice_cross>0.){
+		float gap=min(abs(point.x),abs(point.y))-ice_cross;
+		layer.a*=1.-smoothstep(-.008,.006,gap);
+		float edge=(1.-smoothstep(.0,.018,abs(gap)))*(1.-smoothstep(.978,1.,length(point)));
+		layer.rgb=mix(layer.rgb,vec3(.54,.86,.98),edge);
+		layer.a=max(layer.a,edge*.78);
+	}
+	if(quiet_center>0.){
+		float gap=length(point)-quiet_center;
+		layer.a*=smoothstep(-.006,.008,gap);
+		float rim=1.-smoothstep(.0,.016,abs(gap));
+		layer.rgb=mix(layer.rgb,vec3(1.,.72,.35),rim);
+		layer.a=max(layer.a,rim*.66);
+	}
+	if(dot(broadside,broadside)>.5){
+		float wing=abs(dot(point,broadside))/max(.0001,length(point));
+		layer.a*=1.-smoothstep(.892,.914,wing);
 	}
 	ALBEDO=layer.rgb;
 	ALPHA=clamp(layer.a*fade,.0,.95);

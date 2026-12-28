@@ -3,15 +3,20 @@ extends RefCounted
 var learned:Dictionary={}
 
 func _choices(_key:String,info:Dictionary,floor_num:int,solo:bool)->Array:
+	var first:String=info.skills[info.first].name
+	var next:String=info.skills[info.second].name
+	var final:int=info.finish
 	if floor_num==14:
-		return [[info.skills[3].id,"天罡连破","施放大招后，立刻刷新前两招。忠义双旗可回满两面。"],
-			[info.skills[3].id,"不动如山","施放大招时全队获得六秒护盾，吸收相当于一半气血上限的伤害。"]]
+		var phrase:String="暴击后（每十二秒一次）" if final<0 else "施放%s后"%info.skills[final].name
+		var pair:=first if info.second==final else "%s和%s"%[first,next]
+		var symbol:String=info.skills[3 if final<0 else final].id
+		return [[symbol,"天罡连破",phrase+"，立刻刷新"+pair+"。"],
+			[symbol,"不动如山",phrase+"，全队获六秒护盾，吸收气血上限一半的伤害。"]]
 	if floor_num==10 and solo:
-		return [[info.skills[1].id,"御风","施放第二招后四秒内移速提高 45%，攻速提高 60%。"],
-			[info.skills[1].id,"归元","施放第二招时回复已损气血的 25%，并解除自身减速。每六秒一次。"]]
-	var first:String=info.skills[0].name
-	return [[info.skills[0].id,"燎原","%s落点燃起烈火，持续四秒。"%first],
-		[info.skills[0].id,"势如破竹","施放%s后三秒内每次击杀令此招提前一秒就绪。"%first]]
+		return [[info.skills[info.second].id,"御风","施放"+next+"后四秒内移速提高 45%，攻速提高 60%。"],
+			[info.skills[info.second].id,"归元","施放"+next+"时回复已损气血的 25%，解除减速。每六秒一次。"]]
+	return [[info.skills[info.first].id,"燎原","%s落点燃起烈火，持续四秒。"%first],
+		[info.skills[info.first].id,"势如破竹","施放%s后三秒内每次击杀令此招提前一秒就绪。"%first]]
 
 func offer(host,key:String,info:Dictionary,solo:bool,floor_num:int,state:Dictionary,done:Callable)->void:
 	if learned.has(floor_num):

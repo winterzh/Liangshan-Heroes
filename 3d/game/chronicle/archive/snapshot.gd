@@ -228,6 +228,9 @@ func capture()->Dictionary:
 			"mode":u.process_mode,"meta":_meta(u),"fields":_capture(u)}
 		if not b._defs.has(u.key) or u.setup_def!=b._defs[u.key]:row.setup=_plain(u.setup_def)
 		if u.inventory:row.inventory=_capture(u.inventory)
+		if b.field_talents and u.uses_hero_traits() and b.field_talents.by_id.has(u.entity_id):
+			row.talent=_plain(b.field_talents.snapshot(u))
+			row.shared_stats=true
 		units.append(row)
 		if problem!="":return {}
 	var fx:=[]
@@ -285,6 +288,7 @@ func _validate(data:Dictionary)->bool:
 		ids[row.id]=true
 		if not b._defs.has(row.key) or not row.pos is Vector2 or not row.pos.is_finite():return _fail("actor location")
 		if row.fields.get("entity_id")!=row.id or row.fields.get("key")!=row.key:return _fail("actor record")
+		if row.has("talent") and not row.talent is Dictionary:return _fail("invalid talent state")
 		if row.has("inventory"):
 			if not row.inventory is Dictionary:return _fail("inventory")
 			var slots:Variant=row.inventory.get("slots")
@@ -392,6 +396,37 @@ func _detach(root:Node)->void:
 		root.remove_child(child)
 		child.queue_free()
 
+## 早期存档直接保存攻击和生命。只换算旧成长部分，不重新施加天赋、临时增益、装备或复活阵亡者。
+func _migrate_stats(unit:SagaUnit,old_roster:bool)->void:
+	var growth:=1.+.12*(unit.hero_level-1)
+	var old_attack:=unit._base_atk*growth
+	if old_roster and Defs.UNITS.has(unit.key) and unit._base_atk==float(Defs.UNITS[unit.key].get("atk",0.)):
+		unit._base_atk=unit.HeroTraits.opening(unit.key,unit._base_atk)
+	var new_attack:=unit._base_atk*growth
+	var life:=unit._base_hp*growth
+	for slot in unit.ability_slots:
+		if not slot.passive or slot.rank<=0:continue
+		var eff:Dictionary=unit._match_ability(slot.id).get("effect",{})
+		var amount:=float(eff.get("atk_add",0.))
+		var shared:=Defs.passive_attack(slot.id,eff)
+		old_attack+=(shared if unit.HeroTraits.FLAT_ATTACK.has(slot.id) else amount)*slot.rank
+		new_attack+=shared*slot.rank
+		life+=float(eff.get("hp_add",0.))*slot.rank
+		if float(eff.get("bash_chance",0.))>0.:
+			unit.bash_dur=Defs.passive_bash_duration(slot.id,eff,slot.rank)
+	var mods:Dictionary=unit.inventory.stat_modifiers() if unit.inventory else {"flat":{},"pct":{}}
+	if old_attack!=new_attack:
+		var before:=unit._hero_power(old_attack,mods.flat,mods.pct)
+		if before>0.:unit.atk*=unit._hero_power(new_attack,mods.flat,mods.pct)/before
+	var next_life:=unit._level_life(life)
+	if life==next_life:return
+	var form:=float(unit._form.get("hp_mult",1.)) if unit._form_t>0. else 1.
+	var previous:=unit._hero_life(life,mods.flat,mods.pct)*form
+	if previous>0. and is_equal_approx(previous,unit.max_hp):
+		var fraction:=unit.hp/unit.max_hp
+		unit.max_hp=unit._hero_life(next_life,mods.flat,mods.pct)*form
+		unit.hp=unit.max_hp*fraction
+
 func restore(data:Dictionary)->bool:
 	if not _validate(data):return false
 	# Only hydrate a new scene. The caller keeps the old playable world until validation.
@@ -399,6 +434,7 @@ func restore(data:Dictionary)->bool:
 	_detach(b.units_root)
 	_detach(b.fx_root)
 	b.units.clear()
+	if b.field_talents:b.field_talents.clear()
 	b.selection.clear()
 	b._active=null
 	b._inspect_unit=null
@@ -444,6 +480,20 @@ func restore(data:Dictionary)->bool:
 		fx.remove_meta("_run_restore_prepared")
 	if not _apply(b,data.root,_parse_fields(SAVE_FIELDS)):return false
 	if not _apply(b.level,data.scenario):return false
+	if b.field_talents:
+		for i in data.actors.size():
+			var unit:SagaUnit=b.units[i]
+			if not unit.uses_hero_traits():continue
+			var actor:Dictionary=data.actors[i]
+			unit._apply_hero_interval()
+			b.field_talents.attach(unit)
+			if actor.has("talent"):
+				if not b.field_talents.resume(unit,_live(actor.talent)):return _fail("invalid hero progress")
+			else:
+				# 旧档可能已保存官军原有的叠加暴击。换档时保留剧情攻击、难度、当前血量与存活状态。
+				unit._rebuild_critical()
+			if not actor.has("talent") or not actor.get("shared_stats",false):
+				_migrate_stats(unit,not actor.has("talent"))
 	# Mouse buttons are not held across sessions. Keep the soldiers' orders,
 	# but never treat a new click as the release of a pre-save drag.
 	if b.level.has_method("cancel_hook_line"):b.level.cancel_hook_line()

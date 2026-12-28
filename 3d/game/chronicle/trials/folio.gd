@@ -1,5 +1,5 @@
 extends RefCounted
-## 闯关的符文、军械和查阅共用双页册。新装备只在右侧的确认行结算。
+## 选符文用居中短笺，行装与本局查阅保留双页册。
 const Ink=preload("res://ui/ink.gd")
 const Icons=preload("res://chronicle/trials/gear_icons.gd")
 const Story=preload("res://chronicle/trials/voyage.gd")
@@ -37,6 +37,8 @@ var _actions:=[]
 var _rows:=[]
 var _nav:=[]
 var _prepared:=false
+var _panel:=Rect2()
+var _list:=Rect2()
 
 func enabled()->bool:
 	return mode!=""
@@ -84,7 +86,7 @@ func open(view)->void:
 		if target=="" or not _has_action(target):
 			target=choices[0][4].id
 		focus=target
-	elif meta.has("style"):mode="opening"
+	elif meta.has("opening"):mode="opening"
 	elif meta.has("seal"):mode="seal"
 	elif meta.has("study"):mode="study"
 	else:mode="reward"
@@ -96,7 +98,7 @@ func open(view)->void:
 	_bookmark.clear()
 	build()
 
-# 查阅只改变册页。整备备选、抽到的三张牌及进军路线始终留在同一份抉择里。
+# 查阅只改变册页。整备备选、符文与进军路线始终留在同一份抉择里。
 func reviewing()->bool:
 	return not _origin.is_empty()
 
@@ -127,6 +129,7 @@ func build()->void:
 	visible_actions.clear()
 	_rows.clear()
 	_nav.clear()
+	_panel=Rect2()
 	if mode=="book":_make_book()
 	elif mode=="gear":_make_gear()
 	else:_make_choices()
@@ -139,9 +142,13 @@ func build()->void:
 		var back:=_button("Choice0",box,host.respond.bind(0))
 		back.draw.connect(_outline_button.bind(back,"返回战场"))
 	else:
+		var ledger:=Rect2(1094,117,147,46)
+		if _panel.has_area():
+			box=Rect2(_panel.end.x-147,_panel.position.y+12,131,52)
+			ledger=Rect2(box.position.x-120,box.position.y,112,52)
 		var pause:=_button("Pause",box,host.pause_run)
 		pause.draw.connect(_outline_button.bind(pause,"暂停与设置"))
-		var inspect:=_button("Inspect",Rect2(1094,117,147,46),review)
+		var inspect:=_button("Inspect",ledger,review)
 		inspect.draw.connect(_outline_button.bind(inspect,"本局一览"))
 	_prepared=true
 	c.queue_redraw()
@@ -160,6 +167,11 @@ func _button(id:String,box:Rect2,action:Callable)->Button:
 func _outline_button(btn:Button,label:String)->void:
 	var box:=Rect2(Vector2.ZERO,btn.size)
 	var over:=btn.is_hovered() or btn.button_pressed
+	if _panel.has_area():
+		if over:Ink.wash(btn,box,Color("356c63"),Color("23524e"))
+		Ink.outline(btn,box,GOLD if over else Color("b4be9f66"))
+		Ink.type_in(btn,label,box,19 if hud.touch_ui else 18,GOLD if over else IVORY)
+		return
 	if over:Ink.wash(btn,box,Color("2a615b"),Color("17403f"),4.)
 	Ink.outline(btn,box,WATER if over else Color("938768"),4.)
 	Ink.type_in(btn,label,box,18,IVORY if over else INK)
@@ -179,7 +191,7 @@ func _portrait(dst:Control,key:String,r:Rect2)->void:
 	if tex:dst.draw_texture_rect(tex,r,false)
 
 func _icon(dst:Control,id:String,p:Vector2,side:float)->void:
-	var texture:Texture2D=Art.lookup("skills",id)
+	var texture:Texture2D=Icons.medallion(id) if id=="gift" or id in Icons.SUPPLY_IDS else Art.lookup("skills",id)
 	dst.draw_circle(p+Vector2(0,2),side*.5+1.,Color("090c0c4a"),true,-1.,true)
 	dst.draw_circle(p,side*.5+1.,Color("6e512f"),true,-1.,true)
 	if texture:UITheme.disk(dst,texture,Rect2(p-Vector2.ONE*side*.5,Vector2.ONE*side))
@@ -212,6 +224,9 @@ func _paper(r:Rect2,top:Color,base:Color,cut:float,weight:float)->void:
 
 func paint()->void:
 	if not _prepared or not enabled():return
+	if _panel.has_area():
+		_selection()
+		return
 	c.draw_rect(Rect2(-3000,-1500,7600,3900),Color("030f12b8"))
 	Ink.wash(c,SHEET.grow(6.),Color("0713108c"),Color("071310bb"),11.)
 	_paper(SHEET,Color("173a38"),Color("0a2226"),8.,.024)
@@ -227,25 +242,15 @@ func paint()->void:
 		_rule(c,482,y+2.,21,Color("9a8151"))
 	if mode=="gear":_gear()
 	elif mode=="book":_book()
-	else:_selection()
 	_bottom()
 
-func _hero_art(key:String)->void:
-	var r:=Rect2(179,193,282,282)
-	_portrait(c,key,r)
-	Ink.outline(c,r,Color("d4bd8f87"),1.)
-	var info:Dictionary=art.hero(key)
-	_text(c,info.name,180,487,279,67,37,IVORY,1)
-	_text(c,Book.ROSTER[key][1],308,498,148,44,20,GOLD,0,HORIZONTAL_ALIGNMENT_RIGHT)
-	_copy(c,info.intro,Rect2(182,552,277,83),20,FOG)
-	_rule(c,182.,654.,277.,Color("e2bf8a38"))
-	_text(c,"%d 级   ·   %s好汉"%[sim.growth.level,"远程" if gear.users[key]=="hammer" else "近战"],182,667,275,46,18,IVORY)
 
 func _relation(key:String,i:int)->String:
-	var ref=TRIGGERS[key][i] if i<4 else Defs.UNITS[key].abilities.find(art.hero(key).runes[i].icon)
+	var ref=TRIGGERS[key][i] if i<4 and TRIGGERS.has(key) else Defs.UNITS[key].abilities.find(art.hero(key).runes[i].icon)
 	if ref is int and ref<0:return "变招"
 	if ref is String:return ref
 	var skill:Dictionary=art.hero(key).skills[ref]
+	if skill.rank==0:return "%s · %d 级解锁"%[skill.name,skill.next]
 	if skill.passive:return "被动   "+skill.name
 	return skill.name if hud.touch_ui else host.key_label("command_%d"%ref)+"   "+skill.name
 
@@ -262,126 +267,161 @@ func _choice_data(i:int)->Dictionary:
 			role=art.hero(meta.hero).name+"   /   "+role
 	elif mode=="study":role=art.hero(owner).name+"   /   "+meta.get("study","进阶")
 	elif mode=="seal":role="全队战印"
-	return {"name":name,"text":str(row[1]).replace("\n",""),"id":row[3],"role":role,"style":meta.get("style",""),"suggest":meta.get("suggest",false),"special":glyph}
-
-func _volume(btn:Button,which:int)->void:
-	var rect:=Rect2(Vector2.ZERO,btn.size)
-	var selected:bool=hud.dialog.items[0][4].volume==which
-	var hot:=btn.is_hovered() or btn.button_pressed
-	if selected:
-		Ink.wash(btn,rect,Color("28645c"),Color("17403f"),4.)
-		Ink.outline(btn,rect,Color("163d39"),4.)
-		var middle:=rect.get_center()+Vector2.DOWN*(rect.size.y*.5)
-		btn.draw_colored_polygon(PackedVector2Array([middle+Vector2(-7,0),middle+Vector2(7,0),middle+Vector2(0,5)]),Color("17403f"))
-	else:Ink.outline(btn,rect,WATER if hot else Color("ac996f"),4.)
-	Ink.type_in(btn,["上卷   本领","下卷   奇招"][which],rect,19,IVORY if selected else WATER if hot else INK,0)
+	return {"name":name,"text":str(row[1]).replace("\n",""),"id":row[3],"role":role}
 
 func _make_choices()->void:
-	if mode=="opening":
-		for which in 2:
-			var tab:=_button("Volume"+str(which),Rect2(755.+which*155.,117,143,46),art.turn.bind(host,which))
-			tab.draw.connect(_volume.bind(tab,which))
-	if mode=="reward" and hud._forked():
-		for i in 2:
-			var route:=_button("Route"+str(i),Rect2(169,277+198*i,303,180),host.pick_route.bind(i))
-			route.draw.connect(_route.bind(route,i))
-	var n:int=hud.dialog.items.size()
-	var height:=minf(177.,520./maxi(n,1))
-	for i in n:
+	var fork:bool=mode=="reward" and hud._forked()
+	var touch:bool=hud.touch_ui
+	var grid:=mode=="opening"
+	var count:int=hud.dialog.items.size()
+	var slots:=4 if grid else count
+	var width:float=(1092. if touch else 984.) if grid else (876. if touch else 776.)
+	var cell_w:float=(width-12.)/(2 if grid else 1)
+	var px:=(20 if touch else 18) if grid else (21 if touch else 19)
+	var area:=Vector2(cell_w-(93. if grid else 142.),240.)
+	var heights:=PackedFloat32Array()
+	heights.resize(slots)
+	# 左列保留原编号 1–4，右列 5–8。按同一行两枚符文所需空间排版。
+	for i in count:
 		var row:=_choice_data(i)
-		var btn:=_button("Choice"+str(i),Rect2(516.,472.-n*height*.5+i*height,914.,height-2.),host.respond.bind(i))
-		var box:=Rect2(162,btn.size.y*.47,717,btn.size.y*.46)
-		var layout:Dictionary=hud._paragraph(row.text,box.size,19)
-		box.size.y=layout.step*layout.lines.size()
-		box.position.y=btn.size.y*.5+22.-box.size.y*.5
-		btn.set_meta("paragraph",layout)
-		btn.set_meta("body",box)
-		btn.draw.connect(_choice.bind(btn,i,row))
+		var layout:Dictionary=hud._paragraph(row.text,area,px)
+		var h:=ceilf((50. if grid else 54.)+layout.step*layout.lines.size())
+		heights[i%slots]=maxf(heights[i%slots],h)
+		row.paragraph=layout
 		_rows.append(row)
+	var height:=0.
+	for h in heights:height+=h
+	var footer:=70. if grid else 156. if fork else 64.
+	if _promoted():footer=88.
+	var size:=Vector2(width,76.+height+footer)
+	_panel=Rect2((Vector2(800,450)-size*.5).round(),size)
+	_list=Rect2(_panel.position+Vector2(6,76),Vector2(width-12,height))
+	if fork:
+		var w:float=(width-46.)*.5
+		for i in 2:
+			var box:=Rect2(_panel.position.x+17.+i*(w+12.),_list.end.y+44.,w,96.)
+			var route:=_button("Route"+str(i),box,host.pick_route.bind(i))
+			route.draw.connect(_route.bind(route,i))
+	var y:=_list.position.y
+	for i in count:
+		if i==slots:y=_list.position.y
+		var row:Dictionary=_rows[i]
+		var h:=heights[i%slots]
+		var box:=Rect2(_list.position.x+(i/slots)*cell_w,y,cell_w,h)
+		var btn:=_button("Choice"+str(i),box,host.respond.bind(i))
+		var body_h:float=row.paragraph.step*row.paragraph.lines.size()
+		btn.set_meta("paragraph",row.paragraph)
+		btn.set_meta("body",Rect2(73. if grid else 117.,roundf((h-body_h)*.5)+15.,area.x,body_h))
+		btn.draw.connect(_choice.bind(btn,i,row))
+		y+=h
 
 func _choice(btn:Button,i:int,row:Dictionary)->void:
 	var over:=btn.is_hovered() or btn.button_pressed
+	var grid:=mode=="opening"
 	var size:=btn.size
+	var mid:=roundf(size.y*.5)
+	var body:Rect2=btn.get_meta("body")
+	var line_y:=body.position.y-35.
 	if over:
-		btn.draw_rect(Rect2(Vector2.ZERO,size),Color("fffae8"))
-		btn.draw_rect(Rect2(0,4,4,size.y-8.),RED)
-	if i>0:_rule(btn,16,0,size.x-34)
-	Ink.keycap(btn,Rect2(13,roundf(size.y*.5-17.),31,34),str(i+1),IVORY if over else NOTES,18,RED if over else Color("79613111"))
-	_icon(btn,row.id,Vector2(100,size.y*.5),72.)
-	var name:String=row.name
-	hud.RuneMark.draw(btn,hud.RuneMark.style(name),Vector2(121.,size.y*.5+20.),11.5)
-	var wide:=minf(283.,ceilf(Ink.face(0).get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,25).x)+3.)
-	var line_y:float=btn.get_meta("body").position.y-45.
-	_text(btn,name,162,line_y,wide,43,25,RED if over else INK,0)
-	var left:=wide+184.
-	btn.draw_line(Vector2(left-10.,line_y+13),Vector2(left-10.,line_y+32),Color("85663362"))
-	_text(btn,row.role,left+5.,line_y+4.,343,39,17,WATER)
-	if row.style!="":
-		if row.suggest:
-			var stamp:=Rect2(707,line_y+9,67,28)
-			Ink.outline(btn,stamp,Color("ac4735"),1.2,1.)
-			Ink.type_in(btn,"易上手",stamp,15,RED,0)
-		_text(btn,row.style,782,line_y+2.,78,40,17,RED if row.suggest else NOTES,0,HORIZONTAL_ALIGNMENT_RIGHT)
-	hud._print_lines(btn,btn.get_meta("paragraph"),btn.get_meta("body"),INK,false)
+		btn.draw_rect(Rect2(Vector2.ZERO,size),Color("fff9e6"))
+		btn.draw_rect(Rect2(0,3,4,size.y-6.),RED)
+	if i>0 and not (grid and i==4):_rule(btn,14,0,size.x-28)
+	if grid and i>=4:btn.draw_line(Vector2(0,3),Vector2(0,size.y-3.),HAIR)
+	var key_box:=Rect2(73.,line_y+5.,23.,24.) if grid else Rect2(13,mid-15.,27,30)
+	Ink.keycap(btn,key_box,str(i+1),IVORY if over else NOTES,16 if grid else 17,RED if over else Color("7961310c"))
+	var p:=Vector2(37 if grid else 78,mid)
+	_icon(btn,row.id,p,50. if grid else 56.)
+	hud.RuneMark.draw(btn,hud.RuneMark.style(row.name),p+Vector2(17.,17.),10.)
+	var name_px:=(23 if hud.touch_ui else 21) if grid else (25 if hud.touch_ui else 23)
+	var wide:=ceilf(Ink.face(0).get_string_size(row.name,HORIZONTAL_ALIGNMENT_LEFT,-1,name_px).x)+4.
+	var x:=body.position.x+(32. if grid else 0.)
+	var left:=x+wide+23.
+	_text(btn,row.name,x,line_y,wide,33,name_px,RED if over else INK,0)
+	btn.draw_line(Vector2(left-14.,line_y+9.),Vector2(left-14.,line_y+26.),Color("8566337c"))
+	_text(btn,row.role,left,line_y+2.,body.end.x-left,32,18 if hud.touch_ui else 17,WATER)
+	hud._print_lines(btn,row.paragraph,body,INK,false)
 	if over:
-		var center:=Vector2(883,size.y*.5)
-		btn.draw_polyline(PackedVector2Array([center+Vector2(-5,-9),center+Vector2(4,0),center+Vector2(-5,9)]),RED,2.,true)
+		var center:=Vector2(size.x-11,mid)
+		btn.draw_polyline(PackedVector2Array([center+Vector2(-4,-7),center+Vector2(3,0),center+Vector2(-4,7)]),RED,2.,true)
+
+func _promoted()->bool:
+	return mode=="seal" and art.talents.history.has(sim.floor_no)
+
+func _promotion(x:float,b:float,w:float,n:int)->void:
+	var talents=art.talents
+	_icon(c,"gift",Vector2(x+44,b+44),46.)
+	_text(c,"天赋升至 %d 阶"%talents.history[n],x+81,b+9,210,36,22,GOLD,0)
+	_text(c,talents.bonus_change(n),x+81,b+44,217,33,17,FOG)
+	c.draw_line(Vector2(x+310,b+15),Vector2(x+310,b+73),Color("d4bd8f62"))
+	var top:float=b+44.-art._keys.size()*17.
+	for key in art._keys:
+		var line:="%s   ·   %s"%[art.hero(key).name,talents.change(key,n)]
+		_text(c,line,x+333,top,w-352.,34,20,IVORY)
+		top+=34.
 
 func _selection()->void:
+	var x:=_panel.position.x
+	var y:=_panel.position.y
+	var w:=_panel.size.x
+	var b:=_list.end.y
 	var n:int=sim.floor_no
-	var touch:bool=hud.touch_ui
-	var tip:String="点选一项" if touch else "按 1 至 %d 或点击一项"%_rows.size()
+	c.draw_rect(Rect2(-3000,-1500,7600,3900),Color("05141759"))
+	Ink.wash(c,_panel.grow(5.),Color("07131038"),Color("0713109a"),10.)
+	_paper(_panel,Color("204b45"),Color("0c292b"),7.,.038)
+	Ink.outline(c,_panel,Color("c4a56c"),7.,1.5)
+	_paper(_list,Color("f7f2e4"),Color("eee6d1"),0.,.17)
+	_rule(c,_list.position.x,_list.position.y,_list.size.x,Color("e9cc8d"))
+	_rule(c,_list.position.x,b,_list.size.x,Color("c4a56c"))
 	if mode=="opening":
-		_side_header("出阵好汉")
-		_hero_art(owner)
-		_head("起手符文","为"+art.hero(owner).name+"从两卷八枚中任选一枚，本局持续生效。")
-		_foot(tip+("      点上方书签翻卷" if touch else "      ←  →  翻卷")+"      过关后可继续选变招，每人最多五枚。")
+		var name:String=art.hero(owner).name
+		var face:=Rect2(x+18,y+13,50,50)
+		var portrait:Texture2D=Art.ui_portrait_texture(owner)
+		if portrait:UITheme.disk(c,portrait,face)
+		c.draw_arc(face.get_center(),25.,0.,TAU,52,GOLD,1.4,true)
+		var wide:=ceilf(Ink.face(0).get_string_size(name,HORIZONTAL_ALIGNMENT_LEFT,-1,27).x)+4.
+		_text(c,name,x+81,y+10,wide,54,27,IVORY,0)
+		_text(c,"符文八选一",x+94+wide,y+14,110,50,18,GOLD)
+		var talents=art.talents
+		_icon(c,"gift",Vector2(x+41,b+37.),37.)
+		_text(c,talents.GIFTS[owner][0],x+73,b+7,106,31,20,GOLD,0)
+		_text(c,"天赋   %d 阶"%talents.ranks[owner],x+74,b+36,104,29,16,FOG)
+		c.draw_line(Vector2(x+174,b+15),Vector2(x+174,b+59),Color("d4bd8f62"))
+		_copy(c,talents.describe(owner),Rect2(x+193,b+6,w-215.,62.),19 if hud.touch_ui else 17,IVORY)
 		return
-	if mode=="study":
-		_side_header("好汉进阶")
-		_hero_art(owner)
-		_head(hud.dialog.title.get_slice("·",1).strip_edges(),hud.dialog.subtitle)
-		_foot(tip+"      进阶后仍可抽取符文。")
+	if _promoted():
+		_text(c,hud.dialog.title,x+23,y+3,w-315.,40,24,IVORY,0)
+		_text(c,hud.dialog.subtitle,x+23,y+38,w-311.,31,17,FOG)
+		_promotion(x,b,w,n)
 		return
-	if mode=="seal":
-		_side_header("守将已破")
-		var id:int=sim.floor_no/3-1
-		_portrait(c,hud.GUARDS[id][0],Rect2(180,193,280,280))
-		_text(c,Story.TITLES[n-1],181,483,273,66,34,IVORY,1)
-		_copy(c,Story.AFTER_BOSS[id],Rect2(181,561,272,129),19,FOG)
-		_head(hud.dialog.title,hud.dialog.subtitle.get_slice("　",0))
-		_foot(tip+"      全队获得战印，随后抽取符文。")
+	if mode=="study" or mode=="seal":
+		_text(c,hud.dialog.title,x+23,y+9,w-310.,57,26,IVORY,0)
+		_text(c,hud.dialog.subtitle,x+23,b+3,w-46.,56,18,GOLD)
 		return
+	_text(c,"过关符文   ·   "+Story.TITLES[n-1],x+23,y+3,w-315.,40,24,IVORY,0)
+	_text(c,hud.dialog.subtitle,x+23,y+38,w-311.,31,17,FOG)
+	var next:="第 %d 关   %s"%[n+1,Story.TITLES[n]]
 	if hud._forked():
-		_side_header("下一关    "+Story.TITLES[n])
-		_text(c,"选择进军路线",181,189,290,41,20,IVORY)
-		_text(c,"截令成功可削弱下位守将",181,227,284,32,17,FOG)
-		_text(c,"点选路线" if touch else "←  →  切换路线",182,674,277,51,18,GOLD)
+		_text(c,next,x+22,b+3,226,39,19,GOLD,0)
+		var route_name:String=host.forks[host.picked][0]
+		_text(c,"进军路线   /   "+route_name,x+257,b+3,w-280.,39,17,IVORY,2,HORIZONTAL_ALIGNMENT_RIGHT)
 	else:
-		_side_header("第 %d 关   ·   %s"%[n+1,Story.TITLES[n]])
-		var next_boss:int=n/3
-		_portrait(c,hud.GUARDS[next_boss][0],Rect2(180,193,280,280))
-		_text(c,"守将   "+Story.TITLES[next_boss*3+2],181,484,273,58,27,IVORY,0)
-		_copy(c,Story.OPEN[n],Rect2(181,540,274,106),19,FOG)
-		_copy(c,sim.last_result,Rect2(181,654,273,67),17,GOLD)
-	_head("过关符文","第 %d 关    %s    /    %s"%[n,Story.TITLES[n-1],hud.dialog.subtitle])
-	var pick:="     将走「%s」"%host.forks[host.picked][0] if hud._forked() else ""
-	_foot(tip+pick+"      选完符文，再整备行装。")
+		_text(c,next,x+22,b+4,190,54,19,GOLD,0)
+		_text(c,sim.last_result,x+215,b+3,w-239.,56,17,IVORY,2,HORIZONTAL_ALIGNMENT_RIGHT)
 
 func _route(btn:Button,i:int)->void:
 	var selected:bool=host.picked==i
 	var route:Array=host.forks[i]
-	var hot:=btn.is_hovered()
+	var hot:=btn.is_hovered() or btn.button_pressed
 	var r:=Rect2(Vector2.ZERO,btn.size)
 	Ink.wash(btn,r,Color("32635b") if selected else Color("244746") if hot else Color("153637"),Color("1f4c47") if selected else Color("112b2f"))
 	Ink.outline(btn,r,GOLD if selected else Color("87a59988"))
-	_text(btn,route[0],18,11,210,44,25,GOLD if selected else IVORY,0)
-	var p:=Vector2(r.end.x-33,33.)
-	btn.draw_circle(p,11.,GOLD if selected else FOG,false,1.6,true)
-	if selected:btn.draw_polyline(PackedVector2Array([p+Vector2(-5,0),p+Vector2(-1,4),p+Vector2(6,-4)]),IVORY,2.,true)
-	_rule(btn,17.,61.,269.,Color("dbbd755e"))
-	_text(btn,route[1],17,67,270,41,18,IVORY)
-	_copy(btn,route[2],Rect2(17,104,269,64),18,GOLD if selected else FOG)
+	var p:=Vector2(23.,27.)
+	btn.draw_circle(p,9.,GOLD if selected else FOG,false,1.5,true)
+	if selected:btn.draw_polyline(PackedVector2Array([p+Vector2(-5,0),p+Vector2(-1,4),p+Vector2(5,-4)]),IVORY,2.,true)
+	_text(btn,route[0],41,6,57,41,22,GOLD if selected else IVORY,0)
+	_text(btn,route[1],99,8,r.size.x-111.,38,17,IVORY)
+	_rule(btn,15.,49.,r.size.x-30.,Color("dbbd755e"))
+	_text(btn,route[2],16,50,r.size.x-32.,41,18,GOLD if selected else FOG)
 
 func _has_action(id:String)->bool:
 	for offer:Array in _actions:
@@ -426,15 +466,18 @@ func _gear_tab(btn:Button,id:String)->void:
 	var own:bool=id in gear.equipped
 	var ready:=_has_action(id)
 	var cy:=btn.size.y*.5
-	Icons.icon(btn,id,Rect2(13.,cy-31.,62.,62.),Color.WHITE if ready or own else Color("b7c4bf98"))
-	_text(btn,gear.NAMES[id],88,cy-34,132,39,22,IVORY if ready or own else FOG,0)
-	_text(btn,gear.ROLE[id]+"   "+gear.EFFECT[id],89,cy+2,172,30,16,FOG)
+	var side:=minf(62.,btn.size.y-7.)
+	Icons.icon(btn,id,Rect2(13.,cy-side*.5,side,side),Color.WHITE if ready or own else Color("b7c4bf98"))
+	var x:=side+27.
+	_text(btn,gear.NAMES[id],x,cy-28,132,32,21,IVORY if ready or own else FOG,0)
+	_text(btn,gear.ROLE[id]+"   "+gear.EFFECT[id],x+1,cy+1,172,26,16,FOG)
 	var flag:="可领" if ready else "无空位"
+	if not gear.conflict(id).is_empty():flag="互斥"
 	if own:flag="%d 阶"%gear.rank(id) if ready else "满阶"
-	_text(btn,flag,228,cy-32,68,35,17,GOLD if own else FOG,2,HORIZONTAL_ALIGNMENT_RIGHT)
+	_text(btn,flag,228,cy-18,68,35,17,GOLD if own else FOG,2,HORIZONTAL_ALIGNMENT_RIGHT)
 
 func _lane_top()->float:
-	return 401. if gear.TRACKS[focus].size()>1 else 519.
+	return 401. if gear.upgrade_count(focus)>1 else 519.
 
 func _gauge(dst:Control,id:String,lane:int,x:float,y:float,preview:bool)->void:
 	var cap:int=gear.TRACKS[id][lane][3]
@@ -485,16 +528,18 @@ func _gear()->void:
 			_text(c,tracks[i][0],center-width*.5,408,width,46,19,NOTES,2,HORIZONTAL_ALIGNMENT_CENTER)
 			_text(c,gear.amount(id,i),center-width*.5,451,width,53,27,WATER,0,HORIZONTAL_ALIGNMENT_CENTER)
 			_text(c,gear.ceiling(id,i)+"    ·    可强化 %d 次"%tracks[i][3],center-width*.5,507,width,33,16,NOTES,2,HORIZONTAL_ALIGNMENT_CENTER)
-		if full:_text(c,"三格已满，请从左页选择已领的装备。",535,588,870,82,23,RED,0,HORIZONTAL_ALIGNMENT_CENTER)
+		var blocked:String=gear.conflict(id)
+		if blocked!="":_text(c,"全队已领"+blocked+"，不能再领"+gear.NAMES[id]+"。",535,588,870,82,23,RED,0,HORIZONTAL_ALIGNMENT_CENTER)
+		elif full:_text(c,"三格已满，请从左页选择已领的装备。",535,588,870,82,23,RED,0,HORIZONTAL_ALIGNMENT_CENTER)
 	else:
-		if tracks.size()==1:_text(c,"强化进度    %d / %d"%[gear.stage(id,0),tracks[0][3]],534,419,871,63,22,NOTES,0,HORIZONTAL_ALIGNMENT_CENTER)
-		for i in tracks.size():
+		if gear.upgrade_count(id)==1:_text(c,"强化进度    %d / %d"%[gear.stage(id,0),tracks[0][3]],534,419,871,63,22,NOTES,0,HORIZONTAL_ALIGNMENT_CENTER)
+		for i:int in gear.upgrade_count(id):
 			if gear.eligible(id,i):continue
 			var y:=_lane_top()+i*104.
 			if not hud.touch_ui:Ink.keycap(c,Rect2(558,y+25,35,34),str(i+1),Color("827a69"),18,Color("73502e0c"))
-			_text(c,tracks[i][0],618,y,194,84,22,NOTES,0)
+			_text(c,gear.upgrade_label(id,i),618,y,194,84,22,NOTES,0)
 			_gauge(c,id,i,814.,y+40.,false)
-			_text(c,gear.amount(id,i),890,y,363,84,24,NOTES,2,HORIZONTAL_ALIGNMENT_CENTER)
+			_text(c,gear.upgrade_value(id,i),890,y,363,84,24,NOTES,2,HORIZONTAL_ALIGNMENT_CENTER)
 			_text(c,"已满",1239,y,110,84,20,NOTES,0,HORIZONTAL_ALIGNMENT_RIGHT)
 	var tip:String="点左页查看，点右页领用或强化。" if hud.touch_ui else "↑ ↓  切换行装      按对应数字领用或强化"
 	if visible_actions.is_empty():tip="本件无法继续强化，请在左页另选一件。" if rank else "请在左页切换行装。"
@@ -516,7 +561,14 @@ func _turn(section:String,key:="",next_page:=0)->void:
 func _entries()->void:
 	var info:Dictionary=art.hero(owner)
 	match chapter:
+		"care":_provisions()
 		"runes":
+			var gifts=art.talents
+			var rank:int=gifts.ranks[owner]
+			var role:="%d 阶   /   回复倍率 %s   /   本局回复 %d 点"%[rank,gifts.multiplier(owner),roundi(gifts.recovered[owner])]
+			if rank<gifts.STEPS.size():role+="   /   第 %d 关后自动升阶"%gifts.MILESTONES[rank-1]
+			else:role+="   /   已满阶"
+			_rows.append({"icon":"gift","name":gifts.GIFTS[owner][0],"role":role,"text":gifts.describe(owner)})
 			for id:int in art._runes[owner]:
 				var rune:Dictionary=info.runes[id]
 				_rows.append({"icon":rune.icon,"name":rune.title,"role":_relation(owner,id),"text":rune.detail})
@@ -525,11 +577,17 @@ func _entries()->void:
 				_rows.append({"icon":r[0],"name":r[1],"role":record.label,"text":r[2]})
 		"skills":
 			art.describe(owner)
+			var unit:SagaUnit
+			for h in sim.heroes:
+				if h.key==owner and is_instance_valid(h.unit):unit=h.unit
 			for i in info.skills.size():
 				var skill:Dictionary=info.skills[i]
 				var key:String="" if skill.passive or hud.touch_ui else host.key_label("command_%d"%i)+"   "
 				var advance:="满阶" if not skill.next else "%d 级再升"%skill.next
 				var role:="%s%s   /   %d 阶   /   %s"%[key,skill.desc,skill.rank,advance]
+				if skill.rank==0:role="%s%s   /   %d 级解锁   /   一阶预览"%[key,"被动" if skill.passive else "大招",skill.next]
+				if unit and skill.rank>0 and (not skill.passive or skill.id=="guan_sheng_w"):
+					role+="   /   "+("充能" if unit.slot_max_charges(i)>0 else "冷却")+" "+Defs._fmt_num(unit.slot_cd(i))+" 秒"
 				_rows.append({"icon":skill.id,"name":skill.title,"role":role,"text":skill.detail.replace("\n","")})
 		"gear":
 			for id:String in gear.equipped:
@@ -537,10 +595,10 @@ func _entries()->void:
 				_rows.append({"icon":id,"name":gear.NAMES[id],"role":role,"text":gear.detail(id),"tally":_tally(id)})
 		"team":
 			for i:int in art.seals.chosen:
-				var seal:Array=art.seals.page(i)
+				var seal:Array=art.seals.page(i,owner)
 				_rows.append({"icon":seal[0],"name":seal[1],"role":"战印   /   "+art.seals.PAGES[i/3][0],"text":seal[2]})
 			for i:int in art._team:
-				var boon:Array=art.BOONS[i]
+				var boon:Array=art.boon(i,owner)
 				_rows.append({"icon":boon[0],"name":boon[1],"role":"全队祝福","text":boon[2]})
 
 func _tally(id:String)->String:
@@ -548,6 +606,7 @@ func _tally(id:String)->String:
 	var hits:=0
 	var lost:=.0
 	for row in gear.ledger.values():
+		if id in gear.HEALING:lost+=row.healed[id]
 		lost+=row.damage.get(id,.0)
 		match id:
 			"hammer":
@@ -558,6 +617,7 @@ func _tally(id:String)->String:
 				hits+=row.splits
 			"mail":n+=row.thorns
 	var damage:="，造成 %d 点伤害"%roundi(lost) if n else ""
+	if id in gear.HEALING:return "本局全队实际回复 %d 点气血"%roundi(lost)
 	match id:
 		"hammer":return "本局引雷 %d 次，击中 %d 人次"%[n,hits]+damage
 		"axe":return "本局分裂 %d 次，波及 %d 人次"%[n,hits]+damage
@@ -580,6 +640,7 @@ func _make_book()->void:
 		_book_link("BookHero"+str(i),"runes",189.+i*103.,art._keys[i])
 	_book_link("BookTeam","team",419)
 	_book_link("BookGear","gear",522)
+	_book_link("BookCare","care",625)
 	if _hero_tab():
 		var runes:=_button("BookRunes",Rect2(949,117,142,46),_turn.bind("runes"))
 		var skills:=_button("BookSkills",Rect2(1094,117,142,46),_turn.bind("skills"))
@@ -639,29 +700,31 @@ func _book_nav(btn:Button,section:String,key:String)->void:
 	elif section=="team":
 		title="全队增益"
 		note="战印 %d   祝福 %d"%[art.seals.chosen.size(),art._team.size()]
+	elif section=="care":
+		title="补给与疗伤"
+		note="伤药 %d / 3    血球 %d / 30"%[sim.care.bottles,sim.kills%sim.care.EVERY]
 	else:
 		title="随身行装"
 		note="已装备 %d / 3"%gear.equipped.size()
 		for i in gear.equipped.size():Icons.icon(btn,gear.equipped[i],Rect2(160.+i*45.,24.,46.,46.))
 	_text(btn,title,x,9,181,44,24,GOLD if selected else IVORY,0)
-	_text(btn,note,x,51,180,34,17,FOG)
+	_text(btn,note,x,51,259 if section=="care" else 180,34,17,FOG)
 
 func _book()->void:
-	_side_header("本局一览")
-	_text(c,"第 %d 关    %s"%[sim.floor_no,Story.TITLES[sim.floor_no-1]],181,639,279,45,20,IVORY,0)
-	_text(c,"首领 %d / 5    击破 %d"%[sim.bosses,sim.kills],181,685,274,39,17,FOG)
+	_side_header("第 %d 关    %s"%[sim.floor_no,Story.TITLES[sim.floor_no-1]])
 	var empty:="本局尚未获得符文。"
 	if _hero_tab():
-		_head("%s     %d 级"%[art.hero(owner).name,sim.growth.level],"已选变招与进阶，本局持续生效。" if chapter=="runes" else "招式随等级提升，数值已计入专属变招。")
+		_head("%s     %d 级"%[art.hero(owner).name,sim.growth.level],"天赋、变招与进阶，本局持续生效。" if chapter=="runes" else "招式随等级提升，数值已计入专属变招。")
+	elif chapter=="care":
+		_head("补给与疗伤","%s难度     /     首领 %d / 5     /     击破 %d 人     /     已拾取 %d 颗血球"%[["简单","普通","困难"][sim.challenge],sim.bosses,sim.kills,sim.care.collected])
 	elif chapter=="gear":
-		_head("随身行装    %d / 3"%gear.equipped.size(),"兵器只对适用的好汉生效。护具与靴履全队共享。")
+		_head("随身行装    %d / 3"%gear.equipped.size(),"三格行装全队共用。饮血刀与聚灵珠只能选一件，可搭配回春玉。")
 		empty="通过第一关后，在整备时选取第一件装备。"
 	else:
 		_head("全队增益","战印 %d 枚     祝福 %d 份     两位好汉共享。"%[art.seals.chosen.size(),art._team.size()] if art._keys.size()>1 else "战印 %d 枚     祝福 %d 份"%[art.seals.chosen.size(),art._team.size()])
 		empty="过关可选祝福，击败守将可夺战印。"
 	if _rows.is_empty():_text(c,empty,536,339,865,107,23,NOTES,0,HORIZONTAL_ALIGNMENT_CENTER)
 	if chapter=="runes" and _rows.size()-page*PAGE_SIZE<=2:
-		if sim.challenge>0 and _rows.size()-page*PAGE_SIZE==1 and page==0 and not host._result:_provisions()
 		_growth()
 	elif _rows.size()-page*PAGE_SIZE<=2:Ink.hills(c,Rect2(704.,549.,717.,162.),Color("355b5475"),Color("c76e492b"))
 	var start:=page*PAGE_SIZE
@@ -674,7 +737,7 @@ func _book()->void:
 		if gear_row:Icons.icon(c,r.icon,Rect2(543.,mid-53.,106.,106.))
 		else:
 			_icon(c,r.icon,Vector2(580.,mid),minf(76.,r.h*.69))
-			hud.RuneMark.draw(c,hud.RuneMark.style(r.name),Vector2(601.,mid+20.),11.5)
+			if r.icon!="gift" and chapter!="care":hud.RuneMark.draw(c,hud.RuneMark.style(r.name),Vector2(601.,mid+20.),11.5)
 		var y:float=r.body.position.y-42.
 		var width:=ceilf(Ink.face(0).get_string_size(r.name,HORIZONTAL_ALIGNMENT_LEFT,-1,23).x)+4.
 		_text(c,r.name,left,y,width,42,23,INK,0)
@@ -683,27 +746,34 @@ func _book()->void:
 		if gear_row:_text(c,r.tally,675,mid+42.,710,31,16,NOTES)
 	var tip:String="点击左页切换" if hud.touch_ui else "↑ ↓  切换     "+host.key_label("item_4")+" / Esc  返回"
 	if _pages()>1:tip+="      第 %d / %d 页"%[page+1,_pages()]
-	if sim.challenge>0 and not host._result:
+	if sim.challenge>0 and not host._result and _pages()==1:
 		var army=sim.army
-		var sum:=int(sim.salve)+int(army.flask)
+		var sum:int=sim.care.bottles
 		var earned:int=army.CLAIM[sim.challenge]
-		var label:="本关禁药" if army.sealed_medicine else ("已获额外伤药" if army.catches>=earned else "借阵得粮  %d / %d 波"%[army.catches,earned])
+		var label:="本关禁药" if army.sealed_medicine else ("借阵已达标" if army.catches>=earned else "借阵得粮  %d / %d 波"%[army.catches,earned])
 		_text(c,label+"    ·    伤药 %d 瓶"%sum,910,744,496,50,17,WATER,0,HORIZONTAL_ALIGNMENT_RIGHT)
 	_foot(tip)
 
 func _provisions()->void:
 	var army=sim.army
-	var amount:=roundi(army.MEDICINE[sim.challenge]*100.)
-	var limit:int=army.CLAIM[sim.challenge]
-	_rule(c,533.,391.,875.)
-	_text(c,"借阵夺粮",540,403,208,45,20,WATER,0)
-	if sim.challenge==2:
-		_text(c,"借敌阵削去追兵六成气血，趁眩晕追击。",665,404,464,43,17,NOTES)
-	var state:="本波已中招 %d / 3 人"%army.borrowed
-	_text(c,state,836,404,570,43,17,NOTES,2,HORIZONTAL_ALIGNMENT_RIGHT)
-	_text(c,"斩先锋可让敌方射手停火 %s 秒，并让全队回复 %d%% 气血。"%[String.num(army.SILENCE[sim.challenge],1).trim_suffix(".0"),amount],540,454,862,32,19,INK)
-	_text(c,"躲开机关或敌阵，让三名追兵中招，也能回复 %d%% 气血。每波一次。"%amount,540,489,862,32,19,INK)
-	_text(c,"本关有 %d 波借阵得粮，可再拿一瓶伤药。伤药能解菇毒。"%limit,540,524,862,32,19,INK)
+	var care=sim.care
+	var t:int=sim.challenge
+	var gap:int=care.EVERY-sim.kills%care.EVERY
+	var floor_text:="全队每击破 30 人掉一颗。走近至 2.5 米内，存活好汉各回复 %s 气血。全队满血时可以留着。"%care.label(care.ORB)
+	_rows.append({"icon":"blood_orb","name":"碧玉血球","role":"再击破 %d 人   /   场上 %d 颗"%[gap,care.orbs.size()],"text":floor_text})
+	var state:="本关禁药" if army.sealed_medicine else ("还需 %.1f 秒"%(ceili(care.remaining(sim.elapsed)/3.)*.1) if care.remaining(sim.elapsed)>0 else ("可用" if sim.salve else "已用尽"))
+	var use:String="点饮药" if hud.touch_ui else "按 "+host.key_label("item_0")
+	var bottle:="%s为全队解毒并回复 %s 气血，冷却 12 秒。过关补 1 瓶，击败巨将补满 3 瓶。"%[use,care.label(care.DRAUGHT)]
+	_rows.append({"icon":"salve","name":"随身伤药","role":"%d / 3 瓶   /   %s"%[care.bottles,state],"text":bottle})
+	var provisions:="击败先锋时全队回复 %s 气血。"%care.label(care.RATION)
+	var effect:String="升级回复 "+care.label(care.LEVEL)
+	if t>0:
+		effect+="   /   斩将停火 %s 秒   /   本波中招 %d / 3 人"%[String.num(army.SILENCE[t],1).trim_suffix(".0"),army.borrowed]
+		provisions+="每波引 3 名追兵误中敌阵或机关也能领一次。本关达成 %d 波可得一瓶药。"%army.CLAIM[t]
+	_rows.append({"icon":"provisions","name":"军粮补给","role":effect,"text":provisions})
+	var aid:="巨将出场时气血至少补至 %s。避招后趁破绽反击，全队回复 %s。躲过童贯三鼓，另回 %s。"%[care.percent(care.ARRIVAL[t]),care.percent(care.REPLY[t]),care.percent(care.DRUMS[t])]
+	if t==2:aid="巨将出场、避招反击和躲过三鼓时均不额外回血。仍可拾取血球、饮药，或靠天赋和行装回复。"
+	_rows.append({"icon":"drums","name":"巨将之战","role":"取胜后全队回满气血" if t<2 else "取胜后全队回复 50% 气血","text":aid})
 
 func _growth()->void:
 	_rule(c,533.,575.,875.)
@@ -717,16 +787,13 @@ func _growth()->void:
 		var name:String=skill.name.get_slice("·",1) if "·" in skill.name else skill.name
 		_text(c,name,x+76,637,132,37,20,INK,0)
 		var advance:="已满" if not skill.next else "%d 级再升"%skill.next
-		_text(c,"%d 阶   %s"%[skill.rank,advance],x+76,675,132,36,16,NOTES)
+		var grade:="%d 阶   %s"%[skill.rank,advance] if skill.rank>0 else "%d 级解锁"%skill.next
+		_text(c,grade,x+76,675,132,36,16,NOTES)
 
 func shortcut(code:int)->bool:
 	if not enabled():return false
 	if code==host.binding("item_4") and mode!="book":
 		review()
-		return true
-	if mode=="opening" and code in [KEY_LEFT,KEY_RIGHT,KEY_TAB]:
-		var current:int=hud.dialog.items[0][4].volume
-		art.turn(host,1-current if code==KEY_TAB else int(code==KEY_RIGHT))
 		return true
 	if mode not in ["gear","book"]:
 		return mode!="reward" and code in [KEY_LEFT,KEY_RIGHT]
@@ -735,7 +802,7 @@ func shortcut(code:int)->bool:
 		var current:=focus if mode=="gear" else owner if _hero_tab() else chapter
 		var to:String=_nav[posmod(_nav.find(current)+next,_nav.size())]
 		if mode=="gear":_switch_gear(to)
-		elif to in ["team","gear"]:_turn(to)
+		elif to in ["team","gear","care"]:_turn(to)
 		else:_turn(chapter if _hero_tab() else "runes",to)
 	elif mode=="gear" and code>=KEY_1 and code<=KEY_9:
 		# 某项已满时保留其原位，避免连按同一个数字误升另一项。

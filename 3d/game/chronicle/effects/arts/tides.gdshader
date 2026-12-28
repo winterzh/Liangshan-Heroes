@@ -16,7 +16,8 @@ varying vec4 form;
 // 沿实际地势铺浪。顶点只把本地截面弯进水流，浪形不随相机转。
 void vertex(){
 	run=INSTANCE_CUSTOM;
-	float kind=run.x;
+	bool crescent=run.x>4.5;
+	float kind=crescent?1.:run.x;
 	float age=run.y;
 	float bow=run.z;
 	float seed=run.w;
@@ -81,6 +82,16 @@ void vertex(){
 			// 演武台的螺旋只有一米多宽。缩短涌浪和泡沫纹理的波长，保留近景细浪。
 			detail=mix(2.65,1.,smoothstep(1.85,5.,span));
 			along=detail*span*s*(.95+1.29*s);
+		}else if(crescent){
+			// 水刀以施力点为圆心，半角与扇区命中判定共用。弧长坐标让纹理沿浪头连贯。
+			float phase=axis*bow;
+			across=vec2(sin(phase),cos(phase));
+			path=across*span;
+			taper=1.-smoothstep(.51,1.,abs(axis));
+			breadth*=.21+.79*taper;
+			// 展台上缩小飞沫和纹理的波长，战场远景保留原有密度。
+			detail=mix(2.44,1.,smoothstep(1.35,2.75,span));
+			along=span*(phase+bow)*detail;
 		}else if(kind<1.5){
 			// 双翼后收的排浪，弧度以米计，浪脚顺着翼尖偏转。
 			path=vec2(axis*span,-bow*axis*axis);
@@ -123,7 +134,7 @@ void vertex(){
 			float arc=4.*life*(1.-life);
 			float size=(.016+.046*UV2.y)*min(1.32,.65*height+.23)*arc;
 			vec2 outward=across*(.58+.42*UV2.y)+vec2(across.y,-across.x)*(.51*UV2.x-.255);
-			if(kind<.5){
+			if(kind<.5 || (crescent && detail>1.)){
 				size*=.88/detail;
 				outward*=.93/detail;
 				wet*=smoothstep(.07,.69,UV2.x+bank.x*.43);
@@ -148,7 +159,7 @@ void vertex(){
 void fragment(){
 	float age=run.y;
 	float seed=run.w;
-	float kind=run.x;
+	float kind=run.x>4.5?1.:run.x;
 	vec3 eye=normalize(mat3(INV_VIEW_MATRIX)*VIEW);
 	vec3 sun=normalize(sun_dir+vec3(0.,.09,0.));
 	vec3 n=normalize(water_normal);
@@ -158,7 +169,7 @@ void fragment(){
 	if(UV.y>1.5){
 		float light=.46+.54*max(0.,dot(n,sun));
 		color=mix(vec3(.225,.52,.58),vec3(1.,1.14,1.12),light);
-		if(kind<.5){
+		if(kind<.5 || run.x>4.5){
 			// 以视线到水珠中心的距离柔化棱角，只有朝阳一侧留一星反光。
 			float rim=length(cross(water_normal,eye));
 			opacity*=.79*(1.-smoothstep(.24,.71,rim));

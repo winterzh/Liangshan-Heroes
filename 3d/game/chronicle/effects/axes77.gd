@@ -157,9 +157,15 @@ func orbit(fx,age:float)->void:
 	var end_time:=minf(t,fx.dur-t)
 	if pair and not pair.airborne and end_time<.028:return
 	var palm:float=1.-smoothstep(.03,.166,end_time) if pair and pair.airborne else .0
-	var r:=maxf(.45,fx.rad/16.)
+	var blades:Dictionary=fx.get_meta("blades",{})
 	var f:=smoothstep(.0,.114,t)*smoothstep(.0,.128,fx.dur-t)
 	for i in 2:
+		var r:=maxf(.45,fx.rad/16.)
+		var origin:=center
+		if not blades.is_empty():
+			if i==0:r=maxf(.45,float(blades.inner)/16.)
+			if blades.anchor[i].is_finite():origin=blades.anchor[i]
+			if blades.mute[i]:continue
 		var hand:=Vector3.ZERO
 		var held:=Basis.IDENTITY
 		var size:=lerpf(1.32,1.92,zoom)*(.37+.63*f)
@@ -171,9 +177,9 @@ func orbit(fx,age:float)->void:
 		else:
 			hand=art._joint(u,PALMS[i])
 		var a:float=fx._spin+PI*i+9.*ahead
-		var p:=_orbit_point(center,hand,a,t,fx.dur,r)
+		var p:=_orbit_point(origin,hand,a,t,fx.dur,r)
 		if not _visible(p):continue
-		var prev:=_orbit_point(center,hand,a-.04,t-.00444,fx.dur,r)
+		var prev:=_orbit_point(origin,hand,a-.04,t-.00444,fx.dur,r)
 		var dir:=prev.direction_to(p)
 		if dir.is_zero_approx():continue
 		var bank:=.46+.24*sin(t*6.)
@@ -189,7 +195,7 @@ func orbit(fx,age:float)->void:
 		for j in range(1,8):
 			var delta:=.0114*j
 			if delta>=t:break
-			var trail:=_orbit_point(center,hand,a-9.*delta,t-delta,fx.dur,r)
+			var trail:=_orbit_point(origin,hand,a-9.*delta,t-delta,fx.dur,r)
 			if not _visible(trail):break
 			var fall:=(1.-j/8.)*f
 			art._line(trail,tail,(.066+.044*zoom)*fall,RED if burning else HEAT,.72,fall*.59)

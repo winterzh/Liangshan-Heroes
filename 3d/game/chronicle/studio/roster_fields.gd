@@ -42,6 +42,7 @@ const LABELS := {
 	"hero_dot":"英雄灼伤","hero_reduction":"英雄减伤","heroes_only":"限英雄","hex":"变形时长","hi":"上限","lo":"下限",
 	"homing":"追踪","jump":"跳跃距离","jumps":"弹射次数","lin_break":"破阵","lin_spear":"枪法专精",
 	"lock_shots":"锁定箭数","max_stacks":"层数上限","move":"移动速度","on_hit_dmg":"命中伤害","on_hit_slow":"命中减速",
+	"tide_bonus":"水刀每级加攻","tide_reach":"水刀距离","tide_angle":"水刀角度",
 	"on_hit_slow_dur":"命中减速时长","orbit_art":"环刃外观","patch_dur":"地火时长","patch_r":"地火半径",
 	"phys_immune":"物理免疫","proj_speed":"弹速","proj_speed_mult":"弹速倍率","pull_dist":"拖拽距离","pulse":"脉冲间隔",
 	"push":"击退距离","push_range":"击退范围","radius_growth":"半径成长","ranged_reach":"远程射程",

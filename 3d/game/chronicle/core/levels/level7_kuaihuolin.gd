@@ -335,7 +335,7 @@ func process(b, delta: float) -> void:
 				fist_at = wu.position
 				rush_from = menshen.position
 				rush_end = rush_from + rush_from.direction_to(wu.position) * 190.0
-				fist_windup = 1.6 if special_kind == "heavy" else 1.25
+				fist_windup = 1.6 / Defs.CIRCLE_SPEED if special_kind == "heavy" else 1.25
 				menshen.apply_stun(fist_windup + 0.1)
 				menshen.set_meta("story_pose", "windup" if special_kind == "heavy" else "rush_windup")
 				fist_marker = FistWarning.new() if special_kind == "heavy" else RushWarning.new()

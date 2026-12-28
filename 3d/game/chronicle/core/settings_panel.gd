@@ -214,6 +214,9 @@ func _build() -> void:
 	if effects_value is String and effects_value in ["standard", "reduced"]:
 		_row(p, "特效细节", _seg([["标准", "standard"], ["精简", "reduced"]], effects_value, func(v) -> void: Settings.set("effects_quality", String(v))))
 		_row(p, "", _note("精简装饰粒子与拖尾，保留技能提示和命中反馈"))
+	var fps := _check(Settings.show_fps, func(on: bool) -> void: Settings.show_fps = on)
+	fps.name = "show_fps"
+	_row(p, "显示帧率", fps)
 	_row(p, "伤害飘字", _check(Settings.show_damage, func(on: bool) -> void: Settings.show_damage = on))
 	_row(p, "血条常显", _check(Settings.show_healthbars, func(on: bool) -> void: Settings.show_healthbars = on))
 	_row(p, "技能冷却数字", _check(Settings.show_cooldown, func(on: bool) -> void: Settings.show_cooldown = on))

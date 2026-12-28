@@ -209,7 +209,7 @@ func _advance(f,dt:float,alpha:float)->void:
 	if _actor.key=="jiang_menshen":
 		if level.fist_windup>.0 and level.special_kind==HEAVY:
 			_begin(f,HEAVY,level.special_index)
-			var duration:float=level.WINDUP_HEAVY if "charge_running" in level else 1.6
+			var duration:float=level.WINDUP_HEAVY if "charge_running" in level else 1.6 / Defs.CIRCLE_SPEED
 			_progress=maxf(_progress,clampf(1.-(float(level.fist_windup)-sub)/duration,.0,.974))
 			return
 		# 长章在脚本内直接结算，无短章的 heavy 信号。只接正常结束的预警。

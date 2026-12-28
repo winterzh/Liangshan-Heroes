@@ -17,6 +17,7 @@ const FIELDS := {
 	"hex":"变形","hp_add":"增加生命","hp_mult":"生命倍率","jump":"跳跃距离","jumps":"跳跃次数",
 	"len":"长度","lock_shots":"锁定次数","max_charges":"最大充能","max_stacks":"最大层数",
 	"on_hit_dmg":"命中伤害","on_hit_slow":"命中减速","on_hit_slow_dur":"命中减速时长",
+	"tide_bonus":"水刀每级加攻","tide_reach":"水刀距离","tide_angle":"水刀角度",
 	"patch_dur":"地面持续时间","patch_r":"地面范围","proj_speed":"弹速","proj_speed_mult":"弹速倍率",
 	"pull_dist":"牵引距离","pulse":"脉冲间隔","push":"击退","push_range":"击退距离",
 	"range_add":"增加射程","ranged_reach":"远程距离","regen":"回血","root":"定身",
@@ -67,7 +68,7 @@ const ACTIONS := {
 static func inactive(id:String, field:String, values:Dictionary)->bool:
 	var kind:String=values.get("kind","")
 	match field:
-		"cd":return kind=="passive" and str(values.get("active_kind","")).is_empty()
+		"cd":return kind=="passive" and str(values.get("active_kind","")).is_empty() and id!="guan_sheng_w"
 		"width":return id=="hua_blink" and not values.has("dmg")
 		"dmg":return kind in ["fire_dot","black_rain"] and (values.has("dps") or values.has("dps_ranks"))
 		"dur":return values.has("dur_ranks")
@@ -101,9 +102,11 @@ static func parameters(id:String, data:Dictionary, base:Dictionary) -> String:
 		if inactive(id,key,effect):continue
 		var amount:=numeric(effect.get(key))
 		if amount=="":continue
+		var changed:=amount!=numeric(old[key])
+		if key=="atk_add" and data.get("passive",false):amount=numeric(Defs.passive_attack(id,effect))
 		var stem:=String(key).trim_suffix("_ranks")
 		var item:=Localize.text(caption(stem))+" "+amount
-		if amount!=numeric(old[key]):modified.append(item)
+		if changed:modified.append(item)
 		else:rest.append(item)
 	if modified.is_empty():return ""
 	modified.append_array(rest)
@@ -133,7 +136,7 @@ static func defense_levels(id: String, data: Dictionary) -> String:
 				mults.append(String.num(float(m), 3))
 			return Localize.format_text("回血 %s　攻×%s/%ss(固定)", [_active_steps(e.heal), "/".join(mults), str(e.dur)])
 		"song_lead":
-			return Localize.format_text("攻+%s　", Defs._l3p(e.atk_add)) + Localize.format_text("血+%s　", Defs._l3p(e.hp_add)) + Localize.format_text("回血+%s/s　", Defs._l3p(e.regen))
+			return Localize.format_text("攻+%s　", Defs._l3p(Defs.passive_attack(id,e))) + Localize.format_text("血+%s　", Defs._l3p(e.hp_add)) + Localize.format_text("回血+%s/s　", Defs._l3p(e.regen))
 		"lin_sweep":
 			var reduction: Array = e.reduction_ranks
 			var damage: Array = e.counter_dmg_ranks

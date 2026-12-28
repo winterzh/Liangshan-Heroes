@@ -2,19 +2,16 @@ extends RefCounted
 const Peril=preload("res://chronicle/trials/peril.gd")
 ## 每批实兵只部署一次。全数阵亡才放出守将，不用倒计时抹掉仍在作战的敌人。
 const ROSTER:=[0,200,204,204,208,212,212,216,224,220,220,224,228,232,236,240]
-# 试锋沿用 80128 破阵的气血。破阵后程加强，绝境增加先锋密度及第二次旗阵。
-const LINE_HP:=[0,94,102,110,116,122,128,132,136,140,144,148,152,156,160,164]
-const RANK_HP:=[LINE_HP,
-	[0,101,110,119,127,135,143,149,155,161,168,175,182,189,196,204],
-	[0,110,119,129,138,148,158,166,174,183,192,201,210,219,228,238]]
-# 普通单将的两个端点直接给面板攻击。军官和士兵各用自己的斜率。
+# 普通档逐关底值。先确定军阶、人数与兵种，再按难度缩放最终面板。
+const NORMAL_HP:=[0,101,110,119,127,135,143,149,155,161,168,175,182,189,196,204]
+# 普通单将面板。远程小兵单独成长，远程军官沿用近战军官的折算比例。
 const SOLDIER_ATK:=[12.5,30.]
 const OFFICER_ATK:=[17.5,37.5]
-const RANGED_ATK:=.81
+const RANGED_SOLDIER_BASE:=7.0875
+const RANGED_SOLDIER_GROWTH:=.51
+const RANGED_OFFICER_SCALE:=.81
 const BOW_RANGE_SCALE:=.70
 const SOLO_WEIGHT:=.68
-# 难度间保留原有相对比例，80134 的普通兵增幅只参与旧比例换算。
-const RANK_ATK:=[1.18,2.42*Peril.FACTOR,2.96*Peril.FACTOR]
 const BANNERS:=["刀盾阵","飞骑阵","强弓阵","火器阵","铁骑阵"]
 const Board=preload("res://chronicle/trials/level.gd")
 const Formation=preload("res://chronicle/trials/formation.gd")
@@ -53,7 +50,6 @@ var _boss_in:=0
 var _orders:=[]
 var _announced:=false
 # 先锋有一份军粮。诱敌吃到本阵炮火或机关，另可夺粮一次。按波计数，不按生成的预警数。
-const MEDICINE:=[.0,.20,.12]
 var borrowed:=0
 var supplies:=0
 var distributed:=.0
@@ -61,16 +57,23 @@ var distributed:=.0
 const CLAIM:=[0,3,4]
 const SILENCE:=[.0,3.,1.8]
 var catches:=0
-var flask:=false
 var sealed_medicine:=false
 
-static func attack_at(n:int,officer:bool,pair:bool,tier:int)->float:
-	var ends:Array=OFFICER_ATK if officer else SOLDIER_ATK
-	var power:=lerpf(ends[0],ends[1],(n-1)/14.)
-	if tier!=1:
-		var previous:float=RANK_ATK[1]*(1. if officer else 1.20)
-		power*=RANK_ATK[tier]/previous
-	return power/SOLO_WEIGHT if pair else power
+static func attack_at(n:int,officer:bool,pair:bool,tier:int,ranged:bool)->float:
+	var power:float
+	if ranged and not officer:
+		power=RANGED_SOLDIER_BASE+RANGED_SOLDIER_GROWTH*(n-1)
+	else:
+		var ends:Array=OFFICER_ATK if officer else SOLDIER_ATK
+		power=lerpf(ends[0],ends[1],(n-1)/14.)
+		if ranged:power*=RANGED_OFFICER_SCALE
+	return Peril.enemy_attack(power/SOLO_WEIGHT if pair else power,tier)
+
+static func life_at(n:int,officer:bool,pair:bool,tier:int,cavalry:bool,courier:=false)->float:
+	var mult:=3.6 if courier else (2.65 if officer else 1.)
+	var hp:=roundf(float(NORMAL_HP[n])*(1.16 if pair else 1.)*mult)
+	if cavalry:hp=roundf(hp*1.28)
+	return Peril.enemy_hp(hp,tier)
 
 func setup(run)->void:
 	var n:int=run.floor_no
@@ -251,18 +254,15 @@ func _muster(run)->void:
 	if banner and not dispatch.is_finite():_dispatch(run)
 	var battery:bool=n>=7 and not run.boss and (wave==5 or (wave==7 and run.challenge==2))
 	var pair:bool=run.heroes.size()>1
-	var vitality:float=float(RANK_HP[run.challenge][n])
 	column.reserve(run)
 	for i in group:
 		var officer:bool=i==0 and (banner or wave%2==1 or run.challenge==2)
 		# 强弓、火器阵里两支都是远程。新破阵留出前军，避免后半程每三人就有一个射手。
 		var stride:=8 if run.challenge==1 and _style in [2,3] else 4
 		var model:String=book[2] if i%7==6 else (book[1] if i%stride==2 else book[0])
-		var mult:=1.
 		if officer:
 			model=ORDERS[n][run.route][0] if banner else "guan_dao"
 			if battery:model=["guan_musket","guan_gong","guan_dao"][act-2]
-			mult=3.6 if banner else 2.65
 		elif banner and n in [5,11,14] and i%3==0:model="guan_qi"
 		var side:bool=split and i%2==1
 		var entry:Vector2=GATES[entries[1 if side else 0]]
@@ -275,15 +275,13 @@ func _muster(run)->void:
 		if officer and battery:
 			pos=_battery_post(run,entry)
 		pos=column.slot(run,model,pos,toward,officer and banner)
-		var hp:=roundf(vitality*(1.16 if pair else 1.)*mult)
-		if model in ["guan_jingqi","guan_qi"]:hp=roundf(hp*1.28)
-		var atk:=attack_at(n,officer,pair,run.challenge)
+		var hp:=life_at(n,officer,pair,run.challenge,model in ["guan_jingqi","guan_qi"],officer and banner)
+		var atk:=attack_at(n,officer,pair,run.challenge,Defs.UNITS[model].get("ranged",false))
 		var e:Dictionary=run.soldier(model,pos,hp,atk,officer)
 		# 轻衣军汉使用弓手的轻甲，刀盾兵保留厚甲。试锋保留原破阵的首关兵线。
 		if model=="jun_han" and not officer:
 			e.unit.defense=Defs.armor_for("guan_gong",Defs.UNITS.guan_gong)
 		if e.unit.is_ranged:
-			e.unit.atk*=RANGED_ATK
 			e.unit.atk_cd*=1.4
 			# 仅改闯关弓兵及同型令官、旗官的普攻射程。火枪、投弹和军阵预警各自保留原距离。
 			if model=="guan_gong":e.unit.atk_range*=BOW_RANGE_SCALE
@@ -309,7 +307,7 @@ func priority()->Dictionary:
 	return _officer if _officer else formation.caller
 
 func _supply(run,cause:String,earned:bool=false)->void:
-	var share:float=MEDICINE[run.challenge]
+	var share:float=run.care.amount(run.care.RATION)
 	if share<=0.:return
 	var gain:=.0
 	var recovered:=.0
@@ -339,9 +337,7 @@ func divert(run,count:int)->void:
 	if counted:
 		catches+=1
 		if catches==needed:
-			flask=run.salve
-			run.salve=true
-			text+="　·　伤药 +1"
+			text+="　·　伤药 +1" if run.care.refill() else "　·　药囊已满"
 		else:text+="  %d / %d 波"%[catches,needed]
 	_supply(run,text,counted)
 

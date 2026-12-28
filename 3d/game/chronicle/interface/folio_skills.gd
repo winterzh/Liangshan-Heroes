@@ -230,6 +230,7 @@ func _refresh()->void:
 				details.append(_tr("指定单位") if data.get("target","")=="unit" else _tr("指定位置"))
 			elif not mixed:
 				details.append(_tr("自身"))
+		if not item.passive or mixed or item.id=="guan_sheng_w":
 			if data.get("cd",0.)>0.:
 				var ranks:Array=data.get("cd_ranks",[data.cd])
 				var values:=PackedStringArray()

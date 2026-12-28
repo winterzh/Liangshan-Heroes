@@ -32,7 +32,7 @@ const BOOK := {
 	"lu_junyi_e": [.39, "重棍着力后短促回弹，击处迸出三点金屑，亮斑沿木纹折回掌心"],
 	"lu_junyi_r": [.87, "三路刀尖依次掠过同一斩首点，金色甲片沿切线迸飞，翻落贴地，赤气循弧回手"],
 	"guan_sheng_q": [1.05, "偃月刀抡起劈落，水光贴刃回卷，左右潜流相撞翻出三重浪脊，飞沫越浪落回坡岸"],
-	"guan_sheng_w": [.48, "偃月刀平扫带出薄水刃，受击处甩出四滴渐细的水珠，各自脱刃坠地"],
+	"guan_sheng_w": [.56, "偃月刀带出半月潮，青浪展开，白沫翻过浪脊，水珠顺刀势洒落"],
 	"guan_sheng_e": [.81, "铜牌随水线立起，旧位留涡，落点偃月刀贴地顿挫，刀尖逼开两侧白浪"],
 	"guan_sheng_r": [1.49, "铜撞角沿水道斜切，艏浪在撞点炸开，帆桁滞后回摆，双舷翻桨收水，艉迹留在身后"],
 	"qin_ming_q": [.49, "电火从三排铁刺汇进棒尖，枝雷随受击位置折转，银白回击沿原电道倒灌"],
@@ -2584,10 +2584,55 @@ func _breaker(v, e, u:float) -> void:
 			var spark := smoothstep(.117, .181, u) if j == 2 and i != 1 else 1.0
 			v.glow(p, .156 - .077 * f, WAVE, _fade(f, .89) * spark, 1.26)
 
+# 先让刀锋贯穿整个命中区。后涌的水面沿同一弧线翻卷，转身或目标退场都不拖走浪头。
+func _crescent_tide(v, e, u:float) -> void:
+	var reach := float(e.fx.tide_reach) / 16.
+	var half := deg_to_rad(float(e.fx.tide_angle) * .5)
+	var rise := _out(u / .37)
+	var fall := _fade(u,.28)
+	var crest := reach * (.70 + .26 * rise + .035 * u)
+	var body := (.68 + .50 * sin(PI * rise * .79)) * (.4 + .6 * fall)
+	var breadth := reach * (.32 - .16 * rise)
+	var seed:float = e.seed * TAU
+	v.tides.crescent(e.origin,e.dir,crest,half,breadth,body,e.age,seed,Color("0c8388"),fall)
+	v.tides.crescent(e.origin,e.dir,crest * (.43 + .33 * rise),half*.94,breadth*.86,
+			body*.46,e.age,seed+3.83,Color("249eae"),.71*_fade(u,.12))
+	# 最外沿是短促的青白刀光。细弧在第一拍就到达最远受击者，随后并入浪唇。
+	var flash := 1. - smoothstep(.04,.51,u)
+	if flash>.0:
+		var prev := Vector3.ZERO
+		for j in 25:
+			var f := j / 24.
+			var weight := sin(PI * f)
+			var ray := _radial(e,(2.*f-1.)*half)
+			var p:Vector3 = v.ground(e.origin + ray * (reach - .12*weight), .16 + (.24+.54*rise)*weight)
+			if j>0:
+				var strength := sin(PI*(f-1./48.))
+				v.ribbon(prev,p,.16+.28*strength,FOAM,flash*(.46+.54*strength),2,u)
+			prev = p
+	# 成簇水珠沿浪尖迸开，着地即散。固定角度与相位，不在渲染帧抽随机数。
+	for i in 15:
+		var f := (i + .5 + .27*sin(i*2.67)) / 15.
+		var start := .027 + .09*f + .04*sin(i*5.62)
+		var t := (u-start)/(.56+.17*cos(i*3.24))
+		if t<=.0 or t>=1.:continue
+		var ray := _radial(e,(f*2.-1.)*half)
+		var near := reach * (.70 + .26 * _out(start/.37))
+		var drift := ray * (reach-near) + UP.cross(ray)*(.48+.24*cos(i*1.9))
+		var height := .5+.48*(1.+sin(i*2.26))
+		var p:Vector3 = v.ground(e.origin+ray*near+drift*t,.09+.59*(1.-t)+4.*height*t*(1.-t))
+		var tangent := (drift+UP*(4.*height*(1.-2.*t)-.59)).normalized()
+		var alpha := smoothstep(.0,.14,t)*_fade(t,.62)*fall
+		v.line(p-tangent*(.11+.17*(1.-t)),p,.048,FOAM,alpha,1.1)
+		if i%3==0:v.glow(p,.11,FOAM,alpha,1.1)
+
 func _undertow(v, e, u:float) -> void:
 	if e.phase != "passive":
 		return
 	var practice:bool = e.trigger == "learn"
+	if not practice and e.fx.has("tide_reach"):
+		_crescent_tide(v,e,u)
+		if e.studio:return
 	var sweep := _out(u / .82)
 	var a := sin(PI * u) if practice else _fade(u, .36)
 	var grip:Vector3 = e.hand

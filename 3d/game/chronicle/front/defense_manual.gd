@@ -483,6 +483,10 @@ func _heroes() -> void:
 	label("忠义堂    ·    "+_cost(spec),Rect2(7,120,562,42),20,JADE,0,HORIZONTAL_ALIGNMENT_LEFT,paper)
 	button("Read_"+id,"图鉴",Rect2(823,116,105,62) if touch_ui else Rect2(823,120,105,42),_lookup.bind(id,0 if catalog.stars.has(id) else 1),"tab",false,"",paper,18)
 	y=text_block(paper,tips.get(id,""),7.,190. if touch_ui else 173.,918.,20,PAPER)+15.
+	var traits=preload("res://chronicle/core/hero_traits.gd")
+	if traits.GIFTS.has(id) or traits.Extra.TABLE.has(id):
+		var talent:="天赋　%s　%s"%[traits.field_title(id),traits.field_text(id,Rules.ABILITIES)]
+		y=text_block(paper,talent,7.,y,918.,20,JADE)+15.
 	label("技能等级",Rect2(8,y,132,43),20,QUIET,2,HORIZONTAL_ALIGNMENT_LEFT,paper)
 	for i in 3:
 		var box:=Rect2(141+i*84,y,74,64) if touch_ui else Rect2(135+i*64,y,54,42)
@@ -506,7 +510,10 @@ func _heroes() -> void:
 		var name_text:=("" if touch_ui else _key("command_"+str(i))+"    ")+words(ability.get("name",aid))
 		label(name_text,Rect2(88,y,477,36),22,GOLD,0,HORIZONTAL_ALIGNMENT_LEFT,paper)
 		label(tip,Rect2(571,y,350,36),18,QUIET,2,HORIZONTAL_ALIGNMENT_RIGHT,paper)
-		var end:=text_block(paper,Rules.ability_desc(aid,skill_rank),88.,y+41.,833.,19,PAPER)
+		var detail:=Rules.ability_desc(aid,skill_rank)
+		if traits.CRITICAL.has(aid):detail+="　"+traits.critical_text(aid,skill_rank)+"。"
+		if traits.FLAT_ATTACK.has(aid):detail+="　攻击 +%d。"%roundi(traits.FLAT_ATTACK[aid]*skill_rank)
+		var end:=text_block(paper,detail,88.,y+41.,833.,19,PAPER)
 		y=maxf(y+86.,end+13.)
 		rule(5.,y,WIDTH-10,Color("557167ae"),paper)
 		y+=11.

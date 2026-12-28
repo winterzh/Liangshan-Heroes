@@ -17,6 +17,8 @@ const CROSS_HALF_WIDTH:=19.
 const LURE_CORE:=38.4
 const SHELL_RADIUS:=87.
 const Library=preload("res://chronicle/trials/scrolls/library.gd")
+const Stars=preload("res://chronicle/trials/stars/index.gd")
+var verses:={}
 var chapters:={}
 var b:SagaBattle
 var scene
@@ -30,7 +32,7 @@ var echo_depth:=0
 func clear_pending()->void:
 	jobs.clear()
 	if is_instance_valid(scene):
-		for art in [scene.bell_art,scene.storm_art,scene.silk_art,scene.kinetic_art]:
+		for art in [scene.bell_art,scene.storm_art,scene.silk_art,scene.kinetic_art,scene.star_art]:
 			if is_instance_valid(art) and art.has_method("clear"):art.clear()
 	for mark in markers:
 		mark.ring.retire()
@@ -39,7 +41,9 @@ func clear_pending()->void:
 
 func setup(run)->void:
 	chapters.clear()
+	verses.clear()
 	b=run.battle
+	b.art_event.connect(_observe_guard)
 	scene=run.arena if DisplayServer.get_name()!="headless" and is_instance_valid(run.arena) and run.arena.has_method("manifest") else null
 	arts=run.arts
 	jobs.clear()
@@ -51,14 +55,14 @@ func setup(run)->void:
 func stats(u:SagaUnit)->void:
 	var mods:Dictionary=arts.stats(u.key)
 	var ratio:=clampf(u.hp/maxf(1.,u.max_hp),.0,1.)
-	# 祝福以本级面板整数为基数，升级与重新进场取整顺序一致。
-	u.max_hp=roundf(roundf(u.max_hp)*mods.hp)
+	# 普通成长在单位层统一取整。只有气血祝福需要按提高后的值再次取整。
+	if mods.hp!=1.:u.max_hp=roundf(roundf(u.max_hp)*mods.hp)
+	# 基础攻击与固定加攻已由单位结算一次。祝福按比例生效，行装固定加值在后面结算。
 	u.atk*=mods.attack
 	u.base_speed*=mods.speed
 	u.atkspeed_mult*=mods.haste
 	arts.gear.stats(u)
 	u.hp=u.max_hp*ratio
-	if u.key=="lu_zhishen":u.bash_dur=arts.growth.tremor_duration(u.ability_slots[2].rank)
 
 func equip(h:Dictionary)->void:
 	var u:SagaUnit=h.unit
@@ -67,14 +71,18 @@ func equip(h:Dictionary)->void:
 		"last":-1,"last_at":-100,"ember":{},"marks":{},"wind":0,"charge":0,"after":0})
 	learn(h)
 	if Seals.BLOOD in arts.seals.chosen:
-		var ad:Dictionary=b._abilities[u.ability_slots[1].id]
+		var ad:Dictionary=b._abilities[u.ability_slots[h.info.blood].id]
 		ad.hp_cost_ratio=.12
 		ad.cd=.7
 		if ad.has("cd_ranks"):ad.cd_ranks=[.7,.7,.7]
 		if ad.has("max_charges"):ad.charge_recovery=.7
 
 func learn(h:Dictionary)->void:
-	if arts._runes[h.key].any(func(i):return i>=4):
+	if Stars.RULES.has(h.key):
+		var verse=Stars.RULES[h.key].new()
+		verses[h.key]=verse
+		verse.bind_hero(h,arts._runes[h.key])
+	if Library.CHAPTERS.has(h.key) and arts._runes[h.key].any(func(i):return i>=4 and i<8):
 		chapters[h.key]=Library.CHAPTERS[h.key].new()
 	else:chapters.erase(h.key)
 	if h.key=="wu_song" and _has(h,0):b._abilities.wu_tigers.effect.count=4
@@ -83,6 +91,30 @@ func learn(h:Dictionary)->void:
 		if _has(h,0):
 			b._abilities.lu_zhishen_q.effect.merge({"rays":8,"passable":true,"wall_dur":1.18,
 				"flank_length":.56,"flank_damage":.4,"flank_control":.36},true)
+
+func before_skill(u:SagaUnit,slot:int,at:Vector2,tgt,r:float,eff:Dictionary)->Dictionary:
+	var v=verses.get(u.key)
+	if v and v.u==u:return v.prepare(slot,at,tgt,r,eff)
+	return {}
+
+func missed(target:SagaUnit,attacker:SagaUnit,reason:String)->void:
+	if attacker.faction!=1:return
+	for v in verses.values():
+		if _living(v.u):v.miss(target,attacker,reason)
+
+func intercept(shot:SagaProjectile,to:Vector2)->bool:
+	for v in verses.values():
+		if _living(v.u) and v.block(shot,to):
+			if scene:b.spawn_impact(shot.position,false,null)
+			return true
+	return false
+
+func _observe_guard(event:String,_at:Vector2,detail:Dictionary)->void:
+	if event!="guard_hit":return
+	var unit=detail.unit
+	if not is_instance_valid(unit) or unit.faction!=0:return
+	var verse=verses.get(unit.key)
+	if verse and verse.u==unit:verse.guard(detail.source,detail.amount,detail.broken,detail.id)
 
 func _has(h:Dictionary,i:int)->bool:return i in arts._runes[h.key]
 func _living(u)->bool:return is_instance_valid(u) and u.hp>0. and not u.is_queued_for_deletion()
@@ -130,7 +162,7 @@ func old_attacks(u:SagaUnit)->void:
 			if effect.caster==u:effect.lingering=true
 
 func _repeat(u:SagaUnit,slot:int,p:Vector2,t=null,origin:=Vector2.INF,banner_offset:=0,line_hits=null)->void:
-	if not _living(u):return
+	if not _living(u) or u.ability_slots[slot].rank<=0:return
 	var start:=[b._ground_dots.size(),b._hua_snipe_dots.size(),b._orbit_zones.size()]
 	echo_depth+=1
 	b._do_ability(u,slot,p,t if _living(t) else null,true,origin,banner_offset,line_hits)
@@ -213,6 +245,7 @@ func _rain(h:Dictionary)->void:
 		h.state.erase("rain")
 		return
 	if not _has(h,0):return
+	if dot.get("follow_herd",0)>time or dot.has("strip_a"):return
 	if _living(dot.follow):return
 	dot.follow=null
 	if is_instance_valid(cloud.art):cloud.art.follow=null
@@ -345,7 +378,9 @@ func cast(run,h:Dictionary,data:Dictionary)->void:
 			if a:
 				for angle in [-.37,.37]:_repeat(u,0,origin+dir.rotated(angle)*275.)
 				_after(8,h,_pull.bind(p,120.,76.,u,"stone"))
-			if c:_after(15,h,_repeat_here.bind(u,0,p))
+			if c:
+				if verses.has(h.key) and verses[h.key].has("折扇回珠"):_after(15,h,verses[h.key].recall.bind(p))
+				else:_after(15,h,_repeat_here.bind(u,0,p))
 		"wu_yong_r":
 			if d:
 				for target in _near(p,data.radius):
@@ -375,7 +410,7 @@ func cast(run,h:Dictionary,data:Dictionary)->void:
 			if c:
 				for t in [14,28,42,56]:_after(t,h,_repeat_here.bind(u,1))
 			if e:s.charge=3
-	if slot==1 and Seals.BLOOD in arts.seals.chosen:_pay(h,u.hp-u.max_hp*.12,"blood")
+	if slot==h.info.blood and Seals.BLOOD in arts.seals.chosen:_pay(h,u.hp-u.max_hp*.12,"blood")
 	_after(1,h,_boon.bind(h,slot,p))
 	if arts.Boon.ARROW in arts._team:s.arrow_until=time+120
 	if arts.Boon.RHYTHM in arts._team:
@@ -385,13 +420,11 @@ func cast(run,h:Dictionary,data:Dictionary)->void:
 		else:
 			s.beat_slot=slot
 			s.beat_until=time+60
-	if slot==3 and arts.Boon.TOAST in arts._team:
-		s.toast_until=time+60
-		_place(h,u.position,75.,60,true,true)
-		_after(60,h,_toast.bind(run,u,u.position))
+	if slot==h.info.finish and arts.Boon.TOAST in arts._team:_wine(run,h)
 	if arts.Boon.BOND in arts._team and time>=bond_ready:
 		bond_ready=time+90
 		for ally in run.living(run.heroes):ally.unit.apply_damage_reduction(.45,1.,BOND_GUARD)
+	if verses.has(h.key):verses[h.key].launch(slot,data)
 	if chapters.has(h.key):chapters[h.key].cast(self,run,h,data)
 
 # 战印献血直接消耗自身气血，不走受伤路径，也不触发反伤、余震、护盾或镜头反馈。
@@ -403,13 +436,26 @@ func _pay(h:Dictionary,remaining:float,source:String)->void:
 	if u.encounter and was>u.hp and u.encounter.harm.has_connections():
 		u.encounter.harm.emit(h.id,"seal_"+source,was-u.hp,u.max_hp)
 
+func _wine(run,h:Dictionary)->void:
+	h.state.toast_until=time+60
+	_place(h,h.unit.position,75.,60,true,true)
+	_after(60,h,_toast.bind(run,h.unit,h.unit.position))
+
+func _finish_art(h:Dictionary)->void:
+	if h.state.get("finale",0)==1:
+		_reduce(h.unit,h.info.first)
+		if h.info.second!=h.info.finish:_reduce(h.unit,h.info.second)
+	elif h.state.get("finale",0)==2:
+		for ally in b.units:
+			if ally.faction==0 and ally.is_hero:ally.apply_shield(ally.max_hp*.5,6.,"song_lead")
+
 func _boon(h:Dictionary,slot:int,p:Vector2)->void:
 	var u:SagaUnit=h.unit
 	var s:Dictionary=h.state
-	if slot==0:
+	if slot==h.info.first:
 		if s.get("form",0)==1:_flame(u,p,105.,4.)
 		if s.get("form",0)==2:s.after=time+90
-	if slot==1:
+	if slot==h.info.second:
 		if s.get("study",0)==1:
 			u.apply_atkspeed(1.6,4.)
 			u.apply_move_boost(1.45,4.)
@@ -417,16 +463,10 @@ func _boon(h:Dictionary,slot:int,p:Vector2)->void:
 			u.heal((u.max_hp-u.hp)*.25,u,"rune")
 			u.clear_slow()
 		if Seals.BRAND in arts.seals.chosen:_flame(u,u.position,60.,3.)
-	if slot==3:
-		if s.get("finale",0)==1:
-			_reduce(u,0)
-			_reduce(u,1)
-		if s.get("finale",0)==2:
-			for ally in b.units:
-				if ally.faction==0 and ally.is_hero:ally.apply_shield(ally.max_hp*.5,6.,"song_lead")
+	if slot==h.info.finish:_finish_art(h)
 	if Seals.FURY in arts.seals.chosen:_pay(h,u.hp*.9,"fury")
-	if slot<=1:
-		if Seals.COMBO in arts.seals.chosen and s.last==1-slot and time-s.last_at<=60:_reduce(u,1-slot,2.)
+	if slot in [h.info.first,h.info.second]:
+		if Seals.COMBO in arts.seals.chosen and s.last>=0 and s.last!=slot and time-s.last_at<=60:_reduce(u,s.last,2.)
 		s.last=slot
 		s.last_at=time
 
@@ -440,7 +480,8 @@ func banner_down(run)->void:
 	if arts.Boon.BANNER not in arts._team:return
 	for ally in run.living(run.heroes):
 		ally.dash=0
-		_reduce(ally.unit,3,2.)
+		if ally.info.finish>=0:_reduce(ally.unit,ally.info.finish,2.)
+		else:ally.state.crit_gate=maxi(time,ally.state.get("crit_gate",0)-60)
 
 func _once(s:Dictionary,tag:String,cooldown:int)->bool:
 	if time<s.get(tag,0):return false
@@ -449,7 +490,9 @@ func _once(s:Dictionary,tag:String,cooldown:int)->bool:
 
 func tiger(run,attacker:SagaUnit,foe:SagaUnit,damage:float)->void:
 	for hero in run.living(run.heroes):
-		if hero.key=="wu_song" and attacker.stat_owner_key==hero.key and _has(hero,0) and hero.unit.position.distance_to(foe.position)<=5.*Board.SCALE:
+		if hero.key!="wu_song" or attacker.stat_owner_key!=hero.key:continue
+		if foe.hp<=0.:arts.talents.wine(hero)
+		if _has(hero,0) and hero.unit.position.distance_to(foe.position)<=5.*Board.SCALE:
 			hero.unit.heal(damage*.06,hero.unit,"wu_tigers")
 
 func _leech(u:SagaUnit,s:Dictionary,damage:float)->void:
@@ -465,14 +508,20 @@ func _leech(u:SagaUnit,s:Dictionary,damage:float)->void:
 	if history and history[-1][0]==time:history[-1][1]+=gain
 	else:history.append([time,gain])
 
-func hit(run,h:Dictionary,foe:SagaUnit,damage:float,id:String,basic:bool)->void:
+func hit(run,h:Dictionary,foe:SagaUnit,damage:float,id:String,basic:bool,crit:=false)->void:
 	var s:Dictionary=h.state
 	var u:SagaUnit=h.unit
 	if not _living(u):return
+	if echo_depth==0 and verses.has(h.key):
+		if basic:verses[h.key].land(foe,damage,crit)
+		elif id in Defs.UNITS[h.key].abilities:verses[h.key].contact(Defs.UNITS[h.key].abilities.find(id),foe,damage)
 	if echo_depth==0 and chapters.has(h.key) and (basic or id in Defs.UNITS[h.key].abilities):
 		chapters[h.key].hit(self,run,h,foe,damage,id,basic)
 	if arts._total.leech>0.:_leech(u,s,damage)
-	if foe.hp<=0. and time<s.after:_reduce(u,0,1.)
+	if foe.hp<=0. and time<s.after:_reduce(u,h.info.first,1.)
+	if basic and crit and h.info.finish<0 and (s.has("finale") or arts.Boon.TOAST in arts._team) and _once(s,"crit_gate",360):
+		_finish_art(h)
+		if arts.Boon.TOAST in arts._team:_wine(run,h)
 	var p:=foe.position
 	if foe.hp<=0. and arts.Boon.FULMINATE in arts._team and (basic or id in Defs.UNITS[h.key].abilities):
 		s.six=(s.get("six",0)+1)%6
@@ -545,8 +594,8 @@ func hit(run,h:Dictionary,foe:SagaUnit,damage:float,id:String,basic:bool)->void:
 		elif foe.hp>0.:foe.apply_stun(.65)
 	if arts.Boon.BREATH in arts._team and s.hits%5==0:
 		u.heal(u.max_hp*.06,u,"rune")
-		_reduce(u,0,1.)
-		_reduce(u,1,1.)
+		_reduce(u,h.info.first,1.)
+		_reduce(u,h.info.second,1.)
 	if Seals.PIKE in arts.seals.chosen and s.streak%3==0:_after(1,h,_pike.bind(u,p))
 	if Seals.SHELL in arts.seals.chosen and s.hits%4==0:_fuse(h,p)
 	if Seals.STRIDE in arts.seals.chosen and s.steps>=96.:
@@ -616,8 +665,6 @@ func wounded(run,h:Dictionary,attacker)->void:
 	if u.hp<=0. and Seals.PHOENIX in arts.seals.chosen and not s.has("phoenix"):
 		s.phoenix=true
 		u.hp=u.max_hp*.2
-		run.salve=false
-		run.army.flask=false
 		run.army.sealed_medicine=true
 		_after(1,h,_flame.bind(u,u.position,95.,3.))
 		_after(1,h,_repel.bind(u,true))
@@ -625,8 +672,8 @@ func wounded(run,h:Dictionary,attacker)->void:
 	if u.hp<u.max_hp*.5 and arts.Boon.LAST_STAND in arts._team and not s.has("last_stand"):
 		s.last_stand=true
 		u.heal(u.max_hp*.2,u,"rune")
-		_reduce(u,0)
-		_reduce(u,1)
+		_reduce(u,h.info.first)
+		_reduce(u,h.info.second)
 	if Seals.LURE in arts.seals.chosen and _once(s,"lure",LURE_COOLDOWN):
 		_fuse(h,u.position,true)
 		_after(LURE_STEPS,h,_burn_self.bind(u,u.position))
@@ -677,14 +724,28 @@ func evade(run,h:Dictionary,p:Vector2)->void:
 		h.state.wine=p
 		h.state.collect=time+60
 		_place(h,p,75.,60,true,true)
+	if verses.has(h.key):verses[h.key].evade(p)
 	if chapters.has(h.key):chapters[h.key].evade(self,run,h,p)
+
+func siphon(unit:SagaUnit,restored:float,source:String,potential:=.0,enemy=null)->void:
+	var rule=verses.get(unit.key)
+	if rule and rule.u==unit:
+		rule.siphon(restored,source)
+		if enemy!=null:rule.drain(enemy,restored,maxf(.0,potential-restored) if unit.hp>=unit.max_hp else .0)
+
+func fired(shot:SagaProjectile)->void:
+	var shooter:=shot.shooter
+	if not is_instance_valid(shooter):return
+	for rule in verses.values():
+		if _living(rule.u) and (rule.u==shooter or shooter.summoner_entity==rule.u.entity_id):
+			rule.fired(shot)
 
 func parry(_run,h:Dictionary)->void:
 	if h.state.get("counter",false):return
 	h.state.counter=true
 	if arts.Boon.SHELL in arts._team:h.unit.apply_shield(h.max_hp*.12,3.,"lin_sweep")
 	if Seals.PARRY not in arts.seals.chosen:return
-	_reduce(h.unit,0)
+	_reduce(h.unit,h.info.first)
 	_after(1,h,_echo.bind(h.unit,h.unit.position,90.,27.,.0,"guard"))
 
 func _toast(run,u:SagaUnit,at:Vector2)->void:
@@ -753,6 +814,7 @@ func tick(run)->void:
 		if arts.Boon.CHASE in arts._team:s.mileage=minf(192.,s.get("mileage",.0)+moved)
 		s.prev=u.position
 		if s.get("collect",0)==time:_open_jar(u,s.wine,party)
+		arts.talents.tick(run,h)
 		match h.key:
 			"gongsun_sheng":_rain(h)
 			"song_jiang":
@@ -770,4 +832,5 @@ func tick(run)->void:
 					if _has(h,0):_cross_axes(u,s)
 					if _has(h,3) and time%15==0:_pull(u.position,160.,34.,u,"chains")
 					if time==s.axes and _has(h,3):_echo(u,u.position,130.,40.,.0,"hatchets")
+		if verses.has(h.key) and _living(u):verses[h.key].step()
 		if chapters.has(h.key) and _living(u):chapters[h.key].tick(self,run,h)

@@ -299,6 +299,7 @@ func land(theme:int,blocks:Array,road:Array=[],props:Array=[])->void:
 	_unmount()
 	field.build(theme,blocks,road,props)
 	arena=Arena.new()
+	arena.field_sun=field._sun
 	add_child(arena)
 	arena.mount(run.run.room,run_seed+run.run.floor_no*4099)
 	arena.marks.trial_hud=hud
@@ -364,7 +365,7 @@ func choice(title:String,subtitle:String,items:Array)->void:
 func finish(won:bool,title:String,detail:String)->void:
 	_result=true
 	if not muted:Music.finish_battle(get_instance_id(),won)
-	choice(title,detail,[["再战此阵","同阵容与原始种子",_retry.bind(true)],["另闯新阵","重新生成关卡与符文",_retry.bind(false)],["重选好汉","返回十将名册",_retire]])
+	choice(title,detail,[["再战此阵","同阵容与原始种子",_retry.bind(true)],["另闯新阵","重新生成关卡与符文",_retry.bind(false)],["重选好汉","返回好汉名册",_retire]])
 
 func _record_choice()->void:
 	if _choice_at>=0:
@@ -482,7 +483,8 @@ func _input(event:InputEvent)->void:
 			else:pause_run()
 		elif stopped:
 			if hud.folio.shortcut(event.keycode):pass
-			elif event.keycode>=KEY_1 and event.keycode<=KEY_5:respond(event.keycode-KEY_1)
+			elif event.keycode>=KEY_1 and event.keycode<=KEY_8:respond(event.keycode-KEY_1)
+			elif event.keycode>=KEY_KP_1 and event.keycode<=KEY_KP_8:respond(event.keycode-KEY_KP_1)
 			elif event.keycode in [KEY_LEFT,KEY_RIGHT]:pick_route(0 if event.keycode==KEY_LEFT else 1)
 		elif not event.shift_pressed and Orbit.code(event) in Orbit.KEYS:
 			if Orbit.code(event)==KEY_BACKSLASH:

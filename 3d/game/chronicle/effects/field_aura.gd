@@ -221,9 +221,27 @@ static func follower_visible(presenter,unit:SagaUnit)->bool:
 
 func refresh()->void:
 	if hazard:fire_row.t=source.t
+	if style==1 and source.has_meta(&"quiet_center"):disk.set_shader_parameter("quiet_center",source.get_meta(&"quiet_center"))
+	if style==3 and source.has_meta(&"ice_cross"):disk.set_shader_parameter("ice_cross",source.get_meta(&"ice_cross"))
+	if style==4 and source.has_meta(&"broadside"):disk.set_shader_parameter("broadside",source.get_meta(&"broadside"))
+	if style==0 and source.has_meta(&"ward_serial") and start!=source.center:
+		start=source.center
+		position=host.region.world(start)
+		if flag:flag.position=host.region.world(source.position)-position
+	if style==2 and source.has_meta(&"moving_flame") and start!=source.position:
+		start=source.position
+		position=host.region.world(start)
 	if style==4 or style==1:
 		start=source.position
 		position=host.region.world(start)
+		if style==1 and source.has_meta(&"rain_axis"):
+			var axis:Vector2=source.get_meta(&"rain_axis")
+			var slope:Vector2=source.get_meta(&"rain_ratio")
+			rotation.y=-axis.angle()
+			scale=Vector3(slope.x,1.,slope.y)
+		elif style==1 and not scale.is_equal_approx(Vector3.ONE):
+			scale=Vector3.ONE
+			rotation.y=0.
 	var occupant:SagaUnit=null
 	if style==4:
 		# A withdrawn fighter can disappear one frame before its aura retires.
@@ -233,8 +251,11 @@ func refresh()->void:
 			hide()
 			return
 		occupant=source.target
-		start=occupant.position
+		start=occupant.position+source.get_meta(&"orbit_offset",Vector2.ZERO)
 		position=host.region.world(start)
+		if (source.has_meta("blades") or source.has_meta(&"saw")) and absf(r-source.rad/16.)>.006:
+			r=source.rad/16.
+			disk.set_shader_parameter("extent",r)
 	elif style==1 and is_instance_valid(source.follow) and source.follow.hp>0.:occupant=source.follow
 	if hearth:
 		visible=hearth.in_view(self)
@@ -255,7 +276,7 @@ func refresh()->void:
 		fade=(.71+.29*smoothstep(.0,.06,age))*(.29+.71*smoothstep(.0,.44,left))
 		if hearth:hearth.refresh(self)
 	disk.set_shader_parameter("age",age)
-	disk.set_shader_parameter("fade",fade)
+	disk.set_shader_parameter("fade",fade*float(source.get_meta(&"ring_opacity",1.)))
 	if breeze:
 		# These particles read their clock from the effect, not the emitter.
 		# A live preference change must resize the custom GPU buffer too.

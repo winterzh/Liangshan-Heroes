@@ -28,6 +28,7 @@ var hint_until:=0
 var hint_floor:=0
 var hint_live:=false
 var pause_button:Button
+var _fps_label:=preload("res://chronicle/defense/notification_ink.gd").Meter.new()
 var pursue_button:Button
 var _pursued:={}
 var desktop:=true
@@ -74,6 +75,10 @@ func setup(stage)->void:
 	if desktop:pause_button.tooltip_text="暂停与系统设置   Esc"
 	Tally.tile(pause_button)
 	pause_button.name="Pause"
+	_fps_label.z_index=250
+	_fps_label.grow_horizontal=Control.GROW_DIRECTION_BEGIN
+	add_child(_fps_label)
+	pause_button.visibility_changed.connect(_position_fps)
 	pursue_button=Ink.jade_button(self,"追击",Rect2(92,60,72,42),_pursue,18,true)
 	pursue_button.name="Pursue"
 	pursue_button.hide()
@@ -139,6 +144,7 @@ func _layout_field()->void:
 	_top_right=Vector2(last.x-size.x,first.y)
 	_foot=last.y-size.y
 	pause_button.position=Vector2(1477,6)+_top_right
+	_position_fps()
 	pursue_button.position=Vector2(92,60)+first
 	minimap.position=MAP_RECT.position+Vector2(first.x,_foot)
 	for i in portraits.size():portraits[i].position=Vector2(8,56+i*80)+first
@@ -148,6 +154,11 @@ func _layout_field()->void:
 		buttons[i].position=Vector2(686.+i*115.,758.+_foot) if i<4 else _tools.position+Vector2(9+(i%2)*211,56+44*((i-4)/2))
 	loadout.place(_tools.position)
 	queue_redraw()
+
+func _position_fps()->void:
+	# 战场中给暂停按钮、守将血条留出位置。弹层出现时仍贴安全区右上角。
+	_fps_label.size=_fps_label.get_combined_minimum_size().max(Vector2(93,32))
+	_fps_label.position=_top_right+Vector2(size.x-10.-_fps_label.size.x,59. if pause_button.visible else 10.)
 
 func _status_rect()->Rect2:
 	var w:=clampf(Ink.face(2).get_string_size(status,HORIZONTAL_ALIGNMENT_LEFT,-1,20).x+54.,300.,770.)
@@ -160,7 +171,8 @@ func _notice()->Rect2:
 		var line:String=Story.OPEN[sim.floor_no-1]
 		var width:=ceilf(Ink.face(0).get_string_size(line,HORIZONTAL_ALIGNMENT_CENTER,-1,23).x)+78.
 		var left:=maxf(800.-roundf(width*.5),_objective().end.x+14.)
-		if not _show_cast() and left+width<battlefield.end.x-10.:
+		var right:float=_fps_label.position.x-8. if _fps_label.visible else battlefield.end.x-10.
+		if not _show_cast() and left+width<right:
 			return Rect2(left,59.+_top_left.y,width,44.)
 		return Rect2(800.-roundf(width*.5),111.+_top_left.y,width,46.)
 	if sim.boss and not sim.boss.warnings.is_empty():return Rect2()
@@ -185,6 +197,7 @@ func _blocked_labels()->Array[Rect2]:
 	var boxes:Array[Rect2]=[Rect2(_top_left+Vector2(8,6),Vector2(285,42)),_status_rect(),_objective(),
 		Rect2(_top_right+Vector2(1200,4),Vector2(268,49)),pause_button.get_rect(),
 		minimap.get_rect().grow(5),_deck,_tools]
+	if _fps_label.visible:boxes.append(_fps_label.get_rect())
 	if _show_cast():boxes.append(cast_bar())
 	for face in portraits:boxes.append(face.get_rect())
 	if buffs.visible:boxes.append(buffs.get_rect())
@@ -301,15 +314,19 @@ func _draw_command(btn:Button,i:int)->void:
 			UITheme.cap(btn,Rect2(8,roundf(area.size.y*.5-13.),span,26),key,GOLD,15)
 			title_x=span+12.
 		var name_text:=caption.substr(separator+1)
-		Ink.type_in(btn,name_text,Rect2(title_x,0,49,area.size.y),19,tone,0)
-		var x:=title_x+54.
-		Ink.type_in(btn,sub,Rect2(x,0,area.size.x-x-7,area.size.y),_fit(sub,area.size.x-x-8.,17),JADE if not btn.disabled else Color("91a3a0"))
+		var width:=66. if i==5 else 49.
+		Ink.type_in(btn,name_text,Rect2(title_x,0,width,area.size.y),_fit(name_text,width-1.,19,0),tone,0)
+		var x:=title_x+width+3.
+		var room:=area.size.x-x-7.
+		Ink.type_in(btn,sub,Rect2(x,0,room,area.size.y),_fit(sub,room-2.,17),JADE if not btn.disabled else Color("91a3a0"),2)
 		return
 	var center:=Vector2(btn.size.x*.5,40)
 	var passive:bool=meta.get("index",i)<0
+	var rank:=int(meta.get("rank",1))
 	var left:=float(meta.get("left",0))
 	if left>0. and sub.ends_with("秒"):sub=str(meta.get("desc",""))
 	var icon_id:=_icon(row,4)
+	if icon_id=="guan_sheng_w" and rank>0:sub="蓄势" if left>0 else "水刀就绪"
 	var icon:Texture2D=Art.lookup("skills",icon_id)
 	if over or active:
 		btn.draw_circle(center,39.,Color(GOLD if active else JADE,.23),true,-1.,true)
@@ -318,7 +335,13 @@ func _draw_command(btn:Button,i:int)->void:
 		UITheme.disk(btn,icon,Rect2(center-Vector2(32,32),Vector2(64,64)))
 	Tally.rim(btn,center,36.,active or over or passive)
 	if active or over:btn.draw_arc(center,34.,0.,TAU,60,GOLD if active else JADE,1.4,true)
-	if left>0. and not passive:
+	if rank==0:
+		btn.draw_circle(center,32.,Color("041319a8"),true,-1.,true)
+		btn.draw_arc(center+Vector2(0,-3),7.,PI,TAU,20,IVORY,2.4,true)
+		btn.draw_rect(Rect2(center+Vector2(-10,-3),Vector2(20,15)),IVORY)
+		btn.draw_circle(center+Vector2(0,3),2.3,Color("1b3234"),true,-1.,true)
+		btn.draw_line(center+Vector2(0,4),center+Vector2(0,8),Color("1b3234"),2.)
+	elif left>0. and (not passive or meta.id=="guan_sheng_w"):
 		var remaining:=clampf(left/maxf(1.,float(meta.get("cd",0))),0.,1.)
 		var arc:=1.5*PI-TAU*remaining
 		btn.draw_circle(center,32.,Color("04131966"),true,-1.,true)
@@ -331,7 +354,6 @@ func _draw_command(btn:Button,i:int)->void:
 			btn.draw_string(UITheme.locale_font(),origin,value,HORIZONTAL_ALIGNMENT_CENTER,64,27,IVORY)
 	elif btn.disabled and not passive:
 		btn.draw_circle(center,32.,Color("06101288"),true,-1.,true)
-	var rank:=int(meta.get("rank",1))
 	btn.draw_rect(Rect2(center+Vector2(-18,26),Vector2(36,11)),Color("091711de"))
 	for j in 3:Ink.diamond(btn,center+Vector2(11*(j-1),31),4.,GOLD if j<rank else Color("546463"))
 	if passive:
@@ -355,9 +377,11 @@ func _tip()->void:
 	if icon:UITheme.disk(self,icon,Rect2(p+Vector2(14,9),Vector2(35,35)))
 	Ink.type_in(self,meta.name,Rect2(p+Vector2(59,9),Vector2(236,35)),21,GOLD,0,HORIZONTAL_ALIGNMENT_LEFT)
 	var grade:="%d 阶"%meta.rank+("　%d 级进阶"%meta.next if meta.next else "　已满阶")
+	if meta.rank==0:grade="%d 级解锁　·　一阶预览"%meta.next
 	Ink.type_in(self,grade,Rect2(p+Vector2(297,9),Vector2(166,35)),16,JADE,2,HORIZONTAL_ALIGNMENT_RIGHT)
 	_print_lines(self,buttons[_hover].get_meta("tip_lines"),Rect2(p+Vector2(16,43),Vector2(448,bounds.size.y-84.)),IVORY,false)
 	var base:="被动" if meta.index<0 else "冷却 %.1f 秒" % (meta.cd/30.)
+	if meta.id=="guan_sheng_w":base="被动　冷却 %.1f 秒" % (meta.cd/30.)
 	if meta.index>=0 and meta.reach>0:base+="　射程 %.1f 米" % meta.reach
 	match meta.get("target",""):
 		"point":base+="　指定位置"
@@ -378,6 +402,13 @@ func _process(delta:float)->void:
 	if host and host.started and not host._leaving and dialog.is_empty() and not host.stopped:
 		var actor=host.run.run.leader.get("unit")
 		if not is_instance_valid(actor):actor=null
+		# 普攻命中晚于本步指令栏采样。绘制前只读实际槽钟，让刀光和被动暗面同帧出现。
+		if actor and actor.key=="guan_sheng" and commands.size()>1 and _icon(commands[1],4)=="guan_sheng_w":
+			var meta:=_meta(commands[1])
+			var ticks:int=host.run.run.cooldown_ticks(actor,1)
+			if meta.left!=ticks:
+				meta.left=ticks
+				buttons[1].queue_redraw()
 		buffs.sync(actor,delta)
 		collection.sync(actor,delta)
 		_ledger.visible=collection.visible
@@ -654,6 +685,13 @@ func _map_draw()->void:
 		var r:=4.7 if e.boss else 2.7 if e.get("officer",false) else 1.75
 		c.draw_circle(p,r+.9,Color("4c1c11"),true,-1.,true)
 		c.draw_circle(p,r,Color("ff7557"),true,-1.,true)
+	for orb in sim.care.orbs:
+		if orb.fly>0:continue
+		var at:=_map_point(orb.p)
+		c.draw_circle(at,5.,Color("0a3828"),true,-1.,true)
+		c.draw_arc(at,4.8,0.,TAU,24,Color("bae69b"),1.15,true)
+		c.draw_line(at-Vector2(2.9,0.),at+Vector2(2.9,0.),Color("8bffb2"),1.85,true)
+		c.draw_line(at-Vector2(0.,2.9),at+Vector2(0.,2.9),Color("8bffb2"),1.85,true)
 	if army.priority():
 		var flag:=_map_point(army.priority().p)
 		Ink.diamond(c,flag,8.5,DARK)

@@ -20,6 +20,7 @@ var income:Dictionary={}
 var rehearsal:=false
 var focus_reach:=.0
 const Surface=preload("res://chronicle/defense/aim_surface.gd")
+const Sight=preload("res://chronicle/trials/stars/sight.gd")
 var surface:Surface
 var trial:=false
 var label_tile:StyleBoxFlat
@@ -734,6 +735,14 @@ func _strips(caster:SagaUnit,form:Dictionary,point:Vector2,effect:Dictionary,hue
 	var branches:=int(effect.get("rays",1))
 	var flank:=float(effect.get("flank_length",1.))
 	match ability:
+		"zhang_qing_q":
+			if trial and caster.encounter!=null:
+				var verse=caster.encounter.glyphs.verses.get(caster.key)
+				if verse and verse.u==caster:
+					for leg in verse.preview(form,_potential()):
+						surface.line(leg,Surface.IRIS if leg.bounced else hue,.9)
+						surface.reticle(leg.end,12. if leg.impact else 8.,Surface.HONEY if leg.impact else hue,false,.94)
+					return ""
 		"lin_thrust":
 			if _rune(caster,1):branches=4
 		"wu_yong_q":
@@ -854,9 +863,23 @@ func _aim(point:Vector2,order:Vector2)->void:
 		_unit_mark(caster,target,origin,point,area,hue)
 		if is_instance_valid(target) and hint.is_empty() and b._touch_mode:hint=Localize.text(target.display_name)
 	elif legal:
+		var rule=null
+		if trial and not item and caster.encounter!=null:
+			rule=caster.encounter.glyphs.verses.get(caster.key)
+			if rule and rule.u!=caster:rule=null
+			if rule and rule.has_method("point_for"):point=rule.point_for(b._ability_slot,point)
+			if rule and b._ability_slot==1 and rule.has_method("windup_shape"):
+				effect=rule.windup_shape(effect)
+				spec=spec.duplicate()
+				spec.effect=effect
 		var form:=guide(caster,spec,rank,origin,point)
 		sketch=form
-		var detail:=_paint_guide(caster,form,point,effect,hue)
+		var detail:=""
+		var parts:=[]
+		if rule and not b.fog and not beyond:
+			parts=Sight.diagram(rule,b._ability_slot,point,form,effect)
+		if parts.is_empty():detail=_paint_guide(caster,form,point,effect,hue)
+		else:Sight.paint(parts,surface,b,hue)
 		if not detail.is_empty():
 			hint="走近后仍够不到目标" if beyond else detail
 			tone=GOLD

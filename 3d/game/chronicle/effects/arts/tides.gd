@@ -23,6 +23,7 @@ const DRIP := [Vector3.UP, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT, Vector3.FO
 var _pool: Craft.Pool
 var _paint: ShaderMaterial
 var _light
+var _field_sun:DirectionalLight3D
 
 static func _form() -> ArrayMesh:
 	var points := PackedVector3Array()
@@ -83,6 +84,8 @@ func setup(root) -> void:
 	Surface.bind_surface(_paint,root.stage)
 	_paint.set_shader_parameter("grain",Silks._weave())
 	_light = root.host.region.lighting
+	# 闯关由布景持有定向光，战役由昼夜系统计算太阳方向。
+	if _light==null and "field_sun" in root.host:_field_sun=root.host.field_sun
 
 func warmup(room: SubViewport, focus: Vector3) -> void:
 	var table := Craft.Pool.new(room,_pool.mesh.mesh,SHADE,1)
@@ -95,7 +98,8 @@ func begin() -> void:
 
 func commit() -> void:
 	if _pool.count>0:
-		_paint.set_shader_parameter("sun_dir",_light.solar)
+		if is_instance_valid(_light):_paint.set_shader_parameter("sun_dir",_light.solar)
+		elif is_instance_valid(_field_sun):_paint.set_shader_parameter("sun_dir",_field_sun.global_basis.z)
 	_pool.commit()
 
 # x 轴为半长或半径，y 为峰高，z 为半宽。弯曲量和时间使用实例的完整浮点通道。
@@ -112,6 +116,9 @@ func whorl(at: Vector3, first: Vector3, radius: float, width: float, height: flo
 
 func breaker(at: Vector3, forward: Vector3, span: float, width: float, height: float, bow: float, age: float, seed: float, tint: Color, alpha: float) -> void:
 	_put(1.,at,forward,span,width,height,bow,age,seed,tint,alpha)
+
+func crescent(at: Vector3, forward: Vector3, radius: float, half_angle: float, width: float, height: float, age: float, seed: float, tint: Color, alpha: float) -> void:
+	_put(5.,at,forward,radius,width,height,half_angle,age,seed,tint,alpha)
 
 func surge(at: Vector3, radius: float, width: float, height: float, age: float, seed: float, tint: Color, alpha: float) -> void:
 	_put(2.,at,Vector3.BACK,radius,width,height,0.,age,seed,tint,alpha)

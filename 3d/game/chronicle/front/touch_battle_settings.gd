@@ -5,7 +5,7 @@ const Preferences = preload("res://chronicle/front/preferences.gd")
 const Surface = preload("res://chronicle/front/touch_surface.gd")
 const BattleHints = preload("res://chronicle/core/battle_hint_policy.gd")
 const EDITABLE := ["bgm","sfx","muted","game_speed","atmosphere","quality","effects_quality",
-	"cam_speed","zoom_sens","camera_shake","show_damage","show_healthbars","show_cooldown","show_range_rings"]
+	"cam_speed","zoom_sens","camera_shake","show_fps","show_damage","show_healthbars","show_cooldown","show_range_rings"]
 const STRATEGY_ONLY := ["formation_mode","auto_micro_level","show_command_queue","show_target_lines"]
 var surface := Surface.new()
 var page := "settings"

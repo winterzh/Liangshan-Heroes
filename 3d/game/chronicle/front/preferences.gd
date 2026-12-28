@@ -116,6 +116,7 @@ func _touch_preferences() -> void:
 			_touch_choices("quality","三维画质",250.,["低画质","中画质","高画质","自定义"],[0,1,2,3])
 			_touch_choices("effects_quality","特效细节",352.,["标准","精简"],["standard","reduced"])
 			_touch_toggle("atmosphere",Phrases.WEATHER,104.,454.)
+			_touch_toggle("show_fps","显示帧率",821.,454.)
 			rule(96.,555.,1409.,Color("80aaa449"))
 			label("分辨率、抗锯齿、曝光、泛光、视差与水面反射",Rect2(105,588,910,80),23,QUIET)
 			button("Advanced","高级画面",Rect2(1046,587,459,80),_advanced)
@@ -225,12 +226,12 @@ func _switcher(key:String, name_text:String, x:float, y:float, width:float, hint
 			accept_event()
 			toggle.pressed.emit())
 
-func _choices(key:String, name_text:String, y:float, labels:Array, choices:Array) -> void:
+func _choices(key:String, name_text:String, y:float, labels:Array, choices:Array, reserve:=0.) -> void:
 	var x := roundf(body.size.x*.274)
 	label(name_text,Rect2(5,y,x-15,28),15,PAPER)
 	var captions := []
 	for v in labels: captions.append(words(v))
-	var widths := line_widths(captions,body.size.x-x-(labels.size()-1)*6.,15,2)
+	var widths := line_widths(captions,body.size.x-x-(labels.size()-1)*6.-reserve,15,2)
 	for i in labels.size():
 		var id := choice_key(key,i)
 		button(id,labels[i],Rect2(x,y,widths[i],28),_change.bind(key,choices[i],id),"tab",settings[key]==choices[i])
@@ -330,7 +331,9 @@ func _display() -> void:
 	body.add_child(quality)
 	Ink.at(quality,Rect2(x,119,body.size.x-x,28))
 	nodes["GraphicsQuality"]=quality
-	_choices("effects_quality","特效细节",153,["标准","精简"],["standard","reduced"])
+	var fps_width:=roundf(body.size.x*.31)
+	_choices("effects_quality","特效细节",153,["标准","精简"],["standard","reduced"],fps_width+24.)
+	_switcher("show_fps","显示帧率",body.size.x-fps_width,153.,fps_width)
 	rule(0,187,body.size.x,Color("80aaa42b"))
 	var toggles := [
 		["fullscreen","全屏"],["auto_frame_pacing","自动降低显示延迟"],["atmosphere",Phrases.WEATHER],

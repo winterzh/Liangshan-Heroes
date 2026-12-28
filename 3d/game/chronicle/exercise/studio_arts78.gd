@@ -6,7 +6,7 @@ const Moment = preload("res://chronicle/effects/arts/moment.gd")
 const Tools = preload("res://chronicle/exercise/studio_brushes78.gd")
 const Fittings = preload("res://chronicle/exercise/studio_fittings78.gd")
 const Echo = preload("res://chronicle/exercise/studio_echo78.gd")
-const CONTACTS := ["spear","crit","slow","bash","lifesteal","on_hit","cavalry","cleave","axes"]
+const CONTACTS := ["spear","crit","slow","bash","lifesteal","on_hit","cavalry","cleave","axes","tide"]
 const SURFACE := Vector3(0., .018, 0.)
 const SIGNATURE := ["song_fire","song_banner","li_axes","li_brawn","hua_rain","hua_pin","gong_icewall"]
 # 以台面为基准，共用箭尖、断枝的位置与接触时刻。FarShot 的本体长一米，箭尖指向局部 +Z。
@@ -18,12 +18,14 @@ const ORIGIN := Vector2(0., 1.)
 const SIDE_AIM := Vector2(-.43, .90)
 const POCKET := {
 	"song_fire":[.61,.81,.59], "song_banner":[.72,.84,.72],
+	"guan_sheng_w":[.70,.92,1.18],
 	"li_fury":[.64,.91,.98], "li_axes":[.73,.92,1.13], "li_brawn":[.81,1.08,.97],
 	"hua_rain":[.74,.821,.536], "hua_pin":[.78,1.053,.69], "hua_blade":[.39,1.08,.72], "gong_icewall":[.69,.83,.81],
 }
 const RESPONSES := {
 	"bash_chance":"bash", "crit_chance":"crit", "crit_mult":"crit", "on_hit_slow":"slow",
 	"lifesteal":"lifesteal", "on_hit_dmg":"on_hit", "bonus_cav":"cavalry", "evasion":"evade", "regen":"regen",
+	"tide_bonus":"tide",
 }
 
 var axes := preload("res://chronicle/exercise/studio_axes78.gd").new()
@@ -132,6 +134,9 @@ func _make(phase: String) -> Moment:
 		e.span = float(e.fx.dur_ranks[0])
 	e.r = (.89 if _targeted else 1.14) / _scale
 	if id in POCKET:e.r = POCKET[id][2] / _scale
+	# 把整幅浪弧收进台面。只换算演示副本的长度，保留实战角度和前后两层波峰。
+	if _trigger == "tide":
+		e.fx.tide_reach = e.r * 16.
 	e.width = .63 / _scale
 	e.len = 1.32 / _scale
 	e.aim_height = .91 / _scale
@@ -139,6 +144,7 @@ func _make(phase: String) -> Moment:
 	e.orient(SIDE_AIM if sideways else ORIGIN)
 	# 站台上把落箭区移向仰射手一侧，避免近景箭雨穿过花荣的脸。
 	if id=="hua_rain":e.orient(Vector2(.67,.74))
+	elif _trigger=="tide":e.orient(Vector2(-.64,.77))
 	elif id=="hua_pin":
 		e.orient(Vector2(-.048,.999))
 		e.aim_height = 1.159 / _scale
@@ -270,7 +276,11 @@ func sample(actor: Node3D, t: float, contact: float, hand: Vector3, other: Vecto
 	copies = echo.sync(actor, id, u)
 	brushes.begin()
 	brushes.v.new_stroke(true)
-	if _passive:
+	if _trigger=="tide":
+		# 模型已持刀。等实际劈下再起浪，反向拖回抬手段时也清空水面。
+		if t>=contact:_draw("passive",u)
+		else:active=null
+	elif _passive:
 		# 杜迁的闪避只占前段，后半段为回血分支。延展前一段供逐帧观察。
 		var pace := .565 if id == "du_qian_e" and _trigger == "evade" else 1.
 		_draw("passive", pace * smoothstep(.08, .94, t))

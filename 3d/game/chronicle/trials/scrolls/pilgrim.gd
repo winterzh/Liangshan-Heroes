@@ -136,6 +136,7 @@ func evade(g,run,h:Dictionary,p:Vector2)->void:
 		if dot.t<=0. or dot.pos.distance_to(p)>dot.r or dot.pos.distance_to(u.position)<=dot.r:return
 		s.cloud_until=0
 		g.b._spawn_black_rain(u.position,dot.r,dot.per*6.,3.,u,1,null,dot.attack_slow,dot.attack_miss,"rune")
+		g.b._ground_dots.back().split_rain=true
 
 func hit(g,_run,h:Dictionary,foe:SagaUnit,_damage:float,_id:String,basic:bool)->void:
 	if not basic or h.key!="lu_zhishen" or not is_instance_valid(foe):return

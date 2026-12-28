@@ -216,6 +216,11 @@ func portrait(key: String, area: Rect2, parent: Control = null) -> Control:
 func skill_timing(skill: Dictionary) -> String:
 	var seconds := String.num(float(skill.get("cd",0)),2).trim_suffix(".0")+" s"
 	if skill.get("passive",false):
+		if skill.get("effect",{}).has("tide_bonus"):
+			var tiers:=PackedStringArray()
+			for cd in skill.get("cd_ranks",[skill.cd]):
+				tiers.append(String.num(float(cd),2).trim_suffix(".0"))
+			return words("被动")+" · "+"/".join(tiers)+" s"
 		if skill.get("effect",{}).has("active_kind"):
 			return words("被动")+" + "+seconds
 		return words("被动")

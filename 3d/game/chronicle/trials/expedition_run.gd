@@ -49,7 +49,9 @@ var events:=[]
 var kills:=0
 var bosses:=0
 var elapsed:=0
-var salve:=true
+var care:=preload("res://chronicle/trials/recovery.gd").new()
+var salve:bool:
+	get:return care.bottles>0 and care.remaining(elapsed)==0 and not (army and army.sealed_medicine)
 var _step:=0
 var outcomes:={}
 var trail:={}
@@ -57,6 +59,8 @@ var last_result:=""
 var last_hit:=""
 # 只汇报战场实际扣除的气血。格挡、闪避和护盾吸收不计。
 signal harm(hero_id:int,cause:String,lost:float,maximum:float)
+## 敌方血条的实扣明细。记录的是扣盾、过量截断以后的数值，不能用于回写伤害。
+signal impact(victim_id:int,actor_id:int,cause:String,lost:float,basic:bool)
 var fell_to_salvo:=false
 var flags:=0
 var routed:=0
@@ -70,10 +74,12 @@ var _by_id:={}
 func setup(value:int,team:Array,difficulty:=1)->void:
 	challenge=clampi(difficulty,0,2)
 	run_seed=value
-	arts.setup(value,team)
+	care.tier=challenge
+	arts.setup(value,team,challenge)
 	for key in team:
 		var info:Dictionary=arts.hero(key)
 		var h:=_row(key,heroes.size()+1,0)
+		h.label=info.name
 		h.merge({"key":key,"info":info,"cd":[0,0,0,0],"dash":0,"immune":0,
 			"reach":info.reach,"damage":info.damage,"state":{},"rate":1.})
 		heroes.append(h)
@@ -104,7 +110,6 @@ func enter(next,branch:int)->void:
 	if floor_no in Story.BRANCHES:trail[floor_no]=route
 	phase=Phase.READY
 	_step=0
-	salve=true
 	_by_id.clear()
 	summons.clear()
 	enemies.clear()
@@ -152,6 +157,7 @@ func attach(stage)->void:
 	battle.release_model.connect(_fallen)
 	army.setup(self)
 	room.arm(stage)
+	care.enter(self)
 	battle._grid_build()
 
 func _bind(row:Dictionary,u:SagaUnit)->void:
@@ -199,32 +205,43 @@ func awaken()->void:
 	_bind(chief,u)
 	boss.arrive(self,u)
 	_read(chief)
+	care.arrival(self)
 	for h in living(heroes):
-		h.unit.heal(h.max_hp*[.28,.26,.20][challenge])
+		_read(h)
 		h.dash=0
 	events.append(["sound","horn"])
 	events.append(["note",boss.title+" · "+boss.hint])
 
-func _read(row:Dictionary)->void:
+func _vitals(row:Dictionary)->bool:
 	var u:SagaUnit=row.unit
 	if not is_instance_valid(u) or u.hp<=0.:
 		row.hp=0.
-		return
+		return false
+	row.max_hp=u.max_hp
+	row.hp=u.hp
+	row.stun=ceili(u._stun_t*30.)
+	return true
+
+func cooldown_ticks(u:SagaUnit,i:int)->int:
+	var seconds:float=u.slot_recharge_left(i) if u.slot_max_charges(i)>0 and u.slot_charges(i)==0 else u.ability_slots[i].cd_t
+	return ceili(seconds*30.-.00001)
+
+func _read(row:Dictionary)->void:
+	if not _vitals(row):return
+	var u:SagaUnit=row.unit
 	var p:=Board.meters(u.position)
 	var v:Vector2=p-row.p
 	if v.length_squared()>.0001:row.face=v.normalized()
 	row.p=p
-	row.max_hp=u.max_hp
-	row.hp=u.hp
-	row.stun=ceili(u._stun_t*30.)
 	if row.team==0 and row.has("cd"):
-		row.damage=u.atk+u.temp_atk_add
+		row.damage=u.basic_attack_power()
 		row.reach=u.atk_range/Board.SCALE
 		for i in 4:
-			var s:Dictionary=u.ability_slots[i]
-			row.cd[i]=ceili((u.slot_recharge_left(i) if u.slot_max_charges(i)>0 and u.slot_charges(i)==0 else float(s.cd_t))*30.)
+			row.cd[i]=cooldown_ticks(u,i)
 
 func _fallen(u:SagaUnit)->void:
+	for rule in glyphs.verses.values():
+		if glyphs._living(rule.u):rule.fallen(u)
 	var row:Dictionary=_by_id.get(u.entity_id,{})
 	if not row:return
 	row.hp=0.
@@ -232,6 +249,7 @@ func _fallen(u:SagaUnit)->void:
 	_by_id.erase(u.entity_id)
 	if row.team==1:
 		kills+=1
+		if kills%care.EVERY==0:care.drop(self,Board.meters(u.position))
 		growth.collect(row)
 		if row.get("officer",false):glyphs.banner_down(self)
 		if not row.boss:army.fallen(self,row)
@@ -242,6 +260,10 @@ func _fallen(u:SagaUnit)->void:
 				intent.resume={}
 
 func _effect(key:String,_at:Vector2,data:Dictionary)->void:
+	var source=data.get("caster")
+	if key!="ability" and is_instance_valid(source) and source is SagaUnit and glyphs.echo_depth==0:
+		var watcher=glyphs.verses.get(source.key)
+		if watcher and watcher.u==source:watcher.event(key,data)
 	if key=="windup":
 		var actor=data.get("caster")
 		if not is_instance_valid(actor):return
@@ -263,15 +285,30 @@ func _effect(key:String,_at:Vector2,data:Dictionary)->void:
 	var h:Dictionary=_by_id.get(u.entity_id,{})
 	if not h.has("key"):return
 	if key=="bash":glyphs.bash(self,h,data)
-	else:glyphs.cast(self,h,data)
+	else:
+		arts.talents.cast(self,h,data)
+		glyphs.cast(self,h,data)
 
-func incoming(victim:SagaUnit,attacker:SagaUnit,damage:float,source:String)->float:
+func incoming(victim:SagaUnit,attacker:SagaUnit,damage:float,source:String,basic:=false,crit:=false)->float:
 	if phase!=Phase.FIGHT:return 0.
 	var row:Dictionary=_by_id.get(victim.entity_id,{})
 	if row.get("immune",0)>0:
 		glyphs.parry(self,row)
 		return 0.
+	if victim.is_summon and victim.faction==0:
+		for verse in glyphs.verses.values():
+			if verse.u.entity_id==victim.summoner_entity and glyphs._living(verse.u):
+				damage=verse.pet_defend(victim,attacker,damage,source,basic)
+				if damage<=0.:return 0.
+	if row.has("key") and glyphs.verses.has(row.key):
+		glyphs.verses[row.key].incoming_basic=basic
+		damage=glyphs.verses[row.key].defend(attacker,damage,source)
+		if damage<=0.:return 0.
 	if is_instance_valid(attacker) and attacker.faction==0 and victim.faction==1:
+		var rule=glyphs.verses.get(attacker.key)
+		if rule and rule.u==attacker and glyphs.echo_depth==0 and (basic or source in rule.skills):
+			damage=rule.outgoing(victim,damage,source,basic,crit)
+			if damage<=0.:return 0.
 		if source not in arts.gear.SOURCES:damage*=glyphs.factor(self,attacker,source)
 	if row.get("boss",false):
 		if is_instance_valid(attacker) and not attacker.summon_kind.is_empty() and (boss.left>0 or boss.rush>0):
@@ -294,15 +331,18 @@ func stats(u:SagaUnit)->void:
 
 func recovery(unit:SagaUnit,amount:float,source:String)->float:
 	var h:Dictionary=_by_id.get(unit.entity_id,{})
-	if not h.has("key") or source=="health_potion":return amount
+	if not h.has("key") or source in ["health_potion","giant_respite","victory"]:return amount
 	if source=="song_banner":
 		if h.state.get("banner_pulse",0)>glyphs.time:return 0.
 		h.state.banner_pulse=glyphs.time+30
 	return amount*.35 if h.state.get("spores",0)>glyphs.time else amount
 
-func dealt(victim:SagaUnit,attacker:SagaUnit,damage:float,source:String,basic:=false,lingering:=false)->void:
+func dealt(victim:SagaUnit,attacker:SagaUnit,damage:float,source:String,basic:=false,lingering:=false,crit:=false)->void:
+	if victim.faction==1 and impact.has_connections():
+		impact.emit(victim.entity_id,attacker.entity_id if is_instance_valid(attacker) else -1,source,damage,basic)
 	var row:Dictionary=_by_id.get(victim.entity_id,{})
 	if row.has("key"):
+		if damage>0.:row.state.engaged=_step
 		# 普攻没有技能编号。无论有没有监听伤害的回放，结算都要取真正的致命一击。
 		var report:=harm.has_connections()
 		if damage>0. and (report or victim.hp<=0.):
@@ -313,26 +353,41 @@ func dealt(victim:SagaUnit,attacker:SagaUnit,damage:float,source:String,basic:=f
 				last_hit=reason
 				fell_to_salvo=source=="trial_formation" and army.formation.salvo
 			if report:harm.emit(row.id,reason,damage,victim.max_hp)
-		if damage>0. and is_instance_valid(attacker) and arena and attacker==arena.giant and arena.generals_art:
-			arena.generals_art.contact(victim,source,basic)
+		if damage>0. and is_instance_valid(attacker) and boss and attacker==boss._giant:
+			if not lingering:boss.hero_contact(self,victim,basic,source)
+			if arena and arena.generals_art:arena.generals_art.contact(victim,source,basic)
 		if _heavy(source) and damage>0.:
 			var clear_before:bool=row.state.get("spores",0)<=glyphs.time
 			row.state.spores=glyphs.time+210
 			glyphs.old_attacks(victim)
 			if clear_before and row==leader:events.append(["note","中了菇毒！趁破绽用招式命中，或饮药解毒"])
 		glyphs.wounded(self,row,attacker)
+		if glyphs.verses.has(row.key):glyphs.verses[row.key].hurt(attacker,damage,source,basic)
+		for ally in glyphs.verses.values():
+			if ally.u!=victim and glyphs._living(ally.u) and ally.has_method("assist"):ally.assist(victim,attacker)
 		if basic and not lingering:arts.gear.struck(self,victim,attacker,damage)
 	elif is_instance_valid(attacker) and attacker.faction==0:
 		var h:Dictionary=_by_id.get(attacker.entity_id,{})
 		if h.has("key"):
+			if damage>0.:h.state.engaged=_step
+			# 水刀旁伤记入战报。只有主击触发普攻、吸血、符文计数与反击。
+			if source=="guan_sheng_w" and not basic:return
+			arts.talents.hit(self,h,row,victim,damage,source,basic)
 			if source in arts.gear.SOURCES:
 				arts.gear.record(h.key,source,damage)
 				return
-			if row.get("boss",false) and boss._exposed>0 and damage>0. and h.state.get("spores",0)>glyphs.time and not basic and not lingering and glyphs.echo_depth==0 and source in Defs.UNITS[h.key].abilities:
-				h.state.spores=0
-				events.append(["note",h.label+"反击得手，菇毒已解"])
-			glyphs.hit(self,h,victim,damage,source,basic)
+			if row.get("boss",false) and boss._exposed>0 and damage>0. and not lingering and glyphs.echo_depth==0 and attacker.hp>0.:
+				var skill:bool=not basic and source in Defs.UNITS[h.key].abilities
+				if skill and h.state.get("spores",0)>glyphs.time:
+					h.state.spores=0
+					events.append(["note",h.label+"反击得手，菇毒已解"])
+				if basic or skill:boss.reply(self)
+			arts.gear.drain(h,row,damage,source,basic)
+			glyphs.hit(self,h,victim,damage,source,basic,crit)
 		elif attacker.summon_kind=="tiger":glyphs.tiger(self,attacker,victim,damage)
+		if glyphs.echo_depth==0 and (basic or source in battle._abilities):
+			for verse in glyphs.verses.values():
+				if verse.u!=attacker and glyphs._living(verse.u):verse.ally_hit(attacker,victim,source,basic)
 
 func basic_landed(victim:SagaUnit,attacker:SagaUnit)->void:
 	if victim.faction!=1 or not is_instance_valid(attacker) or attacker.faction!=0:return
@@ -465,7 +520,7 @@ func _leave_trap(h:Dictionary,dest:Vector2)->bool:
 		var tail:int=Rooms.BURN if trap.type==Rooms.FIRE else (Rooms.Iron.STRIKE if trap.type==Rooms.SPEARS else 1)
 		# 指令执行后，本逻辑步的末尾还会推进一次机关时钟。
 		var first:=_step-1-cycle
-		if cycle>=Rooms.PERIOD-Rooms.WINDUP:first+=Rooms.PERIOD
+		if cycle>=Rooms.PERIOD-Rooms.windup_steps(trap.type):first+=Rooms.PERIOD
 		elif cycle>=tail or room._ticks<cycle or trap.caught.has(h.id):continue
 		if not h.state.has("trap_cover"):h.state.trap_cover={}
 		h.state.trap_cover[i]=Vector2i(first,first+tail)
@@ -548,6 +603,7 @@ func _order(name:String,arg)->void:
 	if steering:name="move"
 	var u:SagaUnit=leader.unit
 	if name in ["stop","hold","lock","move","amove"]:
+		if glyphs.verses.has(leader.key):glyphs.verses[leader.key].order(name,arg)
 		leader.directive.resume={}
 		leader.directive.borrowed_lock=false
 		leader.directive.marching=name in ["move","amove"]
@@ -560,6 +616,10 @@ func _order(name:String,arg)->void:
 		leader.state.erase("rally_at")
 		leader.state.erase("shelter")
 	match name:
+		"again":
+			var v=glyphs.verses.get(leader.key)
+			if v and u.ability_slots[arg[0]].rank>0 and u._stun_t<=0. and u._silence_t<=0. and not v.again(arg[0]).is_empty():
+				v.recast(arg[0],arg[1])
 		"select":
 			if arg>=0 and arg<heroes.size():_switch(heroes[arg])
 		"switch":
@@ -618,18 +678,7 @@ func _order(name:String,arg)->void:
 			leader.directive.resume={}
 			leader.directive.marching=false
 		"salve":
-			if not salve:return
-			var used:=false
-			for h in living(heroes):
-				if h.unit.hp<h.unit.max_hp or h.state.get("spores",0)>glyphs.time:
-					h.state.spores=0
-					h.unit.heal(h.max_hp*.32,h.unit,"health_potion")
-					used=true
-			if not used:
-				events.append(["note","队伍气血已满"])
-			else:
-				salve=army.flask
-				army.flask=false
+			care.drink(self)
 
 func _sync()->void:
 	for h in heroes:
@@ -813,15 +862,24 @@ func tick()->void:
 	army.tick(self)
 	if boss and not enemies[0].waiting and enemies[0].hp>0.:boss.tick(self)
 	room.tick(self)
+	care.step(self)
+	arts.gear.rest(self)
+	# 本步的冲击、地火、伤药和回气都已结算。刷新血条，避免把上一步的血量留到下一帧。
+	# 只读出战好汉与在场巨将，不再遍历兵潮、处理指令或推进技能时钟。
+	for h in heroes:_vitals(h)
+	if boss and not enemies.is_empty() and not enemies[0].waiting:_vitals(enemies[0])
 	if not ensure_leader():phase=Phase.LOST
 	elif remaining()<=0:
 		# 最后一击也可能来自本步的符文追击。结算后再展示抽签时的等级。
 		growth.settle(self)
+		care.won(self)
 		for h in living(heroes):_read(h)
 		phase=Phase.WON
 		if boss:
 			boss.end_attack()
 			bosses+=1
+			if arts.talents.after_boss(floor_no):
+				events.append(["note",arts.talents.notice(floor_no)])
 			last_result=Story.AFTER_BOSS[bosses-1]
 		else:last_result=army.result(self)
 		events.append(["sound","win"])

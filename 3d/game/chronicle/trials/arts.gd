@@ -1,9 +1,11 @@
 extends RefCounted
 ## 只保存变招、选项和局内成长。技能、指令顺序、目标、冷却与说明均取自当前战场。
 const Library=preload("res://chronicle/trials/scrolls/library.gd")
+const Stars=preload("res://chronicle/trials/stars/catalog.gd")
 const Masteries=preload("res://chronicle/trials/masteries.gd")
 const Seals=preload("res://chronicle/trials/seals.gd")
 const Growth=preload("res://chronicle/trials/growth.gd")
+const OPENING_ATTACK:=preload("res://chronicle/core/hero_traits.gd").OPENING_ATTACK
 const CROSS_RADIUS:=200.
 var growth:=Growth.new()
 const GLYPHS:={
@@ -71,19 +73,7 @@ const GLYPHS:={
 var masteries:=Masteries.new()
 var seals:=Seals.new()
 var gear:=preload("res://chronicle/trials/gear.gd").new()
-# 第一张建议只帮助读牌，不调整顺序、热键和随机数。玩家仍可从四张中任意选。
-const OPENING_STYLES:={
-	"lin_chong":[3,"点将连刺","四面突围","架枪反击","连刺回血"],
-	"hua_rong":[1,"走射游击","箭雨清群","闪身点杀","一弓三箭"],
-	"lu_zhishen":[0,"八面控场","回音连爆","护身回血","受击反震"],
-	"hu_sanniang":[2,"群索擒敌","换位伏击","群攻回血","追击引爆"],
-	"gongsun_sheng":[0,"雷雨追敌","兽潮聚敌","引雷连击","退敌护身"],
-	"song_jiang":[0,"引火燎原","双旗合阵","残血救急","立旗放火"],
-	"wu_yong":[3,"智珠聚敌","回卷双击","连锁传伤","布雾反击"],
-	"wu_song":[0,"携虎近战","醉中连斩","泼酒封路","醉中反擒"],
-	"li_kui":[2,"转身扫阵","冲锋追砍","普攻飞斧","曳敌回旋"],
-	"qin_ming":[3,"连雷点杀","贴身追雷","雷钉封路","普攻引雷"]
-}
+var talents:=preload("res://chronicle/trials/talents.gd").new()
 enum Boon { POWER, VITALITY, STRIDE, SCRIPT, LEECH, HASTE, BOND, LAST_STAND, BREAK, BREATH,
 	GEESE, BANNER, STARS, ARROW, BACKWATER, SHELL, CINDER, CHASE, FULMINATE, REPLY, TOAST, RHYTHM }
 const BOONS := [
@@ -122,8 +112,9 @@ var _rng := RandomNumberGenerator.new()
 const Board=preload("res://chronicle/trials/level.gd")
 
 static func profile(key:String)->Dictionary:
-	if not GLYPHS.has(key):return {}
+	if not Stars.ROSTER.has(key):return {}
 	var unit:Dictionary=Defs.UNITS[key]
+	var identity:Array=Stars.ROSTER[key]
 	var skills:=[]
 	for i in unit.abilities.size():
 		var id:String=unit.abilities[i]
@@ -134,20 +125,35 @@ static func profile(key:String)->Dictionary:
 		if ad.targeted:target="enemy" if ad.get("target","point")=="unit" else "point"
 		var delay:float=ad.cd_ranks[0] if ad.has("cd_ranks") else ad.cd
 		var label:="被动" if passive else ("点选目标" if target=="enemy" else ("指定位置" if target=="point" else "立即施放"))
+		var initial:=int(Growth.RANKS[i][0]==1)
 		skills.append({"id":id,"title":ad.name,"name":ad.name,"key":"QWER"[i],"icon":id,"passive":passive,
 			"ult":i==3,"target":target,"index":-1 if passive else i,"desc":label,
-			"cd":roundi(delay*30.),"reach":float(eff.get("cast_range",0.))/Board.SCALE,"rank":1,
-			"next":Growth.RANKS[i][1],"detail":_skill_detail(id,1,[])})
+			"cd":roundi(delay*30.),"reach":float(eff.get("cast_range",0.))/Board.SCALE,"rank":initial,
+			"next":Growth.RANKS[i][initial],"detail":_skill_detail(id,1,[])})
+	# 普通招式的奖励只绑定真实可按的招式，保留原本键位。柴进只有一门普通主动。
+	var moves:=[]
+	for i in 4:
+		if not skills[i].passive:moves.append(i)
+	var primary:int=moves[0]
+	var secondary:int=moves[1]
+	var finish:=3 if not skills[3].passive else (2 if key=="mu_hong" else -1)
 	var runes:=[]
-	for row in GLYPHS[key][1]+Library.cards(key):
+	var origin:Array=GLYPHS[key][1]+Library.cards(key) if GLYPHS.has(key) else []
+	for row in origin+Stars.EXTRA[key]:
 		var opening:String=row[2]
-		if row[0]=="wu_tigers":opening=opening.replace("五步内"," 5 米内")
-		runes.append({"icon":row[0],"title":row[1],"detail":opening.replace("\n",""),"opening":opening,"style":row[3] if row.size()>3 else ""})
-	return {"key":key,"name":unit.name,"intro":GLYPHS[key][0],"skills":skills,"commands":skills,
-		"hp":unit.hp,"damage":unit.atk,"reach":unit.range/Board.SCALE,"runes":runes}
+		if row[0]=="wu_tigers":opening=opening.replace("五步内","5 米内")
+		runes.append({"icon":row[0],"title":row[1],"detail":opening.replace("\n",""),"opening":opening})
+	var intro:String="%s   ·   %s   ·   %s"%[identity[3],identity[1],"远程" if unit.get("ranged",false) else "近战"]
+	return {"key":key,"name":identity[0],"intro":intro,"skills":skills,"commands":skills,
+		"first":primary,"second":secondary,"blood":primary if secondary==3 else secondary,"finish":finish,
+		"hp":unit.hp,"damage":float(OPENING_ATTACK[key]),"reach":unit.range/Board.SCALE,"runes":runes}
 
 static func card(key:String,index:int)->Array:
-	return GLYPHS[key][1][index] if index<4 else Library.cards(key)[index-4]
+	if GLYPHS.has(key):
+		if index<4:return GLYPHS[key][1][index]
+		if index<8:return Library.cards(key)[index-4]
+		index-=8
+	return Stars.EXTRA[key][index]
 
 static func normal_profile(key:String)->Dictionary:
 	return profile(key)
@@ -160,7 +166,8 @@ func describe(key:String)->void:
 		var skill:Dictionary=_info[key].commands[i]
 		skill.rank=growth.rank(i)
 		skill.next=growth.next_rank(i)
-		skill.detail=_skill_detail(skill.id,skill.rank,_runes[key])
+		# 锁定时展示一阶预览，不能让 0 阶读到数组末尾的满阶数值。
+		skill.detail=_skill_detail(skill.id,maxi(1,skill.rank),_runes[key])
 
 static func _metres(distance:float)->String:
 	return ("%.1f"%(distance/Board.SCALE)).trim_suffix(".0")+" 米"
@@ -184,10 +191,27 @@ static func _skill_detail(id:String,rank:int,runes:Array)->String:
 static func _skill_effect(id:String,rank:int,runes:Array)->String:
 	var ad:Dictionary=Defs.ABILITIES[id]
 	var e:Dictionary=ad.effect
+	var critical:=Defs.native_critical(id,e)
+	if critical or (e.kind=="passive" and e.has("atk_add") and id not in ["lin_predator","li_brawn","song_lead"]):
+		var stats:=PackedStringArray()
+		if e.has("atk_add"):stats.append("攻击 +%d"%roundi(Defs.passive_attack(id,e)*rank))
+		if e.has("hp_add"):stats.append("气血上限 +%d"%(e.hp_add*rank))
+		if e.has("atkspeed_add"):stats.append("攻速 +"+_percent(e.atkspeed_add*rank))
+		if e.has("speed_mult"):stats.append("移速 +"+_percent(e.speed_mult*rank))
+		if e.has("bash_chance"):stats.append("普攻有 %s 几率眩晕目标 %s 秒"%[_percent(e.bash_chance),Defs._fmt_num(e.bash_dur)])
+		if e.has("range_add"):stats.append("射程 +"+_metres(e.range_add*rank))
+		if e.has("on_hit_dmg"):stats.append("每击另加 %d 伤害"%(e.on_hit_dmg*rank))
+		if e.has("evasion"):stats.append("闪避 "+_percent(e.evasion*rank))
+		if e.has("lifesteal"):stats.append("吸血 "+_percent(e.lifesteal))
+		if not critical:return "，".join(stats)+"。"
+		var line:=Defs.HeroTraits.critical_text(id,rank)+"。"
+		return line if stats.is_empty() else line+"\n"+"，".join(stats)+"。"
 	var i:=rank-1
 	var scale:=.6+.4*rank
 	var damage:=Defs._fmt_num(e.dmg_ranks[i] if e.has("dmg_ranks") else float(e.get("dmg",0.))*scale)
 	match id:
+		"guan_sheng_w":
+			return "冷却就绪后，下一刀攻击力 +%d。\n水浪横扫前方 %d°、%s内的敌人。\n每人受到一次物理伤害，分别计算护甲。"%[e.tide_bonus*rank,e.tide_angle,_metres(e.tide_reach)]
 		"lin_thrust":
 			var thrust:="向四面各刺一枪，每人只中一枪。" if 1 in runes else "朝指定方向刺出一枪。"
 			return thrust+"\n枪长 %s，伤害 %s，击退步卒最多 %s。\n骑兵和武将改为降低 %d 点护甲，持续 %d 秒。"%[
@@ -197,7 +221,7 @@ static func _skill_effect(id:String,rank:int,runes:Array)->String:
 				e.dur,_percent(e.reduction_ranks[i]),e.counter_dmg_ranks[i],_metres(e.counter_push),Defs._fmt_num(e.counter_stun_ranks[i])]
 		"lin_predator":
 			return "攻击提高 %d 点。连击同一目标积攒枪势。\n枪势维持 %d 秒，对骑兵每击叠 %d 层。\n满 %d 层追加 %d 点伤害，按实际伤害的 %s 回血。"%[
-				e.atk_add*rank,e.stack_dur,e.cavalry_stacks,e.max_stacks,e.bonus_ranks[i],_percent(e.heal_frac_ranks[i])]
+				Defs.passive_attack(id,e)*rank,e.stack_dur,e.cavalry_stacks,e.max_stacks,e.bonus_ranks[i],_percent(e.heal_frac_ranks[i])]
 		"lin_chrono":
 			return "突进单挑敌将 %d 秒，减伤 %s，攻速提高 %s。\n期间目标阵亡，回复 %s 气血并刷新前两招。"%[
 				e.dur_ranks[i],_percent(e.reduction_ranks[i]),_percent(e.atkspeed_ranks[i]-1.),_percent(e.heal_pct_ranks[i])]
@@ -222,7 +246,7 @@ static func _skill_effect(id:String,rank:int,runes:Array)->String:
 		"lu_zhishen_w":
 			return "凝神运杖，攻击提高 %d 点，持续 %d 秒。"%[roundi(e.atk_add*scale),e.dur]
 		"lu_zhishen_e":
-			return "普攻有 %s 几率震晕目标 %.1f 秒。"%[_percent(e.bash_chance),Growth.tremor_duration(rank)]
+			return "普攻有 %s 几率震晕目标 %.1f 秒。"%[_percent(e.bash_chance),Defs.passive_bash_duration(id,e,rank)]
 		"lu_zhishen_r":
 			return "震晕周围 %s内的敌人 %s 秒并减速。\n每人受到 %s 点基础伤害。每多命中一人，\n所有目标多受 %s 点伤害，最多叠加六次。"%[
 				_metres(ad.radius),Defs._fmt_num(e.stun),damage,Defs._fmt_num(e.echo*scale)]
@@ -258,7 +282,7 @@ static func _skill_effect(id:String,rank:int,runes:Array)->String:
 				e.windup,_metres(e.dist),damage,_percent(1.-e.slow),e.slow_dur]
 		"li_brawn":
 			return "气血上限提高 %d 点，攻击提高 %d 点。\n普攻吸血 %s，有 %s 几率向身边投斧。\n周围 %s内的敌人各受一次普攻伤害。"%[
-				e.hp_add*rank,e.atk_add*rank,_percent(e.lifesteal),_percent(e.axe_chance),_metres(e.axe_radius)]
+				e.hp_add*rank,Defs.passive_attack(id,e)*rank,_percent(e.lifesteal),_percent(e.axe_chance),_metres(e.axe_radius)]
 		"li_fury":
 			return "暴走 %d 秒，攻击提高 %d 点。\n普攻按实际打掉的气血与护盾吸血 %s。"%[e.dur,roundi(e.atk_add*scale),_percent(e.lifesteal)]
 		"hu_sanniang_q","qin_ming_w":
@@ -286,7 +310,7 @@ static func _skill_effect(id:String,rank:int,runes:Array)->String:
 			return "点燃落点周围 %s的地面，持续 %d 秒。\n火场中的敌人每秒受到 %d 点伤害。"%[_metres(ad.radius),e.dur_ranks[i],e.dps]
 		"song_lead":
 			return "攻击提高 %d 点，气血上限提高 %d 点。\n每秒回血 %d 点，%s内友军移速提高 %s。\n主动为全场好汉回血 %d 点并解除控制，\n与首招共用一段冷却。"%[
-				e.atk_add*rank,e.hp_add*rank,e.regen*rank,_metres(ad.radius),_percent(e.speed_aura_ranks[i]-1.),e.active_heal_ranks[i]]
+				Defs.passive_attack(id,e)*rank,e.hp_add*rank,e.regen*rank,_metres(ad.radius),_percent(e.speed_aura_ranks[i]-1.),e.active_heal_ranks[i]]
 		"wu_yong_q":
 			return "智珠向前穿行 %s，造成 %s 点伤害，\n减速 %s 持续 %d 秒。"%[
 				_metres(e.len),damage,_percent(1.-e.slow),e.slow_dur]+("\n智珠分三路，在落点聚拢小兵。" if 0 in runes else "")+("\n半秒后智珠倒卷而回。" if 1 in runes else "")
@@ -298,10 +322,11 @@ static func _skill_effect(id:String,rank:int,runes:Array)->String:
 			return "在落点布下半径 %s的锁阵，维持 %d 秒。\n阵内敌人持续眩晕。"%[_metres(e.radius_ranks[i]),e.dur]
 	return Defs.ability_desc(id,rank)
 
-func setup(run_seed:int,heroes:Array)->void:
+func setup(run_seed:int,heroes:Array,difficulty:=1)->void:
 	_rng.seed = run_seed ^ 0x7A1619
 	_keys = heroes.duplicate()
-	gear.setup(run_seed,heroes)
+	gear.setup(run_seed,heroes,difficulty)
+	talents.setup(heroes,difficulty)
 	_info.clear()
 	_seen.clear()
 	_runes.clear()
@@ -314,6 +339,7 @@ func setup(run_seed:int,heroes:Array)->void:
 		_info[key] = profile(key)
 		_runes[key] = []
 		describe(key)
+	seals.info=_info
 	reset()
 
 func reset()->void:
@@ -338,29 +364,17 @@ func summary()->String:
 func opening(host,done:Callable)->void:
 	_choose_first(host,0,done)
 
-func turn(host,volume:int)->void:
-	if volume not in [0,1] or not host.stopped or host.hud.dialog.is_empty():return
-	var items:Array=host.hud.dialog.items
-	if items.size()!=4 or items[0].size()<5:return
-	var meta:Dictionary=items[0][4]
-	if not meta.has("volume") or meta.volume==volume:return
-	host.sound("click")
-	_choose_first(host,meta.order,meta.finish,volume)
-
-func _choose_first(host,i:int,done:Callable,volume:=0)->void:
+func _choose_first(host,i:int,done:Callable)->void:
 	if i>=_keys.size():
 		done.call()
 		return
 	var key:String=_keys[i]
 	var cards:Array=[]
-	var styles:Array=OPENING_STYLES[key]
-	for pos in 4:
-		var index:int=volume*4+pos
+	for index in 8:
 		var rune:Dictionary=_info[key].runes[index]
 		cards.append([rune.title,rune.opening,_gain.bind(host,key,index,_choose_first.bind(host,i+1,done)),rune.icon,
-			{"style":styles[pos+1] if volume==0 else rune.style,"suggest":styles[0]==index,
-			"hero":key,"glyph":index,"volume":volume,"order":i,"finish":done}])
-	host.choice("%s · 起手变招"%_info[key].name,"两卷共八枚，任选一枚带入战场。翻卷不消耗机会。",cards)
+			{"hero":key,"glyph":index,"opening":true}])
+	host.choice("%s · 起手变招"%_info[key].name,"八枚符文任选一枚，本局生效。",cards)
 
 func _gain(host,key:String,index:int,done:Callable)->void:
 	if key.is_empty():
@@ -391,9 +405,23 @@ func reward(host,floor_num:int,boss:bool,done:Callable)->void:
 		return
 	draw_next.call()
 
-# 每一幕开放一枚追加变招。过关同样三选一。未见过的专属优先亮相，翻书不重抽。
+# 每一幕开放一枚追加变招。天赋独立结算，不占符文名额。
 static func cap(floor_num:int)->int:
 	return mini(5,2+maxi(0,floor_num-1)/3)
+
+func boon(id:int,owner:="")->Array:
+	var row:Array=BOONS[id].duplicate()
+	var ref:Dictionary=_info.get(owner if owner!="" else _keys[0],{})
+	if not ref:return row
+	if id in [Boon.BREATH,Boon.LAST_STAND]:
+		var label:="前两门主动" if owner=="" and _keys.size()>1 else "%s和%s"%[ref.skills[ref.first].name,ref.skills[ref.second].name]
+		row[2]=row[2].replace("Q 和 W",label)
+	if id==Boon.TOAST and ref.finish!=3:
+		var detail:String="暴击后（每十二秒一次）" if ref.finish<0 else "施放"+ref.skills[ref.finish].name+"后"
+		row[2]=row[2].replace("施放大招后",detail)
+	if id==Boon.BANNER and ref.finish!=3:
+		row[2]=row[2].replace("大招冷却","暴击绝艺间隔" if ref.finish<0 else ref.skills[ref.finish].name+"冷却")
+	return row
 
 func _draw(host,floor_num:int,done:Callable)->void:
 	var unique:Array=[]
@@ -419,7 +447,7 @@ func _draw(host,floor_num:int,done:Callable)->void:
 				_gain.bind(host,pair[0],pair[1],done),rune.icon,{"hero":pair[0],"glyph":pair[1]}])
 		else:
 			var idx:int=_take(common)
-			var row:Array=BOONS[idx]
+			var row:Array=boon(idx)
 			cards.append([row[1],row[2],_gain.bind(host,"",idx,done),row[0],{"boon":idx}])
 	var note:="变招归本人，祝福全队共享。"
 	if not unique:

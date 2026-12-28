@@ -218,6 +218,17 @@ void fragment() {
 		key=.43;
 		mist=.21;
 		cover=.074*tuft(edge/.31);
+	} else if(kind==20. || kind==21.) {
+		// 孙二娘的冰窗和燕青的双巷。一次绘制，正中不会重叠两层边线。
+		float lateral=kind==20.?min(abs(x),abs(y)):abs(y);
+		float side=kind==20.?r*param-lateral:lateral-r*param;
+		edge=min(edge,side);
+		depth=clamp(r*.12,.21,.78);
+		float facet=tuft((abs(x)-abs(y))/max(.23,r*.17));
+		float fillet=hair(edge-min(.16,.061*r),.017,px);
+		float glint=smoothstep(.21,.95,sin(2.2*d-clock*1.7));
+		stroke=fillet*(.24+.4*facet+.34*glint);
+		if(kind==20.)stroke+=.62*hair(d-.23,.024,px)+.42*tuft(d/.115);
 	} else if(kind==19.) {
 		// 淡蓝冰棱只落在能封路的地格。伤害区与阻挡格不是同一个轮廓。
 		vec2 cell=abs(p);

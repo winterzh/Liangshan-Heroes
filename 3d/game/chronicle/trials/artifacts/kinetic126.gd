@@ -22,6 +22,9 @@ var _impact:=Impact.new()
 var _live:Array[Motion]=[]
 var _marks:Dictionary={}
 var _clock:=.0
+var _jade:=preload("res://chronicle/trials/artifacts/blood_orbs139.gd").new()
+var _orb_clock:=.0
+var _show_orbs:=false
 var _chains:=0
 var _links:=0
 var _begin_count:=0
@@ -77,6 +80,18 @@ func manifest(kind:String,p:Vector2,data:Dictionary)->void:
 	var at:Vector3=_host.region.world(p)
 	var who:SagaUnit=data.caster
 	match kind:
+		"cleave":
+			# 只给真实副目标留刃痕。保存落刀位置，致命一击也能完整播完。
+			if not _host.cues.seen(p) or not who._trait_visible():return
+			for victim:SagaUnit in data.targets:
+				if not is_instance_valid(victim) or not victim._trait_visible():continue
+				var hit:Vector3=_host.region.world(victim.position)
+				if not _host.eye.contains_effect(at,hit,1.5,3.,2.):continue
+				var cut:=_new(kind,victim.entity_id,.34,at)
+				cut.a=at+UP*1.09
+				cut.z=hit+UP*(1.55 if victim.is_cavalry else 1.01)
+				cut.dir=(hit-at).slide(UP).normalized()
+				if cut.dir.is_zero_approx():cut.dir=Vector3.RIGHT
 		"lotus":
 			var flower:=_new(kind,who.entity_id,2.4,at)
 			flower.z=Vector3(data.radius/Board.SCALE,.0,.0)
@@ -229,6 +244,32 @@ func _pike(v,m:Motion,t:float,light:bool)->void:
 		v.ribbon(joint,knot,.111,RED,tail,2,t)
 		v.ribbon(knot,end,.089,RED,tail*.76,2,t)
 	v.burst(tip,d,.77,GILT,t,4 if light else 8,0)
+
+func _cleave(v,m:Motion,t:float,light:bool)->void:
+	# 从主击分出一束冷钢和金色刃光。短促的斜切与碎屑留在受击者身上。
+	var side:=UP.cross(m.dir)
+	var bend:=(side*(.32+.17*m.seed)+UP*.31)*minf(1.,m.a.distance_to(m.z)*.47)
+	var head:=lerpf(.35,1.,smoothstep(.0,.24,t))
+	var tail:=smoothstep(.15,.83,t)
+	var fade:=1.-smoothstep(.23,.78,t)
+	if fade>.01:
+		var steps:=3 if light else 5
+		var prev:=m.a.lerp(m.z,tail)+bend*4.*tail*(1.-tail)
+		for i in range(1,steps+1):
+			var f:=lerpf(tail,head,float(i)/steps)
+			var p:=m.a.lerp(m.z,f)+bend*4.*f*(1.-f)
+			var width:=.35+.65*sin(PI*f)
+			v.ribbon(prev,p,.55*width,GILT,.86*fade,3,m.seed+t)
+			v.line(prev,p,.067*width,Color("fff7d9"),.96*fade,1.42)
+			prev=p
+	var sharp:=1.-smoothstep(.18,.84,t)
+	var blade:=(side*.87+UP*.83+m.dir*.52).normalized()
+	var tip:=m.z+blade*(.47+.81*smoothstep(.0,.33,t))
+	var heel:=m.z-blade*(.72-.85*smoothstep(.31,.84,t))
+	v.ribbon(heel,tip,.42,BRONZE,sharp,3,m.seed+t)
+	v.line(heel,tip,.079,SNOW,sharp,1.49)
+	v.glow(m.z,.68,GILT,sharp*.83,1.32)
+	v.burst(m.z,m.dir,1.31,GILT,t,3 if light else 6,0)
 
 func _shell(v,m:Motion,t:float,light:bool)->void:
 	var caster:Dictionary=_host.expedition._by_id.get(m.id,{})
@@ -397,8 +438,13 @@ func clear()->void:
 	_dust.commit()
 
 func tick(dt:float)->void:
-	if _live.is_empty() and _marks.is_empty():return
 	var run=_host.expedition
+	if run and not _host.released and (_show_orbs or not run.care.orbs.is_empty()):
+		var current:float=run.elapsed/30.
+		_orb_clock=clampf(_orb_clock+dt,current,current+1./30.)
+		_jade.update(_host,_orb_clock)
+		_show_orbs=not run.care.orbs.is_empty() and run.phase<run.Phase.WON
+	if _live.is_empty() and _marks.is_empty():return
 	if _host.released or not run or run.phase>=run.Phase.WON:
 		clear()
 		return
@@ -406,7 +452,7 @@ func tick(dt:float)->void:
 	_clock=clampf(maxf(now,_clock+dt),now,now+1./30.)
 
 func _submit(v)->void:
-	if _live.is_empty() and _marks.is_empty():return
+	if _live.is_empty() and _marks.is_empty() and not _show_orbs:return
 	var run=_host.expedition
 	if not run or _host.released:return
 	var light:bool=OS.has_feature("mobile") or _host.quality<=0 or _host.eye.radius>47.
@@ -415,6 +461,7 @@ func _submit(v)->void:
 	var lamp_before:bool=v.lamp_eligible
 	v.lamp_eligible=false
 	v.set_mix(.0)
+	if _show_orbs:_jade.submit(v,_dust,_orb_clock,light)
 	_chains=0
 	for id in _marks.keys():
 		var stamp:Motion=_marks[id]
@@ -431,6 +478,7 @@ func _submit(v)->void:
 			_live.remove_at(i)
 			continue
 		if m.kind=="halberd":_pike(v,m,t,light)
+		elif m.kind=="cleave":_cleave(v,m,t,light)
 		elif m.kind=="powder":_shell(v,m,t,light)
 		elif m.kind=="lotus":
 			if _host.expedition._by_id.has(m.id):_lotus(v,m,t,light)

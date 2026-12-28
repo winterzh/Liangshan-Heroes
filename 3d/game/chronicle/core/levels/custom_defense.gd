@@ -105,6 +105,7 @@ func _arm_boss(spawned: Array, rank := 2) -> void:
 		if not is_instance_valid(u) or not u.is_hero:continue
 		u._hero_leveled=false
 		u.skill_points=0
+		if u.battle.field_talents:u.battle.field_talents.fixed_guest(u)
 
 
 func _group_rank(g) -> int:

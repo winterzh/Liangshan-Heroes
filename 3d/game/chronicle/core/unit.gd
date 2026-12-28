@@ -1,5 +1,6 @@
 class_name SagaUnit
 extends Node2D
+const HeroTraits=preload("res://chronicle/core/hero_traits.gd")
 # 0 is an unregistered constructor shell; real SagaBattle entities are positive.
 var entity_id: int = 0
 const Evacuation := preload("res://chronicle/defense/evacuation.gd")
@@ -45,6 +46,7 @@ var hp := 100.0
 var atk := 10.0
 var atk_cd := 1.0
 var atk_range := 24.0
+var rune_reach := 0.0  # 闯关：一个命中窗口内临时延展，面板射程不写回。
 var base_speed := 70.0
 var is_ranged := false
 var can_melee_switch := false   # 花荣：可在弓/刀间切换
@@ -252,8 +254,11 @@ var _aura_atkspeed := 1.0   # 义旗等区域攻速光环；与普通限时攻�
 var _aura_atkspeed_sources: Dictionary = {}   # source_id → {mult,t}，重叠旗独立到期并正确降档
 # 被动衍生（_recompute_hero_stats 每次先重置再按已学被动累加）
 var atkspeed_mult := 1.0    # 被动攻速倍率
+var skill_cd_mult := 1.0    # 行装，只影响本人的招式和充能，不改本场技能表
+var _tide_slot := -1
 var crit_chance_bonus := 0.0
-var crit_mult_bonus := 0.0  # 暴击倍率加成（叠加在基础 ×1.8 之上）
+var crit_mult_bonus := 0.0
+var _critical_slot := -1  # 使用最终暴击档的被动。装备、反伤与次目标不参与本次掷骰。
 var evasion := 0.0          # 闪避概率（被攻击时整下闪开）
 var _temp_evasion := 0.0    # 限时闪避（花荣 Q）；与被动闪避相加后封顶 95%
 var _temp_evasion_t := 0.0
@@ -472,6 +477,10 @@ func setup(p_key: String, def: Dictionary, p_faction: int, p_battle, p_map: Game
 	# by SagaBattle.world. Buildings/resources keep their authored texture outlines
 	# through the local draw route below.
 	_track_combat_stats = p_battle != null and bool(p_battle.get("track_hero_combat_stats"))
+	# 出战身份决定属性，阵营只决定敌友关系。保留关卡专门改写的攻击和非战斗角色。
+	if uses_hero_traits() and Defs.UNITS.has(key):
+		if atk==float(Defs.UNITS[key].get("atk",0.)):atk=HeroTraits.opening(key,atk)
+		_apply_hero_interval()
 	_base_atk = atk
 	_base_hp = max_hp
 	_base_speed = base_speed
@@ -479,6 +488,14 @@ func setup(p_key: String, def: Dictionary, p_faction: int, p_battle, p_map: Game
 	if is_hero:
 		inventory = HeroInventory.new(self)
 		_init_ability_slots(def)
+
+
+func _apply_hero_interval()->void:
+	if HeroTraits.INTERVAL.has(key) and is_equal_approx(atk_cd,Defs.UNITS[key].cd):
+		atk_cd=HeroTraits.INTERVAL[key]
+
+func uses_hero_traits()->bool:
+	return is_hero and faction in [FACTION_LIANG,FACTION_GUAN] and not (is_noncombat or is_captive or is_building or is_summon or is_resource)
 
 
 func has_target() -> bool:
@@ -1590,7 +1607,7 @@ func take_damage(d: float, from: SagaUnit = null, crit := false, ignore_reductio
 	if garrisoned:
 		return   # 驻军中：藏在建筑里受庇护，免疫伤害（飞行中的箭/范围技能也打不到；建筑被毁才弹出）
 	if encounter!=null:
-		d=encounter.incoming(self,from,d,damage_ability_id)
+		d=encounter.incoming(self,from,d,damage_ability_id,basic_hit,crit)
 		if d<=0.:return
 	if _track_combat_stats and damage_ability_id == "" and from != null and is_instance_valid(from) \
 			and from.stat_ability_id != "":
@@ -1615,6 +1632,8 @@ func take_damage(d: float, from: SagaUnit = null, crit := false, ignore_reductio
 		_shield -= _ab
 		d -= _ab
 		_buff_glow = 1.0
+		if encounter==null and is_hero and battle is SagaBattle and battle.field_talents:
+			battle.field_talents.guard(self,from,basic_hit,_ab,_shield<=0.,_shield_ability)
 		if is_instance_valid(battle) and battle.has_signal("art_event") and battle.art_event.has_connections():
 			battle.art_event.emit("guard_hit", position, {"unit":self, "source":from,
 				"amount":_ab, "broken":_shield <= 0.0, "id":_shield_ability, "peak":maxf(_shield_peak, _shield + _ab)})
@@ -1627,7 +1646,10 @@ func take_damage(d: float, from: SagaUnit = null, crit := false, ignore_reductio
 	var effective_damage := shield_absorbed + hp_damage
 	hp -= d
 	if encounter!=null and hp_damage>0.:
-		encounter.dealt(self,from,hp_damage,damage_ability_id,basic_hit,lingering)
+		encounter.dealt(self,from,hp_damage,damage_ability_id,basic_hit,lingering,crit)
+	elif hp_damage>0. and battle is SagaBattle and battle.field_talents and is_instance_valid(from) \
+			and (is_hero or is_summon or from.is_hero or from.summoner_entity>0):
+		battle.field_talents.dealt(self,from,hp_damage,damage_ability_id,basic_hit,crit)
 	if hp <= 0.0 and defeat_outcome != "":
 		resolve_story(defeat_outcome)
 		return
@@ -2507,6 +2529,12 @@ func _horse_extension(t: SagaUnit, front: float) -> float:
 
 
 func strike_reach(t: SagaUnit) -> float:
+	if encounter!=null and rune_reach>0. and key=="tao_zongwang":
+		var rule=encounter.glyphs.verses.get(key)
+		if not rule or rule.u!=self or not rule.over_bank(t):return _base_strike_reach(t)
+	return _base_strike_reach(t)+(rune_reach if encounter!=null and not t.is_building else .0)
+
+func _base_strike_reach(t: SagaUnit) -> float:
 	var original := atk_range + radius + t.radius
 	if is_ranged or t.is_building or t.is_resource: return original
 	if _on_foot():
@@ -3316,12 +3344,16 @@ func _deal_hit() -> void:
 	_consume_hua_locked_attack(t)
 	# 挥空保留出手的破风。没有接触点就不播碰撞声或命中火花。
 	if _blind_t > 0.0:
+		if t.encounter!=null:t.encounter.glyphs.missed(t,self,"blind")
+		elif battle is SagaBattle and battle.field_talents:battle.field_talents.missed(t,self,"blind")
 		return
 	# 黑雨障目：按当前概率令这次普攻落空；技能伤害不受影响。
 	if _attack_miss_t > 0.0:
 		var miss_roll: Dictionary = _gameplay_randf_checked()
 		if not miss_roll.ok: return
 		if float(miss_roll.value) < _attack_miss_chance:
+			if t.encounter!=null:t.encounter.glyphs.missed(t,self,"miss")
+			elif battle is SagaBattle and battle.field_talents:battle.field_talents.missed(t,self,"miss")
 			return
 	# 闪避（被动）：目标有几率整下闪开普攻（建筑/资源不闪）
 	var target_evasion := t.current_evasion()
@@ -3329,6 +3361,8 @@ func _deal_hit() -> void:
 		var evasion_roll: Dictionary = _gameplay_randf_checked()
 		if not evasion_roll.ok: return
 		if float(evasion_roll.value) < target_evasion:
+			if t.encounter!=null:t.encounter.glyphs.missed(t,self,"evade")
+			elif battle is SagaBattle and battle.field_talents:battle.field_talents.missed(t,self,"evade")
 			if t.is_hero:
 				t._show_evasion_trait(float(evasion_roll.value))
 			return
@@ -3341,8 +3375,22 @@ func _deal_hit() -> void:
 	if wu_god_hit:
 		_drunk_god_stacks = mini(_drunk_god_max_stacks, _drunk_god_stacks + 1)
 		_buff_glow = 1.0
-	var dmg := atk * buff_atk * temp_atk + temp_atk_add + _drunk_god_bonus_per_hit * float(_drunk_god_stacks)
+	# 出手失败不会耗掉水刀。只给本次的攻击快照加值，不动面板、攻速或其他分裂。
+	var tide := _tide_slot >= 0 and not is_ranged and float(ability_slots[_tide_slot].cd_t) <= 0.0 \
+			and not t.is_building and not t.is_resource and not t.is_captive and not t.is_phys_immune() \
+			and t.faction != faction and battle is SagaBattle
+	var wave: Dictionary = _slot_def(_tide_slot).effect if tide else {}
+	var power := basic_attack_power()
+	if tide:
+		power += float(wave.tide_bonus) * int(ability_slots[_tide_slot].rank)
+	var dmg := power
 	if _invis_strike_pending > 0.0:
+		if encounter!=null:
+			var ambush=encounter.glyphs.verses.get(key)
+			if ambush and ambush.u==self:ambush.event("ambush",{"target_unit":t})
+		elif battle is SagaBattle and battle.field_talents:
+			var observer=battle.field_talents.observe(self)
+			if observer:observer.event("ambush",{"target_unit":t})
 		dmg += _invis_strike_pending   # 破隐第一击加成（隐身潜行后突袭）
 		_invis_strike_pending = 0.0
 	if t.is_cavalry:
@@ -3402,6 +3450,15 @@ func _deal_hit() -> void:
 		t.take_damage(dmg, self, crit, false, stat_ability_id, false, true)
 		if not _gameplay_rng_fault().is_empty(): return
 		var lin_actual := maxf(0.0, lin_pool_before - maxf(0.0, t.hp) - maxf(0.0, t._shield))
+		if tide and lin_actual > 0.0:
+			slot_start_cd(_tide_slot)
+			_show_trait("guan_sheng_w", "tide", t)
+			battle.secondary_arc(self, t, 1.0, float(wave.tide_reach), "guan_sheng_w",
+					0, float(wave.tide_angle), position, power)
+			if not _gameplay_rng_fault().is_empty(): return
+		if crit and _critical_slot>=0 and lin_actual>0.0:
+			_critical_contact(t,minf(dmg,lin_actual))
+			if not _gameplay_rng_fault().is_empty():return
 		if lin_actual > 0.0 and inventory != null and battle != null:
 			battle.trigger_item_event(self, "on_hit", {"target": t, "damage": lin_actual, "crit": crit})
 			if not _gameplay_rng_fault().is_empty(): return
@@ -3451,6 +3508,10 @@ func _deal_hit() -> void:
 				if key=="lu_zhishen" and battle.has_signal("play_effect"):
 					battle.play_effect.emit("bash",position,{"caster":self,"target":t.position,
 						"target_unit":t,"id":_bash_trait_id(),"applied":bashed})
+				elif encounter!=null:
+					var verse=encounter.glyphs.verses.get(key)
+					if verse and verse.u==self:
+						verse.event("bash",{"target":t.position,"target_unit":t,"applied":bashed})
 		var ls_result: Dictionary = lifesteal_frac()
 		if not ls_result.ok: return
 		var ls: float = ls_result.value
@@ -3459,6 +3520,7 @@ func _deal_hit() -> void:
 		var drain_base := minf(dmg, lin_actual) if encounter != null else dmg
 		if ls > 0.0:
 			restored = heal(drain_base * ls, self)
+			if encounter!=null:encounter.glyphs.siphon(self,restored,_lifesteal_source,drain_base*ls,t)
 		# 林冲·猎骑被动：打骑兵 cav_ls_chance 几率额外吸血 cav_ls_frac×伤害
 		if cav_ls_chance > 0.0 and not t.is_building and not t.is_resource:
 			var cav_lifesteal_roll: Dictionary = _gameplay_randf_checked()
@@ -3550,7 +3612,24 @@ func _trait_launch_mask() -> int:
 
 
 ## 仅在已判定暴击后读取同一骰值。概率按属性重算时的槽序累加，倍率在整个暴击区间生效。
+func _critical_contact(t:SagaUnit,actual:float)->void:
+	if t.is_building or t.is_resource or t.faction==faction or hp<=0.0:return
+	var slot:Dictionary=ability_slots[_critical_slot]
+	var row:Dictionary=HeroTraits.CRITICAL[slot.id]
+	var i:=clampi(slot.rank,1,3)-1
+	if row.has("shred") and t.hp>0.:
+		t.apply_def_down(row.shred[i],2.)
+	elif row.has("arc") and battle is SagaBattle:
+		battle.secondary_arc(self,t,row.arc[i]*.01,72.,slot.id,2)
+	elif row.has("drain"):
+		heal(actual*row.drain[i]*.01,self,slot.id)
+
 func _critical_trait_slots(roll: float, launch_mask := -1) -> int:
+	if _critical_slot>=0:
+		var profile:Dictionary=HeroTraits.CRITICAL[ability_slots[_critical_slot].id]
+		# 只加概率时，基础暴击不额外播放被动演出。带附效的暴击均有自己的演出。
+		if crit_mult_bonus<=0. and profile.size()==2 and roll>=0. and roll<.25:return 0
+		return launch_mask & (1<<_critical_slot)
 	var chance_slots := 0
 	var multiplier_slots := 0
 	var bonus := 0.0
@@ -3621,12 +3700,17 @@ func _show_attack_traits(t: SagaUnit, critical_slots: int, dealt_bonus: bool, sl
 			_show_trait(aid, "stance")
 
 
+## 普攻出手时的攻击力，尚未计入目标、暴击和本次专属附伤。
+func basic_attack_power() -> float:
+	return atk * buff_atk * temp_atk + temp_atk_add + _drunk_god_bonus_per_hit * float(_drunk_god_stacks)
+
+
 ## 一次不含暴击/破隐、但包含兵种相克与目标护甲的普通攻击伤害。
 ## 李逵「蛮力」飞斧对每个目标分别调用，避免拿主目标的骑兵/护甲系数套给整圈敌人。
-func secondary_basic_damage_against(t: SagaUnit) -> float:
+func secondary_basic_damage_against(t: SagaUnit, strike_power := -1.0) -> float:
 	if t == null or not is_instance_valid(t):
 		return 0.0
-	var dmg := atk * buff_atk * temp_atk + temp_atk_add + _drunk_god_bonus_per_hit * float(_drunk_god_stacks)
+	var dmg := basic_attack_power() if strike_power < 0.0 else strike_power
 	if t.is_cavalry:
 		dmg *= bonus_vs_cav
 	if not t.is_building and not t.is_resource:
@@ -3676,6 +3760,9 @@ func _try_li_brawn_axes(proc_roll := -1.0):
 			roll = float(axes_roll.value)
 		if chance > 0.0 and roll < chance:
 			var axes = battle.spawn_li_brawn_axes(self, float(eff.get("axe_radius", 120.0)), String(eff.get("axe_art", "axe")))
+			if encounter!=null and axes!=null:
+				var verse=encounter.glyphs.verses.get(key)
+				if verse and verse.u==self:verse.event("axes",{"axes":axes})
 			# 只在至少有一把斧头飞向可见敌人时提示手部发力，不暴露雾中目标。
 			if axes is Node and "hits" in axes:
 				for hit in axes.get("hits"):
@@ -4254,12 +4341,13 @@ func _face_dir(d: Vector2, force := false) -> void:
 ## ---------- 技能接口（多槽 + 经典RTS式升级）----------
 
 ## 普通技能走 cd_t；多充能技能另走 charges/recharge_t，保留 cd_t 作为关卡/测试的硬锁。
-## 第二次施放不会重置已经进行中的恢复，按标准顺序在第 10/20 秒各补回一点。
+## 第二次施放不会重置已经进行中的恢复。消去浮点余量，整秒冷却不多占一个逻辑步。
 func _tick_ability_slots(delta: float) -> void:
 	for i in ability_slots.size():
 		var s: Dictionary = ability_slots[i]
 		if float(s.get("cd_t", 0.0)) > 0.0:
-			s["cd_t"] = maxf(0.0, float(s["cd_t"]) - delta)
+			var left := float(s["cd_t"]) - delta
+			s["cd_t"] = left if left > 0.000001 else 0.0
 		var max_charges := slot_max_charges(i)
 		if max_charges <= 0:
 			continue
@@ -4278,7 +4366,7 @@ func _tick_ability_slots(delta: float) -> void:
 		if recharge_t <= 0.0:
 			recharge_t = recovery
 		recharge_t -= delta
-		while recharge_t <= 0.0 and charges < max_charges:
+		while recharge_t <= 0.000001 and charges < max_charges:
 			charges += 1
 			if charges < max_charges:
 				recharge_t += recovery
@@ -4371,7 +4459,13 @@ func slot_charges(i: int) -> int:
 
 
 func slot_charge_recovery(i: int) -> float:
-	return maxf(0.0, float(_slot_def(i).get("charge_recovery", 0.0)))
+	var ad := _slot_def(i)
+	return maxf(0.0, float(ad.get("charge_recovery", 0.0))) * _cooldown_factor(ad)
+
+
+func _cooldown_factor(ad: Dictionary) -> float:
+	# 歃血以生命换取固定的 0.7 秒间隔。
+	return 1.0 if float(ad.get("hp_cost_ratio", 0.0)) > 0.0 else skill_cd_mult
 
 
 func slot_recharge_left(i: int) -> float:
@@ -4397,11 +4491,13 @@ func _slot_cd(i: int) -> float:
 		return 0.0
 	var ad: Dictionary = _slot_def(i)
 	if int(ad.get("max_charges", 0)) > 0:
-		return maxf(0.0, float(ad.get("charge_recovery", 0.0)))
+		return slot_charge_recovery(i)
 	# 冷却可随技能等级缩短（cd_ranks: [1级,2级,3级]），否则用固定 cd
 	var cr: Array = ad.get("cd_ranks", [])
 	var base: float = float(cr[clampi(int(ability_slots[i]["rank"]), 1, cr.size()) - 1]) if cr.size() > 0 else float(ad.get("cd", 0.0))
-	return base * hero_cd_mult_for_n(hero_boost_n())
+	if ability_slots[i].id not in ["qin_ming_q", "guan_sheng_w"] and not ad.has("hp_cost_ratio"):
+		base *= hero_cd_mult_for_n(hero_boost_n())
+	return base * _cooldown_factor(ad)
 
 
 func slot_ready(i: int, allow_windup := false) -> bool:
@@ -4450,7 +4546,7 @@ func training_ready(i: int) -> bool:
 	if not is_hero or faction != FACTION_LIANG or not is_instance_valid(battle) or not battle is SagaBattle:
 		return false
 	return battle.level != null and battle.level.id() == "wind_exercise" and bool(battle.level.zero_cooldown) \
-			and (not bool(_slot_def(i).get("passive", false)) or slot_has_active(i))
+			and (not bool(_slot_def(i).get("passive", false)) or slot_has_active(i) or i == _tide_slot)
 
 func slot_start_cd(i: int) -> void:
 	if i < 0 or i >= ability_slots.size():
@@ -4546,6 +4642,47 @@ func gain_xp(amount: float) -> void:
 
 
 ## 重算英雄属性：基础 ×等级成长 + 已学被动加成
+## 梁山的原生被动直接定义一对最终值。多技能模板只能取一对，不拼接两个技能的概率和倍率。
+## 双方同名英雄采用相同档位。自编数值沿用关卡配置，未学技能的英雄仍是 25% × 1.8。
+func _rebuild_critical()->void:
+	crit_chance_bonus=0.
+	crit_mult_bonus=0.
+	_critical_slot=-1
+	var native:=uses_hero_traits()
+	var best:=-1.
+	for i in ability_slots.size():
+		var s:Dictionary=ability_slots[i]
+		if not s.passive or s.rank<=0:continue
+		var eff:Dictionary=_match_ability(s.id).get("effect",{})
+		if native and Defs.native_critical(s.id,eff):
+			var row:Dictionary=HeroTraits.CRITICAL[s.id]
+			var j:=clampi(s.rank,1,3)-1
+			var chance:float=row.chance[j]*.01
+			var mult:float=row.power[j]
+			var mean:=chance*(mult-1.)
+			if mean>best:
+				best=mean
+				_critical_slot=i
+				crit_chance_bonus=chance-.25
+				crit_mult_bonus=mult-1.8
+		elif _critical_slot<0:
+			crit_chance_bonus+=float(eff.get("crit_chance",0.))*s.rank
+			crit_mult_bonus+=float(eff.get("crit_mult",0.))*s.rank
+
+func _level_life(value:float)->float:
+	# 原生将领先按普通闯关的整点气血成长，再叠加时代、装备和变身。保留自编的精确基值。
+	if uses_hero_traits() and Defs.UNITS.has(key) and _base_hp==float(Defs.UNITS[key].hp):return roundf(value)
+	return value
+
+func _hero_life(value:float,flat:Dictionary,pct:Dictionary)->float:
+	var tech:float=float(battle.hero_tech_hp) if (battle!=null and battle.economy and faction==FACTION_LIANG) else 1.
+	if battle!=null and battle.economy and faction!=FACTION_LIANG and battle.level!=null and battle.level.has_method("faction_hero_tech_hp"):
+		tech=float(battle.level.faction_hero_tech_hp(faction))
+	return (value*tech*(1.+(hero_boost_n()-1.)/3.)+float(flat.get("hp",0.)))*(1.+float(pct.get("hp",0.)))
+
+func _hero_power(value:float,flat:Dictionary,pct:Dictionary)->float:
+	return (value*(1.+(hero_boost_n()-1.)*.1)+float(flat.get("attack",0.)))*(1.+float(pct.get("attack",0.)))+_campaign_atk_add
+
 func _recompute_hero_stats() -> void:
 	if not is_hero:
 		return
@@ -4562,18 +4699,24 @@ func _recompute_hero_stats() -> void:
 	cav_ls_frac = 0.0
 	lin_spear_rank = 0
 	atkspeed_mult = 1.0
-	crit_chance_bonus = 0.0
-	crit_mult_bonus = 0.0
+	skill_cd_mult = 1.0
+	_tide_slot = -1
+	_rebuild_critical()
 	evasion = 0.0
 	bash_chance = 0.0
 	bash_dur = 0.0
 	on_hit_slow = 0.0
 	on_hit_slow_dur = 0.0
 	on_hit_dmg = 0.0
-	for s in ability_slots:
+	for i in ability_slots.size():
+		var s: Dictionary = ability_slots[i]
 		if bool(s["passive"]) and int(s["rank"]) > 0:
 			var eff: Dictionary = _match_ability(s["id"]).get("effect", {})
-			add_atk += float(eff.get("atk_add", 0.0)) * int(s["rank"])
+			if s.id == "guan_sheng_w" and eff.has("tide_bonus"):
+				_tide_slot = i
+			var flat:=float(eff.get("atk_add",0.))
+			if flat!=0. and uses_hero_traits():flat=Defs.passive_attack(s.id,eff)
+			add_atk += flat * int(s["rank"])
 			add_hp += float(eff.get("hp_add", 0.0)) * int(s["rank"])
 			add_range += float(eff.get("range_add", 0.0)) * int(s["rank"])
 			add_cav += float(eff.get("bonus_cav", 0.0)) * int(s["rank"])
@@ -4582,12 +4725,10 @@ func _recompute_hero_stats() -> void:
 			var boost:=float(eff.get("speed_mult",0.0))
 			passive_speed+=(boost-1.0 if boost>=1.0 else boost)*int(s["rank"])
 			atkspeed_mult += float(eff.get("atkspeed_add", 0.0)) * int(s["rank"])
-			crit_chance_bonus += float(eff.get("crit_chance", 0.0)) * int(s["rank"])
-			crit_mult_bonus += float(eff.get("crit_mult", 0.0)) * int(s["rank"])
 			evasion = minf(0.8, evasion + float(eff.get("evasion", 0.0)) * int(s["rank"]))
 			if float(eff.get("bash_chance", 0.0)) > 0.0:
 				bash_chance = float(eff.get("bash_chance", 0.0))
-				bash_dur = float(eff.get("bash_dur", 0.6))
+				bash_dur = Defs.passive_bash_duration(s.id,eff,s.rank) if uses_hero_traits() else float(eff.get("bash_dur", .6))
 			if float(eff.get("on_hit_slow", 0.0)) > 0.0:
 				on_hit_slow = float(eff.get("on_hit_slow", 0.0))
 				on_hit_slow_dur = float(eff.get("on_hit_slow_dur", 1.0))
@@ -4613,22 +4754,14 @@ func _recompute_hero_stats() -> void:
 			if bool(eff.get("lin_spear", false)):
 				lin_spear_rank = int(s["rank"])
 	var frac := (hp / max_hp) if max_hp > 0.0 else 1.0
-	# 英雄生命只吃「基地(聚义厅)·时代科技」(hero_tech_hp，约+10%)，不吃兵营的坚铠——折进重算保持持久
-	var tech_hp_f: float = float(battle.hero_tech_hp) if (battle != null and battle.economy and faction == FACTION_LIANG) else 1.0
-	if battle != null and battle.economy and faction != FACTION_LIANG \
-		and battle.level != null and battle.level.has_method("faction_hero_tech_hp"):
-		tech_hp_f = float(battle.level.faction_hero_tech_hp(faction))
 	# 物品固定属性放在英雄倍率之后，确保“+100生命”在 1×/3× 都严格只加 100；百分比再乘最终基础值。
-	max_hp = ((_base_hp * mult + add_hp) * tech_hp_f * (1.0 + (hero_boost_n() - 1.0) / 3.0) \
-		+ float(item_flat.get("hp", 0.0))) * (1.0 + float(item_pct.get("hp", 0.0)))
+	max_hp = _hero_life(_level_life(_base_hp * mult + add_hp),item_flat,item_pct)
 	hp = clampf(max_hp * frac, 1.0, max_hp)
-	atk = ((_base_atk * mult + add_atk) * (1.0 + (hero_boost_n() - 1.0) * 0.1) \
-		+ float(item_flat.get("attack", 0.0))) * (1.0 + float(item_pct.get("attack", 0.0)))
+	atk = _hero_power(_base_atk * mult + add_atk,item_flat,item_pct)
 	atk_range = (float(setup_def.get("range", 24)) + add_range + float(item_flat.get("range", 0.0))) \
 		* (1.0 + float(item_pct.get("range", 0.0)))
 	bonus_vs_cav = float(setup_def.get("bonus_cav", 1.0)) + add_cav
 	defense = (_base_defense + float(item_flat.get("defense", 0.0))) * (1.0 + float(item_pct.get("defense", 0.0)))
-	atk += _campaign_atk_add
 	base_speed = (_base_speed + float(item_flat.get("speed", 0.0))) * (1.0 + passive_speed) * (1.0 + float(item_pct.get("speed", 0.0)))
 	atkspeed_mult *= 1.0 + float(item_pct.get("attack_speed", 0.0))
 	evasion = minf(0.8, evasion + float(item_pct.get("evasion", 0.0)))
@@ -4848,7 +4981,12 @@ func _do_charge_step(delta: float) -> void:
 		motion_step = position - origin
 		_stepped = true
 	else:
-		_charge_dash = 0.0   # 撞墙/出界 → 结束冲刺
+		# 闯关的反弹可续原冲刺余程，共用同一张命中表。
+		var left:=_charge_dash
+		_charge_dash = 0.0
+		if encounter!=null and _charge_ability_id in ["ma_lin_r","mu_chun_w"]:
+			var verse=encounter.glyphs.verses.get(key)
+			if verse and verse.u==self:verse.event("wall",{"left":left,"step":step})
 	if battle != null:
 		# 驻守战沿用原有的逐目标结算。回马枪会在 take_damage 内击退冲锋者，
 		# 该步后续目标取击退后的实时位置。其他模式仍按本步前进段判定。
@@ -5053,6 +5191,9 @@ func absorb_physical_damage(amount: float, from: SagaUnit = null) -> void:
 		return
 	if _phys_immune_t > 0.0:   # 只有武松 R 的计时物免在结束时转化50%回血；李逵冲锋不回血。
 		_absorbed_phys += amount
+		if encounter!=null:
+			var art=encounter.glyphs.verses.get(key)
+			if art and art.u==self:art.event("absorb",{"from":from,"amount":amount})
 	_buff_glow = 1.0
 	if _track_combat_stats and is_hero and faction == FACTION_LIANG:
 		battle.record_hero_combat_mitigation(self, amount)

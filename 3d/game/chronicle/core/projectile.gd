@@ -5,6 +5,8 @@ extends Node2D
 const Appearance=preload("res://chronicle/scenarios/appearance.gd")
 ## Presentation listens for a confirmed collision, never for timeout or disposal.
 signal arrived
+## 仅在派生箭实际扣除气血或护盾后记梢，免疫、弹道失效与目标先死均不记。
+signal rune_landed(foe:SagaUnit)
 
 var target: SagaUnit = null
 var shooter: SagaUnit = null
@@ -186,6 +188,14 @@ func _physics_process(delta: float) -> void:
 	var contact := maxf(step, target.radius + 6.0)
 	_dir = _flight_direction((tp - position).normalized(), gap, step, contact, delta)
 	_spin += delta * 7.0
+	# 只给关卡中的敌方普通箭交给拦截逻辑，首领火矢与炮击走原结算。
+	if target.encounter!=null and target.faction==0 and kind=="arrow" and damage_ability_id.is_empty():
+		var old_target:=target
+		if target.encounter.glyphs.intercept(self,tp if gap<=contact else position+_dir*step):
+			queue_free()
+			return
+		# 水影代接保留原箭、伤害和射手。下一步飞向新目标，不能沿旧落点直接命中。
+		if target!=old_target:return
 	if gap <= contact:
 		var s := shooter if (shooter != null and is_instance_valid(shooter)) else null
 		if target.is_phys_immune():   # 武松醉神 / 李逵冲锋：远程普攻同样被物免挡下
@@ -197,33 +207,36 @@ func _physics_process(delta: float) -> void:
 			# kind is already serialized. A stone fired before its catapult died
 			# keeps its ordinary siege damage without adding save-state fields.
 			var direct := is_instance_valid(s) and (damage_ability_id.is_empty() or damage_ability_id == s.stat_ability_id)
+			# 变招的碎片借用原弹道，不要再次触发普攻物品、额外伤害、吸血或命中特性。
+			var attack_traits := direct or (s!=null and s.encounter==null)
 			target.take_damage(dmg, s, crit, false, damage_ability_id, kind == "boulder" and damage_ability_id.is_empty(), direct)
 			if not _gameplay_rng_fault().is_empty():
 				queue_free()
 				return
 			var actual := maxf(0.0, before_pool - maxf(0.0, target.hp) - maxf(0.0, target._shield))
-			if actual > 0.0 and s != null and s.inventory != null and s.battle != null:
+			if actual>0. and damage_ability_id=="rune" and rune_landed.has_connections():rune_landed.emit(target)
+			if attack_traits and actual > 0.0 and s != null and s.inventory != null and s.battle != null:
 				s.battle.trigger_item_event(s, "on_hit", {"target": target, "damage": actual, "crit": crit})
 				if not _gameplay_rng_fault().is_empty():
 					queue_free()
 					return
 			var dealt_bonus := false
 			var slowed := false
-			if actual>0. and target.hp>0. and hit_bonus>0.:
+			if attack_traits and actual>0. and target.hp>0. and hit_bonus>0.:
 				var pool_before := target.hp + target._shield
 				target.take_damage(hit_bonus,s,false,false,damage_ability_id)
 				if not _gameplay_rng_fault().is_empty():
 					queue_free()
 					return
 				dealt_bonus = target.hp + target._shield < pool_before
-			if actual>0. and target.hp>0. and hit_slow>0. and hit_slow_time>0.:
+			if attack_traits and actual>0. and target.hp>0. and hit_slow>0. and hit_slow_time>0.:
 				var old_speed := target.temp_speed
 				var old_duration := target._temp_speed_t
 				target.apply_slow(hit_slow,hit_slow_time)
 				slowed = target._basic_slow_changed(old_speed, old_duration)
 			if on_slow_dur > 0.0 and is_instance_valid(target):   # 拒马：命中减速
 				target.apply_slow(on_slow_mult, on_slow_dur)
-			if s != null and not target.garrisoned:   # 远程命中也吸血（与近战一致）
+			if attack_traits and s != null and not target.garrisoned:   # 远程命中也吸血（与近战一致）
 				var ls_result: Dictionary = s.lifesteal_frac()
 				if not ls_result.ok:
 					queue_free()
@@ -233,6 +246,7 @@ func _physics_process(delta: float) -> void:
 				if ls > 0.0:
 					var drain_base := minf(dmg, actual) if s.encounter != null else dmg
 					restored = s.heal(drain_base * ls, s)
+					if s.encounter!=null:s.encounter.glyphs.siphon(s,restored,s._lifesteal_source,drain_base*ls,target)
 				if actual > 0.0 and s.is_hero:
 					# 只对真实直击发一次。读档后仍按箭上保存的附伤、减速及命中时实际吸血提示。
 					var launch_mask := maxi(0, trait_slots_at_launch)

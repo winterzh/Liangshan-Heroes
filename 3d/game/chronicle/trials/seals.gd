@@ -25,9 +25,21 @@ const PAGES := [
 # 顺序与上方逐页的三选一一致。
 enum { STOMP, PARRY, WINE, COMBO, PIKE, BLOOD, SHELL, STRIDE, LURE, PHOENIX, BRAND, FURY }
 var chosen:Array[int]=[]
+var info:={}
 
-func page(id:int)->Array:
-	return PAGES[id/3][2][id%3]
+func page(id:int,owner:="")->Array:
+	var row:Array=PAGES[id/3][2][id%3].duplicate()
+	if info.is_empty():return row
+	var ref:Dictionary=info.get(owner,info.values().front())
+	var pair:bool=owner=="" and info.size()>1
+	var first:String="首个主动招式" if pair else ref.skills[ref.first].name
+	var second:String="第二个主动招式" if pair else ref.skills[ref.second].name
+	match id:
+		PARRY:row[2]=row[2].replace(" Q 招",first)
+		COMBO:row[2]=row[2].replace(" Q 和 W","前两门主动招式" if pair else first+"和"+second)
+		BLOOD:row[2]=row[2].replace("W ","次招（柴进为重锤）" if pair else ref.skills[ref.blood].name)
+		BRAND:row[2]=row[2].replace(" W",second)
+	return row
 
 func offer(host,floor_num:int,done:Callable)->void:
 	var offset:=floor_num-3

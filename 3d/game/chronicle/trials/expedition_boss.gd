@@ -1,5 +1,7 @@
 extends RefCounted
 const Peril=preload("res://chronicle/trials/peril.gd")
+const Traits=preload("res://chronicle/core/hero_traits.gd")
+const Sustain=Traits.Extra
 ## 五将共用预警和命中几何，独立招式循环、转阶段与反击窗口。
 const Board=preload("res://chronicle/trials/level.gd")
 const Warning=preload("res://chronicle/trials/telegraph.gd")
@@ -24,21 +26,20 @@ const ROTATIONS:=[
 	["ring","rush","mark","cross","sweep","leap","line"]]
 const NAMES:={"leap":"泰山压顶","sweep":"横扫千军","line":"破阵长锋","rush":"龙车冲阵",
 	"mark":"追命点杀","cross":"十字焚营","ring":"合围军阵","barrage":"连环炮阵","return":"回马戟","burst":"中军震地","wings":"雁翼双斩"}
-## 每对数是常态、狂暴的预警步数。以泰山压顶为准，分别按 105/66、81/62 缩放后取整。
-## 追踪和腾空的时间不变，延长的都是锁定落点后可用于走位的时间。
+## 每对数是常态、狂暴的原始预警步数。先应用难度，再加速圆圈。追踪、弹道与腾空时长不变。
 const WINDUP:={
 	"leap":Vector2i(105,81), "sweep":Vector2i(88,67), "line":Vector2i(76,57),
 	"rush":Vector2i(94,72), "mark":Vector2i(116,90), "cross":Vector2i(111,86),
 	"ring":Vector2i(124,97), "barrage":Vector2i(105,81), "return":Vector2i(68,51),
 	"burst":Vector2i(108,84), "wings":Vector2i(121,94)}
-const AFTERSHOCK_WINDUP:=55 # 蒋门神狂暴后专属的落地余震，原为各档固定 42 步。
+const AFTERSHOCK_WINDUP:=55 # 蒋门神的落地余震各档同速。
+const CIRCLE_ACTIONS:=["leap","mark","barrage","ring","burst"]
 const POWER:={"leap":.235,"sweep":.20,"line":.18,"rush":.24,"mark":.21,"cross":.23,"ring":.23,"barrage":.22,"return":.19,"burst":.249,"wings":.254}
 # 普通档按五章等差。巨将的普攻直接取面板，弓炮巨将不套用杂兵的远程折扣。
 const FIRST_ATTACK:=45.
 const FINAL_ATTACK:=62.5
 const FINAL_AREA:=Peril.GIANT_NORMAL
-const VITALITY:=[1.,1.13,1.29]
-const MIGHT:=[1.,1.10*Peril.FACTOR,1.27*Peril.FACTOR]
+const NORMAL_VITALITY:=1.13
 var model:String
 var title:String
 var hint:String
@@ -58,6 +59,7 @@ var _exposed:=0
 var _reply_total:=0
 var _challenged:=-1
 var _clean_reply:=false
+var _paid_reply:=-1
 var _origin:=Vector2.ZERO
 var _landing:=Vector2.ZERO
 var _previous:=Vector2.ZERO
@@ -71,6 +73,8 @@ var _shots:Array=[]
 var _rng:=RandomNumberGenerator.new()
 var _history:=[]
 var _giant:SagaUnit
+var _gift:={}
+const GIANT_SKILLS:={"ling_zhen":"giant_barrage","wei_dingguo":"giant_fire"}
 var _fires:=[]
 var _second:=false
 var _tier:=1
@@ -124,28 +128,45 @@ func stature()->float:
 func normal_attack()->float:
 	return lerpf(FIRST_ATTACK,FINAL_ATTACK,float(index)/(GUARDS.size()-1))
 
+static func life_at(i:int,pair:bool,tier:int)->float:
+	return Peril.enemy_hp(roundf(LIFE[i]*(1.61 if pair else 1.)*NORMAL_VITALITY),tier,true)
+
 func arrive(run,u:SagaUnit)->void:
 	_giant=u
 	_tier=run.challenge
 	_debuff=run.route
 	u.set_meta(&"trial_giant",stature())
 	u.set_meta(&"giant_lift",.0)
-	u.max_hp=roundf(LIFE[index]*(1.61 if run.heroes.size()==2 else 1.)*VITALITY[_tier])
+	u.max_hp=life_at(index,run.heroes.size()==2,_tier)
 	u.hp=roundf(u.max_hp*(.85 if index==0 and _debuff==1 else 1.))
 	u.radius=10.5*stature()
 	u.base_speed=68.+index*3.
 	u.atk_range=21.*stature() if not u.is_ranged else 201.
 	u.atk_cd=1.74
-	u.atk=normal_attack()
-	if _tier!=1:u.atk*=MIGHT[_tier]/MIGHT[1]
+	u.atk=Peril.enemy_attack(normal_attack(),_tier)
 	u.passive=true
 	u.ability_slots.clear()
 	u.ability=""
 	u.is_cavalry=false
 	u.display_name=title
+	# 巨将清空原四个技能槽。凌振和魏定国用本关的炮阵、余火判命中，另三将沿用普通战场的普攻条件。
+	var profile:=Sustain.entry(model)
+	if GIANT_SKILLS.has(model):
+		var gift:Array=Traits.GIFTS[model]
+		profile=[0,gift[0],Sustain.EVERY,1,roundi(gift[1]*100.),8,gift[3]]
+	_gift={"unit":u,"extra":profile,"state":{}}
 	run.arena.giant=u
 	_opening=36
 	rest=36
+
+func hero_contact(run,victim:SagaUnit,basic:bool,source:String)->void:
+	if GIANT_SKILLS.has(model):
+		if source!=GIANT_SKILLS[model]:return
+	elif not basic:return
+	var before:=_giant.hp
+	Sustain.hit(_gift,victim,false,run._step,null)
+	if _giant.hp>before:
+		run.events.append(["note","%s · %s　回复 %d 气血"%[title,_gift.extra[1],roundi(_giant.hp-before)]])
 
 func _bonus()->int:
 	if reward:return 80
@@ -157,6 +178,14 @@ func opening_label()->String:
 	if reward:return "破阵"
 	if _challenged>=0:return "避招反击" if _clean_reply else "收招"
 	return "破绽"
+
+# 一整套招式只有一个反击窗口。队友可接应，连续命中、旧火场、召唤物和行装不能多领。
+func reply(run)->void:
+	if _exposed<=0 or not _clean_reply or _challenged<0 or _paid_reply==_counter:return
+	_paid_reply=_counter
+	var share:float=run.care.REPLY[_tier]
+	if run.care.party(run,share,"giant_respite")>0.:
+		run.events.append(["note","避招反击　·　全队回复 "+run.care.percent(share)])
 
 func damage(_run,amount:float)->float:
 	# 出阵倒数已给足准备时间。模型能被点选的第一步就要结算伤害。
@@ -214,6 +243,8 @@ func _prepare(run,action:String,chained:=false)->void:
 	move_name=NAMES[action]
 	var timing:Vector2i=WINDUP[action]
 	span=(timing.y if enraged else timing.x)-(4 if _tier==2 else 0)
+	if action=="ring" and index==0:span=AFTERSHOCK_WINDUP
+	if action in CIRCLE_ACTIONS:span=Defs.circle_steps(span)
 	left=span
 	track=0
 	_caught.clear()
@@ -289,8 +320,6 @@ func _prepare(run,action:String,chained:=false)->void:
 				_area(run,_origin,_origin,15.2,_aim*sign_side,arc)
 		"ring":
 			if index==0:
-				span=AFTERSHOCK_WINDUP
-				left=span
 				move_name="裂地余震"
 				_area(run,_origin,_origin,10.8,Vector2.RIGHT,0.,4.5)
 			else:
@@ -476,7 +505,10 @@ func _finish(run)->void:
 		rest=_exposed+26
 		_giant.order_stop()
 		if clean:
-			run.events.append(["note","三鼓皆空！童贯阵脚大乱，趁现在反击"])
+			var share:float=run.care.DRUMS[_tier]
+			var message:="三鼓皆空！童贯阵脚大乱，趁现在反击"
+			if run.care.party(run,share,"giant_respite")>0.:message="三鼓皆空！全队回复 "+run.care.percent(share)+"，趁现在反击"
+			run.events.append(["note",message])
 			run.events.append(["sound","horn"])
 		return
 	if enraged and not _follow_up:
@@ -495,6 +527,10 @@ func _finish(run)->void:
 	rest=(55 if enraged else 70)+extra
 	_exposed=(30 if enraged else 40)+extra
 	_reply_total=_exposed
+	# 破绽出现之前已经在场的持续招式可以继续伤敌、触发符文，不能冒充这次反击。
+	# 与中了菇毒后标记旧火场的办法相同。同一种招式此时重放可以拿到奖励。
+	if _clean_reply:
+		for h in run.living(run.heroes):run.glyphs.old_attacks(h.unit)
 	_giant.order_stop()
 
 func _drive(run)->void:

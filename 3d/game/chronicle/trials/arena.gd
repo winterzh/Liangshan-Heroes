@@ -3,6 +3,7 @@ extends "res://chronicle/stage.gd"
 const Board=preload("res://chronicle/trials/level.gd")
 
 var giant:SagaUnit
+var field_sun:DirectionalLight3D
 var expedition
 var aim_sample:Dictionary={}
 var stagger:=preload("res://chronicle/trials/broken_order.gd").new()
@@ -158,6 +159,7 @@ var silk_art
 var storm_art
 var kinetic_art
 var generals_art
+var star_art
 
 func _manifestations()->void:
 	if DisplayServer.get_name()=="headless":return
@@ -166,7 +168,8 @@ func _manifestations()->void:
 	storm_art=preload("res://chronicle/trials/artifacts/storm126.gd").new()
 	generals_art=preload("res://chronicle/trials/artifacts/general126.gd").new()
 	kinetic_art=preload("res://chronicle/trials/artifacts/kinetic126.gd").new()
-	for art in [bell_art,silk_art,storm_art,kinetic_art,generals_art]:
+	star_art=preload("res://chronicle/trials/stars/etchings.gd").new()
+	for art in [bell_art,silk_art,storm_art,kinetic_art,generals_art,star_art]:
 		add_child(art)
 		art.bind(self)
 
@@ -272,6 +275,7 @@ func _tick(dt:float)->void:
 	if storm_art:storm_art.tick(dt)
 	if kinetic_art:kinetic_art.tick(dt)
 	if generals_art:generals_art.tick(dt)
+	if star_art:star_art.tick(dt)
 	cues.tick(dt)
 	marks.queue_redraw()
 

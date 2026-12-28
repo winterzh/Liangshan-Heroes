@@ -15,4 +15,4 @@ static func cards(key:String)->Array:
 	return CHAPTERS[key].CARDS[key]
 
 static func timers(key:String)->Array:
-	return CHAPTERS[key].TIMERS.get(key,[])
+	return CHAPTERS[key].TIMERS.get(key,[]) if CHAPTERS.has(key) else []

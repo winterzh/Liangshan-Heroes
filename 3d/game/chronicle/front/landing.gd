@@ -45,7 +45,7 @@ func build()->void:
 	var entries:=[
 		["Campaign","开始战役",catalog.chapter_name(catalog.recommended()),go.bind("campaign")],
 		["Continue","继续战局",previous if previous!="" else "尚无可继续的战局",go.bind("resume")],
-		["Trials","水浒英雄闯关","十将任选　·　符文变招　·　五阵首领",go.bind("trials")],
+		["Trials","水浒英雄闯关","七十二将　·　符文变招　·　五阵首领",go.bind("trials")],
 		["Defense","驻守战",note,go.bind("defense")],
 		["Duel","1v1 对战","经营山寨，与官军争胜",go.bind("duel")],
 		["Wind","风火梁山泊","水战演示　·　祭风破连船",_wind],

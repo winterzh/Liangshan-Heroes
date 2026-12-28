@@ -25,6 +25,17 @@ class Meter extends Label:
 		add_theme_stylebox_override("normal", ink)
 		text = "FPS –"
 
+	func _ready() -> void:
+		Settings.fps_visibility_changed.connect(_show_fps)
+		_show_fps(Settings.show_fps)
+
+	func _show_fps(enabled: bool) -> void:
+		visible = enabled
+		set_process(enabled)
+		_start_usec = 0
+		text = "FPS –"
+		_accent = Color("9dc1b9")
+
 	func _process(_delta: float) -> void:
 		var now := Time.get_ticks_usec()
 		if _start_usec == 0 or now - _start_usec > 3000000:

@@ -45,6 +45,13 @@ func tick() -> void:
 			_resolve()
 		return
 	var current: int = run.leader.id
+	var verse=run.glyphs.verses.get(run.leader.key)
+	if verse and verse.hold_slot>=0:
+		var button=host.binding("command_%d"%verse.hold_slot)
+		verse.holding_command=button!=KEY_NONE and Input.is_key_pressed(button)
+	if verse and verse.watch_slot>=0:
+		var sample=host.arena.aim_sample
+		verse.aim_world=sample.point if aim==verse.watch_slot and sample.get("valid",false) else Vector2.INF
 	run.tick()
 	if run.leader.id != current or run.phase >= Run.Phase.WON:cancel_aim()
 	if aim>=0 and run.battle._ability_armed=="":cancel_aim()
@@ -80,7 +87,8 @@ func _resolve() -> void:
 			report = hint + "\n" + report
 		report+="\n"+Story.feats(run)
 		var ranks:=PackedStringArray()
-		for skill in run.leader.info.skills:ranks.append("%s %d 阶"%[skill.name,skill.rank])
+		for skill in run.leader.info.skills:
+			ranks.append("%s %d 阶"%[skill.name,skill.rank] if skill.rank>0 else skill.name+" 未解锁")
 		report += "\n%s　·　%d 级　·　%s"%[run.leader.label,run.growth.level,"　".join(ranks)]
 		host.finish(won, "巨菇之乱 · 五将尽破" if won else "止步第 %d 关 · %s" % [run.floor_no, Story.TITLES[run.floor_no-1]], report)
 		return
@@ -174,6 +182,15 @@ func _prepare(i:int,keyboard:=false)->void:
 	var h:=run.leader
 	if not is_instance_valid(h.unit):return
 	var skill:Dictionary=run.arts.slots(h)[i]
+	if skill.rank<=0:
+		host.note("%s · %d 级解锁"%[skill.name,skill.next])
+		return
+	var rule=run.glyphs.verses.get(h.key)
+	if rule and not rule.again(i).is_empty() and h.unit._stun_t<=0. and h.unit._silence_t<=0.:
+		var aim_at:Vector2=host.ground_at(host.aim_pointer())
+		run.action("again",[i,run.Board.logic(aim_at) if aim_at.is_finite() else h.unit.position+rule.forward()*80.])
+		cancel_aim()
+		return
 	if skill.passive:
 		host.note(skill.name+" · 常驻被动")
 		return
@@ -345,7 +362,7 @@ func click(p:Vector2,right:bool,at:=Vector2.INF,snapshot:={},mouse:=false,twice:
 	else:run.action("move",p)
 
 func _short_of_blood(u:SagaUnit,i:int)->bool:
-	return i==1 and u.hp<=u.max_hp*.12 and run.arts.Seals.BLOOD in run.arts.seals.chosen
+	return i==run.arts.hero(u.key).blood and u.hp<=u.max_hp*.12 and run.arts.Seals.BLOOD in run.arts.seals.chosen
 
 func _countdown(ticks: int, default_text: String) -> String:
 	return "%.1f 秒" % (ceili(ticks/3.)*.1) if ticks > 0 else default_text
@@ -432,9 +449,11 @@ func _hud() -> void:
 		var skill:Dictionary=slots[i].duplicate()
 		skill.key=host.key_label("command_%d"%i)
 		skill.left=h.cd[i]
-		var available:=is_instance_valid(h.unit) and not bool(skill.passive)
-		var desc:String=skill.desc
+		var available:bool=is_instance_valid(h.unit) and skill.rank>0 and not bool(skill.passive)
+		var desc:String=skill.desc if skill.rank>0 else "%d 级解锁"%skill.next
 		var queued:=false
+		if skill.id=="guan_sheng_w" and is_instance_valid(h.unit):
+			skill.cd=roundi(h.unit.slot_cd(i)*30.)
 		if available:
 			var u:SagaUnit=h.unit
 			var state:Dictionary=run.battle.hero_command_state(u,i)
@@ -447,6 +466,12 @@ func _hud() -> void:
 			skill.cd=roundi(u.slot_cd(i)*30.)
 			var dist:float=run.battle.ability_cast_range(u,run.battle.ability_def(skill.id))
 			skill.reach=dist/16. if is_finite(dist) else .0
+		var verse=run.glyphs.verses.get(h.key)
+		if skill.rank>0 and verse and is_instance_valid(h.unit) and not verse.again(i).is_empty():
+			available=h.unit._stun_t<=0. and h.unit._silence_t<=0.
+			desc=verse.again(i)
+			skill.left=0
+			skill.passive=false
 		var label:="%s%s\n%s"%["" if touch else skill.key+" ",skill.name,_countdown(skill.left,desc)]
 		buttons.append([label,_button.bind(i),available,aim==i or queued,skill.id,skill])
 	var other: Dictionary = run.heroes[2-h.id] if run.heroes.size() == 2 else {}
@@ -454,9 +479,14 @@ func _hud() -> void:
 	var dash_tip:="向前疾行" if touch else "向鼠标闪避"
 	if not is_instance_valid(h.unit):dash_tip="已倒下"
 	elif blocked:dash_tip="眩晕中" if h.unit._stun_t>0. else "定身中"
+	var care=run.care
+	var medicine:String="全队+"+care.label(care.DRAUGHT)
+	if run.army.sealed_medicine:medicine="本关禁药"
+	elif care.bottles==0:medicine="已用尽"
+	elif not run.salve:medicine=_countdown(care.remaining(run.elapsed),medicine)
 	var specs := [
 		["alert","闪避",_countdown(h.dash,dash_tip),h.dash==0 and not blocked],
-		["item_0","饮药 ×2" if run.army.flask else "饮药","全队 +32%" if run.salve else "已用尽",run.salve],
+		["item_0","饮药×%d"%care.bottles,medicine,run.salve],
 		["subgroup","换将",other.label if other and other.hp > 0 else ("已倒下" if other else "单将"),other.get("hp",0)>0],
 		["item_4","查阅","招式符文",true]]
 	for spec in specs:

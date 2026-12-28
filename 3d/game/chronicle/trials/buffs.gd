@@ -10,6 +10,7 @@ const URGENT:=["stun","hex","taunt","root","silence","disarm","trial_spores"]
 var collection:=false
 var _archive:Array[Dictionary]=[]
 var _archive_owner:=0
+var _gift_icon:AtlasTexture
 
 func _visible_actor(actor:SagaUnit)->SagaUnit:
 	return actor if _hud.dialog.is_empty() and not _hud.host.stopped else null
@@ -29,6 +30,10 @@ func _place(_actor:SagaUnit)->void:
 	_arrange(right if collection else left,left,right,deck.position.y-9.,_hud.battlefield.position.y,height)
 
 func _texture(row:Dictionary)->Texture2D:
+	if row.id=="trial_innate":
+		if not _gift_icon:
+			_gift_icon=preload("res://chronicle/trials/gear_icons.gd").medallion("gift")
+		return _gift_icon
 	if row.get("insignia",false):
 		var icon:=Art.lookup("skills",row.skill)
 		if icon:return icon
@@ -80,7 +85,7 @@ func _draw()->void:
 		var row:=_rows[_first+i]
 		var slot:=_cell(i)
 		if collection:
-			RuneMark.draw(self,RuneMark.style(row.title),slot.get_center()+Vector2.ONE*(_side*.261),_side*.19)
+			if row.id!="trial_innate":RuneMark.draw(self,RuneMark.style(row.title),slot.get_center()+Vector2.ONE*(_side*.261),_side*.19)
 			continue
 		if not row.positive and CONTROL.has(row.id):_padlock(slot)
 		var seconds:=_time_label(row)
@@ -103,6 +108,9 @@ func _collection(hero:Dictionary,art)->Array[Dictionary]:
 	_archive=[]
 	for id in art._runes[hero.key]:
 		_archive.append(_item("glyph"+str(id),Ledger.card(hero.key,id)))
+	var gift:Array=art.talents.GIFTS[hero.key]
+	var title:="%s   ·   天赋 %d 阶"%[gift[0],art.talents.ranks[hero.key]]
+	_archive.append(_item("innate",[gift[3],title,art.talents.describe(hero.key)]))
 	for record in art.masteries.list_for(hero.key):
 		_archive.append(_item(record.slot,record.row))
 	for id in art.seals.chosen:_archive.append(_item("seal"+str(id),art.seals.page(id)))
@@ -146,11 +154,16 @@ func _read_rows(actor:SagaUnit)->Array[Dictionary]:
 	var run=_hud.host.run.run
 	var hero:Dictionary=run.leader
 	var art=run.arts
-	if collection:return _collection(hero,art)
+	# 关闭战场面板会清空当前显示行。只借出行记录，避免同时清掉同一主将的常驻符印缓存。
+	if collection:return _collection(hero,art).duplicate()
 	var rows:=super._read_rows(actor)
 	var clock:int=run.glyphs.time
 	var s:Dictionary=hero.state
-	var glyphs:Array=Ledger.GLYPHS[hero.key][1]
+	var glyphs:Array=Ledger.GLYPHS[hero.key][1] if Ledger.GLYPHS.has(hero.key) else []
+	if hero.key=="hua_rong" and actor.hua_lock_active():
+		rows.append(_item("pin_left",["hua_pin","五连珠","锁定目标尚存，连续射击不受射程限制。"],-1,0,actor._hua_lock_shots))
+	if hero.key=="qin_ming" and s.has("jump_total") and clock<s.jump_until:
+		rows.append(_item("qin_chain",["qin_ming_q","霹雳连枝","本招实际跳雷人数。引雷锤不计入。"],s.jump_until-clock,57,s.jump_total))
 	# 常规状态栏已经选出当前生效的最强减伤。只补上变招名和图标，不重复列较弱的旗阵。
 	for row in rows:
 		if row.id!="reduction":continue
@@ -171,11 +184,30 @@ func _read_rows(actor:SagaUnit)->Array[Dictionary]:
 		toxin.kind="damage"
 		rows.append(toxin)
 	_reactions(rows,run,hero)
+	for mark:Array in s.get("star_icons",{}).values():
+		var left:int=mark[1]-clock if mark[1]>=0 else -1
+		if mark[1]>=0 and left<=0:continue
+		var source:Array
+		if mark[0]>=0:source=Ledger.card(hero.key,mark[0])
+		else:
+			var innate:Array=art.talents.GIFTS[hero.key]
+			source=[innate[3],innate[0]+" · 调息",art.talents.describe(hero.key)]
+		rows.append(_item("star"+str(mark[0]),source,left,mark[2],mark[3]))
+	var stacks:int=s.get("wine_stacks",s.get("far_hits",0))
+	var gift_duration:=180 if hero.key=="lu_zhishen" else 120
+	var gift_left:=int(s.get("meditation",s.get("blade_return",0)))-clock
+	if stacks>0 or gift_left>0:
+		var gift:Array=art.talents.GIFTS[hero.key]
+		var progress:String=gift[0]
+		if stacks>0:progress+="   %d / %d"%[stacks,5 if hero.key=="wu_song" else 6]
+		elif hero.key=="lu_zhishen":progress+="   ·   调息"
+		else:progress+="   ·   普攻待发"
+		rows.append(_item("gift_progress",[gift[3],progress,art.talents.describe(hero.key)],gift_left,gift_duration,stacks))
 	if run.challenge>0 and run.army.borrowed in [1,2]:
-		var amount:=roundi(100.*run.army.MEDICINE[run.challenge])
+		var amount:=roundi(100.*run.care.amount(run.care.RATION))
 		var reward:="躲开机关或敌阵，让三名追兵中招，全队回复 %d%% 气血，每波限一次。"%amount
 		if not run.army.sealed_medicine:
-			reward+="借阵得粮 %d/%d 波，集齐得一瓶药。"%[run.army.catches,run.army.CLAIM[run.challenge]] if run.army.catches<run.army.CLAIM[run.challenge] else "本关已得到额外伤药。"
+			reward+="借阵得粮 %d/%d 波，集齐得一瓶药。"%[run.army.catches,run.army.CLAIM[run.challenge]] if run.army.catches<run.army.CLAIM[run.challenge] else "本关借阵已达标。"
 		rows.append(_item("spoils",["song_lead","借阵夺粮",reward],-1,0,run.army.borrowed))
 	if hero.immune>0:
 		rows.append(_item("dodge",["hua_blink","闪避","短时间内避开伤害。"],hero.immune,13))
@@ -190,7 +222,10 @@ func _read_rows(actor:SagaUnit)->Array[Dictionary]:
 	if s.get("collect",0)>clock:
 		rows.append(_item("jar",art.seals.page(Stamps.WINE),s.collect-clock,60))
 	if s.get("after",0)>clock:
-		rows.append(_item("chain",[hero.info.skills[0].id,"势如破竹","击杀使第一招提前一秒就绪。"],s.after-clock,90))
+		var main:Dictionary=hero.info.skills[hero.info.first]
+		rows.append(_item("chain",[main.id,"势如破竹","击杀使"+main.name+"提前一秒就绪。"],s.after-clock,90))
+	if s.get("crit_gate",0)>clock:
+		rows.append(_item("crit_gate",[hero.info.skills[3].id,"绝艺 · 调息","下次可由普攻暴击触发。"],s.crit_gate-clock,360))
 	if s.get("wind",0)>clock:rows.append(_item("parry",glyphs[2],s.wind-clock,120))
 	if s.get("snow",0)>clock:rows.append(_item("snow",glyphs[3],s.snow-clock,90))
 	if s.get("ambush",0)>clock:
@@ -198,7 +233,8 @@ func _read_rows(actor:SagaUnit)->Array[Dictionary]:
 			rows.append(_item("fog",["wu_yong_w","借刀杀人 · 调息","结束后，智珠的伏击时限内再次受击可引爆困雾。"],s.fog-clock,120))
 		else:rows.append(_item("ambush",glyphs[3],s.ambush-clock,180))
 	if s.get("renew",0)>clock:
-		rows.append(_item("renew",[hero.info.skills[1].id,"归元 · 调息","倒计时结束后，施放第二招可再次回血并解除减速。"],s.renew-clock,180))
+		var other:Dictionary=hero.info.skills[hero.info.second]
+		rows.append(_item("renew",[other.id,"归元 · 调息","调息结束后，施放"+other.name+"可再次回血并解除减速。"],s.renew-clock,180))
 	if run.glyphs.bond_ready>clock and run.glyphs.bond_ready-clock<=60:
 		rows.append(_item("bond",["song_banner","同袍 · 调息","倒计时结束后，全队下一次施法可以再次触发同袍。"],run.glyphs.bond_ready-clock,60))
 	if s.get("spill",0)>clock:rows.append(_item("spill",glyphs[2],s.spill-clock,180))

@@ -13,11 +13,17 @@ const SEAM := 7.5
 const WINDUP := 54
 const PERIOD := 126
 # 首次发令的那一步刚好从零开始显示入口预警。远端机关比入口晚 22 步，三段之间差 42 步。
-const ENTRY_OFFSET := PERIOD - WINDUP - 1
-const FAR_OFFSET := ENTRY_OFFSET - 22
+const FAR_DELAY := 22
 const FIRE := 0
 const CROSSBOW := 1
 const SPEARS := 2
+## 地火为圆形。排弩、地刺是长条，保留原预警。各段错开亮起，周期仍为 126 步。
+static func windup_steps(kind:int)->int:
+	return Defs.circle_steps(WINDUP) if kind==FIRE else WINDUP
+
+static func entry_offset(kind:int)->int:
+	return PERIOD-windup_steps(kind)-1
+
 const FIRE_RADIUS:=2.92
 const BURN:=57
 # 每轮命中一次。火孔踏回、长排刺架、同一架连弩的多根箭均按一处机关计。
@@ -172,7 +178,8 @@ func setup(run_seed: int, floor_no: int, boss: bool = false, branch: int = 0) ->
 		_stitch(run_seed, level, branch, not boss)
 		if level>1 and not boss:
 			var side:=1. if hash([run_seed,level,branch,41])%2==0 else -1.
-			traps.append({"p":Vector2(-6.6,SEAM+side*2.1),"type":(theme+branch)%3,"offset":ENTRY_OFFSET})
+			var entrance_kind:int=(theme+branch)%3
+			traps.append({"p":Vector2(-6.6,SEAM+side*2.1),"type":entrance_kind,"offset":entry_offset(entrance_kind)})
 	_outworks(level)
 	# 可见货物、寻路、闪避和小地图使用同一个外轮廓。窄于一格的桩也至少占一格。
 	for i in blocks.size():blocks[i]=_footprint(blocks[i])
@@ -247,7 +254,7 @@ func _stitch(run_seed: int, level: int, branch: int, armed: bool) -> void:
 		road.append(Vector2(WIDTH * (col + 1), SEAM))
 		# 初入快活林时左段留给玩家试招。其余陷阱每隔 42 拍轮流出手。
 		if armed and (col > 0 or level >= 3):
-			traps.append({"p":_place(tile.trap, col, mirror), "type":tile.type, "offset":FAR_OFFSET - (2 - col) * 42})
+			traps.append({"p":_place(tile.trap, col, mirror), "type":tile.type, "offset":entry_offset(tile.type) - FAR_DELAY - (2 - col) * 42})
 	title = TILES[tiles[1]].name
 
 func _place(p: Vector2, col: int, mirror: bool) -> Vector2:
@@ -362,11 +369,12 @@ func _burn(run,trap:Dictionary,step:int)->void:
 
 func _lure(run,trap:Dictionary,step:int)->void:
 	var mark=trap.area
-	if step==PERIOD-WINDUP:
+	var start:=PERIOD-windup_steps(trap.type)
+	if step==start:
 		trap.felled.clear()
 		trap.lured=false
 		mark.shader.set_shader_parameter("lured",false)
-	if not trap.lured and step>=PERIOD-WINDUP:
+	if not trap.lured and step>=start:
 		for h in run.heroes:
 			if h.hp<=0.:continue
 			var q:=Geometry2D.get_closest_point_to_segment(h.p,mark.a,mark.b)
@@ -403,7 +411,7 @@ func _lure(run,trap:Dictionary,step:int)->void:
 func trap_step(trap:Dictionary)->int:
 	# 首次亮圈之前保持空闲，不能把负偏移绕到上一轮的燃烧、出刀或落箭阶段。
 	# 机关、自动追击和撤离保护必须读同一时钟。
-	return maxi(ENTRY_OFFSET,_ticks+trap.offset)%PERIOD
+	return maxi(entry_offset(trap.type),_ticks+trap.offset)%PERIOD
 
 func tick(run)->void:
 	_ticks+=1
@@ -416,8 +424,9 @@ func tick(run)->void:
 			if step==0 and trap.type==CROSSBOW:sound="strike_shaft"
 			if Sfx.enabled and run.arena.eye.contains(Board.logic(trap.p),22.):
 				Sfx.play_at(sound,run.battle.view_point(Board.logic(trap.p),.32),-7.,.065,120)
-		mark.mesh.visible=step>=PERIOD-WINDUP
-		if mark.mesh.visible:mark.progress(step-PERIOD+WINDUP,WINDUP)
+		var span:=windup_steps(trap.type)
+		mark.mesh.visible=step>=PERIOD-span
+		if mark.mesh.visible:mark.progress(step-PERIOD+span,span)
 		if trap.type==FIRE:
 			_burn(run,trap,step)
 			continue
