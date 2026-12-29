@@ -46,7 +46,11 @@ func cast(slot:int,data:Dictionary)->void:
 		flyers=ids(group)
 		var end=p+ray*data.effect.range
 		if has("双斧找主"):later(13,_cross.bind(p,end,flyers))
-		if has("风口落斧"):zone("风口",end,37.,60,"steel","stake")
+		if has("风口落斧"):
+			if live(adversary) and end.distance_to(adversary.position)<174. and b.map._segment_open(end,adversary.position) and take("空刀报应"):
+				beam(end,adversary.position,13,"steel")
+				strike(adversary,.57)
+			else:zone("风口",end,37.,60,"steel","stake")
 		if has("由远及近"):arm("由远及近",160)
 		var foes=group.filter(live)
 		foes.sort_custom(func(a,c):return a.position.distance_to(p)<c.position.distance_to(p))
@@ -134,10 +138,11 @@ func miss(ally:SagaUnit,v:SagaUnit,reason:String)->void:
 func tick()->void:
 	if u.rune_reach>0. and (not live(edge) or age(R)>=210 or (live(u._target) and u._target!=edge)):u.rune_reach=.0
 	for z in patches("风口"):
-		var foe=first_other(z.pos,null,z.r)
-		if foe:
+		for foe in near(z.pos,z.r):
+			if not infantry(foe):continue
 			trip(foe,.56)
 			remove(z)
+			break
 
 func block(shot:SagaProjectile,to:Vector2)->bool:
 	return shot.target==u and p.distance_to(to)<42. and take("闭眼挡箭")

@@ -474,7 +474,7 @@ func under(at:Vector2,label:String)->bool:
 func in_fire(at:Vector2)->bool:
 	for z in b._ground_dots:
 		if z.foe!=1 or not inside(at,z):continue
-		if z.has("art") or z.ability_id.contains("fire") or z.get("ignited",false):return true
+		if z.get("ground_fire",false) or z.ability_id.contains("fire") or z.get("ignited",false):return true
 	return false
 
 func variant(slot:int,at:Vector2,changes:Dictionary,origin:=Vector2.INF,target=null)->void:

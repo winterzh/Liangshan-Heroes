@@ -30,9 +30,9 @@ func cast(slot:int,data:Dictionary)->void:
 			if has(title):arm(title,360)
 		if has("余焰护心"):
 			for fire in b._ground_dots:
-				if fire.caster!=u or fire.t<=0. or fire.pos.distance_to(p)>87. or not fire.has("art"):continue
+				if fire.caster!=u or fire.t<=0. or fire.pos.distance_to(p)>87. or not fire.get("ground_fire",false):continue
 				fire.t=.0
-				if is_instance_valid(fire.art):fire.art.queue_free()
+				if is_instance_valid(fire.get("art")):fire.art.queue_free()
 				shield(.072,2.5)
 				break
 	if slot==W:

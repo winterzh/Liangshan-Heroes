@@ -42,6 +42,22 @@ func cast(slot:int,data:Dictionary)->void:
 			gift()
 		for l in route:
 			if l!=axis:beam(p,l.to,10,"steel")
+		if has("穿林回音"):
+			for screen in patches("盾立"):
+				var cross=Geometry2D.segment_intersects_segment(p,axis.to,screen.pos,screen.end)
+				if cross==null:continue
+				var lane=direction(screen.pos,screen.end)
+				# 盾牌作为一次性回音面，不写入地图碰撞，也不会给同一目标补第二次乱刺。
+				remove(screen)
+				for side in [-1.,1.]:
+					var edge=free_at(cross,cross+lane*side*52.)
+					beam(cross,edge,12,"steel")
+					for target in line(cross,edge,12.):
+						if target in group or not b.map._segment_open(cross,target.position):continue
+						strike(target,.44)
+						group.append(target)
+						break
+				break
 		if has("穿林回音") and axis.wall:
 			var normal=_normal(axis.to-ray,ray*5.)
 			var flank=normal.orthogonal()

@@ -79,6 +79,8 @@ func cast(slot:int,data:Dictionary)->void:
 			else:
 				ink("mist",data.origin,65.,23,"frost")
 				for v in near(data.origin,65.):slow(v,.61,.78)
+		if has("雷走八门") and patches("盘").is_empty() and patches("卦").is_empty():
+			zone("卦",data.origin,30.,90,"gold")
 		if has("踏罡留像"):zone("纸",data.origin,16.,90,"gold","stake")
 		if next:next.to=p
 		if ready("归元") and guard_at.distance_to(p)>=64.:

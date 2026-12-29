@@ -6,6 +6,7 @@ const Mounted = preload("res://chronicle/fauna/mounted.gd")
 const Seat = preload("res://chronicle/fauna/seat.gd")
 const Tethers = preload("res://chronicle/fauna/tethers.gd")
 const Actor = preload("res://scripts/actor.gd")
+const March = preload("res://chronicle/ensemble/motion74.gd")
 const Cast = preload("res://chronicle/ensemble/cast.gd")
 const SUMMON := {"tiger_summon":"tiger","dragon_summon":"dragon"}
 const SHOTS := {
@@ -24,6 +25,20 @@ var clips:Array=[]
 var time:=0.
 var display_mount:=true
 var shot: Array = [4.84,.99,.76]
+var unseat:RefCounted
+const Stroke=preload("res://chronicle/fauna/mounted_strike79.gd")
+var _stroke:Stroke
+
+func motion_tag(value:String)->String:
+	if body and (value=="Attack" or (value=="Attack2" and _stroke)):
+		return "BasicStrike" if "BasicStrike" in body.available and identity!="tong_guan" else "Attack"
+	return value
+
+func _ready_to_fall()->void:
+	body.play("Idle",true,true)
+	mount.sample("Idle",.0)
+	Seat.sit(self,mount,.0,.0)
+	unseat=preload("res://chronicle/fauna/unseat154.gd").new(body)
 
 func setup(key:String,data:Dictionary,variant:="")->void:
 	identity=key
@@ -37,10 +52,17 @@ func setup(key:String,data:Dictionary,variant:="")->void:
 		if Cast.has_role(rider):
 			body=Actor.new()
 			add_child(body)
-			body.setup(Cast.model_id(rider,"",0))
+			body.setup(Cast.model_id(rider,"",0),true,false,not species.is_empty() and display_mount)
 			Cast.dress(body,rider,"",side,0)
 			body.preview_loop=true
 			clips=body.available.duplicate()
+			# 基础动作只列实战使用的普攻，保留 Attack 作为旧版图鉴的动作键。
+			clips.erase("BasicStrike")
+			# On horseback both strokes use the same seat and timing. Pose
+			# the upper body exactly as the battle rider does.
+			if key in Stroke.TIPS and data.get("hero",false) and not data.get("ranged",false) and not species.is_empty():
+				_stroke=Stroke.new()
+				if "Attack2" not in clips:clips.append("Attack2")
 	if not species.is_empty():
 		var path:="res://models/fauna/"+species+".glb"
 		if not ResourceLoader.exists(path):
@@ -65,23 +87,46 @@ func setup(key:String,data:Dictionary,variant:="")->void:
 func show_mount(value:bool)->void:
 	if not mount or not body:
 		return
+	var rider:="man_rider" if identity=="war_elephant" else identity
+	if _stroke:_stroke.restore()
+	if display_mount!=value and rider in March.SEATED155:
+		var previous:=body
+		var side:=1 if identity.begins_with("guan_") or identity in ["war_elephant","man_rider","camel_rider","lian_huan_ma"] else 0
+		body=Actor.new()
+		add_child(body)
+		body.setup(previous.key,true,false,value)
+		Cast.dress(body,rider,"",side,0)
+		body.preview_loop=true
+		body.play(motion_tag(action),true,true)
+		body.seek(previous.elapsed)
+		unseat=null
+		previous.free()
 	display_mount=value
 	mount.visible=value
 	reins.visible=value
 	_presence()
 	body.position=Vector3.ZERO
-	body.seek(body.elapsed)
+	if value and action=="Fall":
+		var at:float=body.elapsed
+		_ready_to_fall()
+		body.play("Fall",true,true)
+		body.seek(at)
+	else:
+		body.seek(body.elapsed)
 	advance(.0)
 
 func play(value:String)->void:
 	if not value in clips:
 		return
+	if _stroke:_stroke.restore()
 	action=value
 	phase=.0
 	time=.0
 	if body:
 		_presence()
-		body.play(value,true,true)
+		unseat=null
+		if value=="Fall" and mount and display_mount:_ready_to_fall()
+		body.play(motion_tag(value),true,true)
 	advance(.0)
 
 func _presence()->void:
@@ -89,11 +134,14 @@ func _presence()->void:
 		body.call("set_presence",identity,action=="Idle" and (not mount or not display_mount))
 
 func advance(dt:float)->void:
+	if _stroke:_stroke.restore()
 	if body:
 		body.advance(dt)
+	var second:=action=="Attack2" and _stroke!=null
 	if not mount or not display_mount:
+		if second:_stroke.preview(self,body.elapsed/maxf(.001,body.duration))
 		return
-	var tag:=action
+	var tag:=motion_tag(action)
 	if not tag in Actor.CLIPS:
 		tag="Attack" if tag in ["BasicStrike","Vanguard","GovernorCharge","SpearRush","HalberdArc"] else "Cast"
 	if not mount.player.has_animation(tag):
@@ -112,5 +160,6 @@ func advance(dt:float)->void:
 		else:
 			var pace:=1. if tag=="Run" else .55 if tag=="Walk" else .0
 			Seat.sit(self,mount,phase,pace)
+			if second:_stroke.preview(self,phase)
 			reins.bridle(mount,Seat.palm(self))
 		reins.finish()

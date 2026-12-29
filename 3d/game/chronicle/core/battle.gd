@@ -1055,12 +1055,15 @@ func lose(line: String) -> void:
 	_end(false, line)
 
 
-func spawn_projectile(from: SagaUnit, target: SagaUnit, dmg: float, crit := false, splash := 0.0, slow_mult := 1.0, slow_dur := 0.0, critical_slots := 0, source_id := "") -> void:
+func spawn_projectile(from: SagaUnit, target: SagaUnit, dmg: float, crit := false, splash := 0.0,
+		slow_mult := 1.0, slow_dur := 0.0, critical_slots := 0, source_id := "", skill_attack := false,
+		origin := Vector2.INF) -> void:
 	var p := SagaProjectile.new()
+	p.skill_attack = skill_attack
 	p.trait_critical_slots_at_launch = critical_slots if crit else 0
 	p.trait_critical_at_launch = p.trait_critical_slots_at_launch > 0
 	fx_root.add_child(p)
-	p.position = from.position + Vector2(0, -4)
+	p.position = origin if origin.is_finite() else from.position + Vector2(0, -4)
 	p.splash = splash
 	p.on_slow_mult = slow_mult
 	p.on_slow_dur = slow_dur
@@ -10590,6 +10593,7 @@ func _trail_pass(delta: float) -> void:
 func _spawn_ground_fire_quiet(center: Vector2, r: float, total: float, dur: float, caster: SagaUnit, foe: int,
 		ability_id := "") -> void:
 	_add_ground_dot(center, r, total, dur, caster, foe, null, 1.0, 0.0, ability_id)
+	_ground_dots.back().ground_fire=true
 	var fx=_add_ground_fire_visual(center, r, dur)
 	if fx!=null and is_instance_valid(caster) and caster.encounter!=null:_ground_dots.back().art=fx
 
@@ -11483,6 +11487,7 @@ func _add_ground_dot(center: Vector2, r: float, total: float, dur: float, caster
 func _spawn_ground_fire(center: Vector2, r: float, total: float, dur: float, caster: SagaUnit, foe: int,
 		ability_id := "") -> void:
 	_add_ground_dot(center, r, total, dur, caster, foe, null, 1.0, 0.0, ability_id)
+	_ground_dots.back().ground_fire=true
 	var fx = _add_ground_fire_visual(center, r, dur)
 	if fx == null:
 		return

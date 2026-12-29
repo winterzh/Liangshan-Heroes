@@ -52,7 +52,7 @@ func restore() -> void:
 func apply(figure, progress: float, contact: float, target_local: Vector3) -> void:
 	if _posed: restore()
 	if not is_instance_valid(_rig) or not is_instance_valid(figure.body) or figure.body.rig != _rig: return
-	if figure.body.clip not in ["Attack", "BasicStrike"] or not figure.special.is_empty(): return
+	if figure.body.clip not in ["Attack", "BasicStrike", "Attack2"] or not figure.special.is_empty(): return
 	var beat := progress - contact
 	if beat <= -.245 or beat >= (.44 if _wrestler else .302): return
 	var drive := smoothstep(-.245, -.018, beat) * (1. - smoothstep(.04, .302, beat))
@@ -136,7 +136,7 @@ func _surface(figure, center: Vector3) -> Vector3:
 		var taper := smoothstep(.08, .15, lift) * smoothstep(.2, .6, absf(facing))
 		depth -= taper * (.008 + .052 * square * (1. - square))
 		# 远景布衣删去了面料褶皱，拳锋按内收后的衣面落点收肘。
-		if far_tunic: depth -= .002
+		if far_tunic: depth -= .007
 	spot -= line * depth * size
 	# 目标突然换侧时限制手臂跨过胸口的角度，不让肘腕翻折。
 	spot.z = maxf(.38, spot.z)

@@ -96,7 +96,12 @@ func recast(slot:int,_at:Vector2)->void:
 		var side:=direction(p,to).orthogonal()
 		push(v,side if side.dot(v.position-p)>0. else -side,42.)
 		strike(v,.42)
+	var origin=p
 	b._do_blink(u,{"dist":220.,"clear_path":true},1.,to,0.,1,[],{})
+	if tide and now<tide.until and origin.distance_to(p)>1. and distance(tide.pos,origin,p)<tide.r:
+		beam(tide.pos,p,15,"frost")
+		remove(tide)
+		arm("水镜横流",90,1)
 
 func hit(slot:int,foe:SagaUnit,_damage:float)->void:
 	if slot==Q:mark(foe,"潮",105,"frost")
@@ -105,7 +110,9 @@ func hit(slot:int,foe:SagaUnit,_damage:float)->void:
 func attack(foe:SagaUnit,_damage:float)->void:
 	var ray:=direction(p,foe.position)
 	if marked(foe,"潮") and take("饮水"):gift()
-	if tide and now<tide.until and distance(tide.pos,p,foe.position)<tide.r:
+	if take("水镜横流"):
+		pierce(p,landed_at+ray*2.*M,14.,.45,2,null,"frost")
+	elif tide and now<tide.until and distance(tide.pos,p,foe.position)<tide.r:
 		pierce(foe.position,foe.position+ray*2.*M,14.,.45,2,foe,"frost")
 	if has("偃月吞潮"):
 		cuts=cuts+1 if previous_enemy==foe.entity_id else 1

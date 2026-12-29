@@ -66,6 +66,8 @@ func cast(slot:int,data:Dictionary)->void:
 	var ray=direction(p,at)
 	if slot==Q:
 		if has("拍地留石"):_rock(at+ray*data.radius)
+		elif (has("隔空取石") or has("碎石入煞")) and not data.contacts:
+			_rock(free_at(p,at))
 		if has("横掌蔽身"):
 			var n=0
 			for shot in hostile_shots():

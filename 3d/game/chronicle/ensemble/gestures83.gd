@@ -19,6 +19,10 @@ var base:Array[Quaternion]=[]
 var prior:Array[Quaternion]=[]
 var actual:Array[Quaternion]=[]
 var fade:=.0
+# The hand seals are an extra rotation after native pose sampling. Preserve
+# this small offset as well as the individual joints across interruptions.
+var _entered_roll:=Vector2.ZERO
+var _shown_roll:=Vector2.ZERO
 var wrist:int
 var support:int
 var support_axis:Vector3
@@ -63,11 +67,15 @@ func restore()->void:
 
 func transition(seconds:float)->void:
 	fade=seconds
-	if fade>.0:prior.assign(actual)
+	if fade>.0:
+		prior.assign(actual)
+		_entered_roll=_shown_roll
 
 func inherit(other)->void:
 	fade=other.fade
 	prior.assign(other.prior)
+	_entered_roll=other._entered_roll
+	_shown_roll=other._shown_roll
 
 func _sword()->float:
 	var grip:=rig.get_bone_pose(item)
@@ -110,17 +118,18 @@ func sample(actor)->void:
 	var lock:=_beat(u,.086,.265,.662,.849) if idle else .0
 	# Roll the wrist to present the joined fingers. The supporting palm
 	# skirts the brass guard instead of pushing three tips through it.
-	if lock>.001 and not changed:
-		source_wrist=rig.get_bone_pose(wrist)
-		source_prop=rig.get_bone_pose(item)
-		changed=true
-		rig.set_bone_pose_rotation(wrist,rig.get_bone_pose_rotation(wrist)*Quaternion(Vector3.UP,deg_to_rad(35.)*lock))
-	if clip=="Cast":
-		var brace:=_beat(u,.117,.199,.259,.331)
-		if brace>.0:
-			source_support=rig.get_bone_pose_rotation(support)
-			braced=true
-			rig.set_bone_pose_rotation(support,source_support*Quaternion(support_axis,deg_to_rad(25.)*brace))
+	var brace:=_beat(u,.117,.199,.259,.331) if clip=="Cast" else .0
+	_shown_roll=_entered_roll.lerp(Vector2(.0 if changed else lock,brace),k)
+	if _shown_roll.x>.00001:
+		if not changed:
+			source_wrist=rig.get_bone_pose(wrist)
+			source_prop=rig.get_bone_pose(item)
+			changed=true
+		rig.set_bone_pose_rotation(wrist,rig.get_bone_pose_rotation(wrist)*Quaternion(Vector3.UP,deg_to_rad(35.)*_shown_roll.x))
+	if _shown_roll.y>.00001:
+		source_support=rig.get_bone_pose_rotation(support)
+		braced=true
+		rig.set_bone_pose_rotation(support,source_support*Quaternion(support_axis,deg_to_rad(25.)*_shown_roll.y))
 	var fast:=clip=="Run"
 	for side in 2:
 		var off:int=15*side

@@ -3,6 +3,7 @@ extends RefCounted
 ## 不保留目标或施法者，遮蔽、驱散、切换动作时即刻撤下。存档重载从下一次出手开始。
 const March = preload("res://chronicle/ensemble/motion74.gd")
 const Grasp = preload("res://chronicle/ensemble/presence/grasp.gd")
+const BladeEdge = preload("res://chronicle/effects/blade_edge155.gd")
 const ROLES := {"liutang": "liu_tang", "linchong": "lin_chong", "gongsun": "gongsun_sheng"}
 const UP := Vector3.UP
 const CLUB := [Vector3(-.37,.842,.147), Vector3(-.126,-.544,.83)]
@@ -56,6 +57,10 @@ class Stroke:
 	var span: float
 	var ranged: bool
 	var bow: bool
+	var slide := Vector2.ZERO
+	var reach: float
+	var hand := -1
+	var palm: Vector3
 	var axis: Vector3
 	var side: Vector3
 	var old_tip: Vector3
@@ -92,7 +97,7 @@ func _figure(show, unit: SagaUnit):
 	var fig = show.stage.people.get(unit.entity_id)
 	if not is_instance_valid(fig) or fig.u != unit or not fig.is_visible_in_tree() or fig.covered_swing:
 		return null
-	if not is_instance_valid(fig.body) or not is_instance_valid(fig.body.rig) or fig.body.clip not in ["Attack","BasicStrike"]:
+	if not is_instance_valid(fig.body) or not is_instance_valid(fig.body.rig) or fig.body.clip not in ["Attack","BasicStrike","Attack2"]:
 		return null
 	return fig
 
@@ -106,14 +111,16 @@ func _bind(s: Stroke, fig) -> void:
 	if s.ranged or s.id == "mu_chun_r":
 		return
 	var role: String = fig.body.key.get_file().trim_suffix("_field").trim_suffix("_far")
-	var group: Array = March.GROUPS.get(March.leader(ROLES.get(role, role)), [])
+	role = ROLES.get(role, role)
+	var group: Array = March.GROUPS.get(March.leader(role), [])
 	if group.is_empty():
 		return
+	var reduced := BladeEdge.reduced_guard(role, fig.body.key)
 	var frame: Array
 	var reach: float
 	match group[0]:
 		"blade", "shield":
-			frame = Grasp.HILT
+			frame = Grasp.POLE if reduced else Grasp.HILT
 			reach = .684
 		"twin", "pair", "axes":
 			frame = Grasp.HANDLE
@@ -121,12 +128,15 @@ func _bind(s: Stroke, fig) -> void:
 		"cudgel":
 			frame = CLUB
 			reach = .69
+			s.slide = Vector2(-.451, .929 - .4)
 		"lance", "oar", "mounted", "hook", "lin_chong", "lu_junyi":
 			frame = Grasp.POLE
 			reach = 1.13
+			if group[0] != "mounted": s.slide = Vector2(-.931, .996)
 		"ritual":
 			frame = Grasp.STAFF
 			reach = 1.04
+			s.slide = Vector2(-.849, 1.049 - .4)
 		_:
 			return
 	s.bone = rig.find_bone(&"Ritual")
@@ -136,7 +146,17 @@ func _bind(s: Stroke, fig) -> void:
 	var bind := rig.get_bone_global_rest(s.bone).affine_inverse()
 	var line: Vector3 = frame[1]
 	s.socket = bind * frame[0]
-	s.blade = bind.basis * (line.normalized() * reach)
+	if s.slide != Vector2.ZERO:
+		s.reach = reach
+		s.hand = rig.find_bone(&"Hand.R")
+		if s.hand >= 0:
+			# 与 river155_staff.pole_fit 的后手握心一致。棍身原点与掌心不是同一点。
+			var grip: Vector3 = Grasp.POLE[0] if frame == Grasp.POLE else Grasp.STAFF[0]
+			s.palm = rig.get_bone_global_rest(s.hand).affine_inverse() * grip
+	if group[0] in ["blade", "shield", "twin"] and role != "dong_ping":
+		s.blade = bind * BladeEdge.from_grip(role, group[0] == "twin", reach, reduced) - s.socket
+	else:
+		s.blade = bind.basis * (line.normalized() * reach)
 
 func _sample(s: Stroke, fig) -> void:
 	s.grip = fig.joint("Hand.L" if s.bow else "Hand.R")
@@ -149,6 +169,18 @@ func _sample(s: Stroke, fig) -> void:
 		var held := rig.global_transform * rig.get_bone_global_pose(s.bone)
 		var base := held * s.socket
 		var length := held.basis * s.blade
+		if s.hand >= 0 and length.length_squared() > .047:
+			# 送杆与扫棍会让后手沿杆滑动四十多厘米。只取杆上实际握点，
+			# 留出最少四十厘米的亮段，避免把仍在手中的兵器误当成空拳。
+			var step := length / s.reach
+			var palm := rig.global_transform * rig.get_bone_global_pose(s.hand) * s.palm
+			var anchor := Geometry3D.get_closest_point_to_segment(palm, base + step * s.slide.x, base + step * s.slide.y)
+			if anchor.distance_squared_to(palm) < .0144:
+				s.grip = anchor
+				s.tip = base + length
+				if s.grip.distance_squared_to(s.tip) < .16 * step.length_squared():
+					s.tip = s.grip + step * .4
+				return
 		if base.distance_squared_to(s.grip) < .17 and length.length_squared() > .047 and length.length_squared() < 2.46:
 			s.grip = base
 			s.tip = base + length

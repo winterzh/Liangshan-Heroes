@@ -206,7 +206,10 @@ func _volley(g,u:SagaUnit,s:Dictionary,foe:SagaUnit)->bool:
 	return fired
 
 func _arrow(g,u:SagaUnit,origin:Vector2,foe:SagaUnit,scale:float)->void:
-	# 原战场弹道，起点为旗／中计者。额外箭矢不携带第二份普攻附伤和被动。
+	# 草船借箭是射手的追射。宋江的旗阵自行放箭，不替旗主触发武器。
+	if u.is_ranged:
+		u.fire_followup(foe,origin,scale)
+		return
 	var shot:=SagaProjectile.new()
 	g.b.fx_root.add_child(shot)
 	shot.position=origin

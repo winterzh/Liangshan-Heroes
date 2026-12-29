@@ -16,6 +16,8 @@ const GUARDS:=[
 	["wei_dingguo","魏定国","绕到刀背，避开地面余火","wei_dingguo_r"],
 	["tong_guan","童贯","听鼓看阵，先近身，再撤出，斜切入隙","tong_drums"]]
 const LIFE:=[1320.,2100.,3420.,4880.,7260.]
+# 依次对应上面的五位守将。原先统一为 4 倍，凌振保留 65%，其余保留一半。
+const LIFE_SCALE:=[2.,2.,2.6,2.,2.]
 const ANGER:=["leap","rush","barrage","cross","ring"]
 const COUNTERS:=["落地后有一圈余震，切回近身","龙车停下后会回马再冲","看准三炮之间的空隙","别返回刀口，地上还有余火","第一鼓后追加追命炮，定点后再离开"]
 const ROTATIONS:=[
@@ -129,7 +131,7 @@ func normal_attack()->float:
 	return lerpf(FIRST_ATTACK,FINAL_ATTACK,float(index)/(GUARDS.size()-1))
 
 static func life_at(i:int,pair:bool,tier:int)->float:
-	return Peril.enemy_hp(roundf(LIFE[i]*(1.61 if pair else 1.)*NORMAL_VITALITY),tier,true)
+	return Peril.enemy_hp(roundf(LIFE[i]*(1.61 if pair else 1.)*NORMAL_VITALITY),tier,LIFE_SCALE[i])
 
 func arrive(run,u:SagaUnit)->void:
 	_giant=u

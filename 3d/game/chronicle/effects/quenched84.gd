@@ -192,7 +192,7 @@ func forge(f,age:float,left:float)->void:
 	if blades.is_empty():_attach()
 	# 挥砍到达动作的劈入区时提亮刀锋。吸血反馈另由实际回血事件触发。
 	swing=.0
-	if f.u._lunge>.0 and f.body.clip in ["BasicStrike","Attack"]:
+	if f.u._lunge>.0 and f.body.clip in ["BasicStrike","Attack","Attack2"]:
 		var diff:float=f.body.elapsed/f.body.duration-f._contact_phase()
 		swing=smoothstep(-.235,-.01,diff)*(1.-smoothstep(.027,.25,diff))
 	intensity=smoothstep(.0,.31,left)

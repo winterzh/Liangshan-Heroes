@@ -121,7 +121,7 @@ func attack(v:SagaUnit,_amount:float)->void:
 	if stored:
 		stored=false
 		icons.erase("火箭留膛")
-		for i in 2:later(3*i+1,home_attack.bind(v,p,252.,.38))
+		for i in 2:later(3*i+1,_spare_bolt.bind(v,p))
 	if age(R)>=180:return
 	glyph+=1
 	if glyph==3:
@@ -139,10 +139,14 @@ func attack(v:SagaUnit,_amount:float)->void:
 	if has("匠作连珠") and glyph%4==0 and bolts<3:
 		for other in near(p,218.,v):
 			if other.entity_id not in used:
-				shoot(p,other,.53)
+				u.fire_followup(other,p,.53)
 				bolts+=1
 				used.append(other.entity_id)
 				break
+
+func _spare_bolt(v,origin:Vector2)->void:
+	var goal=v if live(v) and v.position.distance_to(origin)<=252. else closest(origin,252.)
+	if goal:u.fire_followup(goal,origin,.38)
 
 func miss(ally:SagaUnit,v:SagaUnit,reason:String)->void:
 	if ally==u and reason=="blind" and v in hits[Q]:mark(v,"失手",110,"gold")

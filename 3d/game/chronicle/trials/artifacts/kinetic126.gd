@@ -97,6 +97,16 @@ func manifest(kind:String,p:Vector2,data:Dictionary)->void:
 			flower.z=Vector3(data.radius/Board.SCALE,.0,.0)
 		"supplies":
 			_new(kind,who.entity_id,.69,at)
+		"whirl":
+			var curl:=_new(kind,who.entity_id,data.delay,at)
+			curl.z=Vector3(data.radius/Board.SCALE,.0,.0)
+		"thread","wake":
+			var z:Vector3=_host.region.world(data.end)
+			if at.distance_squared_to(z)<.04 or not _host.eye.contains_effect(at,z,1.8,3.,2.):return
+			var slash:=_new(kind,who.entity_id,.42 if kind=="wake" else .36,at)
+			slash.a=at+UP*(.27 if kind=="wake" else .96)
+			slash.z=z+UP*(.57 if kind=="wake" else 1.14)
+			slash.dir=(slash.z-slash.a).normalized()
 		"registry":
 			if is_instance_valid(data.target):_make_mark(data.target,who,p,data.delay)
 		"summons":
@@ -135,7 +145,7 @@ func manifest(kind:String,p:Vector2,data:Dictionary)->void:
 		"powder":
 			var shell:=_new(kind,who.entity_id,data.delay,at)
 			shell.a=_host.region.world(data.start)
-		"hatchets","guard","stomp","stride","crush","fuse","counter":
+		"hatchets","guard","stomp","stride","crush","fuse","counter","undertow":
 			var flash:=_new(kind,who.entity_id,.561 if kind in ["stomp","stride","crush","fuse"] else .405,at)
 			flash.z=Vector3(data.radius/Board.SCALE,0.,.0)
 
@@ -271,6 +281,71 @@ func _cleave(v,m:Motion,t:float,light:bool)->void:
 	v.glow(m.z,.68,GILT,sharp*.83,1.32)
 	v.burst(m.z,m.dir,1.31,GILT,t,3 if light else 6,0)
 
+func _crosscut(v,m:Motion,t:float,light:bool)->void:
+	# 刀刃先行，金丝随后绷直。闪避则沿实际走过的路向两侧分水。
+	var side:=UP.cross(m.dir).normalized()
+	var head:=lerpf(.18,1.,1.-pow(maxf(0.,1.-t/.48),2.))
+	var tail:=smoothstep(.18,.92,t)
+	var fade:=1.-smoothstep(.32,.94,t)
+	var start:=m.a.lerp(m.z,tail)
+	var tip:=m.a.lerp(m.z,head)
+	var steps:=6 if light else 10
+	if m.kind=="thread":
+		v.cord(start,tip,.052,GILT,fade,t)
+		var prev:=start
+		for j in range(1,steps+1):
+			var f:=float(j)/steps
+			var wave:=sin(PI*f)*minf(start.distance_to(tip)*.21,.63)*fade
+			var bend:=side*sin(TAU*(f-t*1.3))+UP*cos(TAU*(f-t*1.3))
+			var p:=start.lerp(tip,f)+bend*wave
+			v.ribbon(prev,p,.12+.17*f,BRONZE,.74*fade,4,t+f)
+			v.line(prev,p,.031,GILT,.87*fade,1.1)
+			prev=p
+		var pivot:=tip-m.dir*.53
+		v.item("dagger",pivot,m.dir,1.87,SNOW,fade,.97+TAU*t,1.38)
+		v.glow(pivot+m.dir*.45,.69,GILT,.66*fade,1.49)
+		if t>=.24:v.burst(m.z,m.dir,1.43,GILT,(t-.24)/.76,4 if light else 8)
+		return
+	var reach:=minf(m.a.distance_to(m.z)*.3,1.)
+	for sign_i:float in [-1.,1.]:
+		var flank:=side*sign_i
+		var prev:=m.a
+		for j in range(1,steps+1):
+			var f:=float(j)/steps
+			var crest:=sin(f*PI)
+			var distance:=(.18+1.23*t)*(1.-f)+(.62+.83*t)*crest
+			var rise:=(.37+.17*sign_i+.44*t)*crest
+			var p:=m.a.lerp(m.z,f)+(flank*distance+UP*rise)*reach
+			var k:=fade*(.19+.81*crest)
+			v.ribbon(prev,p,.27+.65*crest,BLUE,.75*k,3,t+f)
+			v.ribbon(prev+UP*.13,p+UP*.13,.21+.31*crest,GREEN,k,4,t+f)
+			v.line(prev+UP*.21,p+UP*.21,.046,SNOW,k,1.3)
+			if j%3==1:
+				v.burst(p,UP+flank,.64+.52*crest,SNOW,t,3 if light else 6)
+				_dust.cloud(p-UP*.27,Vector3(1.,.57,.81)*(.69+t),Impact.WATER,.56*k,m.seed+f,.43*k)
+			prev=p
+
+func _whirl(v,m:Motion,t:float,light:bool)->void:
+	var fade:=(1.-smoothstep(.82,1.,t))
+	var center:=m.center+UP*.18
+	var steps:=7 if light else 12
+	for i in 3:
+		var phase:=TAU*i/3.+m.seed+3.85*t
+		var prev:Vector3=center+v.axis(phase)*m.z.x*(1.-.75*t)
+		for j in range(1,steps+1):
+			var f:=float(j)/steps
+			var dir:Vector3=v.axis(phase+2.55*f)
+			var next:=center+dir*m.z.x*(1.-.75*t)*(1.-.92*f)+UP*(.72*f*t)
+			var k:=fade*sin(PI*(.08+.88*f))
+			v.ribbon(prev,next,.34+.88*f,BLUE,.62*k,3,t+f)
+			v.ribbon(prev+UP*.12,next+UP*.12,.18+.44*f,GREEN,.89*k,4,t+f)
+			v.line(prev+UP*.16,next+UP*.16,.041,SNOW,.88*k,1.2)
+			if j%4==2:
+				_dust.cloud(next,Vector3(1.43,.48,1.43),Impact.WATER,.56*k,m.seed+.71*f,.34*k)
+				v.burst(next,UP-dir,.68,SNOW,t,3 if light else 5)
+			prev=next
+	v.glow(center+UP*(.1+.58*t),1.13+1.29*t,SNOW,t*fade,1.31)
+
 func _shell(v,m:Motion,t:float,light:bool)->void:
 	var caster:Dictionary=_host.expedition._by_id.get(m.id,{})
 	if caster.is_empty() or not is_instance_valid(caster.unit) or caster.unit.hp<=0.:return
@@ -373,6 +448,15 @@ func _pulse(v,m:Motion,t:float,light:bool)->void:
 	var age:=m.flight*t
 	if deck:_impact.prepare(v)
 	match m.kind:
+		"undertow":
+			for i in n:
+				var dir:Vector3=v.axis(TAU*i/n+m.seed)
+				var top:=at+dir*(r*.72*spread)+UP*(.33+sin(PI*t)*(1.23+.57*sin(i*4.2)))
+				var foot:=at+dir*(r*.42*spread)
+				v.ribbon(foot,top,.66,GREEN,.71*k,3,t)
+				v.burst(top,dir+UP,.92,SNOW,t,4 if light else 7)
+				_dust.cloud(foot+UP*.3,Vector3(1.8,.95,1.8),Impact.WATER,k*.67,m.seed+i*.151,.37*k)
+			v.glow(at+UP*.4,2.53,SNOW,sharp,1.49)
 		"beads":
 			for i in n:
 				var dir:Vector3=v.axis(i*TAU/n+t*1.39)
@@ -479,6 +563,8 @@ func _submit(v)->void:
 			continue
 		if m.kind=="halberd":_pike(v,m,t,light)
 		elif m.kind=="cleave":_cleave(v,m,t,light)
+		elif m.kind in ["thread","wake"]:_crosscut(v,m,t,light)
+		elif m.kind=="whirl":_whirl(v,m,t,light)
 		elif m.kind=="powder":_shell(v,m,t,light)
 		elif m.kind=="lotus":
 			if _host.expedition._by_id.has(m.id):_lotus(v,m,t,light)

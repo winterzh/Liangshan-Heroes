@@ -6,6 +6,9 @@ var _gust:=false
 const TigerBell=preload("res://chronicle/fauna/tiger_bell78.gd")
 enum Mark { NATURAL, INK_GOLD, LEOPARD, SPIRIT }
 const LEVELS:=["Near","Field","Far"]
+const COURSER:="res://animations/river154/courser.res"
+const SUPPORT:="res://animations/river154/menagerie.res"
+const FOUR_LEGS:=["tiger","leopard","sentinel","camel","elephant","monkey"]
 const PIGMENTS:=[Vector3(1.,1.,1.),Vector3(.28,.34,.41),Vector3(1.19,.841,.705),
 		Vector3(.571,.552,.575),Vector3(.678,.733,.795),Vector3(1.07,1.12,1.04)]
 const COLORS:=[Color("28736d"),Color("a54130"),Color("ac8349")]
@@ -60,6 +63,30 @@ func setup(child:Node3D,species:String,side:int,palette:int,plated:bool,glow:flo
 	player=scene.find_child("AnimationPlayer",true,false) as AnimationPlayer
 	assert(rig and player)
 	player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	if kind=="horse":
+		# A shared, native library for all three meshes and both bardings.
+		# Keep the seven action names so the seat samples this very clock.
+		var mounted:=load(COURSER) as AnimationLibrary
+		if mounted:
+			# Steel and cloth have different contact points. The four
+			# fringe hinges are animated only on the shared heavy variant.
+			if armor and mounted.has_meta(&"plated"):
+				mounted=mounted.get_meta(&"plated") as AnimationLibrary
+			player.remove_animation_library(&"")
+			player.add_animation_library(&"",mounted)
+	elif kind in FOUR_LEGS:
+		# Never change the imported shared library. Leopard and sentinel have
+		# their own skeleton paths even when the command unit is a tiger.
+		var skin:=mesh_key(kind)
+		var limbs:=load(SUPPORT) as AnimationLibrary
+		if limbs and limbs.has_animation(skin+"_Walk") and limbs.has_animation(skin+"_Run"):
+			var imported:=player.get_animation_library(&"")
+			var poses:=AnimationLibrary.new()
+			for tag:String in imported.get_animation_list():
+				var gait:=skin+"_"+tag
+				poses.add_animation(tag,limbs.get_animation(gait) if limbs.has_animation(gait) else imported.get_animation(tag))
+			player.remove_animation_library(&"")
+			player.add_animation_library(&"",poses)
 	for clip:String in ["Idle","Walk","Run"]:
 		if player.has_animation(clip):
 			var shared:=player.get_animation(clip)

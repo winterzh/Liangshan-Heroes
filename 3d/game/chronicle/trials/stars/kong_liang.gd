@@ -43,6 +43,8 @@ func cast(slot:int,data:Dictionary)->void:
 			for pt in [a,end]:zone("火结",pt,19.,90,"fire","orb")
 			links_at=trail(a,end,"链",90,14.,"fire")
 			links_at.old=ids(group)
+		elif has("绳上分焰"):
+			zone("火结",at,19.,60,"fire","orb")
 		for v in group:mark(v,"火链",90,"fire")
 		if has("锁定主将"):
 			var captains=group.filter(chief)

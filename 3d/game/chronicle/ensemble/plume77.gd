@@ -1,5 +1,5 @@
 extends SkeletonModifier3D
-## Three marked lances only. The late joint follows the actual held shaft,
+## Marked lances and the temporary field-rest grip. The late joint follows the held shaft,
 ## including the hand-off between two animations, mounts and camera detail.
 ## The source Hilt and Ritual animation tracks stay intact.
 const MODELS := {
@@ -13,6 +13,7 @@ const KNOT := Vector3(-0.48284792062, 0.17614219418, 1.00593035550)
 const SPRING := 17.0
 var _actor: Node
 var _role := 0
+var rest_only := false
 var _held := -1
 var _silk := -1
 var _shaft_bind: Transform3D
@@ -40,19 +41,26 @@ static func supports(model: String, skeleton: Skeleton3D) -> bool:
 			return skeleton.find_bone(&"Hilt") >= 0 and skeleton.find_bone(&"Ritual") >= 0
 	return false
 
-func attach(actor: Node, skeleton: Skeleton3D, model: String) -> void:
+func attach(actor: Node, skeleton: Skeleton3D, model: String, temporary := false) -> void:
 	_actor = actor
-	_role = MODELS[model]
+	rest_only = temporary
+	_role = 4 if temporary else MODELS[model]
 	_held = skeleton.find_bone(&"Ritual")
 	_silk = skeleton.find_bone(&"Hilt")
 	_shaft_bind = skeleton.get_bone_global_rest(_held).affine_inverse()
 	_silk_rest = skeleton.get_bone_global_rest(_silk)
 	skeleton.add_child(self)
 
+func show_silk(shown: bool) -> void:
+	if not rest_only or active == shown:
+		return
+	_elapsed = -1.
+	active = shown
+
 func inherit(prior) -> void:
 	# The new rig can be on a different skeleton instance. Copy the state,
 	# never the reference to another actor or any of its local bone indices.
-	if not prior or _role != prior._role:
+	if not prior or _role != prior._role or (rest_only and not prior.active):
 		return
 	_elapsed = prior._elapsed
 	_track = prior._track

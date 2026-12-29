@@ -108,7 +108,7 @@ func attack(v:SagaUnit,_d:float)->void:
 			z.rune_prefer=v.entity_id
 			z.mark_until=now+90
 	if reserve>0:
-		shoot(p,v,.67,true)
+		u.fire_followup(v,p,.67,true)
 		reserve-=1
 		if reserve>0:show("斩断药捻",0,reserve)
 		else:icons.erase("斩断药捻")

@@ -123,6 +123,7 @@ const SOLOS:={
 	"lu_zhishen":["Idle","Attack","Earthstrike","ZenCharge","MountainSlam"],
 	"wu_song":["Idle","BasicStrike","TigerCall","TwinBlades","DrunkenGod"],
 }
+const River=preload("res://chronicle/ensemble/river155.gd")
 static var _leaders:Dictionary={}
 static var _books:Dictionary={}
 static var _variations:Dictionary={}
@@ -191,9 +192,22 @@ static func trim_books() -> void:
 	for model:String in _variations.keys():
 		if not _resident(model):_variations.erase(model)
 
-static func install(player:AnimationPlayer,role:String,model:String) -> bool:
-	var library:=_resident(model)
-	if not library:library=_assemble(player.get_animation_library(""),role,model)
+# A rider gripping reins uses the original in-saddle torso and dismount.
+# The same costume can be seen on foot, even at the same time in a battle.
+# A foot soldier must never inherit the rider's library via the weak cache.
+const SEATED155:=["gao_qiu","dong_ping","hu_yanzhuo","hu_sanniang","sun_li","sun_xin",
+	"zhu_hu","peng_qi","li_congji","huang_xin","xuan_zan","duan_jingzhu","man_rider",
+	"camel_rider","duan_pengju","gong_wang","guan_jingqi","guan_qi","guan_sheng","guo_sheng",
+	"han_tao","hao_siwen","lian_huan_ma","liang_ma","lu_fang","shi_wengong","wang_wende",
+	"wang_ying","zhou_tong","zhu_long","zhu_qi","zhu_tong"]
+
+static func install(player:AnimationPlayer,role:String,model:String,riding:=false) -> bool:
+	var seated:=riding and role in SEATED155
+	var token:=model+"@saddle" if seated else model
+	var library:=_resident(token)
+	if not library:
+		library=_assemble(player.get_animation_library(""),role,model,seated)
+		if seated and library:_variations[token]=weakref(library)
 	return library!=null and player.add_animation_library("March",library)==OK
 
 static func _march_book(role:String,lead:String)->String:
@@ -202,9 +216,10 @@ static func _march_book(role:String,lead:String)->String:
 ## The same combat clips and rest track as the field actor. Both loading
 ## surfaces can keep the original resources live until actors bind them.
 static func source_files(role:String) -> PackedStringArray:
-	var files:=PackedStringArray()
+	var files:=River.source_files(role)
 	var lead:=leader(role)
-	if not lead.is_empty():
+	if (files.is_empty() or role in SEATED155) and not lead.is_empty():
+		if role in ["gao_qiu","tong_guan"]:files.append("res://animations/motion74/drum_"+role+".res")
 		files.append("res://animations/motion74/"+_march_book(role,lead)+".res")
 		if GROUPS[lead][0]=="bow":files.append("res://animations/motion74/string77.res")
 		if role in SOLOS:files.append("res://animations/motion74/"+role+".res")
@@ -218,9 +233,14 @@ static func _book(shelf:String) -> AnimationLibrary:
 		_books[shelf]=load(file) as AnimationLibrary
 	return _books[shelf]
 
-static func _assemble(imported:AnimationLibrary,role:String,model:String) -> AnimationLibrary:
+static func _assemble(imported:AnimationLibrary,role:String,model:String,original:=false) -> AnimationLibrary:
 	var lead:=leader(role)
 	if lead.is_empty() or not imported:return null
+	if not original:
+		var bound:=River.bind(model,imported)
+		if bound:
+			_variations[model]=weakref(bound)
+			return bound
 	var label:=role if role in MARCH82 else lead
 	var source:=_book(_march_book(role,lead))
 	if not source:return null
@@ -247,6 +267,7 @@ static func _assemble(imported:AnimationLibrary,role:String,model:String) -> Ani
 	if GROUPS[lead][0]=="bow":
 		const StringSeat=preload("res://chronicle/ensemble/archery77.gd")
 		StringSeat.apply(model,library,imported,_book("string77"))
+	if original:return library
 	_variations[model]=weakref(library)
 	return library
 
@@ -260,6 +281,7 @@ static func stride_phase(prior:String,target:String,u:float,fallback:float) -> f
 ## The fast wind-up of a fan or a paired blade should be legible before
 ## extension. A staff lifted from the floor needs longer to change grip.
 static func approach(role:String,prior:String,target:String,fade:float) -> float:
+	if target=="Attack2" and role in SOLOS:target="BasicStrike" if "BasicStrike" in SOLOS[role] else "Attack"
 	if role not in SOLOS or target not in SOLOS[role]:return fade
 	if prior not in ["Idle","Rest","Walk","Run","Hurt"]:return fade
 	if target in ["Attack","BasicStrike"]:
@@ -288,7 +310,7 @@ class JoinLayout:
 		pose.track_set_path(track, NodePath("Human/Skeleton3D:" + bone))
 		pose.track_insert_key(track, .0, value)
 
-	func build(rig: Skeleton3D) -> Animation:
+	func build(rig: Skeleton3D, role := "") -> Animation:
 		var pose := Animation.new()
 		pose.length = 1.
 		owner_id = rig.get_instance_id()
@@ -297,6 +319,12 @@ class JoinLayout:
 			bones.append(bone)
 			_channel(pose, Animation.TYPE_ROTATION_3D, bone, Quaternion.IDENTITY)
 			if bone in [&"Root",&"Hips",&"Chest",&"Ritual",&"Hilt",&"Sleeve.R",&"Sleeve.L",&"RobeBackEnd",&"Hem.L",&"Hem.R"]:
+				moving.append(i)
+			elif role=="lu_zhishen" and bone in [&"Fingers.L", &"Fingers.R", &"Hand.L"]:
+				# 禅杖袖口与指根含局部位移。切模型时与旋转一起接过来。
+				moving.append(i)
+			elif role in ["hua_rong","zhang_qing"] and bone==&"RobeFront":
+				# 起跳时前摆随抬腿让开，换档不能提前落回腿上。
 				moving.append(i)
 			if bone==&"Ritual" or bone==&"Hilt": held.append(i)
 		for i in moving:
@@ -325,12 +353,12 @@ class JoinLayout:
 		pose.set_block_signals(false)
 
 
-static func capture(rig: Skeleton3D, library: AnimationLibrary, dest: Skeleton3D = null) -> void:
+static func capture(rig: Skeleton3D, library: AnimationLibrary, dest: Skeleton3D = null, role := "") -> void:
 	if not dest: dest = rig
 	var layout: JoinLayout = library.get_meta(&"_join_layout") if library.has_meta(&"_join_layout") else null
 	if not layout or layout.owner_id != dest.get_instance_id() or not library.has_animation(&"Join"):
 		layout = JoinLayout.new()
-		var pose := layout.build(dest)
+		var pose := layout.build(dest, role)
 		layout.sample(rig, dest, pose)
 		if library.has_animation(&"Join"): library.remove_animation(&"Join")
 		library.add_animation(&"Join", pose)

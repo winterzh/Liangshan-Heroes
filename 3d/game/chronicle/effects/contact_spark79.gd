@@ -3,6 +3,7 @@ extends RefCounted
 ## 只读已显示的骨架，不按动画增删伤害，也不改变碰撞、技能、弹道或存档。
 const Brush = preload("res://chronicle/effects/strokes.gd")
 const AxeFrame = preload("res://chronicle/ensemble/grip84.gd")
+const BladeEdge = preload("res://chronicle/effects/blade_edge155.gd")
 const Quenched = preload("res://chronicle/effects/quenched84.gd")
 const March = preload("res://chronicle/ensemble/motion74.gd")
 const Grip = preload("res://chronicle/ensemble/presence/grasp.gd")
@@ -223,18 +224,39 @@ func _unarmed(rig: Skeleton3D, wrestler := false) -> void:
 
 # 绑定姿势下的刃口站位来自 shape77_arms.attachment、equipment.sidearm 与 props.paired。
 # 使用实际服装的兵器类型。逻辑 WK 只规定挥击节拍，部分朴刀也使用长枪节拍。
-func _blade(rig: Skeleton3D, style: String, role: String, left := false) -> void:
+func _blade(rig: Skeleton3D, style: String, role: String, left := false, reduced := false) -> void:
 	var bone := rig.find_bone(&"Hand.L" if left else &"Ritual")
 	if bone < 0: return
 	var pose := rig.global_transform * rig.get_bone_global_pose(bone) * rig.get_bone_global_rest(bone).affine_inverse()
-	if style == "axes" and role in ["li_kui", "li_kui_jiangzhou"]:
+	if style in ["blade", "shield"] or (style == "twin" and role != "dong_ping"):
+		# 只取护手外侧的钢刃。近身劈砍可在刃腹擦出火花，枪尖不走这条弧。
+		var profile := BladeEdge.points(role, style == "twin", left, reduced)
+		var from := pose * profile[1]
+		for j in range(2, profile.size()):
+			var toward := pose * profile[j]
+			_test(from, toward)
+			# 入射点已在马身表面时，不能让后一小段从体内开始的
+			# 局部坐标 0 覆盖它。普通步卒仍比较全弧的最近点。
+			if mount and best_score < .0: return
+			from = toward
+		# 刀尖最后一段只有约 3 cm，近乎平行于躯干时两段求距会偏向
+		# 这一段的起点。单独复核真正的尖端，避免擦身时火花跳回刀腹。
+		var torso := Geometry3D.get_closest_point_to_segment(from, low, high)
+		var gap := from.distance_squared_to(torso)
+		if gap < best_score:
+			best_score = gap
+			point = torso.move_toward(from, .085)
+		if style == "twin" and not left: _blade(rig, style, role, true)
+		return
+	if style == "axes" and role in ["li_kui", "li_kui_jiangzhou", "suo_chao"]:
 		# 实际双斧有弧面。手腕、钢刃、火星和嗜血红边均以同一个绕柄变换取样。
-		var jiangzhou := role == "li_kui_jiangzhou"
+		var jiangzhou := role != "li_kui"
 		var side := 1. if left else -1.
-		pose *= AxeFrame.roll(0 if left else 1)
-		var heel := pose * Quenched.edge_at(jiangzhou, 0, side, .0)
+		var hand := 0 if left else 1
+		var blade := pose * AxeFrame.roll(hand)
+		var heel := blade * Quenched.edge_at(jiangzhou, 0, side, .0)
 		for step in range(1, 7):
-			var toe := pose * Quenched.edge_at(jiangzhou, 0, side, step / 6.)
+			var toe := pose * AxeFrame.strike(hand, true) if role == "suo_chao" and step == 3 else blade * Quenched.edge_at(jiangzhou, 0, side, step / 6.)
 			_test(heel, toe, .085)
 			heel = toe
 		if not left: _blade(rig, style, role, true)
@@ -273,10 +295,6 @@ func _blade(rig: Skeleton3D, style: String, role: String, left := false) -> void
 			elif style == "pair":
 				end = .773
 				bevel = Vector2.ZERO
-		"blade", "shield":
-			if March.leader(role) in ["liu_tang", "li_jun"] or role == "hn_liu_tang":
-				start += .17
-				end += .17
 		"cudgel":
 			soft = true
 			frame = [Vector3(-.37, .842, .147), Vector3(-.126, -.544, .83)]
@@ -324,9 +342,12 @@ func _blade(rig: Skeleton3D, style: String, role: String, left := false) -> void
 
 
 func _sample(actor) -> void:
-	if not actor.body or not actor.body.rig or actor.body.clip not in ["Attack", "BasicStrike"]: return
+	if not actor.body or not actor.body.rig or actor.body.clip not in ["Attack", "BasicStrike", "Attack2"]: return
 	var role: String = actor.body.key.get_file().trim_suffix("_field").trim_suffix("_far")
 	if actor.mounted and Rider.TIPS.has(role):
+		if role == "hu_sanniang" or Rider.TIPS[role] == Rider.SABRE:
+			_blade(actor.body.rig, "twin" if role == "hu_sanniang" else "blade", role)
+			return
 		# 骑手已被坐骑模块移到鞍上。直接取解算后实际的偏锋或枪尖，避开长柄延长线。
 		var rig: Skeleton3D = actor.body.rig
 		var hand := rig.find_bone(&"Ritual")
@@ -335,12 +356,12 @@ func _sample(actor) -> void:
 			var local_tip: Vector3 = Rider.TIPS[role]
 			var tip := held * local_tip
 			if mount and (role in Rider.DUAL or role == "guan_sheng"):
-				# 双鞭、双刀和偃月刀的有效刃段比枪尖长。用实物局部截面向刃腹偏移，
+				# 双鞭、双枪和偃月刀的有效刃段比枪尖长。用实物局部截面向刃腹偏移，
 				# 避免近身时从已穿过马头的后半刃中途开始求交。
 				broad_edge = role == "guan_sheng"
-				var twin := role in ["hu_sanniang", "dong_ping"]
+				var twin := role == "dong_ping"
 				var dir := local_tip.normalized()
-				# 偃月刀后端收成细颈。双刀从护手前一直到尖端还有约 63cm。
+				# 偃月刀后端收成细颈。董平双枪从护手前到尖端还有约 63cm。
 				var reach := .395 if broad_edge else (.63 if twin else .6)
 				var bend := .061 if broad_edge else (.04 if twin else .021)
 				var heel := local_tip - dir * reach + dir.cross(Vector3.RIGHT).normalized() * bend
@@ -356,7 +377,7 @@ func _sample(actor) -> void:
 	var group: Array = March.GROUPS.get(March.leader(role), [])
 	if group.is_empty(): return
 	if group[0] == "fists": _unarmed(actor.body.rig, role == "jiao_ting")
-	else: _blade(actor.body.rig, group[0], role)
+	else: _blade(actor.body.rig, group[0], role, false, BladeEdge.reduced_guard(role, actor.body.key))
 
 
 func show(host, fx) -> void:

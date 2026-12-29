@@ -183,23 +183,35 @@ func _followup(u:SagaUnit,slot:int,p:Vector2,mark=null)->void:
 		if not nearby.is_empty():p=nearby[0].position
 	_repeat(u,slot,p)
 
-func _shot(u:SagaUnit,t=null,volley:=false)->void:
+func _volley_arrow(u:SagaUnit,at:=Vector2.INF,reach:=320.)->void:
+	# 两种连射共用正常普攻。发箭时避开已被在途箭覆盖的残敌，不改已经在飞的箭。
+	var relay:=at.is_finite()
+	if not relay:at=u.position
+	var foes:=_near(at,reach).filter(func(v):return not v.garrisoned and v.story_outcome.is_empty() \
+			and not v.is_resource and not v.is_building and v._invis_t<=0. and not v.hidden_in_reeds)
+	if foes.is_empty():return
+	var coming:={}
+	for arrow in b.fx_root.get_children():
+		if arrow is SagaProjectile and arrow.shooter==u and not arrow.is_queued_for_deletion() and _living(arrow.target):
+			var id:int=arrow.target.entity_id
+			coming[id]=coming.get(id,.0)+arrow.dmg
+	for foe in foes:
+		if relay and (not b.map.body_open(at,foe.position,"land",0.) or not b.map.body_open(u.position,foe.position,"land",0.)):continue
+		if coming.get(foe.entity_id,.0)>=foe.hp+foe._shield:continue
+		u.fire_skill_attack(foe)
+		return
+	# 凌空连珠即使只剩一个目标也保留五次出手。断弦续雁仅转射尚有余血的目标。
+	if not relay:u.fire_skill_attack(foes[0])
+
+func _shot(u:SagaUnit,t=null)->void:
 	if not _living(t):
 		var foes:=_near(u.position,320.)
 		if foes.is_empty():return
 		t=foes[0]
-		if volley and foes.size()>1:
-			# 凌空连珠仅在发箭时选人。预估已在途的箭，不为箭矢改向或补发。
-			var coming:={}
-			for arrow in b.fx_root.get_children():
-				if arrow is SagaProjectile and arrow.shooter==u and not arrow.is_queued_for_deletion() and _living(arrow.target):
-					var id:int=arrow.target.entity_id
-					coming[id]=coming.get(id,.0)+arrow.dmg
-			for foe in foes:
-				if coming.get(foe.entity_id,.0)<foe.hp+foe._shield:
-					t=foe
-					break
-	b.spawn_projectile(u,t,u.atk*.85,false,0.,1.,0.,0,"rune")
+	if u.is_ranged:
+		u.fire_followup(t,u.position+Vector2(0.,-4.),.85)
+	else:
+		b.spawn_projectile(u,t,u.atk*.85,false,0.,1.,0.,0,"rune")
 
 func _pull(p:Vector2,area:float,distance:float,source:SagaUnit,skin:String)->void:
 	var contacts:=[]
@@ -327,7 +339,7 @@ func cast(run,h:Dictionary,data:Dictionary)->void:
 			if d:s.wind=time+120
 		"hua_blink":
 			if a:
-				for i in 5:_after(5+5*i,h,_shot.bind(u,null,true))
+				for i in 5:_after(5+5*i,h,_volley_arrow.bind(u))
 		"hua_rain":
 			if c:
 				for t in [21,42]:_after(t,h,_followup.bind(u,1,p))
@@ -413,6 +425,11 @@ func cast(run,h:Dictionary,data:Dictionary)->void:
 	if slot==h.info.blood and Seals.BLOOD in arts.seals.chosen:_pay(h,u.hp-u.max_hp*.12,"blood")
 	_after(1,h,_boon.bind(h,slot,p))
 	if arts.Boon.ARROW in arts._team:s.arrow_until=time+120
+	if s.get("thunder_until",0)>time:
+		s.thunder_until=0
+		var marked=run._by_id.get(s.thunder_target,{}).get("unit")
+		var where:Vector2=marked.position if _living(marked) else s.thunder_at
+		_after(1,h,_thunder.bind(u,where))
 	if arts.Boon.RHYTHM in arts._team:
 		if s.get("beat_until",0)>time and s.beat_slot!=slot:
 			h.dash=maxi(0,h.dash-45)
@@ -549,6 +566,20 @@ func hit(run,h:Dictionary,foe:SagaUnit,damage:float,id:String,basic:bool,crit:=f
 	s.hits+=1
 	s.streak=s.streak+1 if s.target==foe.entity_id else 1
 	s.target=foe.entity_id
+	# 只有普攻主击到这里。记住两次命中的坐标，上一击致命时仍能划过原处。
+	if arts.Boon.THREAD in arts._team:
+		if s.get("thread_until",0)>time and s.streak==1:
+			_after(1,h,_cut_between.bind(u,s.thread_at,p,false))
+		s.thread_at=p
+		s.thread_until=time+arts.THREAD_STEPS
+	if arts.Boon.THUNDER in arts._team and s.streak%2==0:
+		s.thunder_target=foe.entity_id
+		s.thunder_at=p
+		s.thunder_until=time+arts.THUNDER_STEPS
+	if arts.Boon.RESERVE in arts._team:
+		if time>=s.get("reserve_at",arts.RESERVE_STEPS):
+			_after(1,h,_echo.bind(u,p,72.,u.atk,.0,"crush"))
+		s.reserve_at=time+arts.RESERVE_STEPS
 	if arts.Boon.CHASE in arts._team and s.get("mileage",.0)>=192.:
 		s.mileage=.0
 		_after(1,h,_pike.bind(u,p))
@@ -608,6 +639,24 @@ func hit(run,h:Dictionary,foe:SagaUnit,damage:float,id:String,basic:bool,crit:=f
 	if s.get("arrow_until",0)>time:
 		s.arrow_until=0
 		_after(1,h,_shot.bind(u,foe))
+
+func _thunder(u:SagaUnit,p:Vector2)->void:
+	# 蓄雷目标已被这次出招击败时，只向原地附近续跳。
+	if not _near(p,155.).is_empty():_bolt(u,p,u.atk*1.2,"stars")
+
+func _cut_between(u:SagaUnit,start:Vector2,end:Vector2,wake:bool)->void:
+	var still:=start.is_equal_approx(end)
+	if still and wake:return
+	var width:=18. if wake else 12.
+	var power:=u.atk*(.90 if wake else .55)
+	if scene:scene.manifest("wake" if wake else "thread",start,{"caster":u,"end":end})
+	for target:SagaUnit in b.units.duplicate():
+		if not _living(target) or target.faction!=1:continue
+		var point:=start if still else Geometry2D.get_closest_point_to_segment(target.position,start,end)
+		if point.distance_to(target.position)>width+target.radius:continue
+		if wake:target.apply_slow(.60,2.,"wu_blades")
+		target.take_damage(power,u,false,false,"rune")
+		b.spawn_impact(target.position,true,target)
 
 func _pike(u:SagaUnit,p:Vector2)->void:
 	var dir:=u.position.direction_to(p)
@@ -700,9 +749,10 @@ func wounded(run,h:Dictionary,attacker)->void:
 				_after(1,h,_echo.bind(u,u.position,82.,23.,.65,"counter"))
 	if chapters.has(h.key):chapters[h.key].wounded(self,run,h,attacker)
 
-func _repel(u:SagaUnit,fire:=false)->void:
+func _repel(u:SagaUnit,fire:=false,troops_only:=false)->void:
 	var contacts:=[]
-	b._do_knockback(u,{"dmg":18.,"push":54.,"_ability_id":"rune"},1.,u.position,108.,1,b.units.duplicate(),contacts)
+	var targets:=b.units.filter(func(v):return _living(v) and not v.is_hero) if troops_only else b.units.duplicate()
+	b._do_knockback(u,{"dmg":18.,"push":54.,"_ability_id":"rune"},1.,u.position,108.,1,targets,contacts)
 	if scene:scene.manifest("phoenix" if fire else "retreat",u.position,{"caster":u,"contacts":contacts})
 	else:b._spawn_ability_fx(u.position,108.,Color("8ccbe3"))
 
@@ -712,6 +762,7 @@ func _burn_self(u:SagaUnit,p:Vector2)->void:
 func evade(run,h:Dictionary,p:Vector2)->void:
 	var u:SagaUnit=h.unit
 	h.state.counter=false
+	if arts.Boon.WAKE in arts._team:_cut_between(u,p,u.position,true)
 	if arts.Boon.CINDER in arts._team and run.threatens(h,Board.meters(p)) and not run.threatens(h,Board.meters(u.position)):
 		_flame(u,p,72.,3.)
 	if arts.Boon.GEESE in arts._team:
@@ -726,6 +777,20 @@ func evade(run,h:Dictionary,p:Vector2)->void:
 		_place(h,p,75.,60,true,true)
 	if verses.has(h.key):verses[h.key].evade(p)
 	if chapters.has(h.key):chapters[h.key].evade(self,run,h,p)
+
+func used_medicine(run)->void:
+	if arts.Boon.ESCAPE not in arts._team:return
+	for h in run.living(run.heroes):
+		h.dash=0
+		_repel(h.unit,false,true)
+
+func caught_orb(h:Dictionary,drop:Vector2)->void:
+	if arts.Boon.WHIRL not in arts._team:return
+	var u:SagaUnit=h.unit
+	var center:=Board.logic(drop)
+	_pull(center,116.,66.,u,"gust")
+	_present("whirl","plant",u,center,86.,.5)
+	_after(15,h,_echo.bind(u,center,86.,u.atk*1.5,.0,"undertow"))
 
 func siphon(unit:SagaUnit,restored:float,source:String,potential:=.0,enemy=null)->void:
 	var rule=verses.get(unit.key)

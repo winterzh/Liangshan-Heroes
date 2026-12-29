@@ -123,6 +123,8 @@ func recast(slot:int,_at:Vector2)->void:
 func pet_defend(v:SagaUnit,attacker,amount:float,_source:String,basic:bool)->float:
 	if v not in pack or not live(attacker):return amount
 	tracked[v.entity_id]=attacker
+	if has("天恩护犊") and basic and attacker.is_ranged and once("护犊连线"+str(v.entity_id),32):
+		beam(v.position,attacker.position,16,"gold")
 	if has("天恩护犊") and basic and attacker.is_ranged:
 		source=attacker
 		injured=v
@@ -136,7 +138,7 @@ func defend(v:SagaUnit,amount:float,_id:String)->float:
 
 func attack(v:SagaUnit,_damage:float)->void:
 	if pack.filter(live).size()>=2 and pack[0]._target==v and pack[1]._target==v and has("按脉识敌"):arm("按脉识敌",112)
-	if take("护犊") and v==source and live(injured):arm("天恩护犊",165)
+	if v==source and live(injured) and take("护犊"):arm("天恩护犊",165)
 	if has("独行备马"):
 		if pack.any(func(tiger):return live(tiger) and tiger.position.distance_to(p)<120.):counters["备马"]=0
 		elif count("备马",2):arm("独行备马",130)
@@ -165,5 +167,5 @@ func tick()->void:
 				break
 
 func block(shot:SagaProjectile,to:Vector2)->bool:
-	if shot.target==injured and injured.position.distance_to(to)<44. and take("天恩护犊"):return true
+	if live(injured) and shot.target==injured and injured.position.distance_to(to)<44. and take("天恩护犊"):return true
 	return sweep_shot(shot,to,"马栏")

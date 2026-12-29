@@ -213,6 +213,12 @@ func _read_rows(actor:SagaUnit)->Array[Dictionary]:
 		rows.append(_item("dodge",["hua_blink","闪避","短时间内避开伤害。"],hero.immune,13))
 	if s.get("arrow_until",0)>clock:
 		rows.append(_item("arrow",Ledger.BOONS[Ledger.Boon.ARROW],s.arrow_until-clock,120))
+	if s.get("thread_until",0)>clock:
+		rows.append(_item("thread",Ledger.BOONS[Ledger.Boon.THREAD],s.thread_until-clock,Ledger.THREAD_STEPS))
+	if s.get("thunder_until",0)>clock:
+		rows.append(_item("thunder",Ledger.BOONS[Ledger.Boon.THUNDER],s.thunder_until-clock,Ledger.THUNDER_STEPS))
+	if Ledger.Boon.RESERVE in art._team and clock>=s.get("reserve_at",Ledger.RESERVE_STEPS):
+		rows.append(_item("reserve",Ledger.BOONS[Ledger.Boon.RESERVE]))
 	if s.get("beat_until",0)>clock:
 		rows.append(_item("beat",Ledger.BOONS[Ledger.Boon.RHYTHM],s.beat_until-clock,60))
 	if s.get("toast_until",0)>clock:

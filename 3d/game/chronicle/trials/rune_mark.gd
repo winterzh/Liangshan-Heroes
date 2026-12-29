@@ -23,7 +23,9 @@ const MARKS:={
 	"收网擒兵":WEB,"绊马红绫":LINK,"双刀掠阵":LOTUS,"连环换将":REWIND,
 	"踏雷归阵":THUNDER,"引雷成堑":FIELD,"两极相引":LINK,"霹雳披挂":SHIELD,
 	"烽火连营":FIELD,"移营换寨":WINDS,"军前赐酒":LOTUS,"令旗齐射":VOLLEY,
-	"隔岸迷津":LINK,"空城诱敌":FIELD,"草船借箭":SHIELD,"请君入瓮":WEB
+	"隔岸迷津":LINK,"空城诱敌":FIELD,"草船借箭":SHIELD,"请君入瓮":WEB,
+	"牵丝飞刃":LINK,"伏雷听令":THUNDER,"藏锋待发":BURST,"踏浪斩":WINDS,
+	"碧玉生涡":LOTUS,"破围酒":SHIELD
 }
 const DYES:=[Color.BLACK,Color("145d54"),Color("ae331c"),Color("1f504c"),Color("883f1a"),
 	Color("217058"),Color("963238"),Color("a94c1e"),Color("375490"),Color("305769"),

@@ -7,6 +7,7 @@ var following:=[]
 var first:=[]
 var splash:=[]
 var relay:=-1
+var charged:SagaUnit
 
 func before(slot:int,at:Vector2,tgt,r:float,eff:Dictionary)->Dictionary:
 	if slot==Q:
@@ -47,11 +48,18 @@ func cast(slot:int,data:Dictionary)->void:
 	if slot==Q and group:
 		var last=group.back()
 		if has("蛟珠跳水") and group.size()<4:
+			var reserve=null
 			for pet in pets("serpent"):
-				if pet.position.distance_to(last.position)<=120. and _extra(pet.position,group):
+				if pet.position.distance_to(last.position)>120.:continue
+				if _extra(pet.position,group):
 					beam(last.position,pet.position,11,"thunder")
 					relay=pet.entity_id
 					break
+				if not reserve:reserve=pet
+			if group.size()==1 and reserve:
+				charged=reserve
+				arm("蛟珠跳水",117,1)
+				beam(last.position,reserve.position,11,"thunder")
 		for v in group.duplicate():
 			if use_mark(v,"妖纹"):_extra(v.position,group)
 		if group.size()>=3 and group.any(func(v):return v.entity_id in restrained):gift()
@@ -73,6 +81,13 @@ func cast(slot:int,data:Dictionary)->void:
 			z.shell=fake(at,2.,0)
 			z.except=ids(group)
 	if slot==E:
+		if ready("蛟珠跳水") and live(charged) and charged.position.distance_to(at)<=171.:
+			for v in group:
+				if not live(v) or not marked(v,"通电"):continue
+				take("蛟珠跳水")
+				beam(charged.position,v.position,16,"thunder")
+				strike(v,.51)
+				break
 		if has("落枷通电") and group.any(func(v):return marked(v,"通电")):
 			var z=zone("电枷",at,data.radius,53,"thunder")
 			for v in group:enters(z,v)

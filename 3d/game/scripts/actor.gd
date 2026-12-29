@@ -93,6 +93,9 @@ const Flask90 := preload("res://chronicle/ensemble/vessel90.gd")
 var flask:Flask90
 var marching:=false
 var _motion_role:=""
+const Anchor155:=preload("res://chronicle/ensemble/anchor155.gd")
+var anchor155:Anchor155
+var contact155:=.0
 const Gestures83=preload("res://chronicle/ensemble/gestures83.gd")
 const Scholars92=preload("res://chronicle/ensemble/scholars92.gd")
 var fingers:Gestures83
@@ -114,6 +117,7 @@ func set_presence(role: String = "", enabled: bool = true) -> void:
 			return
 		presence.show(false)
 		presence = null
+		if anchor155:anchor155.gallery=false
 		if clip == "Idle":
 			elapsed = elapsed / duration * float(clip_lengths[clip])
 			duration = clip_lengths[clip]
@@ -123,6 +127,7 @@ func set_presence(role: String = "", enabled: bool = true) -> void:
 	if not display.prepare(avatar,rig,role):
 		return
 	presence = display
+	if anchor155:anchor155.gallery=true
 	if clip == "Idle":
 		elapsed = elapsed / duration * display.period
 		duration = display.period
@@ -130,12 +135,22 @@ func set_presence(role: String = "", enabled: bool = true) -> void:
 		display.sample(elapsed/duration)
 		if fingers:fingers.sample(self)
 
-func _install_motion(field:bool) -> void:
+func _install_motion(field:bool,riding:bool) -> void:
 	var role:=key.get_file().trim_suffix("_field").trim_suffix("_far")
 	role={"gongsun":"gongsun_sheng","linchong":"lin_chong","liutang":"liu_tang"}.get(role,role)
-	marching=Motion74.install(player,role,key)
+	marching=Motion74.install(player,role,key,riding)
 	if marching:_motion_role=role
-	if marching:player.deterministic=true
+	if marching:
+		player.deterministic=true
+		var motion_book:=player.get_animation_library("March")
+		if motion_book.has_animation("Walk") and motion_book.get_animation("Walk").has_meta(&"river155"):
+			var family:String=Motion74.GROUPS[Motion74.leader(role)][0]
+			var basic:="BasicStrike" if motion_book.has_animation("BasicStrike") and role!="tong_guan" else "Attack"
+			if motion_book.has_animation(basic):
+				contact155=float(motion_book.get_animation(basic).get_meta(&"contact155",.0))
+			if role=="song_jiang":family=role
+			if family in ["song_jiang","ritual","bow","cudgel","fire","lin_chong","lu_junyi","lance","hook","oar","mounted"]:
+				anchor155=Anchor155.new(rig,family,motion_book,role)
 	if not field:return
 	var path:="res://animations/rest/"+role+".res"
 	if not ResourceLoader.exists(path):return
@@ -158,7 +173,7 @@ func _track(tag:String) -> StringName:
 	if marching and player.has_animation("March/"+tag):return StringName("March/"+tag)
 	return &"Field/Rest" if tag=="Rest" else StringName(tag)
 
-func setup(which: String, use_tree: bool = true, field: bool = false) -> void:
+func setup(which: String, use_tree: bool = true, field: bool = false, riding: bool = false) -> void:
 	key = which
 	uses_tree = use_tree
 	var path := "res://models/%s.glb" % which
@@ -181,7 +196,7 @@ func setup(which: String, use_tree: bool = true, field: bool = false) -> void:
 	player = avatar.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	available = CLIPS.duplicate()
-	_install_motion(field)
+	_install_motion(field,riding)
 	clip_lengths.clear()
 	work_props.clear()
 	if player.has_animation("MineGold"):
@@ -190,6 +205,7 @@ func setup(which: String, use_tree: bool = true, field: bool = false) -> void:
 	for optional in ROUTINES:
 		if player.has_animation(optional) and optional not in available:
 			available.append(optional)
+	if marching and player.has_animation("March/Attack2"):available.append("Attack2")
 	for tag in available:
 		var animation := player.get_animation(_track(tag))
 		clip_lengths[tag] = animation.length
@@ -311,9 +327,9 @@ func _swing_clear()->void:
 	if blending<=.0:
 		_arc_duration=.0
 		return
-	GripArc82.apply(rig,_motion_role,_arc_from,clip,clampf(1.-blending/_arc_duration,.0,1.))
+	GripArc82.apply(rig,_motion_role,_arc_from,clip,clampf(1.-blending/_arc_duration,.0,1.),anchor155)
 
-func _capture_join(source, keep_arc:=false) -> void:
+func _capture_join(source, keep_arc:=false, bow_next:="") -> void:
 	# Exclude the saddle and held loads applied after animation sampling.
 	if source.fingers:source.fingers.restore()
 	if source.uses_tree:source.tree.advance(.0)
@@ -322,7 +338,21 @@ func _capture_join(source, keep_arc:=false) -> void:
 	# unmodified blend and the old arc clock across separately instead.
 	if not keep_arc:source._swing_clear()
 	if source._blade_return:source._blade_return.restore(source.rig)
-	Motion74.capture(source.rig,player.get_animation_library("Field"),rig)
+	var turning:bool=keep_arc and source.anchor155 and source.anchor155.turn
+	# A staff lift must inherit the original pole as well as both hands.
+	# Fitting it here would steer the new mesh twice during a regrip.
+	var lifting:bool=keep_arc and source._arc_duration>.0 and source._motion_role=="lu_zhishen"
+	if source.anchor155 and not turning and not lifting:source.anchor155.fit(source.clip)
+	if not bow_next.is_empty():source.anchor155.change_bow(source,bow_next)
+	Motion74.capture(source.rig,player.get_animation_library("Field"),rig,_motion_role)
+	if turning:
+		# Carry the visual correction separately from the mixed arrow scale.
+		anchor155.turn=Anchor155.BowTurn.new(self,source.anchor155.turn)
+		if not rest_dress:
+			rest_dress=Presence.COSTUME.new()
+			Presence.fit_costume(rest_dress,avatar,rest_role,true)
+		rest_dress.show(true)
+		source.anchor155.fit(source.clip)
 	if uses_tree:
 		blend.xfade_time=.0
 		on_restart_track=true
@@ -347,7 +377,12 @@ func inherit_mix(source) -> void:
 		_blade_return=BladeReturn.new(rig,source._blade_return)
 		_blade_return.restore(rig)
 	if source.blending<=.0001:return
-	if fingers and source.fingers:fingers.inherit(source.fingers)
+	# seek() has already added the destination's own resting grip. Remove
+	# it before applying the old blended pose, or the next sample restores
+	# the full resting wrist over a hand still halfway into the gesture.
+	if fingers:
+		fingers.restore()
+		if source.fingers:fingers.inherit(source.fingers)
 	_capture_join(source,true)
 	_arc_from=source._arc_from
 	_arc_duration=source._arc_duration
@@ -365,6 +400,7 @@ func inherit_mix(source) -> void:
 		player.seek(elapsed,true)
 	_swing_clear()
 	if fingers:fingers.sample(self)
+	if anchor155:anchor155.fit(clip)
 
 func phase_from_stride(target:String,fallback:float) -> float:
 	return Motion74.stride_phase(clip,target,elapsed/duration,fallback)
@@ -374,16 +410,27 @@ func play(which: String, restart: bool = false, instant: bool = false) -> void:
 		return
 	if fingers:fingers.restore()
 	var prior := clip
-	if not instant and not prior.is_empty() and not rest_role.is_empty() and blending>.0001:
-		_capture_join(self)
+	var change_bow:=anchor155!=null and anchor155.bow and (anchor155.turn!=null or ((prior=="Rest")!=(which=="Rest")))
+	if not instant and not prior.is_empty() and not rest_role.is_empty() and (blending>.0001 or change_bow):
+		_capture_join(self,false,which if change_bow else "")
 		_blade_return=null
-	if instant:_blade_return=null
+	if instant:
+		_blade_return=null
+		if anchor155:anchor155.turn=null
 	elif prior=="BasicStrike" and which=="Walk" and rest_role=="liang_dao":
 		_blade_return=BladeReturn.new(rig)
 	if which=="Rest" and not rest_dress:
 		rest_dress=Presence.COSTUME.new()
 		Presence.fit_costume(rest_dress,avatar,rest_role,true)
-	if rest_dress:rest_dress.show(which=="Rest")
+		if rest_dress.pole_silk and rest_dress.display and not plume:
+			# Some long weapons use Hilt only with the Field/Rest costume.
+			# A blend, saddle hand placement or a post-process rotation can
+			# move Ritual a metre from its baked Hilt in a single frame.
+			plume=Plume77.new()
+			plume.attach(self,rig,key,true)
+	if rest_dress:
+		rest_dress.show(which=="Rest" or (anchor155!=null and anchor155.turn!=null))
+		if plume:plume.show_silk(rest_dress.active)
 	if presence:
 		presence.show(which == "Idle")
 	clip = which
@@ -416,7 +463,7 @@ func play(which: String, restart: bool = false, instant: bool = false) -> void:
 		fade=.36
 	elif not instant and prior=="Rest":
 		fade=.19 if which in ["Idle","Walk","Run","Fall"] else .135
-	if not instant and which in ["Attack","BasicStrike"] and prior in ["Walk","Run","Idle","Hurt","Rest"]:
+	if not instant and which in ["Attack","BasicStrike","Attack2"] and prior in ["Walk","Run","Idle","Hurt","Rest"]:
 		# Normalize the approach to the weapon clock, without delaying contact.
 		fade=minf(.308,duration*.445)
 	if not instant and marching:fade=Motion74.approach(_motion_role,prior,which,fade)
@@ -443,6 +490,7 @@ func play(which: String, restart: bool = false, instant: bool = false) -> void:
 	if presence and clip == "Idle" and not presence.posed:
 		presence.sample(.0)
 	if fingers:fingers.sample(self)
+	if anchor155:anchor155.fit(clip)
 
 func _can_enter(tag:String) -> bool:
 	return tag in ["Walk","Run","Attack","Cast"] or (tag not in CLIPS and tag not in WORK_PROPS)
@@ -465,6 +513,7 @@ func enter_at(seconds:float) -> void:
 	if _blade_return:_blade_return.restore(rig)
 	if fingers:fingers.sample(self)
 	if eyelids:eyelids.seek(clip,elapsed,duration)
+	if anchor155:anchor155.fit(clip)
 
 func seek(seconds: float) -> void:
 	if fingers:fingers.restore()
@@ -495,6 +544,7 @@ func seek(seconds: float) -> void:
 		presence.sample(elapsed/duration)
 	if fingers:fingers.sample(self)
 	if eyelids:eyelids.seek(clip,elapsed,duration)
+	if anchor155:anchor155.fit(clip)
 
 func advance(dt: float) -> void:
 	if paused:
@@ -536,3 +586,4 @@ func advance(dt: float) -> void:
 		_blade_return=null
 	if fingers:fingers.sample(self)
 	if eyelids:eyelids.advance(clip,elapsed,duration,dt*tempo)
+	if anchor155:anchor155.fit(clip)

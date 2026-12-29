@@ -24,6 +24,7 @@ const EFFECT:={AXE:"普攻分裂",HAMMER:"连锁闪电",HEART:"气血上限",BRA
 	SABRE:"普攻吸血",JADE:"持续回血",PEARL:"招式吸血",HOURGLASS:"冷却缩减"}
 const ROLLS:=10
 const JUMP:=5.*Board.SCALE
+const HAMMER_TARGET_SCALE:=2.5
 const AXE_SPREAD:=150.
 const TRACKS:={
 	HAMMER:[["闪电附伤",8,3,4," 点"],["连锁人数",3,1,2," 人"],["每跳衰减",30,-5,4,"%"]],
@@ -105,6 +106,8 @@ func cooldown_factor()->float:
 func value(id:String,lane:=0,extra:=0)->float:
 	var row:Array=TRACKS[id][lane]
 	var v:=float(row[1])+float(row[2])*(stage(id,lane)+extra)
+	# 每阶人数独立取整。原来 3、4、5 人变为 8、10、13 人，不能先把每次强化取整。
+	if id==HAMMER and lane==1:return roundf(v*HAMMER_TARGET_SCALE)
 	return Recovery.scale(v,tier) if id in HEALING else v
 
 func amount(id:String,lane:=0,extra:=0)->String:
@@ -118,7 +121,7 @@ func ceiling(id:String,lane:int)->String:
 
 func detail(id:String)->String:
 	match id:
-		HAMMER:return "远程普攻命中有 %d%% 几率引雷。首击为英雄攻击力加 %s，最多连击 %s。每跳最远 5 米，伤害递减 %s。"%[ROLLS,amount(id),amount(id,1),amount(id,2)]
+		HAMMER:return "远程普攻每次命中有 %d%% 几率引雷，连射逐箭判定。首击为攻击力加 %s，最多连击 %s。每跳最远 5 米，伤害递减 %s。"%[ROLLS,amount(id),amount(id,1),amount(id,2)]
 		AXE:return "近战攻击 +%s。普攻向前劈开 %d°，波及目标周围 %s内至多 %s。每人承受一次含斧刃加成的普通攻击，单独计算护甲。"%[amount(id),int(AXE_SPREAD),amount(id,2),amount(id,1)]
 		HEART:return "全队气血上限增加 %s。进关和升级时保留气血比例。"%amount(id)
 		BRACER:return "全队攻速提高 %s。只加快普攻，不缩短招式冷却。"%amount(id)

@@ -18,6 +18,8 @@ func cast(slot:int,data:Dictionary)->void:
 		if has("锦帕打结"):
 			for s in [-1.,1.]:zone("结",at+side*s,11.,90,"blood","orb")
 			trail(at-side,at+side,"系",90,10.,"blood").already=ids(group)
+		elif has("穿针走线"):
+			zone("结",at-ray*data.radius*.62,11.,60,"blood","orb")
 		if has("鸳鸯双结"):later(12,_second.bind(at+ray*46.,data.radius,ids(group)))
 		if has("红袖挡关") and not group:
 			snare_trace(at,ray.orthogonal(),49.,90,"袖","blood").left=2

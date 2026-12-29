@@ -91,6 +91,10 @@ func attack(v:SagaUnit,_d:float)->void:
 	if use_mark(v,"空囊"):
 		mark(v,"毒囊",143,"poison")
 		venom(v)
+	elif has("毒棘开花") and sand and sand.t>0. and not sand.get("sown",false) and live(v):
+		if p.distance_to(v.position)<=sand.r and not marked(v,"毒囊"):
+			sand.sown=true
+			mark(v,"毒囊",120,"poison")
 	if take("回身亮尾"):pierce(p,p-sting*90.,13.,.53,1,v,"poison")
 	if has("贴岩磨针") and wall(p,29.) and count("岩",3):
 		ink("stake",v.position,12.,18,"poison")

@@ -71,6 +71,7 @@ func _land()->void:
 		later(60,pierce.bind(from_river,p,23.,.61,7,null,"frost"))
 	if has("逆浪回寨"):offer(Q,"逆浪回寨",60,"沿浪退")
 	if has("踏波留路") or has("顺舷借力"):trail(from_river,p,"水迹",90,21.,"frost")
+	elif has("水形分劲"):trail(from_river,p,"水迹",60,16.,"frost")
 	if dive:echo(p,67.,.69)
 
 func again(slot:int)->String:
@@ -119,7 +120,19 @@ func attack(v:SagaUnit,_d:float)->void:
 	if take("分水"):gift()
 	_pair(u,v)
 	last_dir=direction(p,landed_at)
-	if take("水形分劲") and live(shadow):arc(shadow.position,last_dir,81.,.5,53.)
+	if ready("水形分劲"):
+		if live(shadow):
+			take("水形分劲")
+			arc(shadow.position,last_dir,81.,.5,53.)
+		else:
+			for river in patches("水迹"):
+				var foot=Geometry2D.get_closest_point_to_segment(landed_at,river.pos,river.end)
+				if foot.distance_to(landed_at)>81. or not b.map._segment_open(foot,landed_at):continue
+				take("水形分劲")
+				remove(river)
+				var source=foot-direction(river.pos,river.end)*14.
+				arc(source,direction(source,landed_at),95.,.5,53.)
+				break
 	if take("水形护航") and v.is_ranged:
 		volley=v
 		mark(v,"引箭",141,"frost")

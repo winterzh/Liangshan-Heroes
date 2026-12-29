@@ -169,6 +169,15 @@ func tick()->void:
 	frost.closed=true
 	if live(centered):later(7,echo.bind(centered.position,46.,.65))
 	if has("开窖收冰"):
+		if knife>0:
+			for v in near(frost.pos,frost.r):
+				if not _within(v.position):continue
+				for s in range(knife):
+					var origin=frost.pos+Vector2.RIGHT*frost.r*(-1. if s==0 else 1.)
+					shoot(origin,v,.44)
+				knife=0
+				icons.erase("封刀入酒")
+				break
 		for v in near(frost.pos,frost.r+31.):
 			if not frost.frost_hits.has(v.entity_id):
 				beam(v.position,frost.pos,15,"frost")

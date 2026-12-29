@@ -62,6 +62,10 @@ func cast(slot:int,data:Dictionary)->void:
 			var v=group.front()
 			if pins.has(v.entity_id) and pins[v.entity_id].until>now:_needle(u,v)
 			else:_pin(v,v.position)
+		elif group.size()==1 and (has("针随波走") or has("拔针止血")):
+			var only=group.front()
+			if live(only) and (not pins.has(only.entity_id) or pins[only.entity_id].until<=now):
+				_pin(only,only.position,75)
 		if group.size()==1 and has("一线截脉"):mark(group.front(),"穴印",90,"blood")
 		if has("悬丝断矢"):
 			var n=0
@@ -77,6 +81,8 @@ func cast(slot:int,data:Dictionary)->void:
 		if has("药庐守夜"):
 			var z=zone("药庐",p,42.,120,"jade","stake")
 			z.left={}
+		elif has("隔帐问诊") and patches("药匣").is_empty():
+			zone("药匣",p,18.,75,"jade","orb")
 		if has("以针护命"):
 			for row in data.contacts:
 				if live(row.get("unit")) and row.unit.is_hero:cures[row.unit.entity_id]=now+150
@@ -151,6 +157,11 @@ func defend(v:SagaUnit,amount:float,_id:String)->float:
 
 func tick()->void:
 	if not ready("拔针止血"):wraps=0
+	if pins and now%30==0:
+		for id in pins.keys():
+			if pins[id].until<=now or not live(pins[id].v):
+				remove(pins[id])
+				pins.erase(id)
 	for z in patches("药庐"):
 		for other in allies(z.pos):
 			if not inside(other.position,z):z.left[other.entity_id]=true

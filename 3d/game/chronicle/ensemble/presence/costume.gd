@@ -11,6 +11,7 @@ var surfaces:Array[Material]=[]
 var modified:=0
 var active:=false
 var combined:=false
+var pole_silk:=false
 var baked:=false
 static var variants:Dictionary={}
 
@@ -51,6 +52,7 @@ func setup(root:Node3D,key:String,archer:=false,pike:=false,field:=false) -> voi
 		model=mesh
 		break
 	if not model:return
+	pole_silk=pike and field
 	original=model.mesh
 	combined=original.get_surface_count()==1
 	if combined and key=="gongsun_sheng" and not (original.surface_get_format(0)&Mesh.ARRAY_FORMAT_TEX_UV2):return

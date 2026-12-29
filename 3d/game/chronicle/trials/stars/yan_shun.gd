@@ -49,6 +49,9 @@ func cast(slot:int,data:Dictionary)->void:
 			if live(row.get("unit")):units.append(row.unit)
 		var count_tigers=units.filter(func(v):return v in pride).size()
 		if count_tigers>=2 or (count_tigers>0 and u._form_t>0. and u in units):gift()
+		if has("声过三冈") and count_tigers==1:
+			for tiger in pride:
+				if tiger in units:arm("传啸"+str(tiger.entity_id),120)
 		if has("啸聚前锋") and live(u._target):_chase(u._target)
 		if has("回啸救急"):
 			var allies_here=allies(p,data.radius,u)
@@ -87,6 +90,8 @@ func _claw(actor:SagaUnit,v:SagaUnit)->void:
 			arm("虎爪合数",142)
 			claws.clear()
 	if actor==u:return
+	if has("声过三冈") and take("传啸"+str(actor.entity_id)) and live(v) and not marked(v,"爪痕"):
+		mark(v,"爪痕",120,"blood")
 	if has("锦毛先行") and not jump.has(actor.entity_id) and jump.size()<2:
 		jump[actor.entity_id]=v.entity_id
 		if jump.size()==2 and jump.values()[0]==jump.values()[1]:strike(v,.76)

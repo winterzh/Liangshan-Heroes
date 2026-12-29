@@ -211,6 +211,12 @@ func go(where: String, chapter := "") -> void:
 	if busy or released or not PAGES.has(where):
 		return
 	info.hide()
+	if where=="codex" and page=="home":
+		# 首页进入图鉴先读生平。章节、招式演示和人物志返回仍按各自书签定位。
+		var last:String=state.get("codex_id","")
+		for key in state.keys():
+			if String(key).begins_with("codex_"):state.erase(key)
+		if catalog.stars.has(last):state.codex_id=last
 	if where=="settings":
 		for key in ["ai_difficulty","victory_mode"]:
 			settings[key] = prefs.get(key,settings[key])
@@ -338,7 +344,7 @@ func emit_action(which: String, options: Dictionary = {}) -> void:
 	if which!="settings":
 		busy = true
 	var request := options.duplicate(true)
-	if which=="gallery" and page=="codex":
+	if which=="gallery" and page=="codex" and not request.has("gallery_state"):
 		var snapshot := {}
 		var focused:=get_viewport().gui_get_focus_owner()
 		var origin:="Model"

@@ -63,6 +63,9 @@ func cast(slot:int,data:Dictionary)->void:
 		if has("一笔两端") and group:
 			_spot(group[0])
 			if group.size()>1:_spot(group.back())
+		elif group and (has("墨链寻字") or has("蘸墨成锋") or has("墨鬼收卷")):
+			# 不带一笔两端时，先给笔锋触到的第一人点墨。
+			_spot(group.front())
 		if e.get("steady",false):
 			for v in group:
 				if chief(v):
@@ -157,6 +160,9 @@ func ally_hit(actor:SagaUnit,v:SagaUnit,_id:String,basic:bool)->void:
 	if basic:_stroke(actor,v)
 
 func attack(v:SagaUnit,_d:float)->void:
+	if has("墨链寻字") and live(v) and v.entity_id!=previous_enemy and not marked(v,"墨点"):
+		if spots.any(func(other):return live(other) and marked(other,"墨点")) and once("换墨",143):
+			_spot(v)
 	_stroke(u,v)
 	if slate>0:
 		slate-=1

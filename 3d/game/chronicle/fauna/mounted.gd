@@ -5,6 +5,7 @@ const Animal=preload("res://chronicle/fauna/body.gd")
 const Appearance=preload("res://chronicle/scenarios/appearance.gd")
 var _aliases:Dictionary={}
 const Seat=preload("res://chronicle/fauna/seat.gd")
+const Canter=preload("res://chronicle/fauna/canter154.gd")
 const MountedStrike=preload("res://chronicle/fauna/mounted_strike79.gd")
 const Tethers=preload("res://chronicle/fauna/tethers.gd")
 const STRIDE:={"horse":Vector2(2.095,3.898),"camel":Vector2(2.418,4.353),
@@ -27,6 +28,7 @@ class Entry:
 	var u
 	var model:Animal
 	var rider
+	var balance:Canter
 	var previous:=Vector2.ZERO
 	var newest:=Vector2.ZERO
 	var speed:=.0
@@ -283,7 +285,7 @@ func _settle(dt:float) -> void:
 		entry.model.position.y-=2.64*(smoothstep(2.51,4.,age)-smoothstep(2.51,4.,age-dt))
 		Seat.drop(entry.rider,entry.model,age)
 
-func _pose(entry:Entry,dt:float,force:bool,distance:float) -> void:
+func _pose(entry:Entry,dt:float,force:bool,distance:float,fresh:bool) -> void:
 	var u=entry.u
 	var model:=entry.model
 	var pace:=.0
@@ -346,8 +348,12 @@ func _pose(entry:Entry,dt:float,force:bool,distance:float) -> void:
 		Seat.drop(rider,model,model.shown_at)
 		return
 	var stroke=rider.mounted_strike if "mounted_strike" in rider else null
+	var initial:=fresh or entry.balance==null
+	if not entry.balance:entry.balance=Canter.new()
+	entry.balance.update(dt,pace,clip=="Run",initial)
 	if update or rider.elapsed<=.0001:
-		entry.gap=Seat.sit(rider,model,entry.phase,pace)
+		entry.gap=Seat.sit(rider,model,entry.phase,entry.balance.pace,entry.balance.gallop)
+		entry.balance.finish(rider)
 		if stroke:stroke.apply()
 	if model.lod<2 and distance<24.:
 		var palm:=Seat.palm(rider)
@@ -357,7 +363,9 @@ func _pose(entry:Entry,dt:float,force:bool,distance:float) -> void:
 func _show(entry:Entry,dt:float,alpha:float) -> void:
 	var model:=entry.model
 	var u=entry.u
-	var force:=not entry.sight
+	# A mesh change forces a sample, but keeps the current gait and slope.
+	var fresh:=not entry.sight
+	var force:=fresh
 	entry.sight=true
 	model.visible=true
 	var rider=entry.rider
@@ -389,7 +397,7 @@ func _show(entry:Entry,dt:float,alpha:float) -> void:
 	if model.kind not in ["dragon","familiar"]:
 		var n:Vector3=stage.region.normal_at(Vector2(model.position.x,model.position.z))
 		var normal:=Vector3.UP.lerp(n,clampf(.378/maxf(n.distance_to(Vector3.UP),.04),.0,.944)).normalized()
-		entry.up=entry.up.lerp(normal,1. if force else 1.-exp(-dt*14.75)).normalized()
+		entry.up=entry.up.lerp(normal,1. if fresh else 1.-exp(-dt*14.75)).normalized()
 	model.basis=Basis(Quaternion(Vector3.UP,entry.up))*Basis(Vector3.UP,entry.heading)
 	if animal(u):
 		model.scale=Vector3.ONE*_size(u)
@@ -397,8 +405,8 @@ func _show(entry:Entry,dt:float,alpha:float) -> void:
 		if not rider.mounted_strike and MountedStrike.should_prepare(u):
 			rider.mounted_strike=MountedStrike.new()
 		if rider.mounted_strike:
-			rider.mounted_strike.prepare(rider,model,dt,alpha)
-	_pose(entry,dt,force,distance)
+			rider.mounted_strike.prepare(rider,model,dt,alpha,"alternate155" in rider and rider.alternate155)
+	_pose(entry,dt,force,distance,fresh)
 	if footfalls:footfalls.mount(entry)
 
 func sync(dt:float) -> void:

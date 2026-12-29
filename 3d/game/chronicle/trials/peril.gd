@@ -7,11 +7,10 @@ const FACTOR:=NORMAL/.49
 # 普通巨将的重招和菇毒合并封顶。地火、弩箭、地刺仍用原地形比例。
 const GIANT_NORMAL:=.60
 const ENEMY_LIFE:=1.5
-const GIANT_LIFE:=4.
 
 # 同人数、同兵种的普通档最终面板是基准。截令减血和护盾在缩放之后另算。
-static func enemy_hp(base:float,tier:int,giant:=false)->float:
-	var normal:=roundf(base*ENEMY_LIFE*(GIANT_LIFE if giant else 1.))
+static func enemy_hp(base:float,tier:int,life_scale:=1.)->float:
+	var normal:=roundf(base*ENEMY_LIFE*life_scale)
 	return roundf(normal*ENEMY_SCALE[tier])
 
 static func enemy_attack(normal:float,tier:int)->float:

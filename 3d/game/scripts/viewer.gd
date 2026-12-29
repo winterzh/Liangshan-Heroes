@@ -184,6 +184,7 @@ func _ready() -> void:
 			tag = str(book.get("codex_action","Idle"))
 		else:
 			tag = "Idle"
+	if not cinema and tag=="Attack":tag=basic_clip()
 	if tag in actor.available:
 		actor.play(tag,true,true)
 	if args.has("time"):
@@ -252,7 +253,7 @@ func _wear(which:String) -> void:
 	if actor:
 		remove_child(actor)
 		actor.queue_free()
-	actor = gestures.new_actor()
+	actor = gestures.new_actor("" if args.has("clean") else which)
 	add_child(actor)
 	actor.setup(Cast.model_id(which,"",0))
 	if not args.has("clean"):
@@ -328,6 +329,23 @@ func release() -> void:
 		Settings.settings_applied.disconnect(sync_graphics)
 	mirror.release()
 
+func open_biography(unit:String)->void:
+	if leaving or not get_parent().has_method("home"):return
+	leaving=true
+	# 若从图鉴出来，改看当前角色的生平，保留原先通向主页或战役的返回栈。
+	# 直接进入人物志则只保存一次观察位置，避免图鉴和人物志反复嵌套。
+	var request:=return_to.duplicate(true) if return_to.get("page")=="codex" else {
+		"page":"codex","gallery_back":{"model":hero,"gallery_state":remember(),"return_to":return_to.duplicate(true)}}
+	var book:Dictionary=request.get("book_state",{})
+	var state:Dictionary=book.get("state",{})
+	state.merge({"codex_id":unit,"codex_tab":-1,"codex_lore":true,"codex_preview":false,
+		"codex_return_lore":true,"codex_search":"","codex_trail":[],"codex_chapter":"","codex_owner":""},true)
+	for field in ["codex_scroll","codex_reading","codex_action"]:state.erase(field)
+	book.state=state
+	book.focused="Biography"
+	request.book_state=book
+	get_parent().home.call_deferred(request)
+
 func go_back() -> void:
 	if leaving:
 		return
@@ -366,9 +384,11 @@ func preview_skill(slot:int) -> void:
 		closeup=false
 		_reset_view()
 		if hud:
-			hud.book_page.hide()
 			hud.sync()
 		return
+
+func basic_clip() -> String:
+	return "BasicStrike" if "BasicStrike" in source_clips and hero!="tong_guan" else "Attack"
 
 func play_motion(clip:String) -> void:
 	set_clip(source_clips.find(clip))
@@ -381,7 +401,8 @@ func set_clip(index: int) -> void:
 		_wear(hero)
 		rearmed=false
 	technique=-1
-	actor.play(source_clips[index],true)
+	var tag:String=source_clips[index]
+	actor.play(basic_clip() if tag=="Attack" and not cinema else tag,true)
 	actor.paused = false
 	closeup = false
 	_reset_view()
@@ -408,7 +429,8 @@ func _reset_view() -> void:
 		var opening:=PortraitLens.opening_yaw(hero,deg_to_rad(23.))
 		var angle:=Vector2(target_yaw,target_pitch) if technique>=0 else Vector2(opening,deg_to_rad(6.))
 		var room:=Vector2.ONE
-		if not ability.is_empty() and hud and hud.controls and hud.shelf.has_area() and hud.size.x>0. and hud.size.y>0.:
+		# 普攻与待机也会举刀、横移。与技能演示共用当前面板的可见区域。
+		if hud and hud.controls and hud.shelf.has_area() and hud.size.x>0. and hud.size.y>0.:
 			# HUD 与镜头使用同一逻辑画布。触控安全边距已计入右栏和播放条位置。
 			room=Vector2(hud.shelf.position.x,hud.controls.position.y)/hud.size
 		var frame:=Lens.solve(actor,angle,get_viewport().get_visible_rect().size.aspect(),ability,room)

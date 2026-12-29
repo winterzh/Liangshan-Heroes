@@ -115,7 +115,15 @@ func recast(slot:int,at:Vector2)->void:
 		var a=circle.pos+ray*circle.r*.61
 		var side=ray.orthogonal()*67.
 		ink("pikes",a-side,11.,28,"steel",a+side)
-		for v in pierce(a,a+ray*85.,65.,.61,8):push(v,ray,44.)
+		var skewered=pierce(a,a+ray*85.,65.,.61,8)
+		for v in skewered:push(v,ray,44.)
+		for spear in patches("短戟"):
+			if distance(spear.pos,circle.pos,a+ray*85.)>37. or not b.map._segment_open(spear.pos,circle.pos):continue
+			beam(spear.pos,circle.pos,14,"steel")
+			for v in line(spear.pos,circle.pos,18.):
+				if v not in skewered:strike(v,.61)
+			remove(spear)
+			break
 		remove(circle)
 
 func attack(v:SagaUnit,_damage:float)->void:
@@ -143,10 +151,11 @@ func tick()->void:
 		if guard_count==30:arm("靠壁架戟",180)
 	if now%3:return
 	for z in patches("短戟"):
-		var v=first_other(z.pos,null,z.r)
-		if v:
+		for v in near(z.pos,z.r):
+			if not infantry(v):continue
 			trip(v)
 			remove(z)
+			break
 	for z in patches("绊马"):
 		for v in line(z.pos,z.end,z.r):
 			if infantry(v) and not v.entity_id in z.first:

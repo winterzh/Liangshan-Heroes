@@ -11,6 +11,7 @@ var _handoff:Casting.Handoff
 const Cut=preload("res://chronicle/ensemble/cut79.gd")
 var _cut:Cut
 var mounted_strike
+var unseat:RefCounted
 const Boxing=preload("res://chronicle/ensemble/boxing79.gd")
 var _boxing:Boxing
 const Pike=preload("res://chronicle/ensemble/pike79.gd")
@@ -110,6 +111,10 @@ var _coast_at:=Vector2.INF
 var _shore_distance:=.0
 var lod:=-1
 var pulse:=false
+# Presentation follows real attack starts. A flinch, a direction change,
+# an equipment proc and a new LOD must never advance the sequence.
+var alternate155:=false
+var _next_stroke155:=false
 const Appearance=preload("res://chronicle/scenarios/appearance.gd")
 var _costume:=""
 var aboard:=false
@@ -154,6 +159,7 @@ func setup(actor:SagaUnit,host) -> void:
 		elif u._lunge>.0:
 			facing=u._lunge_dir
 			last_swing=u._lunge
+			_next_stroke155=u.is_hero and not u.is_ranged and is_instance_valid(u._pending_target)
 		elif u._state==SagaUnit.ST_CHASE and is_instance_valid(u._target):
 			facing=u._target.position-newest
 		elif u._move_blend>.4 and u._stun_t<=.0 and u._path_i>=0 and u._path_i<u._path.size():
@@ -459,6 +465,10 @@ func _physics_process(dt:float) -> void:
 	_resume_march=last_swing>.0 and u._lunge<=.0 and visible and not covered_swing and not walked and u._state==SagaUnit.ST_AMOVE
 	if u._lunge>last_swing+.06:
 		pulse=true
+		alternate155=false
+		if u.is_hero and not u.is_ranged and u._swing_kind!=SagaUnit.WK.BOW and is_instance_valid(u._pending_target):
+			alternate155=_next_stroke155
+			_next_stroke155=not _next_stroke155
 		covered_swing=false
 	elif u._lunge<=.0:
 		covered_swing=false
@@ -500,7 +510,7 @@ func _change_model(detail:int,role:String) -> void:
 		progress=body.elapsed
 	body=Actor.new()
 	add_child(body)
-	body.setup(model,u.is_hero or detail==0,true)
+	body.setup(model,u.is_hero or detail==0,true,mounted and not aboard)
 	Cast.dress(body,role,skin,u.faction,detail)
 	const March=preload("res://chronicle/ensemble/motion74.gd")
 	var kit:Array=March.GROUPS.get(March.leader(role),[])
@@ -567,6 +577,8 @@ func _foot_contact(distance:float)->void:
 		if _feet.active!=near:_feet.active=near
 
 func fall() -> void:
+	if mounted and body and visible and fallen<.0:
+		unseat=preload("res://chronicle/fauna/unseat154.gd").new(body)
 	if response:response.restore()
 	if _brace:_brace.restore()
 	if _slide:_slide.dead=true
@@ -738,6 +750,9 @@ func _leave_cast(clip:String) -> void:
 ## 伤害仍只来自物理步。把前摇、接触和回收分段采样，命中步的第一张可见画面
 ## 保留锋面位置，避免 30 Hz 一次跨过刀刃正对目标的窄区间。
 func _contact_phase()->float:
+	# The pose has its own contact key. Physics still uses the original
+	# strike clock. At the existing hit step sample that exact key.
+	if body.contact155>.0:return body.contact155
 	if _pike:return 1.-u._hit_at
 	if skin=="wu_song_mengzhou":return .52
 	if skin=="jiang_menshen_fists":return .54
@@ -833,6 +848,12 @@ func _aim_chest(alpha:float,shown:float)->Vector3:
 					# 不把整只手送入躯干。斜后方过渡到胯侧与骑手小腿。
 					rump+=(.157 if target.key=="camel_rider" else .089)*smoothstep(.61,.96,-along)
 				var offset:=head*(point*breast-rump*croup)+Vector3.UP*(1.17+.028*breast-.03*croup)
+				# 长柄朴刀的刀根比普通单刀多出一截。贴近迎马时，让刀腹擦过近侧
+				# 胸廓，护手留在马颈外。侧击、追击和远距的原始落点保持不变。
+				if _cut and _cut.long_hilt and target.key!="camel_rider":
+					var range_m:=(horse-position).slide(Vector3.UP).length()
+					var draw:=smoothstep(.63,.91,along)*(1.-smoothstep(1.9,2.17,range_m))
+					offset+=(head*.226-toward.cross(Vector3.UP)*.081+Vector3.UP*.066)*draw
 				if target.entity_id!=_mount_mark or shown>.1:
 					_mount_offset=offset
 					_mount_mark=target.entity_id
@@ -992,6 +1013,8 @@ func step(dt:float,alpha:float,budget:bool,limits:Outskirts=null) -> bool:
 	var labor:=Cast.work_clip(u,speed) if _costume=="lou_luo" and not aboard else ""
 	# 童贯的原始出招自带送肩，其通用劈砍在持笏时反而退肩。
 	var basic:="BasicStrike" if body.clip_lengths.has("BasicStrike") and _costume!="tong_guan" else "Attack"
+	if alternate155 and not mounted and not u.is_ranged and body.clip_lengths.has("Attack2"):
+		basic="Attack2"
 	# A move after contact cancels recovery immediately. Keep the last pose
 	# through the preview turn, until the first real stride replaces it.
 	var leaving_melee:=((_preview_heading and last_swing>.0) or (_resume_march and u._state==SagaUnit.ST_AMOVE and u.walking_route())) \
@@ -1135,7 +1158,9 @@ func step(dt:float,alpha:float,budget:bool,limits:Outskirts=null) -> bool:
 		if changed or resume_melee or not visible or special!="" or not u._pending_done:
 			_impact_release=null
 		if first_contact and not mounted and absf(body.elapsed/body.duration-contact)<.002:
-			_impact_release=Actor.BladeReturn.new(body.rig)
+			# 双手出叉的第一式由长兵解算器控制回收。此时上身仍在转动，
+			# 再限局部肩角会把已收回的左手甩向外侧。
+			_impact_release=null if _pike and _pike.guided_return(body.clip) else Actor.BladeReturn.new(body.rig)
 		elif _impact_release and not _impact_release.release_impact(body.rig,show_time,follow):
 			_impact_release=null
 		if _casting or not special.is_empty():_cast_hands()
@@ -1155,4 +1180,8 @@ func step(dt:float,alpha:float,budget:bool,limits:Outskirts=null) -> bool:
 		if not response:response=Response.new()
 		response.load_shoulder(self,body.elapsed/(body.duration*contact))
 	if response:response.update(self,dt)
+	# Contact steering and recoil can change one hand after the mixer.
+	# Correct the rigid prop on affected frames, without changing either arm.
+	if not mounted and not aboard and body.anchor155 and (follow or response or _impact_release or _handoff or _casting):
+		body.anchor155.fit(body.clip)
 	return changed

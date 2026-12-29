@@ -75,7 +75,7 @@ func cast(slot:int,data:Dictionary)->void:
 		if has("庄客把门"):_tend(yard.center)
 		if has("老藤拦箭"):
 			for s in [-1.,1.]:snare_trace(yard.center+yard.dir*38.*s,yard.dir,29.,duration,"宽叶","jade","rope")
-		quota=3
+		quota=3 if has("草籽寄身") else 1
 	if slot==W:
 		home=data.origin
 		last_jump=p
@@ -168,7 +168,7 @@ func block(shot:SagaProjectile,to:Vector2)->bool:
 	return shot_line(shot,to,"宽叶")
 
 func tick()->void:
-	if has("草籽寄身") and yard and now<yard.until:
+	if (has("草籽寄身") or has("万木齐发")) and yard and now<yard.until:
 		for v in seeds.duplicate():
 			if not live(v) or not marked(v,"草籽"):seeds.erase(v)
 			elif _at_wall(v.position):arm("草籽"+str(v.entity_id),90)

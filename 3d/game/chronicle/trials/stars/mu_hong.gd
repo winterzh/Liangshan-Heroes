@@ -71,7 +71,7 @@ func cast(slot:int,data:Dictionary)->void:
 			if live(v):arm("拉"+str(v.entity_id),84)
 		for row in data.contacts:
 			var v=row.unit
-			if live(v) and row.origin.distance_to(v.position)>1. and use_mark(v,"悬石"):
+			if live(v) and (row.origin.distance_to(v.position)>1. or v.uninterruptible) and use_mark(v,"悬石"):
 				echo(v.position,59.,.65)
 				for other in near(v.position,59.,v):push(other,other.position-v.position,21.)
 		if has("横拨拦腰"):

@@ -34,6 +34,7 @@ func build()->void:
 		var n:=i%PER_PAGE
 		var area:=Rect2(95+143*(n%6),260+135*(n/6),132,126)
 		var card:=button(id,"",area,_pick.bind(id),"entry")
+		card.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		card.visible=i/PER_PAGE==leaf
 		card.accessibility_name=Book.ROSTER[id][0]+" "+Book.ROSTER[id][1]
 		if not touch_ui:

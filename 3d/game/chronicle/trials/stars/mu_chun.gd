@@ -47,6 +47,8 @@ func cast(slot:int,data:Dictionary)->void:
 				first=c
 		if has("小擒拿手") and group.size()==1:mark(group.front(),"腕印",119,"gold")
 		if caught and has("过肩翻身"):offer(Q,"过肩翻身",42,"背摔")
+		elif caught and caught in pulled and has("迎身顶膝"):
+			mark(caught,"落地",45,"jade")
 		elif not group and latch.wall and has("布带挂墙"):
 			ink("rope",p,5.,90,"jade",latch.pos)
 			offer(Q,"布带挂墙",90,"收布")

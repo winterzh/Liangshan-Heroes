@@ -453,6 +453,7 @@ func _navigate(which:String,request:Dictionary) -> void:
 					else:screen.battle.msg(message)
 		"gallery":
 			args.gallery_return=request.get("return_to",{}).duplicate(true)
+			if request.has("gallery_state"):args.gallery_state=request.gallery_state.duplicate(true)
 			args.gallery_ability=str(request.get("ability",""))
 			if request.has("model"):args.model=request.model
 			open("viewer")

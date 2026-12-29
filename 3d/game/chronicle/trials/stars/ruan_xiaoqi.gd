@@ -113,7 +113,15 @@ func attack(v:SagaUnit,_d:float)->void:
 		if has("以攻为守") and count("盾",2):
 			armor=mini(2,armor+1)
 			shield(.024*armor,1.6)
-	if take("铁肩卸箭"):push(v,dir,37.)
+	if take("铁肩卸箭") and infantry(v):
+		var start=v.position
+		push(v,dir,37.)
+		for z in patches("枪线"):
+			if not crosses(start,v.position,z.pos,z.end,5.):continue
+			push(v,dir,34.)
+			beam(z.pos,z.end,12,"gold")
+			remove(z)
+			break
 	if take("随潮壮骨"):arc(p,dir,72.,.58,79.,v)
 	if marked(v,"枪孔") and absf(hole[v.entity_id].cross(dir))>.55:
 		use_mark(v,"枪孔")

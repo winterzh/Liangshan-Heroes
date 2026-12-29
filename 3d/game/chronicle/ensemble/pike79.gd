@@ -76,7 +76,7 @@ class Arm:
 		var along := ray.dot(axis)
 		return sqrt(maxf(.0,reach*reach-ray.length_squared()+along*along))-along
 
-	func place(rig:Skeleton3D, target:Vector3, desired:Basis, weight:float) -> void:
+	func place(rig:Skeleton3D, target:Vector3, desired:Basis, weight:float, tuck := false) -> void:
 		var ray := target-root
 		var distance := clampf(ray.length(),absf(u_len-v_len)+.009,u_len+v_len-.003)
 		var direction := ray.normalized()
@@ -88,6 +88,8 @@ class Arm:
 		# 后手收枪时肩腕线正好顺着旧大臂方向，直接投影会使肘尖在两帧间翻面。
 		# 因此前肘下沉，后肘向体外张开，肘部的参照方向始终错开肩腕线。
 		var outside := Vector3(.12,-.146,-.03) if side>0. else Vector3(-.32,-.065,-.12)
+		# 第二手的后腕从杆内侧送出。肘尖沉向腰侧，避免枪尾扫过小臂。
+		if tuck:outside = Vector3(-.153,-.32,-.111)
 		outside = outside.slide(direction)
 		normal = normal.lerp(outside,(.58 if side>0. else .92)*weight)
 		if normal.length_squared()<.000001:normal = outside
@@ -107,6 +109,10 @@ var _original:Transform3D
 var _lead := Arm.new()
 var _rear := Arm.new()
 var _solo := false
+var _normal_solo:=false
+var _oar := false
+var _pike := false
+var _second_pike := false
 var _applied := false
 
 
@@ -126,9 +132,16 @@ static func bind(figure):
 	result._rig = rig
 	# 徐宁、解宝等人原来的单臂提枪动作留给右手，另一臂维持原来的平衡姿势。
 	result._solo = group[0] in ["hook","lance","oar"] and not figure.body.clip_lengths.has("BasicStrike")
+	result._oar=group[0]=="oar" and figure.body.contact155>.0
+	result._pike=group[0]!="oar"
+	if result._oar:result._solo=false
+	result._normal_solo=result._solo
 	result._inverse = rig.get_bone_global_rest(result._held).affine_inverse()
 	return result
 
+
+func guided_return(clip:String) -> bool:
+	return _oar and _applied and clip!="Attack2"
 
 func restore() -> void:
 	if not _applied:return
@@ -147,7 +160,11 @@ func _slide(grip:Vector3, line:Vector3, turn:Basis, sight:Vector3, drive:float, 
 	var free := (sight-grip).dot(line)-.065-(1.-drive)*.459
 	# 双手枪尾还有 93.1 cm 实杆。长距离或坡上、坡下的最后一刺可顺轴送杆，
 	# 后手最多放出 12 cm 的余量，既不伸长手臂，也不让前手离开杆身。
-	var feed := .0 if _solo else .12*drive
+	# The oarsman grips nearer the centre of the long shaft. He can
+	# feed more handle through both hands without extending either arm.
+	var feed := .0 if _solo else (.305 if _oar else .12)*drive
+	# 后手贴腰时，抬枪刺向坡上目标可多送出一掌，枪尾仍有六十多厘米。
+	if _second_pike:feed = .269*drive
 	var draw := clampf(TIP-free,-feed,maxf(.0,.996-maxf(.0,front)))*weight
 	var held := _rig.get_bone_global_pose(_held)
 	held.origin = grip+turn*(held.origin-grip)-line*draw
@@ -159,10 +176,22 @@ func _slide(grip:Vector3, line:Vector3, turn:Basis, sight:Vector3, drive:float, 
 func apply(figure, progress:float, contact:float, target_local:Vector3) -> void:
 	if _applied:restore()
 	if not is_instance_valid(_rig) or figure.body.rig!=_rig:return
-	if figure.body.clip not in ["Attack","BasicStrike"]:return
+	if figure.body.clip not in ["Attack","BasicStrike","Attack2"]:return
+	_solo=_normal_solo and figure.body.clip!="Attack2"
+	_second_pike=_pike and figure.body.clip=="Attack2"
 	var offset := progress-contact
 	var weight := smoothstep(-.392,-.155,offset)*(1.-smoothstep(.134,.368,offset))
-	if weight<=.0001:return
+	if _oar and figure.body.clip=="Attack2":
+		# Keep the overhand wind-up, then feed the shaft into the same chest contact.
+		weight=smoothstep(-.274,-.012,offset)*(1.-smoothstep(.009,.221,offset))
+	elif _second_pike:
+		# 只接管刺入的一段，保留高架、低挑和钩回各自的起收势。
+		weight=smoothstep(-.239,-.043,offset)*(1.-smoothstep(.022,.177,offset))
+	# 松开瞄准后手臂开始回收，枪杆须继续沿掌心后抽。同步松开两者
+	# 会让原来的长枪姿势把枪尖又送出去一次，贴身攻击尤其明显。
+	var slide_weight := weight
+	if _second_pike and offset>.0:slide_weight = 1.-smoothstep(.151,.436,offset)
+	if slide_weight<=.0001:return
 	var target := _rig.to_local(figure.body.to_global(target_local))
 	if not target.is_finite():return
 	var shaft := _rig.get_bone_global_pose(_held)*_inverse
@@ -192,6 +221,7 @@ func apply(figure, progress:float, contact:float, target_local:Vector3) -> void:
 	var rise := lerpf(_lead.root.y-.178,clampf(target.y,.97,1.265),.32)
 	var advance := maxf(_rear.root.z+.065,lerpf(.186,forward,drive))
 	var anchor := Vector3(lerpf(-.281,-.212,drive),rise,advance)
+	if _second_pike:anchor.x = lerpf(-.369,-.343,drive)
 	# 极近或大高差时，优先保持腕肘自然。限制只作用于姿态，攻击事件照常进行。
 	var line := (sight-anchor).normalized()
 	var support := Basis(Quaternion(Vector3.BACK,line))*GUIDE*_lead.hand_rest
@@ -203,15 +233,25 @@ func apply(figure, progress:float, contact:float, target_local:Vector3) -> void:
 	var turn := Quaternion(axis,line)
 	var turning := Basis(Quaternion.IDENTITY.slerp(turn,weight))
 	var planted := grip.lerp(anchor,weight)
-	var right := turning*_rear.hand_pose
-	_rear.place(_rig,planted+turning*(_rear.wrist-grip),right,weight)
+	var lever := turning*(_rear.wrist-grip)
+	var wrist_turn := Basis.IDENTITY
+	if _second_pike:
+		# 保持掌心不动，将手腕往枪轴外舒展，给袖口留出间隙。
+		# 枪是右掌的子骨，放回枪身时须抵消这部分偏转。
+		var bend := lever.cross(lever.slide(turning*axis))
+		if bend.length_squared()>.00000001:
+			var open := slide_weight*(2.-slide_weight)
+			wrist_turn = Basis(bend.normalized(),.42*open)
+	var right := wrist_turn*turning*_rear.hand_pose
+	_rear.place(_rig,planted+wrist_turn*lever,right,weight,_second_pike)
 	# Ritual 是右掌子骨，使用解算后的实杆位置，左手永远跟随握杆的那只手。
 	var actual := _rig.get_bone_global_pose(_held)*_inverse
 	var live := actual*REAR
-	var direction := (actual.basis*Plume.AXIS).normalized()
+	var correct := wrist_turn.transposed()
+	var direction := (correct*(actual.basis*Plume.AXIS)).normalized()
 	var left := _lead.hand_pose.slerp(support.orthonormalized(),weight)
 	var old := _lead.wrist+_lead.hand_pose*_lead.socket-grip
 	var station := lerpf(old.dot(axis),span,weight)
 	var landing := live+direction*station+old.slide(axis)*(1.-weight)-left*_lead.socket
 	_lead.place(_rig,landing,left,weight)
-	_slide(live,direction,Basis.IDENTITY,sight,drive,weight,station)
+	_slide(live,direction,correct,sight,drive,slide_weight,station)

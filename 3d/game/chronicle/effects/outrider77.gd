@@ -1,8 +1,10 @@
 extends RefCounted
 ## 行者的双戒刀、酒葫芦与虎爪。只取当前可见的骨架与战斗事件。
-## 酒滴、火星、土块使用 rituals 原池。刀风及尘烟各自合为一批。
+## 酒滴、火星、土块使用 rituals 原池。双刀刃光与短尾合为一批。
 const Craft=preload("res://chronicle/effects/craft.gd")
+const BladeEdge=preload("res://chronicle/effects/blade_edge155.gd")
 const Willow=preload("res://chronicle/effects/willow.gdshader")
+const Razor=preload("res://chronicle/effects/razor155.gdshader")
 const Dust=preload("res://chronicle/effects/breath.gdshader")
 # The inset opening in defense_details.wine_flask ends 4.5 mm above the rim mark.
 const LIP:=Vector3(-.274,1.1315,-.052)
@@ -33,6 +35,9 @@ var _time:=.0
 var _pairs:Dictionary={}
 var _wind:Craft.Pool
 var _dust:Craft.Pool
+var _glints:Craft.Pool
+var _right:=BladeEdge.blade_frame(true)
+var _left:=BladeEdge.blade_frame(true,true)
 var _zoom:=.0
 
 func setup(art)->void:
@@ -40,9 +45,34 @@ func setup(art)->void:
 	_live.clear()
 	_pairs.clear()
 	_wind=Craft.Pool.new(art,_filaments(),Willow,16)
+	_glints=Craft.Pool.new(art,_bevel(),Razor,256)
+	_glints.group.extra_cull_margin=.16
 	var sheet:=QuadMesh.new()
 	sheet.size=Vector2(2.14,1.51)
 	_dust=Craft.Pool.new(art,sheet,Dust,64)
+	(_dust.group.material_override as ShaderMaterial).set_shader_parameter("fade_at_ground",true)
+
+# 用同一条带的连续外缘包住刀弧。法线存切线，视角变化时由着色器
+# 在视图平面展开两侧。原通用线段每节都从细变粗，会在刀尖堆出白锯齿。
+static func _bevel()->ArrayMesh:
+	var profile:=PackedVector3Array()
+	for i in BladeEdge.STATIONS.size():
+		profile.append(Vector3(BladeEdge.STATIONS[i],BladeEdge.OFFSET_MM.wu_song[i]*.001,.0))
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in profile.size()-1:
+		for k:int in Craft.TRIS:
+			var j:=i+k%2
+			var at:=profile[j]
+			var front:=profile[mini(j+1,profile.size()-1)]
+			var rear:=profile[maxi(0,j-1)]
+			st.set_normal((front-rear).normalized())
+			var u:=inverse_lerp(profile[0].x,profile[-1].x,at.x)
+			var v:=float(k>>1)
+			st.set_uv(Vector2(u,v))
+			st.add_vertex(at+Vector3.BACK*((v-.5)*.002))
+	st.index()
+	return st.commit()
 
 ## Two fine cutting lines and a broken edge. The broadest section is less
 ## than 3% of the current radius. The strip bends in height and in plan.
@@ -158,10 +188,14 @@ func event(key:String,unit:SagaUnit,p:Vector2,data:Dictionary)->bool:
 
 func tick()->void:
 	if not _pairs.is_empty():_pairs.clear()
-	if _live.is_empty():return
+	if _live.is_empty():
+		# 起手由 company 在结算事件到来前绘制。取消施法也要清空上一帧。
+		if _glints and (_glints.count>0 or _glints.shown>0):_glints.commit()
+		return
 	var art=_owner.get_ref()
 	if not art or art.stage.released:
 		_live.clear()
+		_glints.commit()
 		_wind.commit()
 		_dust.commit()
 		return
@@ -194,6 +228,7 @@ func tick()->void:
 				_blade(art,rig,1.,cue.left,pulse,STRAW)
 	for cue in _live:
 		if cue.kind>=SOIL:_scatter(art,cue,_time-cue.start)
+	_glints.commit()
 	_wind.commit()
 	_dust.commit()
 
@@ -248,42 +283,81 @@ func _drink(art,cue:Cue,rig:Skeleton3D,t:float)->void:
 			_spray(cue.who,SPILL,lip,-away,.94 if cue.step==0 else 1.22,ground.y)
 			cue.step+=1
 
-## Station along the blade and outer bevel offset in metres, sampled from
-## shape77_arms.Workshop.dao across the three meshes. The left dao is shorter.
-func _edge(pose:Transform3D,side:float,v:=1.,offset:=.085325)->Vector3:
-	var axis:=Vector3(side*.11,-.48,.87).normalized()
-	var across:=axis.cross(Vector3.RIGHT).normalized()
-	return pose*(Vector3(side*.37,.85,.142)+axis*(.141+.643*v*(.9 if side>.0 else 1.))+across*offset)
+func _steel(art,rig:Skeleton3D,side:float,pulse:float,tint:Color)->Vector3:
+	var bone:=rig.find_bone(&"Ritual" if side<.0 else &"Hand.L")
+	if bone<0:return Vector3.INF
+	var pose:=_skin(rig,bone)
+	var edge:=BladeEdge.points("wu_song",true,side>.0)
+	for at in edge:
+		if not _seen(art,pose*at):return Vector3.INF
+	var tip:=pose*edge[-1]
+	var width:=.041+.059*_zoom
+	var strip:=pose*(_left if side>.0 else _right)
+	_glints.put(strip.origin,strip.basis,Color(tint,pulse),width,_time*3.1)
+	return tip
+
+# 真实持刀造型的蓄势、出手都复用同一条刃线，防止手腕旁另飞出两把白刀。
+# 图鉴、空手造型和临时借招仍走原画笔。
+func drawn_pair(v,unit:SagaUnit,windup:float)->bool:
+	if not _owner:return false
+	var art=_owner.get_ref()
+	if not art or not is_instance_valid(unit) or unit.key!="wu_song":return false
+	var fig=art.stage.people.get(unit.entity_id)
+	if not is_instance_valid(fig) or fig.u!=unit or not fig.visible or not is_instance_valid(fig.body):return false
+	if fig.body.key.get_file().trim_suffix("_field").trim_suffix("_far")!="wu_song":return false
+	if windup<=.0 or not fig.body.rig or fig.body.clip!="TwinBlades":return true
+	_time=art.stage.clock
+	_zoom=smoothstep(8.,37.,art.stage.eye.radius)
+	for side:float in [-1.,1.]:
+		var tip:=_steel(art,fig.body.rig,side,windup,STEEL)
+		if tip.is_finite():v.glow(tip,.115+.086*_zoom,STEEL,windup,1.33)
+	return true
 
 func _blade(art,rig:Skeleton3D,side:float,path:Array[Vector4],pulse:float,tint:Color)->void:
-	var bone:=rig.find_bone(&"Ritual" if side<.0 else &"Hand.L")
-	if bone<0:return
-	var pose:=_skin(rig,bone)
-	var base:=_edge(pose,side,.03,.0327)
-	var mid:=_edge(pose,side,.48,.049435)
-	var bend:=_edge(pose,side,.92,.08856)
-	var tip:=_edge(pose,side)
-	if not _seen(art,tip) or not _seen(art,base) or not _seen(art,mid) or not _seen(art,bend):
+	var tip:=_steel(art,rig,side,pulse,tint)
+	if not tip.is_finite():
 		path.clear()
 		return
-	var width:=.039+.034*_zoom
-	art._line(base,mid,width,tint,.87,pulse*.91)
-	art._line(mid,bend,width*.87,tint,1.03,pulse*.95)
-	art._line(bend,tip,width*.78,Color("fff8df"),1.31,pulse)
+	var width:=.041+.059*_zoom
 	art._orb(tip,tint,(.107+.089*_zoom)*pulse,1.57,.91)
 	# A bounded history of actual sword points. Drop discontinuities after
 	# visibility or pose changes rather than drawing through the battlefield.
 	while not path.is_empty() and _time-path[0].w>.143:path.pop_front()
+	var newer:=tip
 	var end:=tip
+	var head:=1.
 	for i in range(path.size()-1,-1,-1):
 		var h:=path[i]
 		var start:=Vector3(h.x,h.y,h.z)
 		if start.distance_squared_to(end)>.72 or not _seen(art,start):
 			path.clear()
 			break
-		var fade:=1.-smoothstep(.0,.143,_time-h.w)
-		art._line(start,end,width*1.44*fade,tint,.92,pulse*fade)
+		# 快刀换向或刚出现时，最早的采样点也要收细，不能留下平截的亮线。
+		var prior:=start
+		var joined:=false
+		if i>0:
+			var p:=path[i-1]
+			var at:=Vector3(p.x,p.y,p.z)
+			joined=at.distance_squared_to(start)<=.72 and _seen(art,at)
+			if joined:prior=at
+		var fade:=1.-smoothstep(.0,.143,_time-h.w) if joined else .0
+		var delta:=end-start
+		if delta.length_squared()>.0001:
+			var turn:=delta.normalized()
+			var up:=turn.cross(Vector3.RIGHT if absf(turn.y)>.96 else Vector3.UP).normalized()
+			var basis:=Basis(delta,up,turn.cross(up))
+			# 相邻刀尖速度之差决定圆弧的弯向，端点仍落在两个真实采样处。
+			var weight:=.125 if prior!=start and newer!=end else .25
+			var bend:=((start-prior)-(newer-end)).slide(turn)*weight
+			bend=bend.limit_length(delta.length()*.28)
+			var ratio:=fade/maxf(head,.0001)
+			var index:=_glints.count
+			_glints.put(start,basis,Color(tint,pulse*head),-width,ratio)
+			if _glints.count>index:
+				_glints.mesh.set_instance_custom_data(index,Color(-width,ratio,bend.dot(up),bend.dot(basis.z)))
+		newer=end
 		end=start
+		head=fade
 	if path.is_empty() or _time-path[-1].w>=.011:
 		path.append(Vector4(tip.x,tip.y,tip.z,_time))
 
@@ -342,18 +416,18 @@ func _guard(art,cue:Cue,fig,t:float)->void:
 		var right:=cue.step%2==1
 		var blade:Vector3=fig.joint("Hand.R" if right else "Hand.L")
 		var bone:int=fig.body.rig.find_bone("Ritual" if right else "Hand.L")
-		if bone>=0 and fig.body.clip in ["BasicStrike","DrunkenGod"]:
-			blade=_edge(_skin(fig.body.rig,bone),-1. if right else 1.,.72,.070334)
+		if bone>=0 and fig.body.clip in ["Attack","BasicStrike","Attack2","DrunkenGod"]:
+			blade=_skin(fig.body.rig,bone)*BladeEdge.points("wu_song",true,not right)[3]
 		_spray(u,PARRY,blade,fig.body.global_basis.z,.95+.073*cue.step)
 
-func _puff(pos:Vector3,t:float,seed:float,scale:float)->void:
+func _puff(pos:Vector3,t:float,seed:float,scale:float,height:float)->void:
 	if _dust.count>=_dust.maximum:return
 	var u:=clampf(.065+t/.67,.0,1.)
 	var index:=_dust.count
 	var amber:=clampf(.44+.32*scale+.11*sin(seed),.44,.99)
 	var alpha:=.98*(1.-smoothstep(.4,1.,u))
 	_dust.put(pos,Basis.IDENTITY,Color(.82,amber,.37,alpha),u,seed)
-	_dust.mesh.set_instance_custom_data(index,Color(u,seed,1.,.0))
+	_dust.mesh.set_instance_custom_data(index,Color(u,seed,1.,height))
 
 func _sparks(art,cue:Cue,t:float)->void:
 	var point:=cue.origin
@@ -392,7 +466,7 @@ func _scatter(art,cue:Cue,t:float)->void:
 		var dir:=cue.forward.rotated(Vector3.UP,sin(seed)*(1.29 if soil else .81))
 		if soil and i<(3 if art.host.quality==0 else 4):
 			var center:=cue.origin+dir*(.062+scale*(1.-exp(-t*6.))*.62)+Vector3.UP*(.079+.52*t)
-			if _seen(art,center):_puff(center,t,seed,scale)
+			if _seen(art,center):_puff(center,t,seed,scale,center.y-cue.origin.y)
 			continue
 		var v:=dir*(1.6+cos(seed))+Vector3.UP*(1.46+.53*sin(seed))
 		if not soil:v=dir*(1.16+.38*cos(seed))+Vector3.UP*(cos(seed*2.)*.69+.13)

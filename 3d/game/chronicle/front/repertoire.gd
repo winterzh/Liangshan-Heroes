@@ -3,7 +3,7 @@ extends RefCounted
 const Actor = preload("res://scripts/actor.gd")
 const BASE := {
 	"Idle":"待机","Walk":"行走","Run":"奔跑","Attack":"攻击","Hurt":"受击","Fall":"倒地","Cast":"施法",
-	"BasicStrike":"实战普攻","Earthstrike":"倒拔垂杨","ZenCharge":"运禅蓄力","MountainSlam":"禅杖回音",
+	"Attack2":"普攻二式","BasicStrike":"实战普攻","Earthstrike":"倒拔垂杨","ZenCharge":"运禅蓄力","MountainSlam":"禅杖回音",
 	"SpearCounter":"架枪反击","SpearFinish":"收枪追击",
 	"MineGold":"采金","FellTree":"伐木","Build":"建造","Repair":"维修",
 	"CarryOre":"负矿行进","HoldOre":"负矿待命","CarryTimber":"负木行进","HoldTimber":"负木待命"

@@ -90,4 +90,10 @@ func _process_modification_with_delta(delta:float)->void:
 	var down:=Vector3(_offset.x,-sqrt(maxf(.0001,REACH*REACH-_offset.length_squared())),-_offset.y)
 	var swing:=Basis(Quaternion(REST.normalized(),down.normalized()))
 	applied=hips*Transform3D(swing,BELT-swing*BELT)
+	if clip=="Fall":
+		# Roll the vessel off the flank without detaching the belt knot.
+		var settle:=smoothstep(.24,.381,t/maxf(.001,float(_actor.get(&"duration"))))
+		var pivot:=applied*BELT
+		var tilt:=Basis(Vector3.UP,.67*settle)*Basis(Vector3.RIGHT,-.43*settle)
+		applied=Transform3D(tilt,pivot-tilt*pivot)*applied
 	rig.set_bone_global_pose(_flask,applied*_home)

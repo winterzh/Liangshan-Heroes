@@ -2,6 +2,7 @@ extends "verse.gd"
 ## 铁券只记录确实穿过减伤并打在丹书盾上的人。主动收券早退，不能延长护身。
 var debts:=[]
 var guests:=[]
+var seals:=[]
 var ledger:=0
 var coals:=0
 var purse:=.0
@@ -23,7 +24,7 @@ func cast(slot:int,data:Dictionary)->void:
 		var patch:Dictionary=fields(Q).back()
 		patch.ignited=true
 		if has("焰锤讨债") and foes.any(func(v):return marked(v,"印")):
-			for v in debts:
+			for v in debts+seals:
 				if live(v) and marked(v,"印") and not v in foes:
 					beam(at,v.position,13,"fire")
 					burn(v.position,31.,1.5)
@@ -75,7 +76,9 @@ func _stop(patch:Dictionary)->void:
 	patch.follow=null
 
 func _end()->void:
-	if not windows.has("铁券"):return
+	if timer<=0:return
+	# 到期步可能正好先清理 windows。独立记账，提前收券、破盾和自然到期只付一次。
+	timer=0
 	windows.erase("铁券")
 	take("抵券换刀")
 	icons.erase("铁券留名")
@@ -83,6 +86,7 @@ func _end()->void:
 	if has("铁券留名"):
 		debts=guests.duplicate()
 		for v in debts:
+			seals.erase(v)
 			if live(v):
 				beam(p,v.position,15,"gold")
 				mark(v,"印",210,"fire")
@@ -139,8 +143,18 @@ func attack(foe:SagaUnit,_damage:float)->void:
 		if repeated>=3:
 			repeated=0
 			arm("残灯热酒",170)
+	var prior_mark=marked(foe,"印")
+	# 普攻最多存两枚短印，铁券结算的长印不受换目标影响。暴击只能碎旧印。
+	if (has("碎金重击") or has("焰锤讨债")) and live(foe) and not prior_mark:
+		debts.erase(foe)
+		seals.erase(foe)
+		seals.append(foe)
+		if seals.size()>2:
+			var previous=seals.pop_front()
+			if is_instance_valid(previous):take("印"+str(previous.entity_id))
+		mark(foe,"印",120,"fire")
 	if not critical:return
-	if has("碎金重击") and use_mark(foe,"印"):burn(foe.position,55.,2.)
+	if has("碎金重击") and prior_mark and use_mark(foe,"印"):burn(foe.position,55.,2.)
 	if has("掷金退贼"):zone("飞钱",foe.position,26.,90,"gold","coin")
 	if has("拦马抖袖") and near(p,67.).size()>=3 and once("抖袖",100):
 		for v in cone(p,-ray,76.,80.):push(v,ray.orthogonal()*signf(ray.orthogonal().dot(v.position-p)),47.)
@@ -153,7 +167,6 @@ func _silver(at:Vector2,ray:Vector2,v)->void:
 func tick()->void:
 	if timer>0 and now>=timer:
 		_end()
-		timer=0
 	if trust and trust.until>now and inside(p,trust) and now>trust.at+5:
 		u.apply_shield(u._shield+trust.value,1.8,skills[R])
 		remove(trust)

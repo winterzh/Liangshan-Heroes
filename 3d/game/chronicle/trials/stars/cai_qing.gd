@@ -98,11 +98,13 @@ func fired(shot:SagaProjectile)->void:
 		shot.position=free_at(p,p+side*(29. if angles==2 else -29.))
 		angles-=1
 	for z in patches("短弓"):
-		shoot(z.pos,shot.target,.48)
+		u.fire_followup(shot.target,z.pos,.48)
 		remove(z)
 
 func attack(v:SagaUnit,_amount:float)->void:
 	if take("花落续枝"):slash_rays(p,direction(p,v.position),1.89,94.,13.,.41,v,"blood")
+	if has("循花追魂") and v.entity_id==previous_enemy and live(v) and chief(v) and not marked(v,"红花"):
+		mark(v,"红花",60,"blood")
 	if has("一花三现"):
 		chain=chain+1 if previous_enemy==v.entity_id else 1
 		if chain==3:
@@ -145,7 +147,7 @@ func recast(slot:int,at:Vector2)->void:
 	angles=0
 	shots=0
 	for v in cone(p,direction(p,at),226.,37.).slice(0,n):
-		shoot(p,v,.71)
+		u.fire_skill_attack(v,.71)
 		shots+=1
 
 func tick()->void:

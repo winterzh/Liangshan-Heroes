@@ -16,10 +16,10 @@ const GLYPHS:={
 		["lin_predator","回风饮雪","普攻命中三次，刷新突刺。\n三秒内用突刺命中，\n附近好汉回复 6% 气血。"]
 	]],
 	"hua_rong":["闪身拉开距离，落箭封路",[
-		["hua_blink","凌空连珠","凌空闪后边走边射五箭。\n敌人倒下，自动改射近敌。"],
+		["hua_blink","凌空连珠","闪身后边走边射五箭，\n每箭都算普攻。\n敌人倒下，自动改射近敌。"],
 		["hua_rain","追风逐雁","箭雨连下三轮。\n后两轮追着附近敌人落下。"],
 		["hua_blink","惊弦","放出定身神箭或百步穿杨，\n凌空闪立刻可用。"],
-		["hua_blade","一箭双雕","普攻命中时，\n再向附近两人各射一箭。"]
+		["hua_blade","一箭双雕","普攻命中后，向附近两人\n各补一箭。副箭能引雷、吸血，\n不能再触发追射。"]
 	]],
 	"lu_zhishen":["地裂控敌，越入重围回音越强",[
 		["lu_zhishen_q","八方地裂","主裂震晕，七道短裂\n扫向侧后，稍后再震。\n八路地裂都能通行。"],
@@ -75,7 +75,11 @@ var seals:=Seals.new()
 var gear:=preload("res://chronicle/trials/gear.gd").new()
 var talents:=preload("res://chronicle/trials/talents.gd").new()
 enum Boon { POWER, VITALITY, STRIDE, SCRIPT, LEECH, HASTE, BOND, LAST_STAND, BREAK, BREATH,
-	GEESE, BANNER, STARS, ARROW, BACKWATER, SHELL, CINDER, CHASE, FULMINATE, REPLY, TOAST, RHYTHM }
+	GEESE, BANNER, STARS, ARROW, BACKWATER, SHELL, CINDER, CHASE, FULMINATE, REPLY, TOAST, RHYTHM,
+	THREAD, THUNDER, RESERVE, WAKE, WHIRL, ESCAPE }
+const THREAD_STEPS:=60
+const THUNDER_STEPS:=120
+const RESERVE_STEPS:=75
 const BOONS := [
 	["lin_predator","破甲锥","全队攻击提高 18%。",{"attack":0.18}],
 	["song_lead","铁布衫","全队气血上限提高 25%。",{"hp":0.25}],
@@ -90,7 +94,7 @@ const BOONS := [
 	["hua_blink","雁行步","闪避后两秒内，移速提高 25%，攻速提高 35%。",{}],
 	["lin_chrono","斩将夺旗","击破先锋或令官，全队立刻恢复闪避，大招冷却缩短两秒。",{}],
 	["qin_ming_q","七星引雷","每七次普攻命中，引雷连击至多三人。首击为攻击的八成，逐次衰减。",{}],
-	["hua_rain","弦上箭","施法后四秒内，首次普攻追加一箭。目标已倒下时改射附近敌人。",{}],
+	["hua_rain","弦上箭","施法后四秒内，首次普攻追加一箭。若目标倒下则改射附近敌人。远程追箭能引雷、吸血。",{}],
 	["li_fury","背水一战","气血低于四成时，造成的伤害提高 35%。",{}],
 	["lin_sweep","金蝉脱壳","闪避躲过伤害，获得三秒护盾，吸收气血上限的 12%。每次闪避限一次。",{}],
 	["song_fire","火中取栗","从红区闪到安全地带，在起点留下一片地火，持续三秒。每次闪避都能引追兵入火。",{}],
@@ -98,7 +102,13 @@ const BOONS := [
 	["ling_zhen_q","六子连珠","每用普攻或自身招式击败六人，在最后一人脚下埋炮，半秒后炸开。炮击不计数。",{}],
 	["qin_ming_w","乘隙落雷","首次普攻先锋、旗官或令官时引雷。守将每次收招时也能触发一次，首击为攻击的 1.4 倍。",{}],
 	["wu_wine","庆功酒","施放大招后，脚下留一坛酒。两秒后炸开，圈内友将恢复 12% 气血，敌人受伤。",{}],
-	["hua_blink","行云流水","两秒内连出两种不同的主动招式，闪避冷却缩短 1.5 秒。每两招结算一次。",{}]
+	["hua_blink","行云流水","两秒内连出两种不同的主动招式，闪避冷却缩短 1.5 秒。每两招结算一次。",{}],
+	["hu_sanniang_w","牵丝飞刃","两秒内换目标普攻，飞刃划过两次命中之间的连线，沿途造成攻击 55% 的伤害。",{}],
+	["qin_ming_q","伏雷听令","连续两次普攻同一人，四秒内出招在他脚下引雷。若他已倒下，雷落在附近敌人身上。首击为攻击的 1.2 倍，最多连击三人。",{}],
+	["lin_sweep","藏锋待发","两秒半没有普攻命中，下一次普攻会震伤目标和周围敌人，额外造成一次攻击的伤害。",{}],
+	["wu_blades","踏浪斩","闪避时斩过沿途敌人，造成攻击 90% 的伤害，并使其减速 40%，持续两秒。",{}],
+	["gong_blackrain","碧玉生涡","吸到血球时，血球原处卷回附近小兵。半秒后水涡炸开，造成拾取者攻击 1.5 倍的伤害。",{}],
+	["wu_wine","破围酒","用掉一瓶伤药，所有在场好汉立即恢复闪避，震退身边的小兵并造成 18 点伤害。",{}]
 ]
 var _seen:={}
 var _keys:Array = []
@@ -227,7 +237,7 @@ static func _skill_effect(id:String,rank:int,runes:Array)->String:
 				e.dur_ranks[i],_percent(e.reduction_ranks[i]),_percent(e.atkspeed_ranks[i]-1.),_percent(e.heal_pct_ranks[i])]
 		"hua_blink":
 			return "朝落点闪身，最远 %s。落地后 %d 秒内，\n闪避率提高 %s，移速提高 %s。"%[
-				_metres(e.len),e.buff_dur,_percent(e.evasion_ranks[i]),_percent(e.move_ranks[i]-1.)]+("\n闪身后向近敌连射五箭。" if 0 in runes else "")
+				_metres(e.len),e.buff_dur,_percent(e.evasion_ranks[i]),_percent(e.move_ranks[i]-1.)]+("\n闪身后连射五箭，每箭都算普攻。" if 0 in runes else "")
 		"hua_rain":
 			return "箭雨半径 %s，造成 %s 点伤害。\n减速 %s，持续 %d 秒。箭簇钉地 %d 秒，\n共造成 %s 点灼伤。"%[
 				_metres(ad.radius),damage,_percent(1.-e.slow),e.slow_dur,e.dot_dur,Defs._fmt_num(e.dot_total*scale)]+("再追击附近敌人两轮。" if 1 in runes else "")
@@ -329,13 +339,14 @@ func setup(run_seed:int,heroes:Array,difficulty:=1)->void:
 	talents.setup(heroes,difficulty)
 	_info.clear()
 	_seen.clear()
+	_seen[""]={}
 	_runes.clear()
 	_team.clear()
 	seals.chosen.clear()
 	masteries.learned.clear()
 	_total = {"attack":1.0,"hp":1.0,"speed":1.0,"haste":1.0,"skill":1.0,"leech":0.0}
 	for key in _keys:
-		_seen[key]=[]
+		_seen[key]={}
 		_info[key] = profile(key)
 		_runes[key] = []
 		describe(key)
@@ -405,10 +416,6 @@ func reward(host,floor_num:int,boss:bool,done:Callable)->void:
 		return
 	draw_next.call()
 
-# 每一幕开放一枚追加变招。天赋独立结算，不占符文名额。
-static func cap(floor_num:int)->int:
-	return mini(5,2+maxi(0,floor_num-1)/3)
-
 func boon(id:int,owner:="")->Array:
 	var row:Array=BOONS[id].duplicate()
 	var ref:Dictionary=_info.get(owner if owner!="" else _keys[0],{})
@@ -424,47 +431,37 @@ func boon(id:int,owner:="")->Array:
 	return row
 
 func _draw(host,floor_num:int,done:Callable)->void:
-	var unique:Array=[]
-	var common:Array=[]
-	var limit:=cap(floor_num)
-	for key in _keys:
-		if _runes[key].size()>=limit:continue
-		for i in _info[key].runes.size():
-			if i not in _runes[key]:unique.append([key,i])
-	for i in BOONS.size():
-		if i not in _team:common.append(i)
+	# 起手一枚，决战前十四次三选一。最小专属池有十六枚，末次仍能给两枚不同的。
 	var cards:Array=[]
-	var special:=_rng.randi_range(0,2) if unique else -1
-	var double_draw:=unique.size()>1 and (floor_num%3==0 or (_keys.size()>1 and floor_num%3==1))
-	var extra:=(special+_rng.randi_range(1,2))%3 if double_draw else -1
-	var previous:=""
-	for slot in 3:
-		if slot==special or slot==extra:
-			var pair:=_deal(unique,previous)
-			previous=pair[0]
-			var rune:Dictionary=_info[pair[0]].runes[pair[1]]
-			cards.append([_info[pair[0]].name+"·"+rune.title,rune.detail,
-				_gain.bind(host,pair[0],pair[1],done),rune.icon,{"hero":pair[0],"glyph":pair[1]}])
-		else:
-			var idx:int=_take(common)
-			var row:Array=boon(idx)
-			cards.append([row[1],row[2],_gain.bind(host,"",idx,done),row[0],{"boon":idx}])
-	var note:="变招归本人，祝福全队共享。"
-	if not unique:
-		note="第 %d 关后能再选变招。"%((limit-1)*3+1) if limit<5 else "变招已满，选一份全队祝福。"
-	host.choice("第 %d 关 · 抽取符文"%floor_num,"全队 %d 级   /   每人可带 %d 枚变招      %s"%[growth.level,limit,note],cards)
+	for key in _keys:
+		for i in _deal(key,floor_num,2 if _keys.size()==1 else 1):
+			var rune:Dictionary=_info[key].runes[i]
+			cards.append([_info[key].name+"·"+rune.title,rune.detail,
+				_gain.bind(host,key,i,done),rune.icon,{"hero":key,"glyph":i}])
+	var idx:int=_deal("",floor_num,1).front()
+	var row:Array=boon(idx)
+	cards.append([row[1],row[2],_gain.bind(host,"",idx,done),row[0],{"boon":idx}])
+	host.choice("第 %d 关 · 抽取符文"%floor_num,"全队 %d 级   /   三选一，同一招的不同符文可叠加。"%growth.level,cards)
 
-func _deal(pool:Array,previous:String)->Array:
-	var choices:=pool.filter(func(pair):return pair[0]!=previous)
-	if choices.is_empty():choices=pool.duplicate()
-	var fresh:=choices.filter(func(pair):return pair[1] not in _seen[pair[0]])
-	if fresh.is_empty():
-		for pair in choices:_seen[pair[0]].clear()
-		fresh=choices
-	var chosen:Array=_take(fresh)
-	_seen[chosen[0]].append(chosen[1])
-	pool.erase(chosen)
-	return chosen
+# 只排除已拿到的符文。未选的看完一轮后可重抽，换轮时尽量避开上关刚亮过的。
+func _deal(key:String,floor_num:int,count:int)->Array:
+	var pool:=range(BOONS.size() if key.is_empty() else _info[key].runes.size())
+	var owned:Array=_team if key.is_empty() else _runes[key]
+	for i in owned:pool.erase(i)
+	var seen:Dictionary=_seen[key]
+	var result:=[]
+	for slot in count:
+		var fresh:=pool.filter(func(i):return not seen.has(i))
+		if fresh.is_empty():
+			fresh=pool.filter(func(i):return seen[i]<floor_num-1)
+			if fresh.is_empty():fresh=pool.duplicate()
+			seen.clear()
+			for i in result:seen[i]=floor_num
+		var chosen:int=_take(fresh)
+		seen[chosen]=floor_num
+		pool.erase(chosen)
+		result.append(chosen)
+	return result
 
 func inspect(host,done:Callable)->void:
 	# 变招、当前招式、全队收益和行装共用一本册子。翻页不经过奖励回调。

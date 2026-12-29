@@ -133,9 +133,9 @@ func hit(slot:int,v:SagaUnit,_damage:float)->void:
 func fired(shot:SagaProjectile)->void:
 	if shot.shooter!=u or not shot.damage_ability_id.is_empty() or not live(shot.target):return
 	if take("旧岸留弓") and old_bow.distance_to(shot.target.position)<=u.atk_range:
-		shoot(old_bow,shot.target,.62)
+		u.fire_followup(shot.target,old_bow,.62)
 	if take("倒射追风"):pierce(p,reverse,17.,.6,3,null,"gold")
-	if shot.target.entity_id==target_id and loose<5:loose+=1
+	if not shot.skill_attack and shot.target.entity_id==target_id and loose<5:loose+=1
 
 func attack(foe:SagaUnit,_damage:float)->void:
 	if take("踏高望远") and chief(foe):foe.apply_dmg_amp(.14,3.)

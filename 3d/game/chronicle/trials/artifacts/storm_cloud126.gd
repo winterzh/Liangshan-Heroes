@@ -7,7 +7,7 @@ const ARC=preload("res://chronicle/trials/artifacts/storm_arc126.gdshader")
 const GOLD=preload("res://chronicle/trials/artifacts/storm_star126.gdshader")
 const UP:=Vector3.UP
 const LIMIT:=8
-const REACH:=5
+const REACH:=13
 const DIPPER:=[Vector2(-2.43,1.15),Vector2(-1.64,1.09),Vector2(-.97,.66),Vector2(-.16,.79),
 	Vector2(.94,1.09),Vector2(.76,.16),Vector2.ZERO]
 const CLOUD_DYE:=Color(1.,1.,.0)
@@ -146,7 +146,7 @@ func strike(kind:String,point:Vector2,data:Dictionary)->void:
 		shot.stops.append(at)
 		if _host.eye.contains_effect(prev,at,1.91,8.,4.5):visible=true
 		prev=at
-		if shot.stops.size()==(REACH if shot.hammer else 3):break
+		if shot.stops.size()==(REACH if shot.gear else (5 if shot.hammer else 3)):break
 	if not visible:return
 	if _live.size()>=LIMIT:
 		var old:Leap=_live.pop_front()
@@ -194,10 +194,13 @@ func _discharge(shot:Leap)->void:
 		glow=Color("81ceff")
 	var elapsed:=shot.age
 	var source:=shot.muzzle
+	# 整条连雷在 0.19 秒内走完，留足每个接触点的亮峰和淡出时间。
+	var last:=maxi(1,shot.stops.size()-1)
+	var gap:=minf(.046,.19/last) if shot.gear else (.019 if shot.hammer else .026)
 	for i in shot.stops.size():
 		var p:=shot.stops[i]
-		var t:=elapsed-i*(.046 if shot.gear else (.019 if shot.hammer else .026))
-		# 引雷锤按本次接触点依次走亮，每跳间隔约一到两帧。结算与命中坐标仍取原攻击帧。
+		var t:=elapsed-i*gap
+		# 引雷锤按本次接触点依次走亮。结算与命中坐标仍取原攻击帧。
 		if shot.gear and t<.0:break
 		# 首帧所有触点都迸出细雷，行雷的亮峰稍后依次通过。
 		var heat:=1.-smoothstep(.117,.349,t)
@@ -211,7 +214,7 @@ func _discharge(shot:Leap)->void:
 		if shot.gear:
 			var pulse:=1.-smoothstep(.028,.153,t)
 			amplitude=(.74+.47*pulse)*(1.-smoothstep(.084,.232,t))
-			gauge=(.264-.023*i)*(.82+.34*pulse)*(1.+.31*shot.zoom)
+			gauge=lerpf(.264,.172,float(i)/maxi(4,last))*(.82+.34*pulse)*(1.+.31*shot.zoom)
 			phase=fposmod(shot.seed+i*.37+.14*t,1.)
 		_stroke(veins,lead,p,amplitude,gauge,phase,dye)
 		source=p

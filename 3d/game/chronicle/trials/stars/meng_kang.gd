@@ -31,7 +31,7 @@ func cast(slot:int,data:Dictionary)->void:
 			firing.broadside=forward()
 			firing.art.set_meta(&"broadside",firing.broadside)
 		if has("迎头点炮"):
-			for v in near(p,47.).filter(infantry).slice(0,2):shoot(p,v,.46)
+			for v in near(p,47.).filter(infantry).slice(0,2):u.fire_skill_attack(v,.46)
 	elif slot==W:
 		var group=targets(slot,data)
 		if live(focus):use_mark(focus,"瞄准")
@@ -106,7 +106,7 @@ func attack(v:SagaUnit,_amount:float)->void:
 	if has("桅顶散花"):
 		sights.append(v.entity_id)
 		if sights.size()==4:
-			for x in near(p,210.).filter(func(w):return w.entity_id not in sights).slice(0,2):shoot(p,x,.41)
+			for x in near(p,210.).filter(func(w):return w.entity_id not in sights).slice(0,2):u.fire_followup(x,p,.41)
 			sights=[]
 	if has("顺水送客") and v.hp<=0. and in_fire(landed_at) and once("火星",90):
 		shoot(landed_at,closest(landed_at,115.,v),.63,true)

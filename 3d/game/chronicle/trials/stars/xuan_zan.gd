@@ -71,6 +71,11 @@ func recast(slot:int,_at:Vector2)->void:
 	if slot==R and take("收军听令"):
 		race=false
 		spare=3 if age(R)<90 else 2
+		if hooves and hooves.until>now and hooves.get("lit",false):
+			spare-=1
+			beam(p,hooves.pos,12,"gold")
+			echo(hooves.pos,72.,.54)
+			remove(hooves)
 		finish_haste(R)
 
 func hit(slot:int,v:SagaUnit,_d:float)->void:

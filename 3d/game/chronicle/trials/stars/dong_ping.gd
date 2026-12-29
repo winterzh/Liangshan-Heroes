@@ -72,6 +72,11 @@ func cast(slot:int,data:Dictionary)->void:
 	if has("枪挑连营") and group.size()>=2:
 		group.sort_custom(func(a,c):return ray.cross(a.position-at)<ray.cross(c.position-at) if absf(ray.cross(a.position-c.position))>.01 else p.distance_to(a.position)<p.distance_to(c.position))
 		zone("枪线",group.front().position,6.,90,"blood","rope",group.back().position)
+	elif has("疾行踏线") and not group.is_empty():
+		# 单独一枚只能从首个命中者铺横线，穿行不拆敌阵。
+		var center:Vector2=group.front().position
+		var width=ray.orthogonal()*24.
+		zone("枪线",free_at(center,center-width),6.,60,"blood","rope",free_at(center,center+width))
 	if has("八字截门"):
 		var met=[]
 		for angle in [-.53,.53]:

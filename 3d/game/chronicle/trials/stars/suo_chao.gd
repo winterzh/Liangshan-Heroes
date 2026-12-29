@@ -51,6 +51,12 @@ func cast(slot:int,data:Dictionary)->void:
 					brand.follow=v
 					field.pos=v.position
 					break
+			if not brand.follow:
+				for v in near(field.pos,field.r):
+					if chief(v) and marked(v,"邀战"):
+						brand.follow=v
+						field.pos=v.position
+						break
 		if has("金斧划界"):
 			field.r=18.
 			_groove()
@@ -135,9 +141,9 @@ func _cross(at:Vector2)->void:
 		burn(brand.field.pos,37.,2.)
 	if has("饱饮余烬") and not axe.fueled:
 		for fire in b._ground_dots:
-			if fire.foe!=1 or fire.t<=0. or not fire.has("art") or distance(fire.pos,a,at)>fire.r:continue
+			if fire.foe!=1 or fire.t<=0. or not fire.get("ground_fire",false) or distance(fire.pos,a,at)>fire.r:continue
 			fire.t=.0
-			if is_instance_valid(fire.art):fire.art.queue_free()
+			if is_instance_valid(fire.get("art")):fire.art.queue_free()
 			axe.fueled=true
 			break
 	axe.last=at

@@ -245,8 +245,11 @@ func paint()->void:
 	_bottom()
 
 
+func _binding(key:String,i:int):
+	return TRIGGERS[key][i] if i<4 and TRIGGERS.has(key) else Defs.UNITS[key].abilities.find(art.hero(key).runes[i].icon)
+
 func _relation(key:String,i:int)->String:
-	var ref=TRIGGERS[key][i] if i<4 and TRIGGERS.has(key) else Defs.UNITS[key].abilities.find(art.hero(key).runes[i].icon)
+	var ref=_binding(key,i)
 	if ref is int and ref<0:return "变招"
 	if ref is String:return ref
 	var skill:Dictionary=art.hero(key).skills[ref]
@@ -265,6 +268,13 @@ func _choice_data(i:int)->Dictionary:
 		if mode=="reward":
 			name=art.hero(meta.hero).runes[meta.glyph].title
 			role=art.hero(meta.hero).name+"   /   "+role
+			var skill=_binding(meta.hero,meta.glyph)
+			if skill is int and skill>=0:
+				var same:=0
+				for known in art._runes[meta.hero]:
+					var prior=_binding(meta.hero,known)
+					if prior is int and prior==skill:same+=1
+				if same>0:role+="   /   同招第 %d 枚"%(same+1)
 	elif mode=="study":role=art.hero(owner).name+"   /   "+meta.get("study","进阶")
 	elif mode=="seal":role="全队战印"
 	return {"name":name,"text":str(row[1]).replace("\n",""),"id":row[3],"role":role}

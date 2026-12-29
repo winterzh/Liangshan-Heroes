@@ -1,6 +1,7 @@
 extends "verse.gd"
 var runup:=.0
 var steps:=.0
+var marker_start:=Vector2.INF
 var running:=false
 var signs:=[]
 var turns:=0
@@ -24,6 +25,11 @@ func cast(slot:int,data:Dictionary)->void:
 			for z in signs:remove(z)
 			signs=[]
 			for i in 3:_post(free_at(p,p+forward()*float(i)*68.))
+		elif has("飞脚捎带") or has("穿驿不歇"):
+			for z in signs:remove(z)
+			signs=[]
+			_post(p)
+			marker_start=p
 		if has("借风收步"):offer(W,"借风收步",180,"急停")
 		if has("路引催行"):arm("路引催行",180)
 		if has("神行侧风"):arm("神行侧风",60)
@@ -60,6 +66,9 @@ func move(a:Vector2,d:float)->void:
 	if d<=.05:return
 	if d<18. and not running and not u.dashing():
 		runup+=d
+		if marker_start.is_finite() and marker_start.distance_to(p)>=4.*M:
+			if not signs.is_empty() and signs.front().until>now:_post(p)
+			marker_start=Vector2.INF
 		steps+=d
 		if steps>=96.:
 			if has("日行八百"):arm("日行八百",480)
@@ -142,6 +151,7 @@ func tick()->void:
 				trail(p+offset-u._charge_dir*87.,p+offset,"余风",28,11.,"jade")
 	for z in patches("路签"):
 		if p.distance_to(z.pos)>42.:z.away=true
+		if not has("甲马传书"):continue
 		for v in allies(z.pos,z.r):
 			if (v!=u or (z.away and allies(p).size()==1)) and enters(z,v):v.apply_move_boost(1.28,2.)
 	for z in patches("慢印"):

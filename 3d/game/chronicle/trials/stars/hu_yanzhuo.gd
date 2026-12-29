@@ -25,7 +25,11 @@ func cast(slot:int,data:Dictionary)->void:
 			var victims:=targets(Q,data)
 			for v in victims:mark(v,"缴",75,"steel")
 			if has("鞭贯铁索"):
-				if rope and rope.until>now:pierce(rope.pos,rope.end,18.,.63,6,null,"gold")
+				if rope and rope.until>now:
+					var crossed=pierce(rope.pos,rope.end,18.,.63,6,null,"gold")
+					if crossed.any(chief):
+						arm("铁索相连",90,1)
+						remove(rope)
 				else:pierce(p,p-ray*32.,19.,.61)
 			if has("左右开弓"):later(15,_back.bind(data.target,ray,data.radius,victims))
 			if has("团头双击"):
@@ -85,6 +89,9 @@ func _back(at:Vector2,ray:Vector2,r:float,swept:Array)->void:
 			strike(v,.73)
 			daze(v,.36)
 		if infantry(v):v.apply_disarm(1.3)
+
+func block(shot:SagaProjectile,to:Vector2)->bool:
+	return shot.target==u and p.distance_to(to)<=38. and take("铁索相连")
 
 func _expire()->void:
 	if not broken:u.apply_move_boost(1.22,1.)

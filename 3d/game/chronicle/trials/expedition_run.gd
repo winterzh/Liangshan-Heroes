@@ -306,10 +306,10 @@ func incoming(victim:SagaUnit,attacker:SagaUnit,damage:float,source:String,basic
 		if damage<=0.:return 0.
 	if is_instance_valid(attacker) and attacker.faction==0 and victim.faction==1:
 		var rule=glyphs.verses.get(attacker.key)
-		if rule and rule.u==attacker and glyphs.echo_depth==0 and (basic or source in rule.skills):
+		if rule and rule.u==attacker and glyphs.echo_depth==0 and source!=SagaProjectile.FOLLOWUP and (basic or source in rule.skills):
 			damage=rule.outgoing(victim,damage,source,basic,crit)
 			if damage<=0.:return 0.
-		if source not in arts.gear.SOURCES:damage*=glyphs.factor(self,attacker,source)
+		if source not in arts.gear.SOURCES:damage*=glyphs.factor(self,attacker,"" if source==SagaProjectile.FOLLOWUP else source)
 	if row.get("boss",false):
 		if is_instance_valid(attacker) and not attacker.summon_kind.is_empty() and (boss.left>0 or boss.rush>0):
 			damage*=.5
@@ -372,6 +372,10 @@ func dealt(victim:SagaUnit,attacker:SagaUnit,damage:float,source:String,basic:=f
 			if damage>0.:h.state.engaged=_step
 			# 水刀旁伤记入战报。只有主击触发普攻、吸血、符文计数与反击。
 			if source=="guan_sheng_w" and not basic:return
+			# 副箭可以按实损吸血。与主击共用 basic_landed 掷雷，但不重入发箭和连击回调。
+			if source==SagaProjectile.FOLLOWUP:
+				if basic:arts.gear.drain(h,row,damage,source,true)
+				return
 			arts.talents.hit(self,h,row,victim,damage,source,basic)
 			if source in arts.gear.SOURCES:
 				arts.gear.record(h.key,source,damage)

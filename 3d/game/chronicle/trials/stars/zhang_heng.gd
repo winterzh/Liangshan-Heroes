@@ -29,6 +29,8 @@ func cast(slot:int,data:Dictionary)->void:
 		if has("双舟合围"):arm("双舟合围",900)
 		if has("水镜代箭"):guard_ids=ids(copies)
 		if has("渔火辨舟"):lights=ids(copies)
+		elif (has("火照网心") or has("借火煮江")) and copies:
+			lights=[copies[0].entity_id]
 		return
 	if wake:
 		wake=false
@@ -107,8 +109,9 @@ func ally_hit(actor:SagaUnit,v:SagaUnit,_source:String,basic:bool)->void:
 	if lights.has(actor.entity_id):
 		lights.erase(actor.entity_id)
 		if not marked(v,"灯"):
-			mark(v,"灯",180)
-			zone("渔火",v.position,13.,180,"fire","orb")
+			var span=180 if has("渔火辨舟") else 90
+			mark(v,"灯",span)
+			zone("渔火",v.position,13.,span,"fire","orb")
 	if not ready("双舟合围"):return
 	pairs[actor.entity_id]=v.entity_id
 	if pairs.size()==2 and pairs.values()[0]==pairs.values()[1] and copies.filter(live).size()==2:

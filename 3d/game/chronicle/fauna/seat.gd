@@ -75,7 +75,7 @@ static func _guide(actor,target:Vector3,angle:float) -> float:
 	Hands._point(rig,rig.find_bone("Fingers.L"),Vector3(-.932,-.237,-.116),1.)
 	return palm(actor).distance_to(target)
 
-static func sit(actor,mount:Animal,phase:float,pace:float) -> float:
+static func sit(actor,mount:Animal,phase:float,pace:float,gait:=-1.) -> float:
 	if not is_instance_valid(actor) or not is_instance_valid(actor.body):return -1.
 	var rider=actor.body
 	if rider.clip=="Fall":return -1.
@@ -83,12 +83,23 @@ static func sit(actor,mount:Animal,phase:float,pace:float) -> float:
 	var center:=saddle.origin
 	var height:=Cast.seat_height(rider)*float(rider.scale.y)
 	rider.position=actor.to_local(center)-Vector3.UP*height
-	Cast.ride(rider,phase,pace)
+	var gallop:=.0
+	var swing:=Vector3.ZERO
+	if mount.kind=="horse" and rider.clip in ACTIVE:
+		gallop=float(mount.last_action=="Run") if gait<.0 else gait
+		# Sample in skeleton space. World slope/heading are already present
+		# in the tread transform and must not be counted a second time.
+		if gallop>.0001:
+			var socket:=mount.rig.find_bone("Saddle")
+			var rest:=mount.rig.get_bone_global_rest(socket)
+			var moving:=mount.rig.get_bone_global_pose(socket)
+			swing=(moving.basis*rest.basis.transposed()).orthonormalized().get_euler()
+			swing.y=clampf(moving.origin.y-rest.origin.y,-.064,.064)
+	# Keep the identical stirrup and weapon constraints across a LOD
+	# change. Only the bridle mesh is culled at a distance.
+	Cast.ride(rider,phase,pace,gallop,swing,true)
 	var t:=phase*TAU
 	var handoff=actor.get("_handoff")
-	if mount.lod==2:
-		if handoff:handoff.finish_seat()
-		return -1.
 	var rig:Skeleton3D=rider.rig
 	for sign in [-1.,1.]:
 		_feet(rig,saddle,mount.kind,sign,t,pace)
@@ -113,11 +124,15 @@ static func sit(actor,mount:Animal,phase:float,pace:float) -> float:
 	var hand:=center+(-left*(.392+.036*sin(t-.71))
 			+forward*(.274+.041*sin(t-.177)*pace)
 			+Vector3.UP*(.281+(.018+.047*pace)*cos(2.*t-1.4)))*torso
-	if mount.lod==0:
-		Hands.place(actor,-1.,hand,false)
-	else:
-		Cast._turn(rig,"UpperArm.R",Quaternion(Vector3.RIGHT,-.28)*Quaternion(Vector3.BACK,.249))
-		Cast._turn(rig,"Forearm.R",Quaternion(Vector3.RIGHT,-.68+pace*.096*sin(t-.94)))
+	if gallop>.0001:
+		var bit:=mount.joint("Guide.L").origin-center
+		var rein:=left*.128+forward*(.466+.026*sin(t-.64))
+		rein+=Vector3.UP*(.323+.17*clampf(bit.y,-.11,.13)-swing.y*.38)
+		grip=grip.lerp(center+rein*torso,gallop)
+		var weapon:=-left*(.419+.022*sin(t-.47))+forward*(.371+.043*sin(t-.54))
+		weapon+=Vector3.UP*(.248+.053*sin(t-1.81)-swing.y*.27)
+		hand=hand.lerp(center+weapon*torso,gallop)
+	Hands.place(actor,-1.,hand,false)
 	# 通用施法退出时，胸肩与右手一同追随鞍侧姿势。左手仍按本帧马头持缰。
 	if handoff:handoff.finish_seat()
 	return _guide(actor,grip,t)
@@ -127,9 +142,4 @@ static func palm(actor) -> Vector3:
 
 static func drop(actor,mount:Animal,elapsed:float) -> void:
 	if not is_instance_valid(actor) or not is_instance_valid(actor.body):return
-	var saddle:=mount.joint("Saddle")
-	var height:=Cast.seat_height(actor.body)*float(actor.body.scale.y)
-	var atop:Vector3=actor.to_local(saddle.origin)-Vector3.UP*height
-	var slide:=mount.global_basis.x.normalized()*(.744 if mount.kind=="elephant" else .596)
-	slide.y=-smoothstep(2.48,4.,elapsed)*.93
-	actor.body.position=atop.lerp(slide,smoothstep(.061,.912,elapsed))
+	if actor.unseat:actor.unseat.place(actor.body,mount,elapsed)

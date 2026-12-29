@@ -10,15 +10,16 @@ var _rows:=3 if Handset.enabled() else 5
 var _badge:TextureRect
 var _imprint_label:Label
 const LIST_PITCH := 45.
-const ORIGINAL := {"linchong":"lin_chong","liutang":"liu_tang","gongsun":"gongsun_sheng"}
+const ORIGINAL := {
+	"linchong":"lin_chong","liutang":"liu_tang","gongsun":"gongsun_sheng",
+	"guard":"liang_dao","imperial":"guan_dao",
+}
 const Repertoire = preload("res://chronicle/front/repertoire.gd")
 const SHORTCUTS := ["8","9","0","-"]
+# 这里只登记先期制作的五个模型名，文字与生平共用图鉴的两份原文。
 const RECORDS := {
-	"gongsun": ["公孙胜", "入云龙", "天闲星", "蓟州人，道号一清。", "披发仗剑，踏罡布斗。", "风穿林，浪翻雪，舟师乘势破连船。"],
-	"linchong": ["林冲", "豹子头", "天雄星", "东京八十万禁军教头。", "风雪夜奔，投梁山泊。", "横马当关，守定东岸进寨之路。"],
-	"liutang": ["刘唐", "赤发鬼", "天异星", "东潞州人，赤发紫棠面。", "早随晁盖上梁山。", "受计掌船，芦花深处候风来。"],
-	"guard": ["朴刀手", "梁山步军", "地利", "守寨步卒，结阵迎敌。", "随主将拒敌于岸上。", "行则列阵，止则据守。"],
-	"imperial": ["刀盾兵", "官军步卒", "军阵", "官军岸路先锋。", "持盾逼近，列队攻寨。", "随连环舰队自东北岸来。"]
+	"gongsun":["公孙胜","入云龙"], "linchong":["林冲","豹子头"], "liutang":["刘唐","赤发鬼"],
+	"guard":["朴刀手","梁山步军"], "imperial":["刀盾兵","官军步卒"],
 }
 const Folio = preload("res://chronicle/interface/folio_skills.gd")
 var skills: Folio
@@ -66,9 +67,6 @@ var technique_prev: Button
 var technique_next: Button
 var last_extra := ""
 var techniques: Array[Button] = []
-var book_page: Panel
-var prose: RichTextLabel
-var long_title: Label
 var _handy: Button
 var _copies: Dictionary
 var _pictured := ""
@@ -169,28 +167,7 @@ func setup(host: Node3D) -> void:
 func _setup_pages() -> void:
 	_copies = Diorama.roles()
 	_handy = _control(heading,"生  平",Rect2(350,589,118,46),read)
-	_handy.tooltip_text = "B   阅读或收起人物生平"
-	book_page = Ink.panel(heading,Rect2(53,159,460,405),Color("fbf2dfed"),Color("a27948ad"),1)
-	book_page.mouse_filter = MOUSE_FILTER_STOP
-	book_page.mouse_force_pass_scroll_events = false
-	long_title = Ink.label(book_page,"",25,Rect2(19,9,418,43),Ink.RED,1)
-	prose = RichTextLabel.new()
-	book_page.add_child(prose)
-	prose.mouse_force_pass_scroll_events = false
-	prose.add_theme_font_override("normal_font",Ink.face())
-	prose.add_theme_font_size_override("normal_font_size",18)
-	prose.add_theme_color_override("default_color",Ink.INK)
-	prose.add_theme_constant_override("line_separation",5)
-	prose.add_theme_stylebox_override("normal",StyleBoxEmpty.new())
-	var scroll := prose.get_v_scroll_bar()
-	scroll.custom_minimum_size.x = 10
-	scroll.add_theme_stylebox_override("scroll",Ink.box(Color("dfd1b6"),Color.TRANSPARENT,0,4))
-	for style in ["grabber","grabber_highlight","grabber_pressed"]:
-		scroll.add_theme_stylebox_override(style,Ink.box(Color("93654e"),Color.TRANSPARENT,0,4))
-	prose.scroll_active = true
-	prose.selection_enabled = true
-	Ink.at(prose,Rect2(19,57,427,333))
-	book_page.hide()
+	_handy.tooltip_text = "B   在梁山图鉴中阅读完整生平"
 	search = LineEdit.new()
 	search.placeholder_text = "姓名、诨名或造型"
 	search.clear_button_enabled = true
@@ -233,7 +210,7 @@ func _setup_pages() -> void:
 	filter_list("",true)
 
 func remember() -> Dictionary:
-	return {"search":search.text, "page":page, "pace":pace, "book":book_page.visible, "actions":technique_page}
+	return {"search":search.text, "page":page, "pace":pace, "actions":technique_page}
 
 func restore(state:Dictionary) -> void:
 	search.text=state.get("search","")
@@ -244,7 +221,6 @@ func restore(state:Dictionary) -> void:
 	pace_button.text=("%.2f ×" if pace==.25 else "%.1f ×")%pace
 	technique_page=clampi(int(state.get("actions",0)),0,maxi(0,technique_count-1))
 	_refresh_techniques()
-	if state.get("book",false) and not book_page.visible:read()
 
 func _name(key: String) -> String:
 	return RECORDS[key][0] if RECORDS.has(key) else str(_copies.get(key,key))
@@ -271,8 +247,6 @@ func _portrait(key: String) -> Texture2D:
 	return art.ui_portrait_texture(_entry(key),key) if art else null
 
 func _new_record(key: String) -> Array:
-	if RECORDS.has(key):
-		return RECORDS[key]
 	var full := _name(key)
 	var unit := _entry(key)
 	var personal := full.get_slice("·",0)
@@ -288,32 +262,19 @@ func _new_record(key: String) -> Array:
 	elif caption=="梁山人物志":
 		caption = "水浒人物"
 	var short_bio := str(bios.call("get_bio",unit,personal)) if bios.BIOS.has(unit) or bios.STAR.has(unit) else ""
-	return [personal,caption,stamp,short_bio,"",sub]
+	return [personal,caption,stamp,short_bio,sub]
 
 func read() -> void:
-	if not _handy.visible:
-		return
-	book_page.visible = not book_page.visible
-	if book_page.visible:
-		long_title.text = _name(viewer.hero)+" · 生平"
-		_fit(long_title,415.,25,1)
-		var source := str(bios.call("get_lore",_entry(viewer.hero),_name(viewer.hero)))
-		prose.text = "\n".join(source.split("\n",false))
-		prose.scroll_to_line(0)
-	_display_heading()
+	if _handy.visible:viewer.open_biography(_entry(viewer.hero))
 
 func _on_reading(_active:bool) -> void:
 	_display_heading()
 
 func _display_heading() -> void:
-	for node in [name_tag,title_tag,plate]:
-		node.visible = not book_page.visible
-	if skills:
-		skills.note_panel.visible = not book_page.visible and skills.current>=0
-	for node in [bio,line]:
-		node.visible=not book_page.visible and (not skills or skills.current<0)
-	_handy.text = "收  起" if book_page.visible else "生  平"
-	_handy.queue_redraw()
+	var showing:=skills!=null and skills.current>=0
+	bio.visible=not showing
+	line.visible=not showing
+	if skills:skills.note_panel.visible=showing
 	leaf.queue_redraw()
 
 func filter_list(value: String, follow := false) -> void:
@@ -436,9 +397,6 @@ func handle_input(event: InputEvent) -> bool:
 		return false
 	if technique_count>1 and event.shift_pressed and event.keycode in [KEY_BRACKETLEFT,KEY_BRACKETRIGHT]:
 		turn_techniques(-1 if event.keycode==KEY_BRACKETLEFT else 1)
-		return true
-	if event.keycode==KEY_ESCAPE and book_page.visible:
-		read()
 		return true
 	if event.keycode==KEY_B and _handy.visible:
 		read()
@@ -567,7 +525,7 @@ func _paint_button(btn: Button, index: int) -> void:
 			Ink.type_in(btn,"F9",Rect2(0,27+dy,r.size.x,22),14,Ink.GOLD)
 		return
 	if btn==zoom_button or btn==orbit_button or btn==_handy:
-		var active: bool = viewer.closeup if btn==zoom_button else book_page.visible if btn==_handy else viewer.orbit
+		var active: bool = viewer.closeup if btn==zoom_button else btn==orbit_button and viewer.orbit
 		var dark := over or active
 		var back := Ink.GLAZE if dark else Color("fbf0d994")
 		btn.draw_rect(r,Ink.DARK if down else back)
@@ -582,7 +540,8 @@ func _paint_button(btn: Button, index: int) -> void:
 		var slot := index-7+technique_page*4 if index>=7 else index
 		var source:Array = motions if index>=7 else Actor.CLIPS
 		if slot>=source.size():return
-		var chosen: bool = viewer.technique<0 and viewer.actor.clip==source[slot]
+		var action:String=viewer.basic_clip() if source[slot]=="Attack" else source[slot]
+		var chosen: bool = viewer.technique<0 and viewer.actor.clip==action
 		if chosen:
 			Ink.swash(btn,r,Ink.MILK if over else Ink.GOLD)
 		elif over:
@@ -601,7 +560,9 @@ func _paint_button(btn: Button, index: int) -> void:
 			Ink.type_in(btn,btn.text,Rect2(20,dy,97,38),px,tone,0)
 		else:
 			Ink.type_in(btn,str(index+1),Rect2(10,dy,21,43),point_size,Ink.RED if chosen else Ink.GOLD)
-			Ink.type_in(btn,btn.text,Rect2(30,dy,64,43),19,tone,0)
+			var width := Ink.face().get_string_size(btn.text,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x
+			var px := clampi(floori(64.*19./maxf(1.,width)),13,19)
+			Ink.type_in(btn,btn.text,Rect2(30,dy,64,43),px,tone,0)
 		return
 	if over:
 		Ink.wash(btn,r,Ink.DARK if down else Ink.GLAZE,Ink.DARK)
@@ -625,7 +586,7 @@ func _pace() -> void:
 
 func over_panel(p:Vector2)->bool:
 	if shelf.has_point(p):return true
-	for node in [skills,extras,controls,back_button,commit_button,resume_button,zoom_button,orbit_button,_handy,book_page,skills.note_panel]:
+	for node in [skills,extras,controls,back_button,commit_button,resume_button,zoom_button,orbit_button,_handy,skills.note_panel]:
 		if is_instance_valid(node) and node.is_visible_in_tree() and node.get_global_rect().has_point(p):
 			return true
 	return false
@@ -669,7 +630,6 @@ func _hand_layout()->void:
 	Ink.at(slider,Rect2(130,77,chain-323.,62))
 	Ink.at(counter,Rect2(chain-182.,77.,171.,62.))
 	play_button.tooltip_text=""
-	prose.selection_enabled=false
 	skills.notes.selection_enabled=false
 	controls.queue_redraw()
 	leaf.queue_redraw()
@@ -769,25 +729,30 @@ func sync() -> void:
 		name_tag.text = record[0]
 		title_tag.text = "  ".join(record[1].split(""))
 		seal.text = "\n".join(record[2].split(""))
-		bio.text = record[3]+("\n"+record[4] if record[4]!="" else "")
-		line.text = record[5]
+		bio.text = record[3]
+		line.text = record[4]
 		bio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		bio.max_lines_visible = 4 if line.text=="" else 3
-		bio.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		var initial := RECORDS.has(viewer.hero)
-		bio.add_theme_constant_override("line_spacing",6 if initial else 4)
-		bio.add_theme_font_size_override("font_size",20 if initial else 18)
-		Ink.at(bio,Rect2(67,400,389,142 if line.text=="" else 102))
+		bio.add_theme_constant_override("line_spacing",4)
+		var area:=Rect2(67,400,408,142 if line.text=="" else 102)
+		# 保留完整短传。用当前字体和实际换行高度检查，卡面从不需要滚动。
+		Ink.at(bio,area)
+		for px in range(20,13,-1):
+			bio.add_theme_font_size_override("font_size",px)
+			if bio.get_combined_minimum_size().y<=area.size.y:break
+		Ink.at(bio,area)
 		_fit(line,389.,16,2)
 		_fit(title_tag,347.,26)
 		var px := _fit(name_tag,322.,76,1)
 		var width := Ink.face(1).get_string_size(record[0],HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
 		Ink.at(plate,Rect2(76+width,260,36,92))
 		var unit := _entry(viewer.hero)
-		_handy.visible = bios.STAR.has(unit) or bios.BIOS.has(unit) or bios.LORE.has(unit)
-		book_page.hide()
+		_handy.visible = bios.STAR.has(unit) or bios.BIOS.has(unit) or bios.LORE.has(unit) or LoreData.LORE.has(unit)
 		skills.populate(viewer.skill_kit)
 		motions=viewer.source_clips.slice(7)
+		motions.erase("BasicStrike")
+		var words = get_node_or_null("/root/Localize")
+		var label: String = "普攻一式" if "Attack2" in motions else Actor.LABELS[3]
+		actions[3].text = words.text(label) if words else label
 		for entry in viewer.skill_kit:
 			motions.erase(entry.clip)
 		commit_button.tooltip_text = "回车    "+str(record[0])+"出战" if viewer.Roster.combatant(viewer.hero) else "回车    进入梁山水战"

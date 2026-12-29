@@ -67,6 +67,8 @@ const WIND := Color("85d7fc")
 func draw(v, e, u: float) -> void:
 	if e.id in ["lu_zhishen_q", "lu_zhishen_w", "lu_zhishen_r", "lu_sweep"] and (e.phase == "cast" or e.id == "lu_zhishen_w"):
 		_staff_pose(v, e)
+	elif e.phase == "release" and e.id in ["lu_zhishen_q", "lu_zhishen_r"] and e.age < .10:
+		_staff_pose(v, e)
 	if e.phase == "release" and not e.studio and not e.points.is_empty() and e.age < .48:
 		match e.id:
 			"chao_rally", "yang_zhi_q", "dai_zong_w", "dai_dash", "shi_xiu_r": _answer(v, e)
@@ -2231,11 +2233,54 @@ func _staff_pose(v, e) -> void:
 	# 同 contact_spark79 的禅杖刃口标定。翻腕抡杖时手背会远离铁杆。
 	var frame := rig.global_transform * rig.get_bone_global_pose(joint) * rig.get_bone_global_rest(joint).affine_inverse()
 	var handle: Vector3 = frame * Grip.STAFF[0]
-	var edge: Vector3 = handle + frame.basis * Grip.STAFF[1].normalized() * 1.239
+	var along: Vector3 = Grip.STAFF[1].normalized()
+	var shaft := frame.basis * along
+	var edge := handle + shaft * 1.239
+	var slam: bool = e.id in ["lu_zhishen_q", "lu_zhishen_r"]
+	if slam:
+		if model.body.clip != ("Earthstrike" if e.id == "lu_zhishen_q" else "MountainSlam") or e.actor._cast_serial != e.serial: return
+		# shape77_arms.moon 的实铲在杆身正端，月牙在另一端。铲口是抛物线，
+		# 随落杖转到曲线上最低的一点，侧着敲地时先着地的是外角。
+		var across := frame.basis * along.cross(Vector3.RIGHT).normalized()
+		var turn := clampf(.166 * across.y / (.144 * minf(-.1, shaft.y)), -1., 1.)
+		turn *= smoothstep(.07, .42, -shaft.normalized().y)
+		edge += across * (.166 * turn) - shaft * (.072 * turn * turn)
 	if edge.distance_squared_to(handle) < .04: return
 	if "host" in v.art and is_instance_valid(v.art.host) and not v.art.host.seen(e.planar(edge)): return
 	e.weapon_grip = handle
 	e.weapon_tip = edge
+	if not slam: return
+	var neck := handle + shaft * 1.017
+	e.link["staff_neck"] = neck
+	if e.phase != "release" or e.drawn_tick >= 0 or e.link.has("staff_contact") or shaft.y >= .0: return
+	# 仅首个可见的触地帧固定撞点。下坡处保留铲上火星，尘土落到坡面。
+	# 上坡若有部分刃口入土，从铲颈向外找可见的交界，避免光从地下透出。
+	var floor_at: Vector3 = v.ground(edge, .024)
+	if edge.y < floor_at.y and neck.y > v.ground(neck, .024).y:
+		var upper := neck
+		for i in 5:
+			var p := upper.lerp(edge, .5)
+			if p.y > v.ground(p, .024).y: upper = p
+			else: edge = p
+		floor_at = v.ground(edge, .024)
+	edge.y = maxf(edge.y, floor_at.y)
+	e.link["staff_contact"] = edge
+	e.link["staff_floor"] = floor_at
+
+func _staff_flash(v, e, weight: float) -> void:
+	var t: float = e.age
+	if t >= .32: return
+	var hit: Vector3 = e.link.staff_contact
+	if not v.art.host.seen(e.planar(hit)): return
+	var soil: Vector3 = e.link.staff_floor
+	var light := _fade(t / .24, .09) * weight
+	# 杖颈随收势退去，爆光和金屑留在原地，不随下一次普攻带走。
+	if t < .10 and e.weapon_tip != Vector3.ZERO:
+		v.ribbon(e.link.staff_neck, e.weapon_tip, .114, BRASS, .91 * light * _fade(t / .10, .0), 0, t)
+	v.glow(hit, .54, IVORY, .86 * light, 1.21)
+	v.burst(hit, e.dir, .94, BRASS, t / .32, 4, 0)
+	var gap := clampf(hit.y - soil.y, .0, .51)
+	v.puff(soil + UP * (.059 + gap * .42), .36 + gap, DUST, .53 * light, 1, t / .32)
 
 func _willow(v, e, u: float) -> void:
 	var heel: Vector3 = v.ground(e.origin + e.dir * .93, .115)
@@ -2248,11 +2293,13 @@ func _willow(v, e, u: float) -> void:
 		if e.weapon_tip != Vector3.ZERO and e.weapon_grip != Vector3.ZERO:
 			grip = e.weapon_grip
 			rim = e.weapon_tip
-			# 末段单独描出杖口至落点间的受压空气，绝不把杖光从刃口拉开。
-			if falling > .37:
-				v.ribbon(rim, heel, .23, DUST, .54 * falling, 4, u)
-		v.ribbon(grip, rim, .17, BRASS, u, 0, u)
-		v.glow(rim, .41 + .32 * falling, IVORY, u, 1.36)
+		if not e.studio and e.weapon_tip != Vector3.ZERO and e.link.has("staff_neck"):
+			v.ribbon(grip, e.link.staff_neck, .082, BRASS, .76 * u, 0, u)
+			v.ribbon(e.link.staff_neck, rim, .114, BRASS, .92 * u, 0, u)
+			v.glow(rim, .24 + .19 * falling, IVORY, .84 * u, 1.19)
+		else:
+			v.ribbon(grip, rim, .17, BRASS, u, 0, u)
+			v.glow(rim, .41 + .32 * falling, IVORY, u, 1.36)
 		for i in 5:
 			var d := _dir(e, i * 2.4 - u * 1.8)
 			var p := heel + d * (1.48 - 1.13 * u * u) + UP * (.49 * sin(u * PI))
@@ -2262,7 +2309,9 @@ func _willow(v, e, u: float) -> void:
 	if e.phase != "release": return
 	var t: float = e.age
 	var hit := _fade(clampf(t / .46, .0, 1.), .13)
-	if hit > .0:
+	if not e.studio and e.link.has("staff_contact"):
+		_staff_flash(v, e, 1.)
+	elif hit > .0:
 		v.glow(heel, 1.19, IVORY, hit, 1.46)
 		v.ribbon(heel + UP * 1.41 - e.dir * .47, heel, .52, BRASS, hit, 0, u)
 		v.burst(heel, e.dir, 1.67, BRASS, t / .46, 4, 0)
@@ -2495,6 +2544,10 @@ func _temple_bell(v, e, u: float) -> void:
 	var offset: Vector3 = e.dir * .62 + e.side * 1.22 if close_up else e.dir * 1.39
 	var strike: Vector3 = v.ground(e.origin + offset, .096)
 	if e.phase == "cast":
+		var spade: bool = not close_up and e.weapon_tip != Vector3.ZERO and e.link.has("staff_neck")
+		if spade:
+			# 只调整钟身的坠落位置，裂地、回声和花瓣仍从技能原点展开。
+			strike = strike.lerp(v.ground(e.weapon_tip, .096), smoothstep(.48, .91, u))
 		var pull := maxf(.0, (u - .47) / .53)
 		var drop := pull * pull
 		var back: Vector3 = e.hand - e.dir * .39 + UP * .93 + e.side * .34
@@ -2509,6 +2562,9 @@ func _temple_bell(v, e, u: float) -> void:
 		if close_up:
 			var cap := bowl + tilt * (.427 * size)
 			_stroke(v, cap, cap.lerp(e.hand, .33) - UP * .13, e.hand, 4, .071, .034, BRASS, u * .51, 0, u)
+		elif spade:
+			v.ribbon(e.link.staff_neck, e.weapon_tip, .114, IVORY, .89 * u, 0, u)
+			v.ribbon(e.weapon_tip, bowl - tilt * (.344 * size), .11, BRASS, .57 * u, 0, u)
 		else:
 			if e.weapon_tip != Vector3.ZERO and e.weapon_grip != Vector3.ZERO:
 				var axis: Vector3 = e.weapon_grip.direction_to(e.weapon_tip)
@@ -2523,6 +2579,10 @@ func _temple_bell(v, e, u: float) -> void:
 		return
 	if e.phase != "release": return
 	var t: float = e.age
+	var planted: bool = not close_up and e.link.has("staff_contact")
+	if planted:
+		strike = e.link.staff_floor + UP * .072
+		_staff_flash(v, e, .72)
 	# 钟舌下端在局部 Z=-.47，钟唇在 -.344。以同一横轴贯穿蓄势与回摆，
 	# 避免近乎竖直时通用道具坐标系在两根参考轴之间跳变。
 	var sway := sin(24. * t) * exp(-3.23 * t)
@@ -2545,7 +2605,8 @@ func _temple_bell(v, e, u: float) -> void:
 			var ray := side * (.58 - .09 * i) + UP * (1.77 - .21 * i)
 			var chip := tap + ray * beat - UP * (ray.y * beat * beat)
 			v.line(chip, chip - (ray - UP * (2. * ray.y * beat)) * .093, .049, GOLD_LEAF, (1. - beat) * (.94 - .22 * i), 1.32)
-	v.ribbon(strike, focus + axis * (.77 * scale), (.49 + .17 * amplitude) * scale, BRASS, f * .74, 0, u)
+	var core := .24 + .09 * amplitude if planted else .49 + .17 * amplitude
+	v.ribbon(strike, focus + axis * (.77 * scale), core * scale, BRASS, f * .74, 0, u)
 	# 首浪紧贴主地裂前缘，二音沿错开的沟槽回收。薄尘止在外缘，花瓣随回声翻起。
 	var front := clampf(t / .235, .0, 1.)
 	var echo := .33 + .67 * exp(-2.3 * maxf(0., t - .235))

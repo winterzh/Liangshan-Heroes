@@ -2177,7 +2177,7 @@ func _tigers(v,e,u:float)->void:
 				var p:Vector3=palm+(side*j*.16+e.dir*.14+UP*(.27-.07*j))*size
 				var q:Vector3=p+(e.dir*(.18+.4*tension)-side*.17-UP*(.17+.21*tension))*size
 				v.ribbon(p,q,.106*size,INK,.92*tension,4,u)
-				v.line(p+side*.043*size,q+side*.043*size,.042*size,GOLD,tension,1.29)
+				v.ribbon(p+side*.043*size,q+side*.043*size,.11*size,GOLD,tension,0,u)
 		return
 	if e.phase!="release":return
 	for index in mini(2,e.points.size()):
@@ -2238,7 +2238,7 @@ func _tigers(v,e,u:float)->void:
 					root.y=toe.y+.39+.48*(1.-peel)+.21*lift-.078*j
 					var end:=toe-slide
 					v.ribbon(root,end,.31-.039*j,INK,.96*w,4,t)
-					v.line(root+side*.079,end,.058,GOLD,.94*w,1.31)
+					v.ribbon(root+side*.079,end,.157-.015*j,GOLD,.94*w,0,t)
 				var leaf:=toe+UP*(.49+.16*j)*lift
 				var lean:Vector3=side*(.11+.93*lift)-e.dir*(.26+.41*t)+UP*((1.-2.*t)*.87)
 				v.item("leaf",leaf,lean,.53,MOSS,sin(PI*t),s*_out(t)*8.+j)
@@ -2305,7 +2305,11 @@ func _wine(v,e,u:float)->void:
 
 func _twin_cut(v,e,u:float)->void:
 	var size:=.67 if e.studio else 1.
+	var armed:=false
+	if not e.studio and "art" in v and is_instance_valid(v.art) and "outrider" in v.art:
+		armed=v.art.outrider.drawn_pair(v,e.actor,smoothstep(.07,.69,u) if e.phase=="cast" else .0)
 	if e.phase=="cast":
+		if armed:return
 		var windup:=smoothstep(.08,.64,u)
 		for s:float in PAIR:
 			var hand:=_palm(e,s)
@@ -2327,7 +2331,7 @@ func _twin_cut(v,e,u:float)->void:
 		if t<0.:continue
 		# The two different cuts disturb the air even when there is no target.
 		# Only the contacts below shed armour. The empty swing has no hit flash.
-		if not e.studio and t<.386:
+		if not armed and not e.studio and t<.386:
 			var sweep:=_out(t/.352)
 			var clear:=smoothstep(.0,.029,t)*(1.-smoothstep(.193,.386,t))
 			var hand:Vector3=_palm(e,s)
@@ -2459,15 +2463,17 @@ func _drunken_god(v,e,u:float)->void:
 		var origin:Vector3=v.ground(_wine_crest(e,s,.0))
 		var slope:float=origin.y-e.pos.y
 		var last:=_wine_crest(e,s,tail,slope)
+		var rim:=last-UP*.056
 		for j in 9:
 			var k:float=(j+1.)/9.
 			var crest:=lerpf(tail,head,k)
 			var p:=_wine_crest(e,s,crest,slope)
 			var swell:=sin(k*PI)
-			var lip:=.056+.121*swell
+			var lip:=p-UP*(.056+.121*swell)
 			var width:=.19+.27*swell+.15*head
 			v.ribbon(last,p,width,Color("d07e21"),.84*w,2,t)
-			v.line(last-UP*lip,p-UP*lip,.078,HOT,.81*w,.96)
+			v.ribbon(rim,lip,.12+.058*swell,HOT,.81*w,0,t)
+			rim=lip
 			last=p
 		v.puff(last,.43+.24*head,HOT,.63*w,2,t)
 		for i in 4:

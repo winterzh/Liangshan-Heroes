@@ -501,7 +501,7 @@ const ABILITIES := {
 			"reduction_ranks": [0.30, 0.40, 0.50], "atkspeed_ranks": [1.40, 1.60, 1.80],
 			"heal_pct_ranks": [0.30, 0.40, 0.50], "dash_gap": 34.0}},
 	# 花荣 Q·凌空闪：闪现落地后进入 5 秒身法强化，不再造成沿途范围伤害
-	"hua_blink": {"name": "凌空闪·穿云箭", "cd": 6.0, "targeted": true, "radius": 330.0, "color": Color("a0e8c0"),
+	"hua_blink": {"name": "凌空闪·穿云箭", "cd": 12.0, "cd_ranks": [12.0, 9.0, 7.0], "targeted": true, "radius": 330.0, "color": Color("a0e8c0"),
 		"desc": "闪现至落点；落地后 5 秒内获得 30%/60%/90% 闪避\n并提升 30%/40%/50% 移动速度",
 		"effect": {"kind": "blink_shot", "len": 330.0, "width": 72.0, "buff_dur": 5.0,
 			"evasion_ranks": [0.30, 0.60, 0.90], "move_ranks": [1.30, 1.40, 1.50]}},

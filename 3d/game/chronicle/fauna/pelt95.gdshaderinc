@@ -285,7 +285,15 @@ void fragment(){
 		swept=(1.-smoothstep(.0,.108,s))*smoothstep(.0,.157,abs(gust_hide));
 	}
 #endif
-	if(dot(NORMAL,VIEW)<0.){NORMAL=-NORMAL;}
+	// A skinned flank can curve past the view tangent while its triangle
+	// is still visible. Preserve the tangent component so the underside
+	// cannot suddenly pick up the key light as the camera or leg moves.
+	float facing=dot(NORMAL,VIEW);
+	if(surface==1 || surface==11 || surface==12){
+		NORMAL+=VIEW*(2.*max(-facing,0.));
+	}else if(facing<0.){
+		NORMAL=-NORMAL;
+	}
 	vec3 base=COLOR.rgb;
 	float rough=.726;
 	float reflectance=.214;

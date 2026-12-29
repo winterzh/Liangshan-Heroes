@@ -85,7 +85,8 @@ func advance_stone(ball:Dictionary,delta:float)->SagaUnit:
 				ball.pierced=true
 		_break(v)
 	if leg.wall:ball.traveled=ball.len
-	if has("随手留砾") and (v or leg.wall or ball.traveled>=ball.len):
+	var chip=has("随手留砾") and (v or leg.wall or ball.traveled>=ball.len)
+	if chip or (has("乱石归心") and not ball.pierced and v):
 		zone("石屑",leg.pos,12.,180,"steel","stone")
 	return v
 
@@ -108,6 +109,7 @@ func gravel(at:Vector2,r:float)->Array:
 	return entries
 
 func _throw(z:Dictionary,power:float)->void:
+	if z.until<=now:return
 	var foe=nearest_shooter(z.pos,225.)
 	if not live(foe) or not b.map._segment_open(z.pos,foe.position):foe=closest(z.pos,174.)
 	if foe:
@@ -159,7 +161,9 @@ func cast(slot:int,data:Dictionary)->void:
 	if slot!=R:return
 	var span=int(data.effect.dur*30.)
 	if has("月下回弹"):arm("月下回弹",span)
-	if has("月下布斗"):offer(R,"月下布斗",span,"三石齐射")
+	if has("月下布斗"):
+		offer(R,"月下布斗",span,"三石齐射")
+		counters["月石"]=0
 	if has("月光石盾"):
 		for z in moon:remove(z)
 		moon=[]
@@ -181,7 +185,15 @@ func _break(v:SagaUnit)->void:
 	if use_mark(v,"孤军"):
 		for other in near(v.position,92.,v):push(other,other.position-v.position,39.)
 
-func attack(v:SagaUnit,_amount:float)->void:_break(v)
+func attack(v:SagaUnit,_amount:float)->void:
+	_break(v)
+	if not ready("月下布斗") or counters.get("月石",0)>=3 or p.distance_to(landed_at)<5.*M:return
+	var stored=gravel(p,68.).size()
+	if stored>=3:return
+	var stone=free_at(p,p+Vector2.RIGHT.rotated(TAU*stored/3.)*19.)
+	zone("石屑",stone,12.,mini(180,windows["月下布斗"]-now),"steel","stone")
+	counters["月石"]+=1
+
 func hit(slot:int,v:SagaUnit,_amount:float)->void:
 	if slot!=Q:_break(v)
 
@@ -194,6 +206,8 @@ func block(shot:SagaProjectile,to:Vector2)->bool:
 	return false
 
 func tick()->void:
+	if ready("月下布斗") and now%3==0 and icons.has("月下布斗"):
+		icons["月下布斗"][3]=mini(3,gravel(p,68.).size())
 	if moon and moon.front().until<=now:moon=[]
 	for i in moon.size():moon[i].pos=p+Vector2.from_angle(age(R)*.109+i*PI)*34.
 
@@ -208,4 +222,5 @@ func recast(slot:int,_at:Vector2)->void:
 		var origin=p+Vector2.from_angle(TAU*i/3.)*31.
 		beam(team[i].pos,origin)
 		remove(team[i])
-		home_attack(null,origin,248.,.63)
+		var target=closest(origin,248.)
+		if target:u.fire_skill_attack(target,.63,origin)

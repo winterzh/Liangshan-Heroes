@@ -129,7 +129,11 @@ func attack(v:SagaUnit,_amount:float)->void:
 	if ambush==v.entity_id:
 		ambush=-1
 		_break_cloak()
-		if use_mark(v,"缠刃"):gift()
+		if use_mark(v,"缠刃"):
+			gift()
+			if has("盗印分赃") and tokens==0 and chief(v) and not marked(v,"令牌"):
+				tokens=1
+				show("盗印分赃",0,1)
 		if has("纸人借刀"):pierce(p,p-ray*82.,19.,.57,3,v,"ink")
 	if has("过索拔刀"):
 		for z in patches("暗径"):

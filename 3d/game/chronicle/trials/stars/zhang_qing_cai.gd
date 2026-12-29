@@ -143,6 +143,9 @@ func event(key:String,data:Dictionary)->void:
 	var post=data.ward
 	post.last=v.entity_id
 	pulses+=1
+	if has("穿心毒风") and marked(v,"毒箭") and not marked(v,"叶印") and not post.get("leaf",false):
+		post.leaf=true
+		mark(v,"叶印",90,"jade")
 	if marked(v,"毒箭") and once("采药"+str(post.aura_id),240):
 		picked+=1
 		gift()

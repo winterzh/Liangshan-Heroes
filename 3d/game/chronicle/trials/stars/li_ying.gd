@@ -50,7 +50,12 @@ func cast(slot:int,data:Dictionary)->void:
 			var steel:=patches("飞刀")
 			if steel:
 				for blade in steel:
-					pierce(blade.pos,p,14.,.43,3,null,"steel")
+					var crossed=pierce(blade.pos,p,14.,.43,3,null,"steel")
+					if has("白翎定爪") and not ready("白翎定爪"):
+						for target in crossed:
+							if use_mark(target,"爪"):
+								arm("白翎定爪",120,1)
+								break
 					remove(blade)
 			else:
 				var ray:=direction(p,data.target)
@@ -103,6 +108,7 @@ func fired(shot:SagaProjectile)->void:
 func attack(foe:SagaUnit,_amount:float)->void:
 	var id:=foe.entity_id
 	var at:=foe.position
+	if live(foe) and take("白翎定爪"):shoot(p,foe,.43)
 	if fast==id:
 		fast=-1
 		ink("ring",at,46.,18,"jade")
@@ -126,7 +132,7 @@ func attack(foe:SagaUnit,_amount:float)->void:
 	if has("雕眼识将") and once("识将",90):
 		var blade:=pick(patches("飞刀"),at)
 		var general:=leader_near(at,245.)
-		shoot(blade.pos if blade else p,general if general else foe,.69)
+		u.fire_followup(general if general else foe,blade.pos if blade else p,.69)
 		if blade:remove(blade)
 	if p.distance_to(at)>=128.:
 		if has("远雕俯冲"):arm("远雕俯冲",130)

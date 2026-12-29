@@ -3342,30 +3342,79 @@ func _deal_hit() -> void:
 			return
 	# E 锁定的是「接下来五次普攻」而非五次命中：箭一旦撒放，即使被致盲/闪避也消耗一发。
 	_consume_hua_locked_attack(t)
+	_resolve_basic(t)
+
+
+## 技能独立给出的攻击只借用正常出手结算。由技能挑选合法目标、控制发射节奏，
+## 不抢走移动指令、普攻前摇、攻击间隔或正在使用的锁定箭数。
+func fire_skill_attack(t: SagaUnit, fraction := 1.0, origin := Vector2.INF) -> void:
+	if _can_fire_at(t):
+		_resolve_basic(t, true, fraction, origin)
+
+
+func _can_fire_at(t: SagaUnit) -> bool:
+	if not is_ranged or not _gameplay_rng_fault().is_empty(): return false
+	if hp <= 0.0 or is_queued_for_deletion() or garrisoned or story_outcome != "" or _disarm_t > 0.0 or _stun_t > 0.0: return false
+	if not is_instance_valid(t) or t.is_queued_for_deletion() or t.hp <= 0.0 or t.faction == faction: return false
+	return not t.garrisoned and t.story_outcome == "" and not t.is_resource and not t.is_captive
+
+
+## 由一击派生的副箭保留自己的倍率和发射位置。携带命中特性，但不再衍生另一轮追射。
+func fire_followup(t: SagaUnit, origin: Vector2, fraction: float, high := false) -> SagaProjectile:
+	if not _can_fire_at(t) or fraction <= 0.0 or not _basic_connects(t): return null
+	var roll := _critical_roll(t)
+	if not _gameplay_rng_fault().is_empty(): return null
+	var power := basic_attack_power() * fraction * (1.8 + crit_mult_bonus if roll >= 0.0 else 1.0)
+	var shot := SagaProjectile.new()
+	shot.trait_critical_slots_at_launch = _critical_trait_slots(roll) if roll >= 0.0 and is_hero else 0
+	shot.trait_critical_at_launch = shot.trait_critical_slots_at_launch > 0
+	battle.fx_root.add_child(shot)
+	shot.position = origin
+	shot.setup(self, t, secondary_basic_damage_against(t, power), roll >= 0.0)
+	shot.damage_ability_id = SagaProjectile.FOLLOWUP
+	if high: shot.launch_height = 2.67
+	return shot
+
+
+func _basic_connects(t: SagaUnit) -> bool:
 	# 挥空保留出手的破风。没有接触点就不播碰撞声或命中火花。
 	if _blind_t > 0.0:
 		if t.encounter!=null:t.encounter.glyphs.missed(t,self,"blind")
 		elif battle is SagaBattle and battle.field_talents:battle.field_talents.missed(t,self,"blind")
-		return
+		return false
 	# 黑雨障目：按当前概率令这次普攻落空；技能伤害不受影响。
 	if _attack_miss_t > 0.0:
 		var miss_roll: Dictionary = _gameplay_randf_checked()
-		if not miss_roll.ok: return
+		if not miss_roll.ok: return false
 		if float(miss_roll.value) < _attack_miss_chance:
 			if t.encounter!=null:t.encounter.glyphs.missed(t,self,"miss")
 			elif battle is SagaBattle and battle.field_talents:battle.field_talents.missed(t,self,"miss")
-			return
+			return false
 	# 闪避（被动）：目标有几率整下闪开普攻（建筑/资源不闪）
 	var target_evasion := t.current_evasion()
 	if target_evasion > 0.0 and not t.is_building and not t.is_resource:
 		var evasion_roll: Dictionary = _gameplay_randf_checked()
-		if not evasion_roll.ok: return
+		if not evasion_roll.ok: return false
 		if float(evasion_roll.value) < target_evasion:
 			if t.encounter!=null:t.encounter.glyphs.missed(t,self,"evade")
 			elif battle is SagaBattle and battle.field_talents:battle.field_talents.missed(t,self,"evade")
 			if t.is_hero:
 				t._show_evasion_trait(float(evasion_roll.value))
-			return
+			return false
+	return true
+
+
+## 成功暴击时保留原始掷值以判定被动归属。建筑和资源不消耗随机数。
+func _critical_roll(t: SagaUnit) -> float:
+	if t.is_building or t.is_resource: return -1.0
+	var roll: Dictionary = _gameplay_randf_checked()
+	if not roll.ok: return -1.0
+	var chance := clampf((0.25 if is_hero else 0.12) + crit_chance_bonus, 0.0, 1.0)
+	return float(roll.value) if float(roll.value) < chance else -1.0
+
+
+func _resolve_basic(t: SagaUnit, skill_attack := false, fraction := 1.0, origin := Vector2.INF) -> void:
+	if not _basic_connects(t): return
 	# 武松 R：学会后，有效近战普攻常驻分裂；主动期间才叠攻击层数。
 	# 先叠后算，所以主动期当前这一刀立即吃到新增攻击，分裂也沿用同一层数。
 	var wu_cleave := _wu_passive_cleave_fraction()
@@ -3380,11 +3429,11 @@ func _deal_hit() -> void:
 			and not t.is_building and not t.is_resource and not t.is_captive and not t.is_phys_immune() \
 			and t.faction != faction and battle is SagaBattle
 	var wave: Dictionary = _slot_def(_tide_slot).effect if tide else {}
-	var power := basic_attack_power()
+	var power := basic_attack_power() * fraction
 	if tide:
 		power += float(wave.tide_bonus) * int(ability_slots[_tide_slot].rank)
 	var dmg := power
-	if _invis_strike_pending > 0.0:
+	if _invis_strike_pending > 0.0 and not skill_attack:
 		if encounter!=null:
 			var ambush=encounter.glyphs.verses.get(key)
 			if ambush and ambush.u==self:ambush.event("ambush",{"target_unit":t})
@@ -3408,14 +3457,10 @@ func _deal_hit() -> void:
 	if t.is_hero and setup_def.has("vs_hero"):
 		dmg *= float(setup_def["vs_hero"])
 	# 暴击：英雄 25%、普通兵 12%，伤害 ×1.8（建筑/资源不暴击，免得拆墙乱跳）
-	var crit: bool = false
-	var critical_slots := 0
-	if not t.is_building and not t.is_resource:
-		var crit_roll: Dictionary = _gameplay_randf_checked()
-		if not crit_roll.ok: return
-		crit = float(crit_roll.value) < clampf((0.25 if is_hero else 0.12) + crit_chance_bonus, 0.0, 1.0)
-		if crit and is_hero:
-			critical_slots = _critical_trait_slots(float(crit_roll.value))
+	var crit_roll := _critical_roll(t)
+	if not _gameplay_rng_fault().is_empty(): return
+	var crit := crit_roll >= 0.0
+	var critical_slots := _critical_trait_slots(crit_roll) if crit and is_hero else 0
 	if crit:
 		dmg *= 1.8 + crit_mult_bonus
 	# 林冲 E：命中且未被物免挡下才叠枪势；满层额外伤害不吃本次暴击倍率，但仍受目标护甲。
@@ -3435,7 +3480,7 @@ func _deal_hit() -> void:
 	if is_ranged:
 		var splash_radius := float(setup_def.get("splash", 0.0))
 		if battle is SagaBattle:
-			battle.spawn_projectile(self, t, dmg, crit, splash_radius, 1.0, 0.0, critical_slots)
+			battle.spawn_projectile(self, t, dmg, crit, splash_radius, 1.0, 0.0, critical_slots, "", skill_attack, origin)
 		else:
 			battle.spawn_projectile(self, t, dmg, crit, splash_radius)
 		_emit_action(_attack_sfx_name(), -5.0, 0.14, 95)

@@ -6,12 +6,38 @@ const Roster = preload("res://chronicle/exercise/roster.gd")
 const Casting = preload("res://chronicle/ensemble/casting78.gd")
 const CONTACT := Casting.CONTACT
 const Finish = preload("res://chronicle/exercise/studio_release78.gd")
+const Stroke = preload("res://chronicle/fauna/mounted_strike79.gd")
 
 # 取景和快照也会直接调用 actor.seek() 并马上读取手骨，必须在同次采样中完成。
 class PreviewActor extends Actor:
 	var _hands: Finish
+	var _folio := ""
+	var _stroke: Stroke
+	var _display: Dictionary
+	var _primary := ""
+
+	func _install_motion(field: bool, riding: bool) -> void:
+		super._install_motion(field, riding)
+		if field or riding or _folio.is_empty() or key.get_file() not in Stroke.TIPS:
+			return
+		if marching and player.has_animation("March/Attack2"):
+			return
+		var unit := Roster.definition(_folio)
+		if not unit.get("hero", false) or not unit.get("cavalry", false) or unit.get("ranged", false):
+			return
+		# 给本次人物志的动画树增加同源轨道。下马展示也用图鉴里的上身动作，
+		# 共享动画库和战场实例均不增加片段。
+		_primary = "BasicStrike" if player.has_animation("BasicStrike") else "Attack"
+		_stroke = Stroke.new()
+		_display = {"body": self, "display_mount": false}
+		available.append("Attack2")
+
+	func _track(tag: String) -> StringName:
+		return super._track(_primary if _stroke and tag == "Attack2" else tag)
 
 	func bind_skill(id: String, unit: Dictionary) -> void:
+		if _stroke:
+			_stroke.restore()
 		clear_skill()
 		var mounted := bool(unit.get("cavalry", false))
 		var aboard: bool = unit.get("movement_profile", "land") == "water"
@@ -24,9 +50,17 @@ class PreviewActor extends Actor:
 			_hands = null
 
 	func _exit_tree() -> void:
+		if _stroke:
+			_stroke.restore()
 		clear_skill()
 
 	func _pose_hands() -> void:
+		if _stroke and clip == "Attack2":
+			# Stroke 按实际片段区分横扫和直刺。人物志对外保留独立的二式游标。
+			clip = _primary
+			_stroke.preview(_display, elapsed / maxf(.001, duration))
+			clip = "Attack2"
+			return
 		if not _hands or clip != "Cast":
 			return
 		# 人物志从片段起点直接切入，不混入上一次拖动或上一招的偏移。
@@ -34,18 +68,24 @@ class PreviewActor extends Actor:
 		_hands.seek_pose(elapsed, duration)
 
 	func play(which: String, restart: bool = false, instant: bool = false) -> void:
+		if _stroke:
+			_stroke.restore()
 		if _hands and which != "Cast":
 			clear_skill()
 		super.play(which, restart, instant)
+		if _stroke and clip == "Attack2":
+			_pose_hands()
 
 	func seek(seconds: float) -> void:
+		if _stroke:
+			_stroke.restore()
 		if _hands:
 			_hands.restore()
 		super.seek(seconds)
 		_pose_hands()
 
 	func advance(dt: float) -> void:
-		if not _hands or paused:
+		if paused or (not _hands and not (_stroke and clip == "Attack2")):
 			super.advance(dt)
 			return
 		if dt * tempo < .0:
@@ -53,15 +93,20 @@ class PreviewActor extends Actor:
 			seek(fposmod(cursor, duration) if preview_loop and cursor < .0 else cursor)
 			return
 		# 先还原上一帧的混合骨架，原生片段省去的常量旋转也不会逐帧累积。
-		_hands.restore()
+		if _stroke:
+			_stroke.restore()
+		if _hands:
+			_hands.restore()
 		super.advance(dt)
 		_pose_hands()
 
 var _preview: PreviewActor
 
-func new_actor() -> Actor:
+func new_actor(folio: String = "") -> Actor:
 	clear()
-	return PreviewActor.new()
+	var actor := PreviewActor.new()
+	actor._folio = folio
+	return actor
 
 func clear() -> void:
 	if is_instance_valid(_preview):

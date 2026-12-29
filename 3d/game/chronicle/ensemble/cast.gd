@@ -185,17 +185,37 @@ static func seat_height(actor: Node3D) -> float:
 	return .851 * (actor.get("avatar") as Node3D).scale.y
 
 ## Apply after Actor.advance or Actor.seek. The horse owns travel and saddle height.
-static func ride(actor: Node3D, phase: float, pace: float) -> void:
+static func ride(actor: Node3D, phase: float, pace: float, gallop:=.0, saddle:=Vector3.ZERO, fitted:=false) -> void:
 	var rig := actor.get("rig") as Skeleton3D
 	if rig == null or actor.get("clip") == "Fall":
 		return
 	var t := TAU * phase
 	var force := clampf(pace, 0., 1.)
-	var lift := .004 * sin(t) + .023 * force * sin(2. * t - .4)
-	var roll := .026 * sin(t + .28) * force
+	# In a gallop the back lifts once per stride. Absorb part of that
+	# travel through the pelvis while the upper body rolls the other way.
+	var drive := gallop*(.54+.46*force)
+	var lift := .003*sin(t)+.014*force*sin(2.*t-.4)
+	lift=lerpf(lift,.006+.008*sin(t-.92)-.32*saddle.y,drive)
+	var roll := lerpf(.026*sin(t+.28)*force,saddle.z*.77,drive)
 	var hips := rig.find_bone("Hips")
 	rig.set_bone_pose_position(hips, rig.get_bone_rest(hips).origin + Vector3(0., lift, 0.))
 	_turn(rig, "Hips", Quaternion(Vector3.BACK, roll))
+	if not fitted:_preview_legs(rig,t,force)
+	if actor.get("clip") in ["Idle", "Walk", "Run"]:
+		var pace_tilt:=.049+.072*force+(.009+.029*force)*sin(2.*t-.14)
+		var compression:=.043*sin(t-.49)-.64*saddle.x-.36*saddle.y
+		var lean:=lerpf(pace_tilt,.375+compression,drive)
+		_turn(rig,"Spine",Quaternion(Vector3.RIGHT,lean*.71))
+		_turn(rig,"Chest",Quaternion(Vector3.BACK,-roll*1.24)*Quaternion(Vector3.RIGHT,lean*.29))
+		# Hold the eyeline steady while the chest closes over the withers.
+		_turn(rig,"Neck",Quaternion(Vector3.RIGHT,-lean*.48))
+		_turn(rig,"Head",Quaternion(Vector3.RIGHT,-lean*.33+.012*drive*sin(t-.63)))
+		if fitted:return
+		_turn(rig, "UpperArm.L", Quaternion(Vector3.RIGHT, -.31) * Quaternion(Vector3.BACK, -.25))
+		_turn(rig, "Forearm.L", Quaternion(Vector3.RIGHT, -.83 + .04 * sin(2. * t - .87)) * Quaternion(Vector3.UP, -.28))
+
+# A pose preview without a real mount still needs a seated silhouette.
+static func _preview_legs(rig:Skeleton3D,t:float,force:float)->void:
 	for sign in [-1, 1]:
 		var side := ".R" if sign < 0 else ".L"
 		var spread := float(sign) * (.50 + .02 * force * sin(2. * t))
@@ -212,11 +232,6 @@ static func ride(actor: Node3D, phase: float, pace: float) -> void:
 	_turn(rig, "RobeFrontEnd", Quaternion(Vector3.RIGHT, .57))
 	_turn(rig, "RobeBack", Quaternion(Vector3.RIGHT, .52))
 	_turn(rig, "RobeBackEnd", Quaternion(Vector3.RIGHT, -.31))
-	if actor.get("clip") in ["Idle", "Walk", "Run"]:
-		_turn(rig, "Spine", Quaternion(Vector3.RIGHT, .04 + .10 * force + .037 * sin(2. * t)))
-		_turn(rig, "Chest", Quaternion(Vector3.BACK, -roll * 1.3))
-		_turn(rig, "UpperArm.L", Quaternion(Vector3.RIGHT, -.31) * Quaternion(Vector3.BACK, -.25))
-		_turn(rig, "Forearm.L", Quaternion(Vector3.RIGHT, -.83 + .04 * sin(2. * t - .87)) * Quaternion(Vector3.UP, -.28))
 
 ## All offsets are in the model's axes. Convert back into each imported rest basis.
 static func _turn(rig: Skeleton3D, name: String, rotation: Quaternion) -> void:

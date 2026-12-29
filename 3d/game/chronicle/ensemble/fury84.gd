@@ -140,7 +140,7 @@ func apply(f,dt:float,alpha:float)->void:
 	match clip:
 		"Walk":target=.84
 		"Run":target=.67
-		"Attack","BasicStrike":
+		"Attack","BasicStrike","Attack2":
 			target=.56
 			gate=smoothstep(.09,.295,absf(f.body.elapsed/f.body.duration-f._contact_phase()))
 		"WineBowl":

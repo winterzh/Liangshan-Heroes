@@ -97,6 +97,12 @@ func cast(slot:int,data:Dictionary)->void:
 			pool.rune_arc=-ray
 			ink("sweep",at,pool.r,120,"poison",at-ray*pool.r,90.)
 		if has("毒沼陷足"):pool.drag=3
+		if has("化冰成沼") and patches("破冰").is_empty():
+			for wall_row in ridge:
+				if wall_row.t>0. and inside(wall_row.center,pool) and not wall_row.get("seep",false):
+					wall_row.seep=true
+					_breach(wall_row.center,wall_row.dir)
+					break
 		for z in patches("破冰"):
 			if has("化冰成沼") and inside(z.pos,pool):
 				_pool(z.pos,21.,3.)

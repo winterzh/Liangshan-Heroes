@@ -154,7 +154,7 @@ func attack(v:SagaUnit,_d:float)->void:
 			if pool.is_empty():break
 			var other=pool.front() if side.is_empty() else side.front()
 			pool.erase(other)
-			var shot=shoot(p,other,.49)
+			var shot=u.fire_followup(other,p,.49)
 			if shot:
 				shot.rune_landed.connect(_landed,CONNECT_ONE_SHOT)
 				shoots.append(shot)

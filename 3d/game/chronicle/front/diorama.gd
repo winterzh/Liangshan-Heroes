@@ -5,6 +5,7 @@ const Actor = preload("res://scripts/actor.gd")
 const Performer = preload("res://chronicle/front/armature_display.gd")
 const Profile = preload("res://scripts/render_profile.gd")
 const ARTIFACT := "res://chronicle/front/artifact_display.gd"
+const PoseFrame=preload("res://chronicle/front/pose_frame154.gd")
 const CLIPS := Actor.CLIPS
 const ORIGINALS := {"gongsun_sheng":"公孙胜","lin_chong":"林冲","liu_tang":"刘唐","guard":"朴刀手","imperial":"刀盾兵"}
 static var _roles := {}
@@ -163,7 +164,7 @@ func present(key: String, action: String, start_angle: float, definition: Dictio
 		actor = company.body
 		clips = company.clips
 		if actor:
-			_motion_index[actor.key]=clips
+			_motion_index[actor.key]=actor.available.duplicate()
 		shot = company.shot
 		if company.mount:
 			initial_yaw = .79
@@ -178,6 +179,7 @@ func present(key: String, action: String, start_angle: float, definition: Dictio
 	_sync_graphics()
 	Settings.settings_applied.connect(_sync_graphics)
 	if clips:
+		if action=="BasicStrike":action="Attack"
 		play(action if action in clips else "Idle")
 	turn(start_angle if start_angle>=0. else initial_yaw)
 
@@ -196,9 +198,7 @@ func play(action: String) -> void:
 		company.play(action)
 		_frame()
 
-func _frame() -> void:
-	if not eye:
-		return
+func _base_shot() -> Vector2:
 	var near_rider := company and company.mount and not company.display_mount
 	var radius := 5. if near_rider else float(shot[0])
 	var at := .99 if near_rider else float(shot[1])
@@ -208,12 +208,26 @@ func _frame() -> void:
 			var factor:=actor.avatar.scale.y
 			radius=maxf(radius,frame.x*factor)
 			at=maxf(at,frame.y*factor)
-		if motion in ["Attack","Cast","Fall"] or motion in Actor.ROUTINES:
+		if motion in ["Attack","Attack2","Cast","Fall"] or motion in Actor.ROUTINES:
 			radius *= 1.16
 		if motion in ["ZenCharge","AxeCharge","SpearRush","TigerCall","BloodFury","Cloudburst","ArrowRain"]:
 			radius *= 1.08
 		if motion=="Fall":
 			at *= .73
+	return Vector2(radius,at)
+
+func _frame() -> void:
+	if not eye:
+		return
+	var view:=_base_shot()
+	if company and actor:
+		# One composition for the entire clip. Long weapons clear the top
+		# of the preview without making the lens follow every swing.
+		var book:Dictionary=PoseFrame.RIDING if company.mount and company.display_mount else PoseFrame.FOOT
+		if book.has(company.identity):
+			view=book[company.identity].get(motion,view)
+	var radius:=view.x
+	var at:=view.y
 	var focus := Vector3.UP*at
 	if zoom<1. and company:
 		focus.y += (1.-zoom)*at*.88
@@ -232,6 +246,7 @@ func reset_view() -> void:
 func mounted(value:bool)->void:
 	if company and company.mount and actor:
 		company.show_mount(value)
+		actor=company.body
 		var factor:float=(shot[2] if value else .85)/.78
 		pedestal.scale=Vector3(factor,1.,factor)
 		ring.scale=Vector3(factor,1.,factor)
@@ -244,6 +259,7 @@ func portrait_view(key:String,flipped:bool)->void:
 	if not actor:return
 	if company.mount:
 		company.show_mount(false)
+		actor=company.body
 	mouse_filter=MOUSE_FILTER_IGNORE
 	pedestal.visible=false
 	ring.visible=false

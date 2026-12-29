@@ -50,8 +50,8 @@ func cast(slot:int,data:Dictionary)->void:
 				for v in pair:push(v,ray,22.)
 		if under(p,"余纹") or under(p,"暗纹") or under(p,"灵纹"):arm("伏击",111)
 		if has("轻点引纹"):
-			for z in charges:
-				if inside(p,z) and not z.cut:
+			for z in charges+patches("余纹"):
+				if now<z.until and inside(p,z) and not z.cut:
 					z.cut=true
 					pierce(p-ray.rotated(.69)*62.,p+ray.rotated(.69)*62.,19.,.58)
 					break
@@ -66,9 +66,9 @@ func cast(slot:int,data:Dictionary)->void:
 			offer(R,"延时揭符",90,"引爆灵纹")
 		else:_after_blast(at,data.radius)
 
-func _after_blast(at:Vector2,r:float)->void:
+func _after_blast(at:Vector2,r:float,used:=false)->void:
 	detonated+=1
-	zone("余纹",at,r,99,"violet")
+	zone("余纹",at,r,99,"violet").cut=used
 	if has("砖缝断纹"):
 		for ray in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
 			if b.map.is_open_world(at+ray*36.):continue
@@ -93,7 +93,7 @@ func _explode(z:Dictionary)->void:
 	var at=z.pos
 	var allowed=near(at,z.r).filter(func(v):return b.map._segment_open(at,v.position))
 	variant(R,at,{"radius":z.r,"rune_allow":ids(allowed)})
-	_after_blast(at,z.r)
+	_after_blast(at,z.r,z.cut)
 
 func recast(slot:int,at:Vector2)->void:
 	if slot==E and take("藏身回影") and origin.is_finite():

@@ -794,7 +794,9 @@ func _damage()->void:
 		var measure:=font.get_string_size(amount,HORIZONTAL_ALIGNMENT_LEFT,-1,size).ceil()
 		var baseline:=Vector2(2.,ceilf(font.get_ascent(size))+1.)
 		var anchor:=(point_px-Vector2(measure.x*.5,17.+t*(2.-t)*46.)-baseline).round()
-		var placed:=readout.place(fx.get_instance_id(),Rect2(anchor,measure+Vector2(4.,2.)),46.*(1.-t)*(1.-t),duel!=null and duel.cue_box.has_area())
+		# 连珠箭可在前一击消失前连续打中五次。主将直击用现有的外侧空位，保留每次命中的独立数字。
+		var expanded:=(protect_party and direct) or (duel!=null and duel.cue_box.has_area())
+		var placed:=readout.place(fx.get_instance_id(),Rect2(anchor,measure+Vector2(4.,2.)),46.*(1.-t)*(1.-t),expanded)
 		if duel:duel.rising(fx,point,point_px,t,placed)
 		var pos:=placed.position+baseline
 		draw_string_outline(font,pos,amount,HORIZONTAL_ALIGNMENT_LEFT,-1,size,4,ink)

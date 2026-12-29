@@ -39,6 +39,7 @@ func cast(slot:int,data:Dictionary)->void:
 		gained=false
 		scars=0
 		named=-1
+		icons.erase("血帖追名")
 		arm("抢攻",270)
 		carrying=has("传报义信")
 		if has("倒持等刀"):arm("倒持等刀",270)
@@ -56,6 +57,15 @@ func cast(slot:int,data:Dictionary)->void:
 		if has("错刃迎击"):arm("错刃迎击",13)
 		if has("割袍取记") and group.size()==1:mark(group[0],"赤记",144,"blood")
 	if slot==R:
+		if press and scars>=3 and ready("抢攻"):
+			for v in targets(R,data):
+				if v.entity_id!=named:continue
+				scars=0
+				named=-1
+				icons.erase("血帖追名")
+				ink("mark",v.position,47.,16,"blood")
+				later(15,echo.bind(v.position,47.,.62))
+				break
 		press=false
 		take("压腕重斫")
 		if has("顺坡劈竹"):

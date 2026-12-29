@@ -130,11 +130,11 @@ func _rise(r:Rect2,limit:float)->float:
 # Preserve the side chosen on impact as names part or a target recoils.
 # Try the smallest displacement beside the LAST frame, not the unoccupied
 # origin on the other side of a moving label. All limits are in HUD pixels.
-func _slide(r:Rect2,base:Vector2,paired:bool)->Vector2:
+func _slide(r:Rect2,base:Vector2,expanded:bool)->Vector2:
 	var best:=Vector2.INF
 	var cost:=INF
-	var rise:=94. if paired else 65.
-	var width:=maxf(87. if paired else 48.,absf(base.x))
+	var rise:=94. if expanded else 65.
+	var width:=maxf(87. if expanded else 48.,absf(base.x))
 	var start:=r.position
 	for i in 7:
 		var x:=float(((i+1)>>1)*2)
@@ -150,7 +150,7 @@ func _slide(r:Rect2,base:Vector2,paired:bool)->Vector2:
 			best=r.position-Vector2(.0,lift)
 	return best
 
-func place(id:int,want:Rect2,remaining:=.0,duel:=false)->Rect2:
+func place(id:int,want:Rect2,remaining:=.0,expanded:=false)->Rect2:
 	var origin:=want.position.clamp(_bounds.position,_bounds.end-want.size)
 	var chosen:=Rect2(origin,want.size)
 	var previous:Vector2=_old_slots.get(id,Vector2.ZERO)
@@ -163,14 +163,14 @@ func place(id:int,want:Rect2,remaining:=.0,duel:=false)->Rect2:
 		# In a completely full block, recheck the preferred lane every draw
 		# but stagger the more expensive alternatives. No wall-clock timers.
 		var again:float=_old_held.get(id,-1.)
-		if inside and again>_clock and not duel:
+		if inside and again>_clock and not expanded:
 			_held[id]=again
 			_slots[id]=previous
 			crowded+=1
 			reserve(trial)
 			return trial
 		if inside and keep:
-			var safe:=_slide(trial,previous,duel)
+			var safe:=_slide(trial,previous,expanded)
 			if safe.is_finite():
 				chosen.position=trial.position.move_toward(safe,_rate)
 				_slots[id]=chosen.position-origin
@@ -178,9 +178,8 @@ func place(id:int,want:Rect2,remaining:=.0,duel:=false)->Rect2:
 				return chosen
 		var cost:=INF
 		var side:=clampf(ceilf(want.size.x+1.),19.,41.)
-		# Only the two-person duel has a reserved reaction banner. An
-		# outside lane keeps a critical hit from jumping above the banner.
-		for direction in (9 if duel else 5):
+		# 近处放不下时，为单挑应对条和闯关主将的连续命中寻找更外侧的空位。
+		for direction in (9 if expanded else 5):
 			var shift:=.0
 			if direction>0:
 				var lane:=side if direction<3 else minf(48.,2.*side)
@@ -189,11 +188,11 @@ func place(id:int,want:Rect2,remaining:=.0,duel:=false)->Rect2:
 			if not keep and absf(shift)*1.19>=cost:break
 			trial.position=origin+Vector2(shift,.0)
 			if not _bounds.encloses(trial):continue
-			var lift:=_rise(trial,94. if duel else 65.)
+			var lift:=_rise(trial,94. if expanded else 65.)
 			if not is_finite(lift):continue
 			trial.position.y-=lift
 			var merit:=absf(lift+previous.y)+absf(shift-previous.x)*1.19
-			if fresh and _blocked_ahead(trial,remaining):merit+=94. if duel else 67.
+			if fresh and _blocked_ahead(trial,remaining):merit+=94. if expanded else 67.
 			if merit<cost:
 				cost=merit
 				chosen.position=trial.position

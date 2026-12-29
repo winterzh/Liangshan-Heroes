@@ -7,12 +7,14 @@ const Appearance=preload("res://chronicle/scenarios/appearance.gd")
 signal arrived
 ## 仅在派生箭实际扣除气血或护盾后记梢，免疫、弹道失效与目标先死均不记。
 signal rune_landed(foe:SagaUnit)
+const FOLLOWUP := "rune_followup"
 
 var target: SagaUnit = null
 var shooter: SagaUnit = null
 var dmg := 8.0
 var crit := false
 var damage_ability_id := ""  # 主动召唤物的远程普攻归到召唤技能；普通箭为空
+var skill_attack := false  # 连射等额外主击，伤害和命中特性与平射一致，不扣常规出手次数
 var speed := 420.0
 var _dir := Vector2.RIGHT
 var _life := 3.0
@@ -206,7 +208,7 @@ func _physics_process(delta: float) -> void:
 			var before_pool := maxf(0.0, target.hp) + maxf(0.0, target._shield)
 			# kind is already serialized. A stone fired before its catapult died
 			# keeps its ordinary siege damage without adding save-state fields.
-			var direct := is_instance_valid(s) and (damage_ability_id.is_empty() or damage_ability_id == s.stat_ability_id)
+			var direct := is_instance_valid(s) and (damage_ability_id.is_empty() or damage_ability_id == s.stat_ability_id or damage_ability_id == FOLLOWUP)
 			# 变招的碎片借用原弹道，不要再次触发普攻物品、额外伤害、吸血或命中特性。
 			var attack_traits := direct or (s!=null and s.encounter==null)
 			target.take_damage(dmg, s, crit, false, damage_ability_id, kind == "boulder" and damage_ability_id.is_empty(), direct)
@@ -214,7 +216,7 @@ func _physics_process(delta: float) -> void:
 				queue_free()
 				return
 			var actual := maxf(0.0, before_pool - maxf(0.0, target.hp) - maxf(0.0, target._shield))
-			if actual>0. and damage_ability_id=="rune" and rune_landed.has_connections():rune_landed.emit(target)
+			if actual>0. and damage_ability_id in ["rune", FOLLOWUP] and rune_landed.has_connections():rune_landed.emit(target)
 			if attack_traits and actual > 0.0 and s != null and s.inventory != null and s.battle != null:
 				s.battle.trigger_item_event(s, "on_hit", {"target": target, "damage": actual, "crit": crit})
 				if not _gameplay_rng_fault().is_empty():

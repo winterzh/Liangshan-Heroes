@@ -1,5 +1,6 @@
 extends "res://chronicle/front/book_frame.gd"
 ## 图鉴只读本作数据。头像用于书页，能进入三维人物志的条目单独提供入口。
+const Profiles=preload("res://chronicle/interface/folio_traits.gd")
 const Library = preload("res://chronicle/front/catalog.gd")
 const Diorama = preload("res://chronicle/front/diorama.gd")
 const Showcase = preload("res://chronicle/exercise/roster.gd")
@@ -47,6 +48,8 @@ var preview: Diorama
 var _nominal_fov:=0.
 var modeling := false
 var bookmarks: Array = []
+var _rune_offset:=0.
+var _rune_count:=0
 
 func build() -> void:
 	heading=words("梁山图鉴")
@@ -209,7 +212,9 @@ func _index_entries() -> void:
 		if group.has(id):
 			continue
 		var unit: Dictionary = units[id]
-		if id=="treasure_cart":
+		if LoreData.LORE.has(id) or Bios.LORE.has(id):
+			group[id]=1
+		elif id=="treasure_cart":
 			group[id]=FLEET
 		elif unit.get("building",false):
 			if unit.get("buildable",false) or id=="hall":
@@ -430,8 +435,8 @@ func _read_mode(biography:bool)->void:
 	_restore_reading()
 	at("Biography" if biography else "Stats").grab_focus()
 
-func _preview()->void:
-	if group.get(selected,-1)==WARDROBE:return
+func _preview(returning:=false)->void:
+	if group.get(selected,-1)==WARDROBE or (modeling and not returning):return
 	if not modeling:
 		_remember_reading()
 		preview_return_lore=lore
@@ -463,7 +468,7 @@ func _follow(key: String) -> void:
 
 func back() -> bool:
 	if modeling and group.get(selected,-1)!=WARDROBE and selected not in scenery and tab!=FLEET:
-		_preview()
+		_preview(true)
 		return true
 	if bookmarks:
 		var origin: Array = bookmarks.pop_back()
@@ -479,9 +484,14 @@ func back() -> bool:
 		refresh("Book_"+str(origin[1]))
 		return true
 	remember()
+	if data.get("gallery_back") is Dictionary and home.history.is_empty():
+		home.emit_action.call_deferred("gallery",data.gallery_back)
+		return true
 	return false
 
 func _detail(reflow:=false) -> void:
+	_rune_offset=0.
+	_rune_count=0
 	var keep:=reflow and modeling and is_instance_valid(preview)
 	_clear_article(preview if keep else null)
 	home.state.codex_return_lore=preview_return_lore
@@ -507,20 +517,21 @@ func _detail(reflow:=false) -> void:
 	if id==chapter_owner and not lore:subtitle=catalog.chapter_name(chapter)
 	_heading(id,title,subtitle)
 	var presentable:=Diorama.can_present(id,unit)
+	var person:=kind in [0,1] or (kind==2 and Bios.BIOS.has(id) and not _is_ship(id))
 	var x:=3.
-	if kind in [0,1] and bios:
-		var text_width:=clampf(ceilf(Ink.face(0).get_string_size(words("详细生平"),HORIZONTAL_ALIGNMENT_LEFT,-1,18).x)+16.,123.,190.)
-		if touch_ui:text_width=211.
-		button("Biography","详细生平",Rect2(x,_modes_y,text_width,_mode_h),_read_mode.bind(true),"reading",lore,"",head,19)
-		x+=text_width+14.
-	var stats_width:=clampf(ceilf(Ink.face(0).get_string_size(words("战斗资料"),HORIZONTAL_ALIGNMENT_LEFT,-1,18).x)+16.,129.,209.)
-	if touch_ui:stats_width=211.
-	button("Stats","战斗资料",Rect2(x,_modes_y,stats_width,_mode_h),_read_mode.bind(false),"reading",not lore and not modeling,"",head,19)
+	var width:=211. if touch_ui else 142.
+	if person and bios:
+		button("Biography","生平",Rect2(x,_modes_y,width,_mode_h),_read_mode.bind(true),"reading",lore and not modeling,"",head,19)
+		x+=width+14.
+	var has_moves:bool=person and (kind in [0,1] or not unit.get("abilities",[]).is_empty())
+	var stats_label:="技能" if has_moves else "战斗资料"
+	var stats_width:=width if has_moves or touch_ui else clampf(ceilf(Ink.face(0).get_string_size(words(stats_label),HORIZONTAL_ALIGNMENT_LEFT,-1,18).x)+16.,129.,209.)
+	button("Stats",stats_label,Rect2(x,_modes_y,stats_width,_mode_h),_read_mode.bind(false),"reading",not lore and not modeling,"",head,19)
 	x+=stats_width+14.
 	if presentable:
-		var caption:="三维预览" if Diorama.is_artifact(id,unit) else "动作预览"
-		var preview_width:=clampf(ceilf(Ink.face(0).get_string_size(words(caption),HORIZONTAL_ALIGNMENT_LEFT,-1,18).x)+16.,132.,208.)
-		if touch_ui:preview_width=211.
+		var caption:="三维预览" if Diorama.is_artifact(id,unit) else ("3D 人物动作" if person else "动作预览")
+		var preview_width:=clampf(ceilf(Ink.face(0).get_string_size(words(caption),HORIZONTAL_ALIGNMENT_LEFT,-1,18).x)+25.,168.,230.)
+		if touch_ui:preview_width=223.
 		button("Preview",caption,Rect2(x,_modes_y,preview_width,_mode_h),_preview,"reading",modeling,"",head,19)
 	if not bookmarks.is_empty():
 		button("PreviousEntry","上一条目",Rect2(_article_width-171.,_modes_y,167,_mode_h),home.back,"sub",false,"",head,17)
@@ -545,10 +556,13 @@ func _detail(reflow:=false) -> void:
 			"施放时间":str(active.get("cast_time",0))+" s"
 		}
 		y = _stats(fields,y)
-	elif lore and bios and kind in [0,1]:
+	elif lore and bios and person:
 		y=_write_lore(str(bios.call("get_lore",id,title)),y)
 	else:
-		if bios and kind in [0,1,2] and (kind!=2 or catalog.constant("bios","BIOS").has(id)):
+		var personal:=kind in [0,1]
+		if personal:
+			y=_hero_skills(id,unit,y)
+		elif bios and kind==2 and Bios.BIOS.has(id):
 			y = text_block(detail,str(bios.call("get_bio",id,title)),11,y,_article_width-28.,17)+14.
 		elif unit.get("desc","")!="":
 			y=text_block(detail,str(unit.desc),11,y,_article_width-28.,17)+14.
@@ -571,14 +585,11 @@ func _detail(reflow:=false) -> void:
 				stats[STATS[key]] = value
 			if id in scenery:
 				y=text_block(detail,"战场地物由关卡布置，不能直接建造。",11,y,_article_width-28.,17,QUIET)+17.
+			if personal and not stats.is_empty():
+				section("战斗资料",5,y,_article_width-16.,detail)
+				y+=49.
 			y = _stats(stats,y)+17.
-			var skills: Array = unit.get("abilities",[]).duplicate()
-			if skills.is_empty() and unit.get("ability","")!="":
-				skills.append(unit.ability)
-			if skills:
-				section("技能",5,y,_article_width-16.,detail)
-				y+=52.
-				y=_write_skills(skills,y)
+			if not personal:y=_moves(unit,y)
 			y = _links("可训练",unit.get("produces",unit.get("trains",[])),y)
 			y = _links("可研究",unit.get("researches",[]),y)
 			var producers:Array=[]
@@ -628,6 +639,58 @@ func _write_lore(story:String,y:float)->float:
 		column=span
 	rule(x,y+4,column,RULING,detail)
 	return text_block(detail,"生平依据一百二十回本《水浒全传》。技能和数值为游戏设定。",x,y+20,column,14,QUIET)+8.
+
+func _moves(unit:Dictionary,y:float)->float:
+	var skills:Array=unit.get("abilities",[]).duplicate()
+	if skills.is_empty() and unit.get("ability","")!="":skills.append(unit.ability)
+	if skills.is_empty():return y
+	section("技能",5,y,_article_width-16.,detail)
+	return _write_skills(skills,y+52.)
+
+func _jump_runes(to_runes:bool)->void:
+	var pane:ScrollContainer=at("Detail")
+	pane.grab_focus()
+	pane.scroll_vertical=roundi(_rune_offset) if to_runes else 0
+
+func _hero_skills(id:String,unit:Dictionary,y:float)->float:
+	var gift:=Profiles.talent(id,unit,skill_data)
+	var runes:=Profiles.runes(id)
+	_rune_count=runes.size()
+	if _rune_count>0:
+		var h:=61. if touch_ui else 34.
+		button("GoRunes","闯关符文  ·  %d  ↓"%_rune_count,Rect2(_article_width-222.,y,209.,h),
+			_jump_runes.bind(true),"sub",false,"",detail,17)
+	if not gift.is_empty():
+		section("天赋　"+str(gift.title),5,y,_article_width-260.,detail)
+		y=text_block(detail,gift.detail,19,y+(68. if touch_ui else 44.),_article_width-44.,18,PAPER)+18.
+	y=_moves(unit,y)
+	if _rune_count>0:
+		_rune_offset=y
+		section("闯关符文",5,y,_article_width-260.,detail)
+		button("GoSkills","技能  ↑",Rect2(_article_width-169.,y,156.,61. if touch_ui else 34.),
+			_jump_runes.bind(false),"sub",false,"",detail,17)
+		y=text_block(detail,Profiles.growth(id),18,y+(68. if touch_ui else 45.),_article_width-42.,16,QUIET)+21.
+		var columns:=clampi(floori(_article_width/(640. if touch_ui else 475.)),1,3)
+		var width:=floorf((_article_width-25.-(columns-1)*39.)/columns)
+		for start in range(0,runes.size(),columns):
+			var next:=y
+			for i in mini(columns,runes.size()-start):
+				next=maxf(next,_rune(runes[start+i],start+i,11.+i*(width+39.),y,width))
+			y=next
+	return y
+
+func _rune(item:Dictionary,index_:int,x:float,y:float,width:float)->float:
+	var icon:Texture2D=art.lookup("skills",item.icon)
+	var side:=60. if touch_ui else 51.
+	if icon:
+		var medallion:=UITheme.SkillMedallion.new(icon)
+		detail.add_child(medallion)
+		Ink.at(medallion,Rect2(x,y+3.,side,side))
+	var dx:=side+15.
+	var h:=40. if touch_ui else 30.
+	var title:=label(item.title,Rect2(x+dx,y,width-dx,h),19,GOLD,0,HORIZONTAL_ALIGNMENT_LEFT,detail)
+	title.set_meta("rune",index_)
+	return text_block(detail,item.detail,x+dx,y+h+2.,width-dx,17,PAPER)+20.
 
 func _write_skills(skills:Array,y:float)->float:
 	var columns:=2 if _article_width>=1430. and skills.size()>1 else 1
@@ -762,7 +825,9 @@ func _diorama(key: String, y: float) -> float:
 		home.state.codex_action=preview.motion
 		var groups:=[[],[]]
 		for clip in preview.clips:
-			groups[0 if clip in Diorama.CLIPS or clip=="BasicStrike" else 1].append(clip)
+			groups[0 if clip in Diorama.CLIPS or clip=="Attack2" else 1].append(clip)
+		if "Attack2" in groups[0]:
+			groups[0]=["Idle","Walk","Run","Hurt","Attack","Attack2","Cast","Fall"].filter(func(k):return k in preview.clips)
 		if groups[1]:
 			button("BasePoses","基础动作",Rect2(sidebar,y,170,61 if touch_ui else 43),_part.bind(0),"tab",false,"",detail,19)
 			button("SkillPoses","劳作" if "MineGold" in groups[1] else "专属招式",Rect2(sidebar+182.,y,170,61 if touch_ui else 43),_part.bind(1),"tab",false,"",detail,19)
@@ -776,7 +841,8 @@ func _diorama(key: String, y: float) -> float:
 			for i in groups[p].size():
 				var clip:String=groups[p][i]
 				var r:=Rect2(sidebar+(i%2)*182,y+first+floorf(i/2.)*step,170,step-8.)
-				var btn:=button("Play_"+clip,Repertoire.title(clip,true),r,_pose.bind(clip),"tab",clip==preview.motion,"",detail,19)
+				var title:="普攻一式" if clip=="Attack" and "Attack2" in groups[0] else Repertoire.title(clip,true)
+				var btn:=button("Play_"+clip,title,r,_pose.bind(clip),"tab",clip==preview.motion,"",detail,19)
 				btn.set_meta("part",p)
 				if Repertoire.title(clip)!=Repertoire.title(clip,true):
 					btn.tooltip_text=words(Repertoire.title(clip))

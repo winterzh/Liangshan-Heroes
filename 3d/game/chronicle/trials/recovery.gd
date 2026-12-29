@@ -62,6 +62,7 @@ func drink(run)->void:
 		return
 	bottles-=1
 	ready_at=run.elapsed+COOLDOWN
+	run.glyphs.used_medicine(run)
 
 func _glow(run,u:SagaUnit)->void:
 	if run.glyphs.scene:run.arena.manifest("supplies",u.position,{"caster":u})
@@ -122,6 +123,7 @@ func step(run)->void:
 		if party(run,amount(ORB),"trial_orb")>0.:
 			collected+=1
 			orbs.remove_at(i)
+			run.glyphs.caught_orb(target,orb.p)
 			run.events.append(["sound","coin"])
 		else:
 			orb.fly=0

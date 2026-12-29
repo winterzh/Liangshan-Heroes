@@ -4,7 +4,7 @@ const CARDS:={
 	"hua_rong":[
 		["hua_blink","回身伏雨","凌空闪后半秒，\n在离开的地方落一阵箭雨。","诱敌追击"],
 		["hua_rain","封弓钉足","箭雨后三秒，首次普攻雨中敌，\n至多五名小兵受制一秒半。\n远程缴械，近战定身。","分兵压制"],
-		["hua_pin","断弦续雁","定身神箭的目标提前倒下，\n余下连珠箭改射附近敌人。\n主动撤销锁定则作罢。","转火收割"],
+		["hua_pin","断弦续雁","定身目标提前倒下时，\n余下普攻改射附近敌人。\n主动撤销锁定则作罢。","转火收割"],
 		["hua_blade","一线穿云","百步穿杨额外贯穿至多四敌。\n穿透至少三人，\n百步穿杨冷却缩短八秒。","穿阵狙击"]
 	],
 	"qin_ming":[
@@ -194,21 +194,7 @@ func _pin_fall(t:SagaUnit,owner:WeakRef,archer:WeakRef)->void:
 
 func _relay(g,h:Dictionary,p:Vector2,n:int)->void:
 	for i in mini(n,5):
-		g._after(1+i*5,h,_spare.bind(weakref(g),h.unit,p))
-
-func _spare(owner:WeakRef,u:SagaUnit,p:Vector2)->void:
-	var g=owner.get_ref()
-	if not g:return
-	var incoming:={}
-	for arrow in g.b.fx_root.get_children():
-		if arrow is SagaProjectile and arrow.shooter==u and not arrow.is_queued_for_deletion() and g._living(arrow.target):
-			var id:int=arrow.target.entity_id
-			incoming[id]=incoming.get(id,.0)+arrow.dmg
-	for t in g._near(p,RELAY_RADIUS):
-		if not _foe(g,t) or not _clear(g,p,t.position) or not _clear(g,u.position,t.position):continue
-		if incoming.get(t.entity_id,.0)>=t.hp+t._shield:continue
-		g._shot(u,t)
-		return
+		g._after(1+i*5,h,g._volley_arrow.bind(h.unit,p,RELAY_RADIUS))
 
 func _clear_seal(g,h:Dictionary)->void:
 	for i in range(g.markers.size()-1,-1,-1):

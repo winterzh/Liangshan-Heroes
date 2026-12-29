@@ -353,7 +353,8 @@ func _gallery(dt:float) -> void:
 			_play_gallery(actor.clip,host.hero,t,changed)
 		var old:float=-1. if changed or looped else last_time
 		_footsteps(actor)
-		if actor.clip=="Attack" and old<.33 and t>=.33:
+		var when:float=actor.contact155*actor.duration if actor.contact155>.0 else .33
+		if actor.clip in ["Attack","BasicStrike","Attack2"] and old<when and t>=when:
 			_play("steel" if host.hero=="linchong" else "wood",-24.,1,0.,.12)
 	last_clip=actor.clip
 	last_hero=host.hero
@@ -373,7 +374,7 @@ func _play_gallery(clip:String,hero:String,t:float,changed:bool) -> void:
 					last_ms.preview=Time.get_ticks_msec()
 			elif changed:
 				_play("guard" if hero=="linchong" else "charge",-19.,2)
-		"Attack": _play("swing" if hero=="linchong" else "swing_b",-20.,1,0.,.063)
+		"Attack","BasicStrike","Attack2": _play("swing" if hero=="linchong" else "swing_b",-20.,1,0.,.063)
 		"Hurt": _play("wood",-24.,1,0.,.063)
 		"Fall": _play("fall",-23.,1,0.,.073)
 
